@@ -53,7 +53,7 @@
   position: absolute;
   top: 6px;
   left: 11px;
-  font: italic 15px Georgia;
+  font: italic 15px var(--serif);
   color: var(--muted);
 }
 .slot-empty,

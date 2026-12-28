@@ -1,16 +1,12 @@
 import { readFile, writeFile } from 'node:fs/promises'
-import { gzipSync } from 'node:zlib'
+import { writeSection, writeReadingSections } from './sections.mjs'
+import { drawingFile } from '../src/domain/sections.ts'
 const read = async (file) => JSON.parse(await readFile(file, 'utf8'))
 const scene = await read('public/guide.excalidraw')
 const { vertices } = await read('src/data/chart.json')
 const captions = await read('src/data/captions.json')
-async function packageDrawing(source, lang) {
-  const encoded = gzipSync(JSON.stringify(source)).toString('base64')
-  const body =
-    'document.currentScript.dispatchEvent(new CustomEvent("guide-map-ready",{detail:"' + encoded + '"}))'
-  await writeFile('public/guide-map.' + lang + '.js', body)
-}
-await packageDrawing(scene, 'zh')
+await writeReadingSections()
+await writeSection(drawingFile('zh'), scene)
 const labels = scene.elements.filter((el) => el.type === 'text')
 const padding = 0.92
 const maxHeight = 1.02
@@ -71,4 +67,4 @@ labels.forEach((el, index) => {
   if (el.customData?.localization) el.customData.localization.language = 'en'
 })
 await writeFile('public/guide.en.excalidraw', JSON.stringify(scene))
-await packageDrawing(scene, 'en')
+await writeSection(drawingFile('en'), scene)

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
+import { computed, ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import {
   achievements,
@@ -19,6 +19,10 @@ import { logo, galleryImage, localImage } from '../media.ts'
 import type { Achievement, Memory, Step } from '../domain/catalog.ts'
 import { facts } from '../domain/navigation.ts'
 import type { Fact } from '../domain/navigation.ts'
+import { albumAdjacent, albumEntryReadable, albumScope, previewAlbumEntry } from '../album.ts'
+import type { AlbumDirection } from '../domain/album.ts'
+import { albumLabels } from '../i18n/album.ts'
+import { reading } from '../reading.ts'
 import {
   ui,
   prefs,
@@ -55,27 +59,65 @@ const badge: ComputedRef<Achievement | null> = computed((): Achievement | null =
 const note: ComputedRef<Fact | null> = computed((): Fact | null =>
   target.value.kind === 'fact' ? facts[Number(target.value.id)]! : null,
 )
+const revealedArt: Ref<Set<string>> = ref(new Set<string>())
+const revealedAnswers: Ref<Set<string>> = ref(new Set<string>())
+const pictureControl: Ref<HTMLElement | null> = ref(null)
+const answerTitle: Ref<HTMLElement | null> = ref(null)
+const answerVisible: ComputedRef<boolean> = computed((): boolean => {
+  const { kind, id }: Target = target.value
+  return kind === 'fact' || albumEntryReadable(kind, id, revealedAnswers.value.has(id))
+})
+function artVisible(id: string): boolean {
+  return albumEntryReadable('memory', id, revealedArt.value.has(id))
+}
+async function revealArt(id: string): Promise<void> {
+  revealedArt.value.add(id)
+  await nextTick()
+  pictureControl.value?.focus()
+}
+async function revealAnswer(id: string): Promise<void> {
+  revealedAnswers.value.add(id)
+  await nextTick()
+  answerTitle.value?.focus()
+}
 const pic: ComputedRef<Memory | null> = computed(
   (): Memory | null =>
     memory.value ??
-    (badge.value?.cell && visibleMemory(cell(badge.value.cell), prefs.level)
+    (answerVisible.value && badge.value?.cell && visibleMemory(cell(badge.value.cell), prefs.level)
       ? cell(badge.value.cell)
       : null),
 )
+const pictureVisible: ComputedRef<boolean> = computed(
+  (): boolean => !!pic.value && artVisible(pic.value.id),
+)
+const previewChapter: ComputedRef<string> = computed((): string =>
+  memory.value && !answerVisible.value ? chapterKey(memory.value.id) : group.value,
+)
+const scope: ComputedRef<ReturnType<typeof albumScope>> = computed(
+  (): ReturnType<typeof albumScope> => albumScope(target.value),
+)
 const allowed: ComputedRef<Memory[]> = computed((): Memory[] =>
-  memory.value
+  !scope.value && memory.value
     ? chapter(chapterKey(memory.value.id)).cells.filter((c: Memory): boolean =>
         visibleMemory(c, prefs.level),
       )
     : [],
 )
 const related: ComputedRef<Achievement[]> = computed((): Achievement[] =>
-  memory.value
-    ? relatedAwards(memory.value.id).filter((a: Achievement): boolean => visibleAward(a, prefs.level))
+  answerVisible.value && memory.value
+    ? relatedAwards(memory.value.id).filter(
+        (a: Achievement): boolean =>
+          visibleAward(a, prefs.level) &&
+          albumEntryReadable('achievement', a.id, revealedAnswers.value.has(a.id)),
+      )
     : [],
 )
 const together: ComputedRef<string[]> = computed((): string[] =>
-  (memory.value?.together ?? []).filter((id: string): boolean => visibleMemory(cell(id), prefs.level)),
+  answerVisible.value
+    ? (memory.value?.together ?? []).filter(
+        (id: string): boolean => visibleMemory(cell(id), prefs.level) && artVisible(id),
+      )
+    : [],
 )
 const origin: ComputedRef<string> = computed((): string => goalOrigin(target.value))
 const route: ComputedRef<Step[]> = computed((): Step[] =>
@@ -86,6 +128,13 @@ const route: ComputedRef<Step[]> = computed((): Step[] =>
 const index: ComputedRef<number> = computed((): number =>
   allowed.value.findIndex((v: Memory): boolean => v.id === target.value.id),
 )
+function neighbor(direction: AlbumDirection): Target | undefined {
+  if (scope.value) return albumAdjacent(target.value, direction)
+  const next: Memory | undefined = allowed.value[index.value + direction]
+  return next ? { kind: 'memory', id: next.id, origin: origin.value } : undefined
+}
+const previous: ComputedRef<Target | undefined> = computed((): Target | undefined => neighbor(-1))
+const next: ComputedRef<Target | undefined> = computed((): Target | undefined => neighbor(1))
 const sources: ComputedRef<string[]> = computed((): string[] => {
   const data: Memory | Fact | Achievement = item.value
   if ('ref' in data) return [data.ref]
@@ -111,6 +160,7 @@ function reset(): void {
   dy.value = 0
 }
 function zoom(change: number): void {
+  if (!pictureVisible.value) return
   scale.value = Math.min(MAXIMUM, Math.max(BASE, scale.value + change))
   if (scale.value === BASE) reset()
 }
@@ -131,11 +181,22 @@ function drag(ev: PointerEvent): void {
 function stop(): void {
   moving = false
 }
-function turn(direction: number): void {
-  const next: Memory | undefined = allowed.value[index.value + direction]
-  if (next) preview({ kind: 'memory', id: next.id, origin: origin.value })
+function turn(direction: AlbumDirection): void {
+  const adjacent: Target | undefined = direction === -1 ? previous.value : next.value
+  if (!adjacent) return
+  if (scope.value && adjacent.kind !== 'fact') {
+    const relatedOrigin: string | undefined = goalGroup(adjacent) === group.value ? origin.value : undefined
+    previewAlbumEntry({ ...adjacent, kind: adjacent.kind, origin: relatedOrigin }, scope.value)
+  } else preview(adjacent)
 }
 function navigate(e: KeyboardEvent): void {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
+  const element: EventTarget | null = e.target
+  if (
+    element instanceof HTMLElement &&
+    element.closest('input, textarea, select, [contenteditable], .manual-link')
+  )
+    return
   if (e.key === 'ArrowLeft') turn(-1)
   if (e.key === 'ArrowRight') turn(1)
   if (large.value && e.key === 'Escape') {
@@ -146,7 +207,9 @@ function navigate(e: KeyboardEvent): void {
   if (large.value && e.key === '-') zoom(-ZOOM_STEP)
 }
 watch(target, (): void => {
+  moving = false
   reset()
+  if (!pic.value) large.value = false
   const body: HTMLElement | null = document.querySelector('.detail-scroll')
   if (body) body.scrollTop = 0
 })
@@ -158,7 +221,10 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
   <template v-if="large && pic">
     <section class="large-art">
       <div
+        v-if="pictureVisible"
+        ref="pictureControl"
         class="art-pan"
+        tabindex="-1"
         @wheel.prevent="zoom($event.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP)"
         @pointerdown="start"
         @pointermove="drag"
@@ -173,32 +239,40 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
           draggable="false"
         />
       </div>
+      <div v-else class="album-cover">
+        <button type="button" class="action" data-reveal-art @click="revealArt(pic.id)">
+          <Glyph name="eye" />{{ bi(albumLabels.revealArt) }}
+        </button>
+      </div>
+      <h2 id="dialog-title" class="preview-art-title" aria-live="polite">{{ goalLabel(target) }}</h2>
       <div class="art-controls">
         <ToolButton
-          v-if="memory"
+          v-if="memory || scope"
           :label="t('previous')"
           icon="left"
-          :disabled="index === 0"
+          :disabled="!previous"
           @click="turn(-1)"
         />
         <ToolButton
           :label="t('zoomOut')"
           icon="minus"
-          :disabled="scale === BASE"
+          :disabled="!pictureVisible || scale === BASE"
           @click="zoom(-ZOOM_STEP)"
         />
-        <button class="percent" :title="t('fitImage')" @click="reset">{{ scale * 100 }}%</button>
+        <button class="percent" :title="t('fitImage')" :disabled="!pictureVisible" @click="reset">
+          {{ scale * 100 }}%
+        </button>
         <ToolButton
           :label="t('zoomIn')"
           icon="plus"
-          :disabled="scale === MAXIMUM"
+          :disabled="!pictureVisible || scale === MAXIMUM"
           @click="zoom(ZOOM_STEP)"
         />
         <ToolButton
-          v-if="memory"
+          v-if="memory || scope"
           :label="t('next')"
           icon="right"
-          :disabled="index === allowed.length - 1"
+          :disabled="!next"
           @click="turn(1)"
         />
         <ToolButton :label="t('close')" icon="close" @click="large = false" />
@@ -206,45 +280,53 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
     </section>
   </template>
   <template v-else>
-    <div class="dialog-heading">
-      <div>
-        <small>{{ t(target.kind) }} · {{ localName(group) }}</small>
-        <h2 id="dialog-title">{{ goalLabel(target) }}</h2>
+    <div class="dialog-heading preview-heading">
+      <div class="preview-title">
+        <small>{{ t(target.kind) }} · {{ localName(previewChapter) }}</small>
+        <h2 id="dialog-title" aria-live="polite">{{ goalLabel(target) }}</h2>
       </div>
       <div class="tools">
         <ShareButton :item="target" />
         <button class="language-link" :aria-label="t('language')" @click="changeLanguage">
           {{ prefs.lang === 'zh' ? 'EN' : '中' }}
         </button>
-        <template v-if="memory"
+        <template v-if="memory || scope"
           ><ToolButton
             :label="t('previous')"
             icon="left"
-            :disabled="index === 0"
+            :disabled="!previous"
             @click="turn(-1)" /><ToolButton
             :label="t('next')"
             icon="right"
-            :disabled="index === allowed.length - 1"
+            :disabled="!next"
             @click="turn(1)"
         /></template>
         <ToolButton :label="t('close')" icon="close" @click="closeOverlay" />
       </div>
     </div>
     <div class="detail-scroll scrollable">
-      <div class="detail-layout" :class="{ compact: !pic }">
+      <div class="detail-layout" :class="{ compact: !pic, 'covered-preview': pic && !pictureVisible }">
         <div v-if="pic" class="detail-media">
-          <button
-            :aria-label="t(localImage(pic.id) ? 'fullImage' : 'artView')"
-            class="art-display"
-            @click="large = true"
-          >
-            <img :src="galleryImage(pic.id)" :alt="bi(pic.hint)" />
-            <Glyph name="expand" :size="25" />
-          </button>
-          <div class="picture-byline">
-            <span>{{ localName(chapterKey(pic.id)) }} · {{ pic.pos }}</span>
-            <button class="small-link" @click="large = true">
-              {{ t(localImage(pic.id) ? 'fullImage' : 'artView') }}
+          <template v-if="pictureVisible">
+            <button
+              :aria-label="t(localImage(pic.id) ? 'fullImage' : 'artView')"
+              ref="pictureControl"
+              class="art-display"
+              @click="large = true"
+            >
+              <img :src="galleryImage(pic.id)" :alt="bi(pic.hint)" />
+              <Glyph name="expand" :size="25" />
+            </button>
+            <div class="picture-byline">
+              <span>{{ localName(chapterKey(pic.id)) }} · {{ pic.pos }}</span>
+              <button class="small-link" @click="large = true">
+                {{ t(localImage(pic.id) ? 'fullImage' : 'artView') }}
+              </button>
+            </div>
+          </template>
+          <div v-else class="album-cover detail-cover">
+            <button type="button" class="action" data-reveal-art @click="revealArt(pic.id)">
+              <Glyph name="eye" />{{ bi(albumLabels.revealArt) }}
             </button>
           </div>
           <div class="game-quote" v-if="memory">
@@ -269,7 +351,7 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
           </button>
         </div>
         <div class="detail-copy">
-          <img v-if="!pic" class="story-icon" :src="logo(group)" alt="" />
+          <img v-if="!pic && reading.mode === 'full'" class="story-icon" :src="logo(group)" alt="" />
           <template v-if="note"
             ><h3>{{ other(note.title) }}</h3>
             <p>{{ bi(note.body) }}</p></template
@@ -279,10 +361,11 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
             <div class="game-quote">
               <small>{{ t('official') }}</small>
               <p>{{ bi(badge.hint) }}</p>
+              <p class="fine">{{ other(badge.hint) }}</p>
             </div>
           </template>
-          <template v-if="memory || badge">
-            <h3>{{ t('unlock') }}</h3>
+          <template v-if="(memory || badge) && answerVisible">
+            <h3 ref="answerTitle" tabindex="-1">{{ t('unlock') }}</h3>
             <p class="goal-text">{{ bi((memory ?? badge)!.goal) }}</p>
             <details v-if="route.length" class="fold" :open="route.length <= 3">
               <summary>{{ t('entry') }} · {{ localName(group) }}</summary>
@@ -294,6 +377,15 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
               <Glyph name="bookmark" :size="16" />{{ bi(saveText(group, origin, prefs.level)) }}
             </p>
           </template>
+          <button
+            v-else-if="memory || badge"
+            type="button"
+            class="action preview-reveal-answer"
+            data-reveal-answer
+            @click="revealAnswer(target.id)"
+          >
+            <Glyph name="guide" />{{ bi(albumLabels.revealAnswer) }}
+          </button>
           <div v-if="related.length" class="also">
             <h3>{{ t('associated') }}</h3>
             <button
@@ -305,7 +397,7 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
               {{ bi(a.title) }} <Glyph name="right" :size="14" />
             </button>
           </div>
-          <details class="fold refs">
+          <details v-if="answerVisible" class="fold refs">
             <summary>{{ t('evidence') }}</summary>
             <code v-for="src in sources" :key="src">{{ src }}</code>
             <code v-if="memory"
@@ -324,8 +416,12 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
         :label="goalLabel(target)"
         full
       />
-      <button class="action" @click="trace(target, 'guide')"><Glyph name="guide" />{{ t('guide') }}</button>
-      <button class="action ink" @click="trace(target)"><Glyph name="map" />{{ t('jump') }}</button>
+      <template v-if="answerVisible">
+        <button class="action" @click="trace(target, 'guide')">
+          <Glyph name="guide" />{{ t('guide') }}
+        </button>
+        <button class="action ink" @click="trace(target)"><Glyph name="map" />{{ t('jump') }}</button>
+      </template>
     </footer>
   </template>
 </template>

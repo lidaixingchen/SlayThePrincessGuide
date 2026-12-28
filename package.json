@@ -1,6 +1,6 @@
 {
   "name": "slay-the-princess-guide",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "license": "MIT",
   "description": "《再见公主》双语手绘攻略 · Interactive route guide for Slay the Princess",
   "repository": "github:lidaixingchen/SlayThePrincessGuide",
@@ -22,7 +22,12 @@
     "build:web": "pnpm run typecheck && node tools/drawing.mjs && vite build --mode web && node tools/offline.mjs web",
     "build:offline": "pnpm run typecheck && node tools/drawing.mjs && vite build --mode offline && node tools/offline.mjs offline",
     "test:web": "node tools/test-web.mjs",
-    "test:public": "node tools/browser.mjs web-dist/index.html"
+    "test:public": "node tools/browser.mjs web-dist/index.html",
+    "test:reading": "node tools/reading-browser.mjs web-dist/index.html",
+    "test:gallery": "node tools/album-browser.mjs web-dist/index.html",
+    "test:walk": "node tools/walk-browser.mjs web-dist/index.html",
+    "test:pwa": "node tools/pwa-browser.mjs",
+    "test:experience": "pnpm run test:reading && pnpm run test:walk && pnpm run test:gallery && pnpm run test:pwa"
   },
   "prettier": {
     "printWidth": 108,

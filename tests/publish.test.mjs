@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { memories, chapters } from '../src/domain/catalog.ts'
 import { imageList, displayFile, releaseFiles, settings } from '../tools/media.mjs'
+import { appShellFiles, manifests, pwaReleaseFiles, workerFile } from '../tools/pwa-assets.mjs'
 
 test('公开版仅选用 WebP 预览，完整版本使用玩家本地资源', async () => {
   const names = await imageList()
@@ -20,9 +21,8 @@ test('网站目录满足发布清单，独立于本机高清原画', { skip: !pr
   const names = await imageList()
   const expected = new Set([
     ...releaseFiles,
-    'guide.css',
-    'index.html',
-    'guide.js',
+    ...appShellFiles,
+    ...pwaReleaseFiles,
     ...names.map((n) => 'images/' + displayFile(n)),
   ])
   const files = (await readdir(dir, { recursive: true, withFileTypes: true })).filter((f) => f.isFile())
@@ -38,4 +38,28 @@ test('网站目录满足发布清单，独立于本机高清原画', { skip: !pr
   const html = await readFile(join(dir, 'index.html'), 'utf8')
   assert.ok(html.includes('./guide.js') && html.includes('./guide.css'))
   assert.ok(!html.includes('src/main.ts'))
+  assert.match(html, /worker-src 'self'/)
+  const { version } = JSON.parse(await readFile('package.json', 'utf8'))
+  const worker = await readFile(join(dir, workerFile), 'utf8')
+  assert.ok(worker.includes(JSON.stringify({ version }).slice(1, -1)))
+  assert.match(worker, /"buildId":"[^"]+"/)
+  for (const name of [...releaseFiles, ...appShellFiles])
+    assert.equal(worker.includes(JSON.stringify(name)), !name.endsWith('.excalidraw'), name)
+  for (const [file, labels] of Object.entries(manifests)) {
+    const manifest = JSON.parse(await readFile(join(dir, file), 'utf8'))
+    assert.equal(manifest.lang, labels.lang)
+    assert.equal(manifest.name, labels.name)
+    assert.equal(manifest.display, 'standalone')
+    assert.equal(manifest.start_url, './')
+    assert.equal(manifest.scope, './')
+    assert.deepEqual(
+      manifest.icons.map(({ sizes }) => sizes),
+      ['192x192', '512x512'],
+    )
+    for (const { src, sizes } of manifest.icons) {
+      const { format, width, height } = await sharp(join(dir, src)).metadata()
+      assert.equal(format, 'png')
+      assert.equal(width + 'x' + height, sizes)
+    }
+  }
 })

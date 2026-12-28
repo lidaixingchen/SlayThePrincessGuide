@@ -4,6 +4,7 @@ import type { Ref } from 'vue'
 import {
   prefs,
   t,
+  bi,
   ui,
   view,
   page,
@@ -22,12 +23,17 @@ import type { Page } from './state.ts'
 import Sidebar from './components/Sidebar.vue'
 import ToolButton from './components/ToolButton.vue'
 import Glyph from './components/Glyph.vue'
-import MapBoard from './components/MapBoard.vue'
+import MapStage from './components/MapStage.vue'
 import BookPage from './components/BookPage.vue'
 import Album from './components/Album.vue'
 import Guide from './components/Guide.vue'
 import Planner from './components/Planner.vue'
 import Overlay from './components/Overlay.vue'
+import Welcome from './components/Welcome.vue'
+import Companion from './components/Companion.vue'
+import { reading, chooseReading } from './reading.ts'
+import { modes } from './domain/reading.ts'
+import { readText as read } from './i18n/reading.ts'
 
 const pages: Page[] = ['map', 'guide', 'gallery', 'achievements', 'plan']
 const shortPage = (item: Page): string => t(`${item}Short`)
@@ -41,7 +47,7 @@ function focusSearch(): void {
   })
 }
 function keyboard(ev: KeyboardEvent): void {
-  if (ui.modal) return
+  if (ui.modal || !reading.chosen) return
   if (ev.target instanceof HTMLElement && ev.target.matches('input,textarea,select')) return
   if (ev.key === 'Escape') {
     if (ui.popover || ui.search || ui.menu) dismiss()
@@ -73,7 +79,8 @@ onUnmounted((): void => {
 })
 </script>
 <template>
-  <div class="shell" :class="{ collapsed: ui.collapsed, 'menu-open': ui.menu }">
+  <Welcome v-if="!reading.chosen" />
+  <div v-else class="shell" :class="{ collapsed: ui.collapsed, 'menu-open': ui.menu }">
     <div v-if="mobile && ui.menu" class="shade" @click="dismiss" />
     <Sidebar ref="sidebar" />
     <main class="workspace" :inert="mobile && ui.menu" @pointerdown="ui.search = ''">
@@ -128,10 +135,34 @@ onUnmounted((): void => {
               ><Glyph name="down" :size="13" />
             </button>
             <div v-if="ui.popover" class="reveal-menu">
-              <h3>{{ t('levels') }}</h3>
-              <p>{{ t('guardIntro') }}</p>
-              <button v-for="n in tiers" :key="n" :class="{ current: n === prefs.level }" @click="level(n)">
+              <h3>{{ bi(read.choose) }}</h3>
+              <div class="reading-switch">
+                <button
+                  v-for="mode in modes"
+                  :key="mode"
+                  :aria-pressed="reading.mode === mode"
+                  :data-reading-mode="mode"
+                  @click="chooseReading(mode)"
+                >
+                  {{ bi(read[mode]) }}
+                </button>
+              </div>
+              <p class="mode-help">{{ bi(read[`${reading.mode}Detail`]) }}</p>
+              <h3>{{ bi(read.spoiler) }}</h3>
+              <button
+                v-for="n in tiers"
+                :key="n"
+                :data-level="n"
+                :class="{ current: n === prefs.level }"
+                @click="level(n)"
+              >
                 {{ t(levelLabels[n]) }}<Glyph v-if="n === prefs.level" name="check" :size="16" />
+              </button>
+              <button class="open-reading" data-settings @click="openModal('reading')">
+                <Glyph name="settings" :size="17" />{{ bi(read.reading) }}<Glyph name="right" :size="16" />
+              </button>
+              <button class="open-reading" data-settings-art @click="openModal('art')">
+                <Glyph name="gallery" :size="17" />{{ bi(read.tools) }}<Glyph name="right" :size="16" />
               </button>
             </div>
           </div>
@@ -159,14 +190,22 @@ onUnmounted((): void => {
           />
         </div>
       </header>
-      <MapBoard v-if="view.page === 'map'" />
+      <MapStage v-if="view.page === 'map'" />
       <BookPage v-else>
         <Guide v-if="view.page === 'guide'" />
         <Planner v-else-if="view.page === 'plan'" />
         <Album v-else />
       </BookPage>
+      <ToolButton
+        v-if="mobile && view.page !== 'map'"
+        class="quick-find"
+        icon="search"
+        :label="t('openSearch')"
+        @click="focusSearch"
+      />
     </main>
     <Overlay v-if="ui.modal" />
+    <Companion />
     <div aria-live="polite" class="toasts">
       <div v-if="ui.toast">{{ t(ui.toast) }}</div>
       <div v-if="ui.error">{{ t('unavailable') }}</div>

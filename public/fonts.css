@@ -1,4 +1,47 @@
-@font-face{font-family:Brush;src:url("./ink.woff2") format("woff2");font-display:swap}
-@font-face{font-family:Song;src:url("./serif.woff2") format("woff2");font-weight:200 900;font-display:swap}
-@font-face{font-family:Labels;src:url("./labels.woff") format("woff");font-display:swap}
-:root{--paper-grain:url("./paper.svg")}
+@font-face {
+  font-family: 'Guide Brush';
+  src: url('./ink.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Guide Serif SC';
+  src: url('./serif.woff2') format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Guide Sans SC';
+  src: url('./labels.woff') format('woff');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Guide Book';
+  src: url('./book.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Guide Book';
+  src: url('./book-italic.woff2') format('woff2');
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Guide Narrator';
+  src: url('./narrator.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Guide Princess';
+  src: url('./princess.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Guide Eldritch';
+  src: url('./eldritch.woff2') format('woff2');
+  font-display: swap;
+}
+:root {
+  --paper-grain: url('./paper.svg');
+}

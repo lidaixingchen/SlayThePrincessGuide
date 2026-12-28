@@ -1,10 +1,12 @@
-import raw from '../data/strokes.json' with { type: 'json' }
+import { readSection } from '../sections.ts'
+import { INK_FILE } from '../domain/sections.ts'
 import { artUrl } from '../media.ts'
 import { vertices, area, center, caption, fromGroup, visible } from '../domain/navigation.ts'
 import type { Route, Box, Vertex } from '../domain/navigation.ts'
 import type { Camera } from '../state.ts'
 import { ordered, chapter, asPair, START, BETWEEN, FINALE, chapterTier } from '../domain/catalog.ts'
 import type { Language, Tier, Chapter } from '../domain/catalog.ts'
+import { onTypefaceChange } from '../typography.ts'
 
 type Segment = [number[], string, string, number, string, string]
 interface Shape extends Box {
@@ -37,7 +39,19 @@ export interface Paint {
   hover: number
   mini?: boolean
 }
-const STROKES: Shape[] = raw as unknown as Shape[]
+let strokes: Shape[] = []
+let drawing: Promise<void> | undefined
+export function loadDrawing(): Promise<void> {
+  drawing ??= readSection(INK_FILE)
+    .then(async (response: Response): Promise<void> => {
+      strokes = (await response.json()) as Shape[]
+    })
+    .catch((e: unknown): never => {
+      drawing = undefined
+      throw e
+    })
+  return drawing
+}
 const glyphs: WeakMap<Segment, Path2D> = new WeakMap()
 const dashes: Map<string, number[]> = new Map()
 const textLayouts: Map<string, TextLines> = new Map()
@@ -60,6 +74,7 @@ const VIGNETTE_INNER: number = 0.64
 const VIGNETTE_EDGE: number = 0.99
 const DETAIL_SCALE: number = 0.29
 const SMALL_FONT: number = 11
+const MAP_FONT_SAMPLE: Record<Language, string> = { zh: '再见公主', en: 'Slay the Princess' }
 const PIN_RADIUS: number = 3.6
 const MINI_RADIUS: number = 1.55
 const CHIP_GAP: number = 3
@@ -118,6 +133,29 @@ const fill = (color: string, dark: boolean): string =>
   dark ? (darkFill[color] ?? '#433e3f') : color === '#ffffff' ? PAPER : color
 const artFiles: Map<string, HTMLImageElement> = new Map()
 export const clearText = (): void => textLayouts.clear()
+
+let mapRepaint: WeakRef<() => void> | undefined
+let mapFontsReady: Promise<void> | undefined
+const mapFamilies: Map<Language, string> = new Map()
+
+function mapTypeface(lang: Language): string {
+  const cached: string | undefined = mapFamilies.get(lang)
+  if (cached) return cached
+  const family: string = getComputedStyle(document.documentElement)
+    .getPropertyValue('--map-' + lang)
+    .trim()
+  mapFamilies.set(lang, family)
+  return family
+}
+
+export function redrawMapText(): void {
+  mapFamilies.clear()
+  clearText()
+  mapRepaint?.deref()?.()
+}
+
+onTypefaceChange(redrawMapText)
+
 export function preload(request: () => void): void {
   const list: string[] = [...ARTS.map((art: Artwork): string => art.src), CAPTION_IMAGE]
   list.forEach((file: string): void => {
@@ -126,10 +164,13 @@ export function preload(request: () => void): void {
     img.src = file === CAPTION_IMAGE ? './' + file : artUrl(file)
     artFiles.set(file, img)
   })
-  void document.fonts.load('24px Labels', '公主').then((): void => {
-    clearText()
-    request()
-  })
+  mapRepaint = new WeakRef(request)
+  mapFontsReady ??= Promise.allSettled(
+    (Object.keys(MAP_FONT_SAMPLE) as Language[]).map(
+      (lang: Language): Promise<FontFace[]> =>
+        document.fonts.load(`bold ${SMALL_FONT}px ${mapTypeface(lang)}`, MAP_FONT_SAMPLE[lang]),
+    ),
+  ).then(redrawMapText)
 }
 export function hitNode(x: number, y: number, scale: number, tier: Tier): number {
   if (scale < DETAIL_SCALE) {
@@ -173,7 +214,7 @@ export const inside = (cam: Camera): Camera => ({
   y: Math.max(0, Math.min(area.height, cam.y)),
   scale: cam.scale,
 })
-function layout(ctx: CanvasRenderingContext2D, id: number, lang: Language): TextLines {
+function layout(ctx: CanvasRenderingContext2D, id: number, lang: Language, family: string): TextLines {
   const key: string = lang + id
   const cached: TextLines | undefined = textLayouts.get(key)
   if (cached) return cached
@@ -181,9 +222,6 @@ function layout(ctx: CanvasRenderingContext2D, id: number, lang: Language): Text
   const isEn: boolean = lang === 'en'
   const text: string = caption(v.n, lang)
   const prominent: boolean = gates.has(id) || v.n === RESTART_CAPTION
-  const family: string = isEn
-    ? 'Georgia, "Times New Roman", serif'
-    : 'Labels, "Microsoft YaHei", sans-serif'
   const maxWidth: number = v.box ? Math.max(v.w, v.box.w * 0.83) : v.w * 1.08
   const maxHeight: number = v.box ? Math.max(v.h, v.box.h * 0.78) : v.h * 1.07
   const base: number = prominent ? Math.min(v.size * 1.06, maxHeight) : v.size
@@ -278,7 +316,13 @@ function gateTitle(id: number, lang: Language): string {
   return asPair(gateNames.get(v.key) ?? chapter(v.key).title, lang)
 }
 // 缩小时将章名移到空位，保持标注与点击区域一致。
-function overviewLabels(ctx: CanvasRenderingContext2D, p: Paint, clip: Box, selected: Set<number>): void {
+function overviewLabels(
+  ctx: CanvasRenderingContext2D,
+  p: Paint,
+  clip: Box,
+  selected: Set<number>,
+  family: string,
+): void {
   const scale: number = p.cam.scale
   const pad: number = CHIP_GAP / scale
   const line: number = CHIP_HEIGHT / scale
@@ -297,8 +341,7 @@ function overviewLabels(ctx: CanvasRenderingContext2D, p: Paint, clip: Box, sele
     return { x: x - radius, y: y - radius, w: radius * 2, h: radius * 2 }
   })
   labelBounds.clear()
-  ctx.font =
-    'bold ' + SMALL_FONT / scale + 'px ' + (p.lang === 'zh' ? 'Labels, sans-serif' : 'Georgia, serif')
+  ctx.font = `bold ${SMALL_FONT / scale}px ${family}`
   ctx.lineJoin = 'round'
   for (const id of list) {
     const [x, y]: [number, number] = center(vertices[id]!.box ?? vertices[id]!)
@@ -358,7 +401,8 @@ export function paint(ctx: CanvasRenderingContext2D, p: Paint): void {
   ctx.lineJoin = 'round'
   if (!p.mini) art(ctx, p, clip)
   const small: boolean = cam.scale < DETAIL_SCALE
-  STROKES.forEach((shape: Shape, i: number): void => {
+  const family: string = p.mini ? '' : mapTypeface(p.lang)
+  strokes.forEach((shape: Shape, i: number): void => {
     if (!intersects(clip, shape, 30) || (shape.node >= 0 && !visible(shape.node, p.tier))) return
     const active: boolean = shape.line ? arrows.has(i) : selected.has(shape.node) && shape.node >= 0
     ctx.globalAlpha = active ? 1 : filter ? 0.21 : small ? 0.46 : 1
@@ -392,7 +436,7 @@ export function paint(ctx: CanvasRenderingContext2D, p: Paint): void {
     }
     if (v.size * cam.scale < MIN_LABEL && !active && !hover && !selectedHere && (!v.box || small)) return
     if (!v.image) {
-      const box: TextLines = layout(ctx, id, p.lang)
+      const box: TextLines = layout(ctx, id, p.lang, family)
       ctx.font = box.font
       if (v.cover) {
         ctx.fillStyle = bg
@@ -412,6 +456,6 @@ export function paint(ctx: CanvasRenderingContext2D, p: Paint): void {
       ctx.stroke()
     }
   })
-  if (small && !p.mini) overviewLabels(ctx, p, clip, selected)
+  if (small && !p.mini) overviewLabels(ctx, p, clip, selected, family)
   ctx.globalAlpha = 1
 }

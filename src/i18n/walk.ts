@@ -1,0 +1,36 @@
+import type { Pair } from '../domain/catalog.ts'
+
+export const walkLabels = {
+  all: ['完整流程', 'Full route'],
+  follow: ['逐步跟随', 'Follow step by step'],
+  window: ['在小窗口打开', 'Open a small window'],
+  companion: ['游戏伴随模式', 'Game companion'],
+  return: ['返回攻略', 'Return to guide'],
+  operation: ['当前操作', 'Current action'],
+  completed: ['已完成步骤', 'Completed steps'],
+  previous: ['上一步', 'Previous'],
+  next: ['下一步', 'Next'],
+  done: ['完成此步', 'Mark done'],
+  choicesInEnglish: ['显示英文游戏选项', 'Show choices in English'],
+  choicesInChinese: ['显示中文游戏选项', 'Show choices in Chinese'],
+  map: ['在地图定位', 'Locate on map'],
+  recommendation: ['游戏选项 · 建议选择', 'Game choices · Recommended'],
+  instruction: ['攻略提示', 'Guide note'],
+  alternatives: ['其他选项', 'Other choices'],
+  revealResults: ['显示选项结果', 'Reveal choice outcomes'],
+  protectedResult: ['结果受当前剧透范围保护', 'Outcome hidden by your spoiler settings'],
+  hideResults: ['隐藏选项结果', 'Hide choice outcomes'],
+  revealDetails: ['显示章节细节和插画', 'Reveal chapter details and artwork'],
+  hideDetails: ['隐藏章节细节和插画', 'Hide chapter details and artwork'],
+  routeMode: ['流程显示方式', 'Route display'],
+  progress: ['跟随进度', 'Route progress'],
+  blocked: [
+    '小窗口未打开，请检查浏览器的弹窗设置。',
+    'Check your browser’s pop-up settings to open a small window.',
+  ],
+  target: ['当前目标', 'Current target'],
+  savePrompt: [
+    '在当前分支选择前存一个独立档位，重玩时可直接返回。',
+    'Keep a separate save before the current branching choice so you can return to it.',
+  ],
+} satisfies Record<string, Pair>

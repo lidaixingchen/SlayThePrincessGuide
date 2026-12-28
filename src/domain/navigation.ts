@@ -126,9 +126,22 @@ export function originAt(id: number, preferred: string = ''): string {
   return evidence?.origin || variant(key, preferred).origin
 }
 const voiceAnchors: Set<number> = new Set(voices.slice(1).map((v: Voice): number => v.anchor))
-function minLevel(v: Vertex): Tier {
+// 剃刀的第二章与后两章共用一个章节键。沿箭头走到两道第三章标题前，保留第二章的小屋和地下室。
+const RAZOR_THIRD_TITLES: Set<number> = new Set([86, 87])
+function razorCabinNodes(): Set<number> {
+  const nodes: Set<number> = new Set([fromGroup('razor')])
+  for (const id of nodes) {
+    for (const [, next] of links.get(id) ?? []) {
+      const node: Vertex = vertices[next]!
+      if (node.key === 'razor' && !RAZOR_THIRD_TITLES.has(node.n)) nodes.add(next)
+    }
+  }
+  return nodes
+}
+const razorCabin: Set<number> = razorCabinNodes()
+function minLevel(v: Vertex, id: number): Tier {
   if (FINAL_NOTES.has(v.n)) return 4
-  if (LATER_TITLES.has(v.n) || (v.key === 'razor' && v.n !== chapter('razor').anchor)) return 3
+  if (LATER_TITLES.has(v.n) || (v.key === 'razor' && !razorCabin.has(id))) return 3
   if ((voiceAnchors.has(v.n) || v.n === VOICE_NAMES) && v.key === START) return 2
   return chapterTier(v.key)
 }

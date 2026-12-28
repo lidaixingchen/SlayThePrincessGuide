@@ -9,6 +9,7 @@ import {
   chapterTier,
   chapterCover,
   visibleMemory,
+  visibleAward,
 } from '../src/domain/catalog.ts'
 import {
   search,
@@ -24,6 +25,20 @@ import {
   fromGroup,
   originAt,
 } from '../src/domain/navigation.ts'
+test('各级剧透范围内打开的记忆和成就都能在地图定位，剃刀从第三章标题开始隐藏后续', () => {
+  for (const tier of [1, 2, 3, 4]) {
+    for (const item of memories.values())
+      if (visibleMemory(item, tier))
+        assert.ok(visible(focusAt(item.target, item.origin, item.anchor), tier), item.id)
+    for (const item of awards)
+      if (visibleAward(item, tier))
+        assert.ok(visible(focusAt(item.key, item.origin, item.anchor), tier), item.id)
+  }
+  for (const anchor of [86, 87, 91, 93, 95]) {
+    assert.equal(visible(pin(anchor, 'razor'), 2), false)
+    assert.equal(visible(pin(anchor, 'razor'), 3), true)
+  }
+})
 test('搜索兼容中英文、格位、角色简称和脚本成就编号', () => {
   assert.equal(search('The Thorn', 4)[0].id, 'thorn')
   assert.equal(search('棘刺', 4)[0].id, 'thorn')

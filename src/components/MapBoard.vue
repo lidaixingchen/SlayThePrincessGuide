@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import type { Ref, ComputedRef } from 'vue'
-import { paint, hitNode, inside, viewport, preload } from '../map/drawing.ts'
+import { paint, hitNode, inside, viewport, preload, redrawMapText } from '../map/drawing.ts'
 import type { Paint } from '../map/drawing.ts'
 import { vertices, area, center, edges, fromGroup, visible } from '../domain/navigation.ts'
 import type { Box, Edge, Vertex } from '../domain/navigation.ts'
 import { chapterCover, START } from '../domain/catalog.ts'
 import { galleryImage, pictures } from '../media.ts'
+import { showPicture } from '../reading.ts'
 import {
   ui,
   view,
@@ -360,6 +361,7 @@ function keys(ev: KeyboardEvent): void {
   ev.preventDefault()
 }
 watch([cam, hover], schedule)
+watch((): boolean => prefs.reading.clearType, redrawMapText, { flush: 'post' })
 watch(pictures, (): void => preload(schedule))
 watch(
   [currentTrail, prefs, overview, mini],
@@ -383,6 +385,7 @@ onMounted((): void => {
   observer.observe(board.value!)
   if (ui.pendingFocus && view.focus >= 0) focus()
   preload(schedule)
+  redrawMapText()
   drawMini()
   window.addEventListener('keydown', keys)
 })
@@ -431,7 +434,7 @@ onUnmounted((): void => {
       :style="{ left: tooltip.x + 'px', top: tooltip.y + 'px' }"
     >
       <img
-        v-if="tooltip.group"
+        v-if="tooltip.group && showPicture(chapterCover(tooltip.group, '', prefs.level))"
         :src="galleryImage(chapterCover(tooltip.group, '', prefs.level), true)"
         alt=""
       />

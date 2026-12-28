@@ -52,6 +52,21 @@ const endingBadges: Record<Ending, string> = {
   slay_whoops: 'ACH_END_SLAY_ALT',
 }
 const tabs: PlanTab[] = ['currentRun', 'plans', 'collection']
+const revealed: Ref<boolean> = ref(false)
+const showPlanner: ComputedRef<boolean> = computed(
+  (): boolean => prefs.level === 4 && (prefs.reading.mode === 'full' || revealed.value),
+)
+watch(
+  [(): string => prefs.reading.mode, (): number => prefs.level],
+  (): void => {
+    revealed.value = false
+  },
+  { flush: 'sync' },
+)
+function revealPlanner(): void {
+  level(4)
+  revealed.value = true
+}
 const source: Ref<string> = ref(run.value.active?.origin ?? roots[0]!.key)
 const entry: Ref<string> = ref(run.value.active?.key ?? source.value)
 const targets: ComputedRef<Chapter[]> = computed((): Chapter[] =>
@@ -186,15 +201,15 @@ watch(
 <template>
   <div class="page-title">
     <h1>{{ t('plan') }}</h1>
-    <button v-if="prefs.level === 4" class="small-link" @click="redTable">
+    <button v-if="showPlanner" class="small-link" @click="redTable">
       <Glyph name="scroll" />{{ t('redRules') }}
     </button>
   </div>
-  <section v-if="prefs.level !== 4" class="empty">
+  <section v-if="!showPlanner" class="empty">
     <Glyph name="lock" :size="30" />
     <h2>{{ t('protected') }}</h2>
     <p>{{ t('phaseNotice') }}</p>
-    <button class="action" @click="level(4)">{{ t('showAll') }}</button>
+    <button class="action" data-reveal-planner @click="revealPlanner">{{ t('showAll') }}</button>
   </section>
   <template v-else>
     <div class="under-tabs">

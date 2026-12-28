@@ -1,19 +1,23 @@
 import { readFile } from 'node:fs/promises'
+import { fontFiles } from './typography.mjs'
+import { sectionFiles } from './sections.mjs'
 
 export const releaseFiles = [
-  'fonts.css',
-  'ink.woff2',
-  'serif.woff2',
-  'labels.woff',
-  'seal.svg',
-  'paper.svg',
-  'cabin-caption.webp',
-  'guide.excalidraw',
-  'guide.en.excalidraw',
-  'guide-map.zh.js',
-  'guide-map.en.js',
-  'OFL.txt',
-  'credits.txt',
+  ...new Set([
+    'fonts.css',
+    'ink.woff2',
+    'serif.woff2',
+    'labels.woff',
+    ...fontFiles,
+    'seal.svg',
+    'paper.svg',
+    'cabin-caption.webp',
+    'guide.excalidraw',
+    'guide.en.excalidraw',
+    ...sectionFiles,
+    'OFL.txt',
+    'credits.txt',
+  ]),
 ]
 
 export const onlineFolder = 'web-dist'

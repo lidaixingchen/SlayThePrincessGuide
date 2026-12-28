@@ -239,6 +239,11 @@ export const messages = {
   done: ['进度已更新', 'Progress updated'],
   undo: ['撤销', 'Undo'],
   export: ['导出攻略备份', 'Export backup'],
+  routeBookmarks: ['已记录的路线', 'Saved routes'],
+  mergeBookmarks: [
+    '合并已完成的步骤。两边都有记录时，保留本机正在阅读的位置。',
+    'Completed steps are merged. If a route exists on both devices, your current position here is kept.',
+  ],
   localOnly: [
     '进度保存在当前浏览器。更换浏览器或移动文件前可导出备份。',
     'Progress stays in this browser. Back up before moving files or changing browsers.',

@@ -163,7 +163,7 @@ defineExpose({ focusField })
             >{{ t(row.kind) }}<span v-if="row.kind !== 'chapter'"> · {{ localName(row.key) }}</span></small
           >
           <span>{{ bi(row.label) }}</span>
-          <small v-if="row.sub">{{ bi(row.sub) }}</small>
+          <small v-if="row.sub && prefs.reading.mode === 'full'">{{ bi(row.sub) }}</small>
         </button>
       </template>
       <template v-else>

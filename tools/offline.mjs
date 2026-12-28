@@ -1,5 +1,6 @@
 import { copyFile, mkdir, readFile, writeFile, readdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { appShellFiles, pwaReleaseFiles, writePwaAssets } from './pwa-assets.mjs'
 import {
   displayFile,
   imageList,
@@ -17,9 +18,13 @@ const entry = '<script type="module" src="./src/main.ts"></script>'
 const script = '<script defer src="./guide.js"></script>'
 const stylesheet = '<link rel="stylesheet" href="./guide.css">'
 const files = new Map(releaseFiles.map((name) => [name, join('public', name)]))
+const publicImages = []
 for (const name of await imageList()) {
-  if (web) files.set('images/' + displayFile(name), join(previews, displayFile(name)))
-  else files.set('game/' + name, join(originals, name))
+  if (web) {
+    const target = 'images/' + displayFile(name)
+    publicImages.push(target)
+    files.set(target, join(previews, displayFile(name)))
+  } else files.set('game/' + name, join(originals, name))
 }
 for (const folder of new Set([...files.keys()].map((name) => dirname(join(dest, name)))))
   await mkdir(folder, { recursive: true })
@@ -38,13 +43,20 @@ if (web) {
   const socialImage = new URL('images/woods.webp', site.homepage)
   html = html.replace('</head>', '  <meta property="og:image" content="' + socialImage.href + '">\n</head>')
   const policy =
-    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
   const tag = '<meta http-equiv="Content-Security-Policy" content="' + policy + '">'
   html = html.replace('<head>', '<head>\n  ' + tag)
 }
 await writeFile(join(dest, 'index.html'), html)
 if (web) {
-  const allowed = new Set([...files.keys(), 'index.html', 'guide.js', 'guide.css'])
+  const { version } = JSON.parse(await readFile('package.json', 'utf8'))
+  await writePwaAssets({
+    destination: dest,
+    version,
+    shellFiles: [...appShellFiles, ...releaseFiles],
+    imageFiles: publicImages,
+  })
+  const allowed = new Set([...files.keys(), ...appShellFiles, ...pwaReleaseFiles])
   const entries = await readdir(dest, { recursive: true, withFileTypes: true })
   for (const item of entries) {
     if (item.isDirectory()) continue

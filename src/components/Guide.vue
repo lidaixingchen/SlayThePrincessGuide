@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, reactive } from 'vue'
 import type { ComputedRef } from 'vue'
 import {
   variants,
@@ -11,11 +11,10 @@ import {
   branches,
   awards,
   cell,
-  saveText,
   chapterCover,
 } from '../domain/catalog.ts'
 import { logo, galleryImage } from '../media.ts'
-import type { Achievement, Chapter, Memory, Variant, Outcome } from '../domain/catalog.ts'
+import type { Achievement, Chapter, Memory, Variant, Outcome, Step } from '../domain/catalog.ts'
 import { facts, voices, visibleFact } from '../domain/navigation.ts'
 import type { Fact, Voice } from '../domain/navigation.ts'
 import {
@@ -29,7 +28,6 @@ import {
   prefs,
   steps,
   showGroup,
-  moveToStep,
   preview,
   partLabels,
   trace,
@@ -39,8 +37,29 @@ import {
   page,
   progress,
 } from '../state.ts'
+import { walkContextKey } from '../domain/walk-progress.ts'
+import type { WalkContext } from '../domain/walk-progress.ts'
+import { walkLabels } from '../i18n/walk.ts'
+import { reading } from '../reading.ts'
+import { captureWalkContext, locateWalkStep, openCompanion } from '../walk.ts'
 import CheckMark from './CheckMark.vue'
 import Glyph from './Glyph.vue'
+import WalkSequence from './WalkSequence.vue'
+import ChapterMark from './ChapterMark.vue'
+
+const context: ComputedRef<WalkContext> = computed(captureWalkContext)
+const revealedDetails: Set<string> = reactive(new Set<string>())
+const revealKey: ComputedRef<string> = computed((): string =>
+  JSON.stringify([reading.mode, walkContextKey(context.value)]),
+)
+const showDetails: ComputedRef<boolean> = computed(
+  (): boolean => reading.mode === 'full' || revealedDetails.has(revealKey.value),
+)
+function toggleDetails(): void {
+  const key: string = revealKey.value
+  if (revealedDetails.has(key)) revealedDetails.delete(key)
+  else revealedDetails.add(key)
+}
 const destinations: ComputedRef<Chapter[]> = computed((): Chapter[] =>
   view.key === START
     ? roots.filter((g: Chapter): boolean => prefs.level >= chapterTier(g.key))
@@ -80,6 +99,9 @@ function onMap(): void {
   if (view.track) trace(view.track)
   else showGroup(view.key, 'map', view.origin)
 }
+function stepOnMap(step: Step, index: number): void {
+  locateWalkStep(context.value, step, index)
+}
 function openFact(f: Fact): void {
   preview({ kind: 'fact', id: String(facts.indexOf(f)) })
 }
@@ -91,11 +113,13 @@ function references(): void {
 }
 </script>
 <template>
-  <div class="chapter-hero">
-    <img class="hero-drawing" :src="galleryImage(hero)" :alt="bi(current.title)" />
+  <div :key="current.key" class="chapter-hero" :class="{ 'walk-hero-text': !showDetails }">
+    <img v-if="showDetails" class="hero-drawing" :src="galleryImage(hero)" :alt="bi(current.title)" />
     <div class="hero-copy">
       <div class="kicker">
-        {{ t(partLabels[chapterTier(view.key)]) }} <Glyph name="star" :size="13" /> {{ t('guide') }}
+        {{ t(partLabels[chapterTier(view.key)]) }}
+        <span class="chapter-kind"><Glyph name="star" :size="13" /> {{ t('guide') }}</span
+        ><ChapterMark />
       </div>
       <h1>{{ bi(current.title) }}</h1>
       <p>{{ other(current.title) }}</p>
@@ -109,11 +133,28 @@ function references(): void {
       {{ t('exitTrack') }}
     </button>
   </div>
-  <div class="reading-columns">
+  <div class="reading-columns" :class="{ 'walk-reading-text': !showDetails }">
     <div>
-      <div class="line-heading">
+      <div class="line-heading walk-guide-heading">
         <h2>{{ t('routeSteps') }}</h2>
-        <button class="small-link" @click="onMap"><Glyph name="map" />{{ t('showPath') }}</button>
+        <div class="walk-guide-actions">
+          <button
+            class="small-link walk-show-path"
+            :aria-label="t('showPath')"
+            :title="t('showPath')"
+            @click="onMap"
+          >
+            <Glyph name="map" /><span>{{ t('showPath') }}</span>
+          </button>
+          <button
+            v-if="steps.length"
+            class="action walk-companion-entry"
+            type="button"
+            @click="openCompanion"
+          >
+            <Glyph name="panel" :size="17" />{{ bi(walkLabels.companion) }}
+          </button>
+        </div>
       </div>
       <div v-if="activeVariant.origin" class="origin-row">
         <span>{{ t('from') }}</span>
@@ -130,21 +171,18 @@ function references(): void {
           {{ localName(v.origin) }}<Glyph v-if="variants[view.key]!.length === 1" name="right" :size="13" />
         </button>
       </div>
-      <ol class="step-list guide-steps">
-        <li v-for="(s, i) in steps" :key="i">
-          <button @click="moveToStep(s, i)" :title="t('jump')">
-            {{ bi(s.text) }}<Glyph name="pin" :size="15" />
-          </button>
-        </li>
-      </ol>
-      <div class="save-box">
-        <Glyph name="bookmark" />
-        <div>
-          <strong>{{ t('savePoint') }}</strong>
-          <p>{{ bi(saveText(view.key, view.origin, prefs.level)) }}</p>
-        </div>
-      </div>
-      <div v-if="destinations.length" class="guide-section">
+      <WalkSequence :context="context" :steps="steps" @locate="stepOnMap" />
+      <button
+        v-if="reading.mode !== 'full'"
+        class="small-link walk-reveal-guide"
+        type="button"
+        :aria-expanded="showDetails"
+        @click="toggleDetails"
+      >
+        <Glyph :name="showDetails ? 'eyeOff' : 'eye'" :size="17" />
+        {{ bi(showDetails ? walkLabels.hideDetails : walkLabels.revealDetails) }}
+      </button>
+      <div v-if="showDetails && destinations.length" class="guide-section">
         <div class="line-heading">
           <h2>{{ t('linkTo') }}</h2>
         </div>
@@ -155,7 +193,7 @@ function references(): void {
           </button>
         </div>
       </div>
-      <div v-if="options.length" class="guide-section">
+      <div v-if="showDetails && options.length" class="guide-section">
         <div class="line-heading">
           <h2>{{ t('otherOutcomes') }}</h2>
           <button v-if="prefs.level === 4" class="small-link" @click="page('plan')">{{ t('plan') }}</button>
@@ -169,7 +207,7 @@ function references(): void {
           </button>
         </div>
       </div>
-      <div class="guide-section" v-if="comments.length">
+      <div class="guide-section" v-if="showDetails && comments.length">
         <div class="line-heading">
           <h2>{{ t('notes') }}</h2>
         </div>
@@ -179,7 +217,7 @@ function references(): void {
         </button>
       </div>
     </div>
-    <aside class="chapter-aside">
+    <aside v-if="showDetails" class="chapter-aside">
       <div v-if="activeVariant.companions" class="voice extra-voices">
         <img :src="logo(view.key)" alt="" />
         <div>

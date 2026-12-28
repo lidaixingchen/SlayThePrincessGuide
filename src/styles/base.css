@@ -12,9 +12,17 @@
   --white: #f6f1e6;
   --shadow: #2e211324;
   --grain: 0.33;
-  --serif: Georgia, 'Times New Roman', Song, 'Noto Serif CJK SC', 'Songti SC', SimSun, serif;
-  --hand: Brush, 'STKaiti', KaiTi, Song, serif;
-  --sans: 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', Arial, sans-serif;
+  --serif-zh: 'Guide Serif SC', 'Noto Serif CJK SC', 'Songti SC', SimSun, serif;
+  --menu-en: var(--local-kelmscott, 'Guide Book'), 'Guide Book', var(--serif-zh);
+  --map-zh: var(--local-kaiti, 'Guide Sans SC'), 'Guide Sans SC', var(--sans);
+  --map-en: var(--menu-en);
+  --serif: var(--serif-zh);
+  --hand: var(--local-kaiti, 'Guide Brush'), 'Guide Brush', var(--serif-zh);
+  --menu: var(--local-kaiti, 'Guide Serif SC'), var(--serif-zh);
+  --sans: 'Guide Narrator', 'Guide Sans SC', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+  --princess: 'Guide Princess', 'Guide Brush', var(--serif-zh);
+  --eldritch: 'Guide Eldritch', 'Guide Brush', var(--serif-zh);
+  --voice: var(--sans);
   --column: clamp(270px, 21.8vw, 334px);
   --bar: 66px;
   --side: var(--column);
@@ -24,12 +32,13 @@
   line-height: 1.65;
   color: var(--ink);
   background: var(--paper);
-  font-synthesis: weight;
+  font-synthesis: weight style;
   accent-color: var(--red);
 }
-:root[lang='en'] {
-  --hand: Georgia, 'Times New Roman', serif;
-  --serif: Georgia, 'Times New Roman', serif;
+:root:lang(en) {
+  --hand: var(--menu-en);
+  --menu: var(--menu-en);
+  --serif: var(--menu-en);
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -138,7 +147,7 @@ h3 {
   letter-spacing: 0.035em;
 }
 :lang(en) :is(h1, h2) {
-  letter-spacing: -0.035em;
+  letter-spacing: normal;
   line-height: 1.16;
 }
 a {

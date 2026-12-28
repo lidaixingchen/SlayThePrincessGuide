@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import type { ComputedRef } from 'vue'
+import { computed, ref, watch } from 'vue'
+import type { ComputedRef, Ref } from 'vue'
 import { captions, edges, visible, focusAt, occurrences } from '../domain/navigation.ts'
 import type { Edge } from '../domain/navigation.ts'
 import {
@@ -34,7 +34,21 @@ import {
   preview,
 } from '../state.ts'
 import Glyph from './Glyph.vue'
+import { reading, showPicture } from '../reading.ts'
+import { readText as read } from '../i18n/reading.ts'
 import ToolButton from './ToolButton.vue'
+const exposed: Ref<number | null> = ref(null)
+watch(
+  [
+    (): string => reading.mode,
+    (): number => view.focus,
+    (): string => view.origin,
+    (): number => prefs.level,
+  ],
+  (): void => {
+    exposed.value = null
+  },
+)
 defineEmits<{ fit: [] }>()
 function onSelection(item: Memory | Achievement): boolean {
   if (item.anchor !== selected.value?.n || item.id === view.track?.id) return false
@@ -72,7 +86,7 @@ const exits: ComputedRef<number[]> = computed((): number[] => [
       ><ToolButton icon="close" :label="t('close')" @click="view.inspect = false" />
     </header>
     <div class="inspector-head">
-      <img :src="logo(view.key)" alt="" />
+      <img v-if="reading.mode === 'full'" :src="logo(view.key)" alt="" />
       <h2>{{ trackText }}</h2>
       <p>{{ other(chapter(view.key).title) }}</p>
     </div>
@@ -100,42 +114,56 @@ const exits: ComputedRef<number[]> = computed((): number[] => [
         {{ t('sourceRoute') }} {{ localName(route.origin) }}
       </button>
     </div>
-    <h3>{{ t('routeSteps') }}</h3>
-    <ol class="step-list">
-      <li v-for="(s, j) in steps" :key="j" :class="{ current: s.anchor === selected.n }">
-        <button @click="moveToStep(s, j)">{{ bi(s.text) }}</button>
-      </li>
-    </ol>
-    <p class="save-box">
-      <Glyph name="bookmark" :size="17" />{{ bi(saveText(view.key, view.origin, prefs.level)) }}
-    </p>
-    <template v-if="pictures.length">
-      <h3>{{ t('related') }}</h3>
-      <div class="photo-sheet">
-        <button
-          v-for="m in pictures"
-          :key="m.id"
-          :data-linked-memory="m.id"
-          :title="localName(chapterKey(m.id)) + ' ' + m.pos + ' · ' + bi(m.hint)"
-          :aria-label="localName(chapterKey(m.id)) + ' ' + m.pos"
-          @click="preview({ kind: 'memory', id: m.id })"
-        >
-          <img :src="galleryImage(m.id, true)" alt="" loading="lazy" /><span>{{ m.pos }}</span>
-        </button>
-      </div>
-    </template>
-    <template v-if="badges.length">
-      <h3>{{ t('associated') }}</h3>
-      <div class="path-choices">
-        <button
-          v-for="a in badges"
-          :key="a.id"
-          class="small-link"
-          @click="preview({ kind: 'achievement', id: a.id })"
-        >
-          {{ bi(a.title) }} <Glyph name="right" :size="14" />
-        </button>
-      </div>
+    <button
+      v-if="reading.mode !== 'full'"
+      class="small-link reading-route"
+      @click="exposed = exposed === view.focus ? null : view.focus"
+    >
+      <Glyph :name="exposed === view.focus ? 'eyeOff' : 'eye'" />{{
+        bi(exposed === view.focus ? read.conceal : read.reveal)
+      }}
+    </button>
+    <template v-if="reading.mode === 'full' || exposed === view.focus">
+      <h3>{{ t('routeSteps') }}</h3>
+      <ol class="step-list">
+        <li v-for="(s, j) in steps" :key="j" :class="{ current: s.anchor === selected.n }">
+          <button @click="moveToStep(s, j)">{{ bi(s.text) }}</button>
+        </li>
+      </ol>
+      <p class="save-box">
+        <Glyph name="bookmark" :size="17" />{{ bi(saveText(view.key, view.origin, prefs.level)) }}
+      </p>
+      <template v-if="pictures.length">
+        <h3>{{ t('related') }}</h3>
+        <div class="photo-sheet">
+          <button
+            v-for="m in pictures"
+            :key="m.id"
+            :data-linked-memory="m.id"
+            :title="localName(chapterKey(m.id)) + ' ' + m.pos + ' · ' + bi(m.hint)"
+            :aria-label="localName(chapterKey(m.id)) + ' ' + m.pos"
+            @click="preview({ kind: 'memory', id: m.id })"
+          >
+            <img v-if="showPicture(m.id)" :src="galleryImage(m.id, true)" alt="" loading="lazy" /><Glyph
+              v-else
+              name="lock"
+            /><span>{{ m.pos }}</span>
+          </button>
+        </div>
+      </template>
+      <template v-if="badges.length">
+        <h3>{{ t('associated') }}</h3>
+        <div class="path-choices">
+          <button
+            v-for="a in badges"
+            :key="a.id"
+            class="small-link"
+            @click="preview({ kind: 'achievement', id: a.id })"
+          >
+            {{ bi(a.title) }} <Glyph name="right" :size="14" />
+          </button>
+        </div>
+      </template>
     </template>
     <div class="row-opts stack">
       <button v-if="view.track" class="action ink" @click="preview(view.track)">

@@ -4,6 +4,8 @@ web-dist/
 public/game/
 public/guide.en.excalidraw
 public/guide-map.*.js
+public/guide-ink.js
+public/guide-choices-*.js
 artifacts/
 *.save
 persistent

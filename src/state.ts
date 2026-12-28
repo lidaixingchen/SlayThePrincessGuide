@@ -50,10 +50,12 @@ import { blankRun } from './domain/planner.ts'
 import type { Run } from './domain/planner.ts'
 import { messages } from './i18n/messages.ts'
 import type { Label } from './i18n/messages.ts'
+import { newReading } from './domain/reading.ts'
+import type { Reading } from './domain/reading.ts'
 
 export type Page = 'map' | 'guide' | 'gallery' | 'achievements' | 'plan'
 export type Filter = 'displayAll' | 'available' | 'missing'
-export type Modal = 'progress' | 'help' | 'reference' | 'preview' | 'art' | 'shared' | ''
+export type Modal = 'progress' | 'help' | 'reference' | 'preview' | 'art' | 'shared' | 'reading' | ''
 export type Target = { kind: 'memory' | 'achievement' | 'fact'; id: string; origin?: string }
 export type PlanTab = 'currentRun' | 'plans' | 'collection'
 export interface Camera {
@@ -80,6 +82,7 @@ export interface View {
   collect?: boolean
 }
 interface Preferences {
+  reading: Reading
   lang: Language
   dark: boolean
   level: Tier
@@ -108,7 +111,7 @@ export const BREAKPOINT: number = 820
 export const levelLabels: Record<Tier, Label> = { 1: 'upTo1', 2: 'upTo2', 3: 'upTo3', 4: 'allSpoilers' }
 export const tiers: Tier[] = [1, 2, 3, 4]
 export const partLabels: Record<Tier, Label> = { 1: 'part1', 2: 'part2', 3: 'part3', 4: 'part4' }
-const STORE_KEY: string = 'princess-guide.v1'
+const STORE_KEY: string = 'princess-guide.reader'
 const FLASH_DURATION: number = 3800
 const SAVE_DELAY: number = 160
 const MAX_HISTORY: number = 75
@@ -132,7 +135,7 @@ const initial = (): View => ({
   collect: false,
 })
 const defaults = (): UserData => ({
-  preferences: { lang: 'zh', dark: false, level: 4, mini: true },
+  preferences: { lang: 'zh', dark: false, level: 1, mini: true, reading: newReading() },
   progress: blankProgress(),
   run: blankRun(),
   view: initial(),
@@ -507,6 +510,7 @@ export function openReference(section: ReferenceSection): void {
 export function openModal(modal: Modal): void {
   ui.popover = false
   ui.menu = false
+  ui.search = ''
   ui.modal = modal
 }
 export function fromHit(hit: Hit): void {

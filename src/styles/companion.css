@@ -1,0 +1,410 @@
+.walk-sequence,
+.walk-companion {
+  --walk-charcoal: #211d1e;
+  --walk-cream: #fff5e7;
+  --walk-faded: #dfcdbb;
+  --walk-rouge: #9d3035;
+  --walk-border: #826e63;
+  --walk-tap: 44px;
+}
+.walk-hero-text {
+  min-height: 0;
+  height: auto;
+  border-bottom: 2px solid #793035;
+}
+.walk-hero-text .hero-copy {
+  padding-block: 13px;
+}
+.walk-reading-text {
+  grid-template-columns: minmax(0, 760px);
+}
+.walk-guide-actions {
+  display: flex;
+  justify-content: end;
+  align-items: center;
+  gap: 6px;
+}
+.walk-guide-heading {
+  flex-wrap: wrap;
+}
+.walk-show-path {
+  min-width: 44px;
+  min-height: 44px;
+}
+.walk-companion-entry {
+  color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 52%, var(--line));
+}
+.walk-reveal-guide {
+  min-height: 44px;
+  margin-top: 12px;
+}
+.walk-sequence {
+  min-width: 0;
+}
+.walk-toolbar,
+.walk-controls,
+.walk-choice-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.walk-toolbar {
+  padding-bottom: 10px;
+}
+.walk-switch,
+.walk-nav {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.walk-switch button,
+.walk-controls button,
+.walk-check {
+  min-height: var(--walk-tap);
+  padding-inline: 8px;
+  font-size: 0.875rem;
+}
+.walk-switch button {
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.walk-switch [aria-pressed='true'] {
+  color: var(--red);
+  border-color: var(--red);
+  background: var(--washed);
+}
+.walk-tally {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  margin-inline-start: auto;
+  white-space: nowrap;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.walk-tally progress {
+  width: 100%;
+  height: 5px;
+  border: 0;
+  border-radius: 0;
+  background: var(--dim);
+  color: var(--red);
+  appearance: none;
+}
+.walk-tally progress::-webkit-progress-bar {
+  background: var(--dim);
+}
+.walk-tally progress::-webkit-progress-value {
+  background: var(--red);
+}
+.walk-tally progress::-moz-progress-bar {
+  background: var(--red);
+}
+.walk-current-target:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+}
+.walk-current {
+  padding: clamp(12px, 2vw, 21px);
+  background: var(--walk-charcoal);
+  color: var(--walk-cream);
+  border: 1px solid #4e3739;
+  border-top: 3px solid var(--walk-rouge);
+  box-shadow: inset 0 0 30px #05040952;
+}
+.walk-current :is(button, summary):focus-visible {
+  outline-color: var(--walk-faded);
+}
+.walk-current-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  color: var(--walk-faded);
+}
+.walk-current-heading h3 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  text-wrap: wrap;
+  font: 600 0.875rem/1.35 var(--voice, var(--serif));
+}
+.walk-current-heading h3 .icon {
+  color: #da8682;
+}
+.walk-current-heading span {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+}
+.walk-current small {
+  color: var(--walk-faded);
+  font-family: var(--voice, var(--serif));
+}
+.walk-choice-heading {
+  margin-top: 5px;
+}
+.walk-choice-language {
+  min-height: var(--walk-tap);
+  padding-inline: 8px;
+  color: var(--walk-faded);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.walk-current .walk-choice-language:hover {
+  color: var(--walk-cream);
+}
+.walk-choice-list {
+  display: grid;
+  gap: 5px;
+  padding: 0;
+  list-style: none;
+}
+.walk-current [lang='en'] {
+  --serif: var(--menu-en, Georgia, serif);
+}
+.walk-current [lang='zh-CN'] {
+  --serif: var(--serif-zh, var(--hand));
+}
+.walk-choice-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 8px 10px;
+  border: 1px solid var(--walk-border);
+  border-left: 2px solid #bd6666;
+  background: #32272a;
+  font: 1.06rem/1.45 var(--serif);
+}
+.walk-choice-list li .icon {
+  align-self: center;
+  color: #e8aa9e;
+}
+.walk-instruction {
+  margin-top: 10px;
+  color: var(--walk-faded);
+  font: 0.94rem/1.65 var(--voice, var(--serif));
+}
+.walk-instruction small {
+  display: block;
+  margin-bottom: 3px;
+}
+.walk-instruction-alone {
+  color: var(--walk-cream);
+  font-size: 1.08rem;
+}
+.walk-alternatives {
+  margin-top: 8px;
+  border-top: 1px solid var(--walk-border);
+  color: var(--walk-faded);
+}
+.walk-alternatives summary,
+.walk-completed summary,
+.walk-save summary {
+  cursor: pointer;
+  min-height: var(--walk-tap);
+  align-content: center;
+}
+.walk-alternatives ul {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  padding-left: 0;
+}
+.walk-alternatives li {
+  border-left: 1px solid var(--walk-border);
+  padding-inline-start: 10px;
+}
+.walk-alternatives strong {
+  font-family: var(--serif);
+  color: var(--walk-cream);
+}
+.walk-alternatives p {
+  font-size: 0.91rem;
+}
+.walk-controls {
+  padding-block: 5px;
+  justify-content: start;
+}
+.walk-nav button {
+  border-bottom: 1px solid var(--line);
+}
+.walk-nav button:hover:not(:disabled),
+.walk-locate:hover {
+  background: var(--washed);
+}
+.walk-check {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  cursor: pointer;
+}
+.walk-check:has(:checked) {
+  color: var(--red);
+}
+.walk-locate {
+  color: var(--red);
+  min-width: var(--walk-tap);
+}
+.walk-controls .walk-locate {
+  margin-inline-start: auto;
+}
+.walk-route {
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+  margin-bottom: 13px;
+}
+.walk-route-row {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.walk-route [aria-current='step'] .walk-route-row {
+  background: var(--washed);
+  box-shadow: inset 2px 0 var(--red);
+}
+.walk-route .walk-locate,
+.walk-stage {
+  min-height: var(--walk-tap);
+}
+.walk-stage {
+  padding: 7px 4px;
+  text-align: start;
+  justify-content: start;
+}
+.walk-stage span {
+  align-self: start;
+  color: var(--red);
+  font-variant-numeric: tabular-nums;
+}
+.walk-check-icon {
+  min-width: var(--walk-tap);
+  justify-content: center;
+}
+.walk-save {
+  margin-top: 5px;
+}
+.walk-save strong {
+  display: block;
+}
+.walk-save:has(details) {
+  align-items: baseline;
+  padding-block: 0;
+}
+.walk-save details[open] {
+  padding-bottom: 9px;
+}
+.walk-save-now {
+  margin-top: 9px;
+}
+.walk-completed {
+  margin-block: 6px;
+  border-block-end: 1px solid var(--line);
+}
+.walk-completed ol {
+  padding-inline-start: 30px;
+}
+.walk-completed button {
+  min-height: var(--walk-tap);
+}
+.walk-companion {
+  padding: 15px clamp(13px, 4vw, 26px);
+  width: min(580px, calc(100vw - 16px));
+  max-width: none;
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--red);
+  color: var(--ink);
+  box-shadow: 0 8px 35px #130d0e7a;
+}
+.walk-companion::backdrop {
+  background: #1d1618b0;
+}
+.walk-companion-popup {
+  width: 100%;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  border-inline: 0;
+  border-block-end: 0;
+  box-shadow: none;
+}
+.walk-companion-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.walk-companion-head p {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--red);
+  font: 0.875rem/1.45 var(--voice, var(--serif));
+}
+.walk-companion-head h2 {
+  margin-block: 4px 0;
+  font-family: var(--princess, var(--hand));
+  overflow-wrap: anywhere;
+  text-wrap: wrap;
+}
+.walk-return {
+  min-height: var(--walk-tap);
+  white-space: nowrap;
+  padding-inline: 6px;
+  color: var(--red);
+  font-size: 0.875rem;
+}
+.walk-companion-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 5px 10px;
+  margin-block-start: 6px;
+  border-top: 1px solid var(--line);
+}
+.walk-companion-foot button,
+.walk-companion-foot small {
+  min-height: var(--walk-tap);
+  align-content: center;
+}
+.walk-screen-reader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .walk-show-path span {
+    display: none;
+  }
+  .walk-companion-entry {
+    min-height: 44px;
+    padding-inline: 7px;
+  }
+  .walk-companion .walk-controls .walk-locate span,
+  .book-guide .walk-controls .walk-locate span {
+    display: none;
+  }
+  .walk-tally {
+    margin-inline-start: 0;
+  }
+  .walk-controls {
+    column-gap: 3px;
+  }
+  .walk-controls label,
+  .walk-controls button {
+    padding-inline: 5px;
+  }
+}

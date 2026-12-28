@@ -9,8 +9,8 @@ Slay the Princess — The Pristine Cut · Black Tabby Games
 美术 / Artwork by Abby Howard
 https://www.slaytheprincess.com/
 https://blacktabbygames.com/press-stp
-游戏画面、角色、台词、译文、画廊提示、成就名称与描述等素材的权利归各自权利人所有。
-Game imagery, characters, dialogue, translations, gallery hints and achievement text belong to their respective rights holders.
+游戏画面、角色、台词、游戏选项、译文、画廊提示、成就名称与描述等素材的权利归各自权利人所有。
+Game imagery, characters, dialogue, menu choices, translations, gallery hints and achievement text belong to their respective rights holders.
 
 手绘流程图 / Original flowchart
 Slay the Princess Flow Chart/Choice Tree · u/Gloomy_Walk_452
@@ -24,9 +24,13 @@ https://steamcommunity.com/sharedfiles/filedetails/?id=3356655869
 https://steamcommunity.com/sharedfiles/filedetails/?id=3362181574
 
 字体 / Fonts
-Ma Shan Zheng · Noto Sans CJK SC · Noto Serif SC
+Ma Shan Zheng · IM Fell English · Noto Serif SC · Noto Sans SC · Amatic SC · East Sea Dokdo
 字体声明与 SIL Open Font License 1.1 见同目录 OFL.txt。
 Font notices and the SIL Open Font License 1.1 are in OFL.txt.
+DejaVu Sans 授权与声明见 DejaVuSans.txt。
+The DejaVu Sans license and notices are in DejaVuSans.txt.
+本机选取的 Kelmscott Roman NF 与楷体仅在当前浏览器会话使用。
+Kelmscott Roman NF and KaiTi are loaded from files chosen on the player's device.
 
 素材权利独立于程序代码的许可。署名与材料使用事宜可通过项目联系维护者。
 The software license does not grant permission to redistribute third-party material.

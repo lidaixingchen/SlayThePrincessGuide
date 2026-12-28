@@ -1,6 +1,8 @@
 <script setup lang="ts">
 defineProps<{ name: string; size?: number }>()
 const shapes: Record<string, string> = {
+  settings:
+    'M3 5h5m4 0h9M3 12h10m4 0h4M3 19h3m4 0h11M12 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   link: 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.75 1.75M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.75-1.75',
   map: 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16 M15 5v16',
   guide:

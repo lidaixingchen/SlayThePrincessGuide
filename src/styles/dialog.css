@@ -48,9 +48,7 @@ body:has(dialog[open]) {
 .dialog-heading .language-link {
   height: 34px;
   min-width: 32px;
-  font:
-    600 14px Georgia,
-    serif;
+  font: 600 14px var(--sans);
   color: var(--red);
 }
 .dialog-actions {
@@ -154,6 +152,7 @@ body:has(dialog[open]) {
 }
 .game-quote p {
   margin-top: 4px;
+  font-family: var(--voice);
 }
 .game-quote small {
   color: var(--red);
@@ -176,7 +175,7 @@ body:has(dialog[open]) {
 .mini-strip button {
   position: relative;
   margin: 0;
-  font: 13px/1.4 Georgia;
+  font: 13px/1.4 var(--sans);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -204,7 +203,7 @@ body:has(dialog[open]) {
   display: inline-block;
   min-width: 12px;
   color: var(--red);
-  font: 19px/1 Georgia;
+  font: 19px/1 var(--serif);
 }
 .fold[open] summary:before {
   content: '−';
@@ -283,7 +282,7 @@ code {
   color: var(--muted);
 }
 .score-sheet strong {
-  font: 23px/1.8 Georgia;
+  font: 23px/1.8 var(--serif);
 }
 .score-sheet .meter {
   margin-top: 5px;

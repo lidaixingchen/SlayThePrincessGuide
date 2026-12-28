@@ -26,7 +26,9 @@ jobs:
       - run: pnpm run build:web
       - run: pnpm run test:web
       - name: 浏览器验证
-        run: pnpm run test:public
+        run: |
+          pnpm run test:public
+          pnpm run test:experience
         env:
           GUIDE_BROWSER: /usr/bin/google-chrome
       - name: 准备网站文件

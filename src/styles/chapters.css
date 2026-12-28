@@ -1,0 +1,539 @@
+:root {
+  --reading-size: 16px;
+  --chapter-dark: #1c181a;
+  --chapter-light: #dcc29f;
+  --chapter-tone: #7d382f;
+  --pen-line: polygon(
+    0.6% 7%,
+    5% 4%,
+    14% 6%,
+    31% 2%,
+    36% 5%,
+    62% 2%,
+    79% 5%,
+    84% 2%,
+    99% 6%,
+    98% 17%,
+    100% 34%,
+    99% 40%,
+    99.7% 69%,
+    98.7% 76%,
+    99.7% 89%,
+    98% 97%,
+    88% 95%,
+    82% 98%,
+    41% 96%,
+    30% 99%,
+    23% 95%,
+    7% 98%,
+    0.5% 96%,
+    1.4% 87%,
+    0.1% 72%,
+    1% 63%,
+    0% 35%,
+    1.5% 25%
+  );
+}
+:root[data-text-size='large'] {
+  --reading-size: 18px;
+}
+:root[data-text-size='largest'] {
+  --reading-size: 21px;
+}
+:root[data-type='plain'] {
+  --menu-en: var(--sans);
+  --hand: var(--sans);
+  --serif: var(--sans);
+  --menu: var(--sans);
+  --princess: var(--sans);
+  --eldritch: var(--sans);
+  --map-zh: var(--sans);
+  --map-en: var(--sans);
+}
+:root[data-palette='moon'] {
+  --chapter-dark: #151723;
+  --chapter-light: #d4dafa;
+  --chapter-tone: #57476d;
+}
+:root[data-palette='shards'] {
+  --chapter-dark: #221d23;
+  --chapter-light: #e8ced9;
+  --chapter-tone: #784157;
+}
+:root[data-palette='blade'] {
+  --chapter-dark: #20191c;
+  --chapter-light: #ffb6a8;
+  --chapter-tone: #8d2026;
+}
+:root[data-palette='briar'] {
+  --chapter-dark: #181e19;
+  --chapter-light: #cecd99;
+  --chapter-tone: #596442;
+}
+:root[data-palette='thorns'] {
+  --chapter-dark: #201719;
+  --chapter-light: #feb4ae;
+  --chapter-tone: #9c3342;
+}
+:root[data-palette='stair'],
+:root[data-palette='crown'] {
+  --chapter-dark: #251e19;
+  --chapter-light: #f7ce89;
+  --chapter-tone: #795026;
+}
+:root[data-palette='chain'] {
+  --chapter-dark: #151a1d;
+  --chapter-light: #baccd0;
+  --chapter-tone: #52616a;
+}
+:root[data-palette='lace'] {
+  --chapter-dark: #23191b;
+  --chapter-light: #ffd1c9;
+  --chapter-tone: #95524f;
+}
+:root[data-palette='ash'] {
+  --chapter-dark: #211b1b;
+  --chapter-light: #dcbba3;
+  --chapter-tone: #79574b;
+}
+:root[data-palette='veil'] {
+  --chapter-dark: #1a1d21;
+  --chapter-light: #dbdfee;
+  --chapter-tone: #4a566b;
+}
+:root[data-palette='claw'] {
+  --chapter-dark: #231915;
+  --chapter-light: #e5ac88;
+  --chapter-tone: #894231;
+}
+:root[data-palette='still'] {
+  --chapter-dark: #151416;
+  --chapter-light: #f4eee3;
+  --chapter-tone: #50484a;
+}
+:root[data-theme='dark'] {
+  --ink: #f1ebe0;
+  --paper: #1b191b;
+  --soft: #242225;
+  --dim: #383335;
+  --muted: #d0c2b5;
+  --line: #554d4d;
+  --red: #ff9d90;
+  --washed: #492f31;
+}
+:root[data-ornaments='ink'] .workspace {
+  background: radial-gradient(
+    ellipse at 48% 27%,
+    var(--soft) 8%,
+    var(--paper) 77%,
+    color-mix(in srgb, var(--chapter-tone) 6%, var(--paper))
+  );
+}
+:root[data-ornaments='ink'] .sidebar {
+  background: linear-gradient(160deg, var(--chapter-dark) 10%, #191619 76%);
+}
+:root[data-ornaments='ink'] .sidebar-heading {
+  color: var(--chapter-light);
+}
+:root[data-ornaments='ink'] .chapter-link.active {
+  background: linear-gradient(
+    105deg,
+    #8a2228 15%,
+    color-mix(in srgb, var(--chapter-tone) 58%, #6c1d24) 88%,
+    #6b2222b3
+  );
+  clip-path: var(--pen-line);
+}
+:root[data-ornaments='ink'] .chapter-link.active:focus-visible {
+  clip-path: none;
+}
+.chapter-mark {
+  width: 70px;
+  height: 34px;
+  flex: none;
+  display: block;
+  opacity: 0.93;
+  color: var(--chapter-light);
+}
+.chapter-hero {
+  background: var(--chapter-dark);
+}
+.chapter-hero::before {
+  background:
+    linear-gradient(
+      92deg,
+      var(--chapter-dark) 0%,
+      color-mix(in srgb, var(--chapter-dark) 79%, transparent) 33%,
+      transparent 83%
+    ),
+    linear-gradient(10deg, #0d0b0ca1, transparent 56%);
+}
+.chapter-hero .kicker {
+  color: var(--chapter-light);
+  row-gap: 2px;
+  flex-wrap: wrap;
+}
+.chapter-hero .kicker .icon {
+  opacity: 0.86;
+}
+.chapter-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+}
+.chapter-hero h1 {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.chapter-hero {
+  height: auto;
+  min-height: clamp(156px, 16vw, 226px);
+}
+.chapter-hero.walk-hero-text {
+  min-height: 0;
+}
+[data-ornaments='ink'] .chapter-hero.walk-hero-text {
+  background:
+    linear-gradient(99deg, var(--chapter-dark) 9%, transparent 80%),
+    var(--woods) center 47% / cover;
+}
+.chapter-hero .hero-copy h1 {
+  margin-top: 7px;
+}
+.chapter-hero .hero-copy p {
+  font: 19px/1.4 var(--menu-en);
+  letter-spacing: 0.015em;
+}
+.chapter-hero:lang(en) .hero-copy p {
+  font: 19px/1.4 var(--hand);
+  letter-spacing: 0.12em;
+}
+[data-ornaments='ink'] .chapter-hero::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  pointer-events: none;
+  background: linear-gradient(92deg, var(--chapter-tone), var(--chapter-light) 63%, transparent);
+  clip-path: polygon(0 5%, 12% 25%, 23% 4%, 46% 44%, 52% 20%, 73% 45%, 100% 0%, 100% 100%, 0% 100%);
+}
+[data-palette='moon'] .hero-drawing,
+[data-palette='veil'] .hero-drawing {
+  filter: grayscale(0.8) sepia(0.24) hue-rotate(174deg) brightness(0.94);
+}
+[data-palette='briar'] .hero-drawing {
+  filter: sepia(0.24) hue-rotate(34deg);
+}
+[data-palette='ash'] .hero-drawing {
+  filter: sepia(0.21) contrast(1.13);
+}
+[data-palette='blade'] .chapter-hero:before {
+  background: linear-gradient(
+    109deg,
+    #150f12 5%,
+    #250e14db 34%,
+    transparent 34.4%,
+    #32121466 34.8%,
+    transparent 52%
+  );
+}
+[data-palette='shards'] .hero-drawing {
+  clip-path: polygon(
+    7% 0,
+    51% 0,
+    48% 70%,
+    52% 0,
+    79% 0,
+    75% 58%,
+    80% 0,
+    100% 0,
+    100% 100%,
+    64% 100%,
+    65% 34%,
+    63% 100%,
+    0 100%
+  );
+}
+[data-palette='still'] .hero-drawing {
+  filter: grayscale(1) contrast(1.07);
+}
+:root:not([data-type='plain']) :is(.chapter-hero, .inspector-head) h1:lang(en) {
+  font-family: var(--princess);
+  font-size: clamp(42px, 4.15vw, 64px);
+  font-weight: 700;
+  letter-spacing: 0.018em;
+}
+:root:is([data-palette='moon'], [data-palette='still'], [data-palette='veil']) .chapter-hero h1:lang(en) {
+  font-family: var(--eldritch);
+  font-weight: 400;
+  line-height: 1.03;
+}
+:root[data-palette='crown'] .chapter-hero h1 {
+  letter-spacing: 0.045em;
+}
+:root[data-palette='lace'] .hero-copy .kicker {
+  letter-spacing: 0.105em;
+}
+.walk-current {
+  background: linear-gradient(
+    107deg,
+    var(--chapter-dark),
+    color-mix(in srgb, var(--chapter-dark) 93%, var(--chapter-tone))
+  );
+  border-top-color: var(--chapter-tone);
+}
+.walk-current .walk-current-heading {
+  color: var(--chapter-light);
+}
+.walk-current .walk-instruction,
+.walk-current .walk-instruction-alone {
+  font: var(--reading-size) / 1.7 var(--voice);
+}
+.walk-current .walk-choice-list li {
+  font-family: var(--menu);
+  font-size: calc(var(--reading-size) + 2px);
+  line-height: 1.54;
+  overflow-wrap: anywhere;
+}
+.walk-current .walk-choice-list li:lang(en),
+.walk-current strong:lang(en) {
+  font-family: var(--menu-en);
+}
+.walk-current .walk-choice-list li:lang(zh-CN),
+.walk-current strong:lang(zh-CN) {
+  font-family: var(--local-kaiti, var(--serif-zh));
+}
+:root[data-type='plain'] .walk-current :is(.walk-choice-list li, strong) {
+  font-family: var(--sans);
+}
+.walk-companion .walk-choice-list li {
+  font-size: calc(var(--reading-size) + 1px);
+}
+.walk-sequence .walk-current {
+  box-shadow:
+    inset 0 0 32px #07060a44,
+    0 2px 4px #160a0917;
+}
+:root:not([data-text-size='regular'])
+  :is(
+    .game-quote p:not(.fine),
+    .step-list button,
+    .walk-route button:not(.walk-locate),
+    .reader-body p:not(.fine),
+    .detail-copy p,
+    .save-box,
+    .save-box p,
+    .reading-columns .voice p,
+    .note-row p,
+    .planner-columns p:not(.fine),
+    .walk-alternatives li,
+    .outcome-line small
+  ) {
+  font-size: var(--reading-size);
+  line-height: 1.72;
+}
+[data-ornaments='ink'] .action.ink:not(:focus-visible) {
+  clip-path: var(--pen-line);
+}
+[data-ornaments='ink'] .mark.checked .box-mark {
+  transform: rotate(-3deg);
+  border-radius: 1px 2px 3px 1px;
+}
+[data-ornaments='ink'] .mark.checked .box-mark .icon {
+  stroke-width: 2.45;
+  transform: scale(1.14);
+}
+[data-ornaments='ink'] .main-tabs button:is(:focus-visible, :hover):not([aria-current])::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: 13%;
+  right: 13%;
+  height: 2px;
+  transform: rotate(-1deg);
+  background: var(--chapter-tone);
+  opacity: 0.7;
+}
+[data-ornaments='ink'] .page-title h1:after {
+  background: var(--chapter-tone);
+}
+[data-theme='dark'] .page-title h1:after {
+  background: var(--chapter-light);
+}
+[data-ornaments='ink'] .reading-columns .line-heading > h2 {
+  text-wrap: balance;
+}
+:root[data-type='plain'] :is(.wordmark, .chapter-hero h1, .page-title h1, .mobile-brand strong) {
+  letter-spacing: 0;
+}
+:root[data-type='plain'] .wordmark:lang(en) {
+  font-size: clamp(24px, 2vw, 30px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion='system'] .chapter-hero .hero-drawing {
+    animation: ink-appear 0.36s ease-out;
+  }
+  :root[data-motion='system'] .mark.checked .box-mark svg {
+    animation: ink-appear 0.18s ease-out;
+  }
+  :root[data-motion='system'] .main-tabs button::after {
+    animation: ink-underline 0.21s ease-out;
+    transform-origin: left;
+  }
+  :root[data-motion='system'] .prologue-page {
+    animation: ink-appear 0.38s ease-out;
+  }
+}
+@keyframes ink-appear {
+  from {
+    opacity: 0.36;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ink-underline {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1;
+  }
+}
+:root[data-motion='still'] *,
+:root[data-motion='still'] *::before,
+:root[data-motion='still'] *::after {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (max-width: 820px) {
+  .workspace {
+    --brand-height: 55px;
+  }
+  .workspace .mobile-brand {
+    height: var(--brand-height);
+  }
+  /* 为悬浮搜索保留底部空间，收起标题时维持滚动范围。 */
+  .paper-scroll.fold-brand::after {
+    content: '';
+    display: block;
+    height: var(--brand-height);
+  }
+  .workspace:has(.paper-scroll.fold-brand) .mobile-brand:not(:focus-within) {
+    height: 0;
+    visibility: hidden;
+  }
+  .workspace .quick-find {
+    display: none;
+  }
+  .workspace:has(.paper-scroll.fold-brand) .quick-find {
+    position: absolute;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    right: 16px;
+    z-index: 6;
+    display: grid;
+    place-items: center;
+    background: var(--ink);
+    color: var(--paper);
+    width: 44px;
+    height: 44px;
+    border-radius: 50% 47% 51% 46%;
+    box-shadow: 0 2px 12px #120d0f33;
+  }
+  .book-gallery .book-page,
+  .book-achievements .book-page {
+    padding-top: 8px;
+  }
+  .book-gallery .book-line,
+  .book-achievements .book-line {
+    margin-bottom: 1px;
+  }
+  .book-gallery .album-page .page-title,
+  .book-achievements .album-page .page-title {
+    margin-block: 2px 10px;
+  }
+  .album-page .section-title {
+    min-height: 60px;
+    padding: 6px 0;
+  }
+  .chapter-mark {
+    width: 49px;
+    height: 24px;
+  }
+  .chapter-hero .kicker {
+    gap: 7px;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .hero-copy .kicker .icon {
+    width: 10px;
+  }
+  .chapter-hero .hero-copy p {
+    font-size: 16px;
+  }
+  :root:not([data-type='plain']) .chapter-hero h1:lang(en) {
+    font-size: clamp(31px, 8.7vw, 46px);
+  }
+  .chapter-hero:has(.hero-copy h1:lang(en)) {
+    height: auto;
+    min-height: 158px;
+  }
+  .walk-hero-text:has(.hero-copy h1:lang(en)) {
+    min-height: 0;
+  }
+  .chapter-hero .hero-copy {
+    max-width: 96%;
+  }
+}
+@media (max-width: 570px) {
+  .chapter-hero .kicker .chapter-kind {
+    display: none;
+  }
+  .chapter-hero .hero-copy {
+    max-width: 82%;
+  }
+  .chapter-hero .hero-copy h1 {
+    line-height: 1.16;
+  }
+  .chapter-hero .hero-copy p {
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  :root .chapter-hero::before {
+    background:
+      linear-gradient(
+        92deg,
+        var(--chapter-dark) 0%,
+        color-mix(in srgb, var(--chapter-dark) 87%, transparent) 38%,
+        transparent 90%
+      ),
+      linear-gradient(8deg, #140f1399, transparent 65%);
+  }
+}
+@media (max-width: 370px) {
+  .chapter-hero .kicker .chapter-mark {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .mobile-brand .princess {
+    display: none;
+  }
+  .mobile-brand strong,
+  .mobile-brand strong:lang(en) {
+    flex: 1;
+  }
+  .mobile-brand strong:lang(en) {
+    font-size: 19px;
+  }
+}

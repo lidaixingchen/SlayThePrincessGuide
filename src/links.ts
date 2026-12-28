@@ -1,4 +1,4 @@
-import { shallowRef } from 'vue'
+import { shallowRef, watch } from 'vue'
 import type { ShallowRef } from 'vue'
 import type { Destination } from './domain/sharing.ts'
 import { readShare, shareURL, unlockTier } from './domain/sharing.ts'
@@ -60,10 +60,14 @@ export function followProtected(): void {
   level(unlockTier(link))
   follow(link)
 }
-function receive(): void {
+function receive(applyLanguage: boolean = true): void {
   const hash: string = location.hash
   if (!hash) return
   const link: Destination | null = readShare(hash, prefs.lang)
+  if (link && !prefs.reading.chosen) {
+    prefs.lang = link.lang
+    return
+  }
   history.replaceState(history.state, '', location.href.split('#')[0]!)
   if (hash === '#lang=en' || hash === '#lang=zh') {
     prefs.lang = hash === '#lang=en' ? 'en' : 'zh'
@@ -73,7 +77,7 @@ function receive(): void {
     flash('shareMissing')
     return
   }
-  prefs.lang = link.lang
+  if (applyLanguage) prefs.lang = link.lang
   if (unlockTier(link) > prefs.level) {
     pendingLink.value = link
     openModal('shared')
@@ -83,5 +87,9 @@ function receive(): void {
 }
 export function installShareLinks(): void {
   receive()
-  window.addEventListener('hashchange', receive)
+  watch(
+    (): boolean => prefs.reading.chosen,
+    (): void => receive(false),
+  )
+  window.addEventListener('hashchange', (): void => receive())
 }

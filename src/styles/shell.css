@@ -105,14 +105,12 @@
 :lang(en) .wordmark {
   font-size: clamp(25px, 2.23vw, 36px);
   font-weight: 400;
-  letter-spacing: -0.035em;
+  letter-spacing: normal;
   text-indent: 0;
   white-space: nowrap;
 }
 .wordmark-sub {
-  font:
-    11px/1.45 Georgia,
-    serif;
+  font: 700 15px/1.45 var(--princess);
   color: #dec29d;
   display: flex;
   align-items: center;
@@ -187,7 +185,7 @@
   letter-spacing: 0.14em;
 }
 :lang(en) .sidebar-heading {
-  font: 12px Georgia;
+  font: 13px var(--menu);
   letter-spacing: 0.085em;
   text-transform: uppercase;
 }
@@ -204,6 +202,7 @@
   min-height: 38px;
   line-height: 1.42;
   font-size: 16px;
+  font-family: var(--menu);
   padding: 7px 11px;
   justify-content: flex-start;
   text-align: left;
@@ -410,6 +409,7 @@
 }
 .main-tabs button {
   font-size: 16px;
+  font-family: var(--menu);
   gap: 8px;
   color: var(--ink);
   position: relative;
@@ -506,7 +506,7 @@
 }
 :lang(en) .main-tabs button {
   font-size: 16px;
-  letter-spacing: -0.02em;
+  letter-spacing: normal;
 }
 @media (min-width: 821px) {
   .collapsed .sidebar {
@@ -615,7 +615,7 @@
   }
   :lang(en) .mobile-brand strong {
     font-size: 22px;
-    letter-spacing: -0.04em;
+    letter-spacing: normal;
   }
   .mobile-brand .princess {
     position: relative;
@@ -629,9 +629,7 @@
     mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
   }
   .mobile-language {
-    font:
-      17px Georgia,
-      serif;
+    font: 17px var(--sans);
     min-width: 28px;
     height: 38px;
   }
@@ -656,9 +654,9 @@
     flex: 1;
   }
   .main-tabs button:lang(en) {
-    font-size: 11px;
+    font-size: 12px;
     white-space: normal;
-    line-height: 1.04;
+    line-height: 1.15;
   }
   .main-tabs button[aria-current]::after {
     left: 10%;

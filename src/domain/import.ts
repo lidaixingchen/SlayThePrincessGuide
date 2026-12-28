@@ -13,14 +13,17 @@ import type { Progress, Checklist, Outcome, Chapter } from './catalog.ts'
 import { CAPACITY, LAST_EMPTY, projectState } from './planner.ts'
 import type { Run, Slot, Flags, ActiveRoute } from './planner.ts'
 import { inflate, isSlot, readFields, readLog } from './renpy.ts'
+import { parseWalkNotes } from './walk-progress.ts'
+import type { WalkNotes } from './walk-progress.ts'
 
 export type ImportKind = 'backup' | 'persistent' | 'slot'
 export interface Loaded {
   kind: ImportKind
   progress: Progress
   run?: Run
+  steps?: WalkNotes
 }
-const EDITION: string = 'slay-the-princess/guide-1'
+const EDITION: string = 'slay-the-princess/reading-notes'
 const JSON_START: number = '{'.charCodeAt(0)
 const GALLERY: string = 'gallery_'
 const unlocked = (id: string): boolean => memories.has(id)
@@ -34,11 +37,13 @@ export function merge(old: Progress, fresh: Progress): Progress {
   })
   return progress
 }
-export const exportNotes = (progress: Progress, run: Run): string =>
-  JSON.stringify({ edition: EDITION, progress, run }, null, 2)
+export const exportNotes = (progress: Progress, run: Run, steps: WalkNotes): string =>
+  JSON.stringify({ edition: EDITION, progress, run, steps }, null, 2)
 const validOrigin = (value: string): boolean => roots.some((g: Chapter): boolean => g.key === value)
 function restore(bytes: Uint8Array): Loaded {
-  const obj: { edition: string; progress: Progress; run: Run } = JSON.parse(new TextDecoder().decode(bytes))
+  const obj: { edition: string; progress: Progress; run: Run; steps: WalkNotes } = JSON.parse(
+    new TextDecoder().decode(bytes),
+  )
   if (obj.edition !== EDITION) throw new Error('format')
   const p: Progress = obj.progress
   const run: Run = obj.run
@@ -83,6 +88,7 @@ function restore(bytes: Uint8Array): Loaded {
   }
   return {
     kind: 'backup',
+    steps: parseWalkNotes(obj.steps),
     progress: {
       images: clean(p.images, unlocked),
       badges: clean(p.badges, (id: string): boolean => achievements.has(id)),

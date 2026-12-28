@@ -9,11 +9,18 @@ import type { Run, Slot } from '../domain/planner.ts'
 import { progress, run, t, uiText, localName, prefs } from '../state.ts'
 import Glyph from './Glyph.vue'
 import { saveFile } from '../download.ts'
+import { walkNotes, saveWalkNotes } from '../walk.ts'
+import { mergeWalkNotes, undoWalkMerge } from '../domain/walk-progress.ts'
+import type { WalkNotes } from '../domain/walk-progress.ts'
 
 const pending: Ref<Loaded | null> = ref(null)
 const busy: Ref<boolean> = ref(false)
 const failed: Ref<boolean> = ref(false)
-const undo: Ref<{ progress: Progress; run: Run } | null> = ref(null)
+const undo: Ref<{
+  progress: Progress
+  run: Run
+  steps?: { before: WalkNotes; imported: WalkNotes }
+} | null> = ref(null)
 const merged: ComputedRef<Progress> = computed(
   (): Progress => (pending.value ? merge(progress.value, pending.value.progress) : progress.value),
 )
@@ -37,8 +44,13 @@ async function choose(e: Event): Promise<void> {
 }
 function accept(load: boolean): void {
   if (!pending.value) return
-  undo.value = { progress: progress.value, run: run.value }
+  undo.value = {
+    progress: progress.value,
+    run: run.value,
+    steps: pending.value.steps ? { before: walkNotes.value, imported: pending.value.steps } : undefined,
+  }
   progress.value = merged.value
+  if (pending.value.steps) saveWalkNotes(mergeWalkNotes(walkNotes.value, pending.value.steps))
   if (load && pending.value.run) run.value = pending.value.run
   pending.value = null
 }
@@ -46,10 +58,14 @@ function restore(): void {
   if (!undo.value) return
   progress.value = undo.value.progress
   run.value = undo.value.run
+  if (undo.value.steps) {
+    const { before, imported }: { before: WalkNotes; imported: WalkNotes } = undo.value.steps
+    saveWalkNotes(undoWalkMerge(before, imported, walkNotes.value))
+  }
   undo.value = null
 }
 function download(): void {
-  const file: Blob = new Blob([exportNotes(progress.value, run.value)], {
+  const file: Blob = new Blob([exportNotes(progress.value, run.value, walkNotes.value)], {
     type: 'application/json;charset=utf-8',
   })
   saveFile(file, 'slay-the-princess-' + new Date().toISOString().split('T')[0] + '.json')
@@ -85,6 +101,9 @@ function download(): void {
         ><small>{{ t('addNew') }} +{{ delta(key) }}</small>
       </div>
       <p v-if="pending.kind === 'persistent'" class="fine">{{ t('importNote') }}</p>
+      <p v-if="pending.steps" class="fine" data-import-steps>
+        {{ t('routeBookmarks') }} · {{ Object.keys(pending.steps).length }}<br />{{ t('mergeBookmarks') }}
+      </p>
       <template v-if="pending.run"
         ><p>{{ t('delivered') }} · {{ pending.run.slots.length }}</p>
         <p class="fine" v-if="prefs.level === 4">{{ pending.run.slots.map(showRun).join(' → ') }}</p>

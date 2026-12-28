@@ -5,6 +5,8 @@ import { t, uiText } from '../state.ts'
 import { pictureTotal, pictures, quality, loadPictures, usePictures, artUrl } from '../media.ts'
 import type { LocalPictures } from '../domain/art.ts'
 import Glyph from './Glyph.vue'
+import TypefacePicker from './TypefacePicker.vue'
+import OfflinePanel from './OfflinePanel.vue'
 
 const busy: Ref<boolean> = ref(false)
 const failed: Ref<boolean> = ref(false)
@@ -82,5 +84,7 @@ function disconnect(): void {
     <p v-if="failed" role="alert" class="restriction">{{ t('artBad') }}</p>
     <p class="fine">{{ t('artFolderHelp') }}</p>
     <p class="save-box"><Glyph name="lock" />{{ t('artPrivacy') }}</p>
+    <TypefacePicker />
+    <OfflinePanel />
   </section>
 </template>

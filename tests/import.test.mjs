@@ -7,6 +7,7 @@ import { readFileData, merge, exportNotes } from '../src/domain/import.ts'
 import { readFields } from '../src/domain/renpy.ts'
 import { blankRun, record, projectState, suggest, buildItinerary } from '../src/domain/planner.ts'
 import { blankProgress } from '../src/domain/catalog.ts'
+import { walkContextKey } from '../src/domain/walk-progress.ts'
 
 const word = (s) => {
   const b = Buffer.from(s),
@@ -53,7 +54,9 @@ test('同名时间戳、假值和普通剧情文本不会解锁记忆，引用�
 test('本地攻略进度可导出、恢复周目和合并，重复合并幂等', async () => {
   const run = record(blankRun(), 'stranger-merge')
   const progress = { ...blankProgress(), images: ['den_7'], badges: ['ACH_DEN_LION'] }
-  const parsed = await readFileData(Buffer.from(exportNotes(progress, run)))
+  const steps = { [walkContextKey({ key: 'witch', origin: '', track: null })]: { index: 1, complete: [0] } }
+  const parsed = await readFileData(Buffer.from(exportNotes(progress, run, steps)))
+  assert.deepEqual(parsed.steps, steps)
   assert.deepEqual(parsed.run, run)
   const merged = merge({ ...blankProgress(), images: ['den_3'] }, parsed.progress)
   assert.deepEqual(merged.images, ['den_3', 'den_7'])
@@ -82,7 +85,7 @@ test('存档字典分批写入时读取末批字段，导出再导入保留进�
   assert.equal(values.get('store.current_princess'), 'prisoner')
   const run = projectState(Object.fromEntries([...values].map(([k, v]) => [k.slice('store.'.length), v])))
   assert.equal(run.active.key, 'prisoner')
-  const pending = await readFileData(Buffer.from(exportNotes(blankProgress(), run)))
+  const pending = await readFileData(Buffer.from(exportNotes(blankProgress(), run, {})))
   assert.deepEqual(pending.run, run)
 })
 test('不识别的存档、无关 JSON 与残缺压缩流返回错误', async () => {

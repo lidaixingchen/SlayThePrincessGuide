@@ -22,6 +22,8 @@ import type { Fact } from '../domain/navigation.ts'
 import type { Label } from '../i18n/messages.ts'
 import ProgressPanel from './ProgressPanel.vue'
 import PicturePanel from './PicturePanel.vue'
+import ReadingPanel from './ReadingPanel.vue'
+import { readText as read } from '../i18n/reading.ts'
 import site from '../data/site.json' with { type: 'json' }
 import Preview from './Preview.vue'
 import Glyph from './Glyph.vue'
@@ -91,7 +93,9 @@ onMounted((): void => modal.value?.showModal())
     <Preview v-if="ui.modal === 'preview' && ui.preview" />
     <template v-else>
       <header class="dialog-heading">
-        <h2 id="dialog-title">{{ t(title) }}</h2>
+        <h2 id="dialog-title">
+          {{ ui.modal === 'reading' ? bi(read.reading) : ui.modal === 'art' ? bi(read.tools) : t(title) }}
+        </h2>
         <div class="tools">
           <button class="language-link" :aria-label="t('language')" @click="changeLanguage">
             {{ prefs.lang === 'zh' ? 'EN' : '中' }}</button
@@ -99,6 +103,7 @@ onMounted((): void => modal.value?.showModal())
         </div>
       </header>
       <ProgressPanel v-if="ui.modal === 'progress'" />
+      <ReadingPanel v-if="ui.modal === 'reading'" />
       <PicturePanel v-if="ui.modal === 'art'" />
       <div v-if="ui.modal === 'shared' && pendingLink" class="reader-body scrollable">
         <p>{{ t('shareRange') }} · {{ t(levelLabels[unlockTier(pendingLink)]) }}</p>

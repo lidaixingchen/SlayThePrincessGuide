@@ -4,23 +4,33 @@
 
 Find the choice that leads to a chapter, see which memory you missed, or plan the five vessels for your next run. This is an unofficial companion for *Slay the Princess — The Pristine Cut*.
 
-**The full story is visible by default.** If you’re on your first playthrough, use **Spoilers** to limit the guide to your current chapter. The downloadable chart contains all chapters.
+**Choose how much to reveal when you start.** First playthrough begins with a single step in Chapter I. Find missing memories starts with your uncollected entries and lets you reveal art and answers separately. Complete guide shows the full story. The downloadable chart always includes every chapter.
+
+Open **Spoilers** to change modes, limit the chapter range, or adjust reading size, motion and typefaces.
 
 ![The interactive map in English](./map-en.webp)
 
 ## 使用方法 · Using the guide
 
 - **Route map** — Select a chapter to highlight its path. Drag to pan, use the wheel or pinch to zoom, and select a label to inspect it. The guide keeps separate entrances when two chapters lead to the same Princess.
-- **Walkthrough** — Read the key choices and suggested save points. Select a step to find it on the map. Use the link icon to share the route and its entrance.
+- **Walkthrough** — Follow one step at a time or open the full route. Switch the recommended game choices between English and Chinese without changing the interface. Use the map pin to locate a step. Choose **Game companion → Open a small window** for a second view with synchronized checkboxes.
 - **Memories and achievements** — Press `/` and try `Nightmare 2-3`. Rows and columns start at 1, following the in-game gallery. Open a memory or achievement to see its requirements, script references and a direct share link.
 - **Run planner** — Record the order of your vessels, check locked paths and plan the remaining forms. Use **Itinerary → Memories & awards** to group missing items. Mutually exclusive choices may require separate saves.
-- **Local progress** — Your checklist and plan live in this browser. In **Saves**, choose `persistent` for collection progress, a `.save` file for one run or a JSON backup from this guide. Review the changes before merging. Export a backup before changing devices or browsers.
+- **Local progress** — Your checklist, planner and step bookmarks live in this browser. When you merge two sets of bookmarks, the guide keeps your current position and combines checked steps. In **Saves**, choose `persistent` for collection progress, a `.save` file for one run or a JSON backup from this guide. Review the changes before merging. Export a backup before changing devices or browsers.
 
 ## 高清插图 · Local HD artwork
 
 The site displays compressed WebP previews. If you have the game installed, open **Art → Open archive** and select `Slay the Princess/game/archive.rpa`. In Steam, right-click the game and select **Manage → Browse local files**. You can also select a folder of extracted pictures.
 
 The browser reads the index and uses local file slices as pictures are needed. It never sends your game archive or saves to the site. Close the tab, reload, or choose **Use default artwork** to release the selection.
+
+## 字体和离线阅读
+
+The guide uses subsets of Amatic SC, East Sea Dokdo, Noto Serif SC, Noto Sans SC and DejaVu Sans. IM Fell English is the default for English menus. For the original menu typefaces, open **Art → Original typefaces** and choose `game/gui/fonts/KelmscottRomanNF.ttf` or `game/gui/fonts/tl/chinese/KaiTi.ttf`. Local fonts remain in memory until you close or reload the tab.
+
+Open **Spoilers → Art, type & offline access** to check the offline status and installation options. Once ready, the map and walkthroughs are available offline. Use **Download entire gallery** to save every preview before going offline.
+
+For a portable copy, download the **SlayThePrincessGuide-v…zip** asset from [the latest release](https://github.com/lidaixingchen/SlayThePrincessGuide/releases/latest), extract the entire folder and open `index.html`. Progress is stored separately for the website and the downloaded copy.
 
 ## 本地构建 · Build locally
 
