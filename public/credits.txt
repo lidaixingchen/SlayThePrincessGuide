@@ -1,0 +1,35 @@
+《再见公主》双语手绘攻略 · 素材与署名
+Slay the Princess — Bilingual illustrated guide · Credits
+
+这是玩家制作的非官方攻略。本项目与游戏开发商、发行商和原手绘图作者相互独立。
+This is an independent fan guide. It is not affiliated with or endorsed by the game studio, the publisher or the original chart creator.
+
+游戏与插图 / Game and artwork
+Slay the Princess — The Pristine Cut · Black Tabby Games
+美术 / Artwork by Abby Howard
+https://www.slaytheprincess.com/
+https://blacktabbygames.com/press-stp
+游戏画面、角色、台词、译文、画廊提示、成就名称与描述等素材的权利归各自权利人所有。
+Game imagery, characters, dialogue, translations, gallery hints and achievement text belong to their respective rights holders.
+
+手绘流程图 / Original flowchart
+Slay the Princess Flow Chart/Choice Tree · u/Gloomy_Walk_452
+https://www.reddit.com/r/slaytheprincess/comments/1u2fktb/slay_the_princess_flow_chartchoice_tree/
+https://link.excalidraw.com/readonly/eZqhS10VdYvin4HljFUf
+本攻略以原图为基础制作双语标注与交互导航。原作者保留对原图的权利。
+Bilingual labels and navigation are based on this hand-drawn chart. Rights in the original drawing remain with its creator.
+
+中文社区参考 / Community guides
+https://steamcommunity.com/sharedfiles/filedetails/?id=3356655869
+https://steamcommunity.com/sharedfiles/filedetails/?id=3362181574
+
+字体 / Fonts
+Ma Shan Zheng · Noto Sans CJK SC · Noto Serif SC
+字体声明与 SIL Open Font License 1.1 见同目录 OFL.txt。
+Font notices and the SIL Open Font License 1.1 are in OFL.txt.
+
+素材权利独立于程序代码的许可。署名与材料使用事宜可通过项目联系维护者。
+The software license does not grant permission to redistribute third-party material.
+The MIT license covers original application code only. Game assets, game text, chart data and typefaces retain their separate terms.
+Credits or rights inquiries can be directed to the maintainer through the project.
+https://github.com/lidaixingchen/SlayThePrincessGuide

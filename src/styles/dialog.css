@@ -1,0 +1,455 @@
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.modal {
+  background: var(--soft);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  max-width: calc(100vw - 40px);
+  width: 660px;
+  max-height: min(89dvh, 1000px);
+  padding: 0;
+  overflow: hidden;
+  outline: 1px solid var(--soft);
+  outline-offset: 5px;
+  box-shadow: 0 12px 70px #0f080872;
+}
+.modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+.modal::backdrop {
+  background: #100c0dc4;
+}
+.dialog-heading,
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex: none;
+}
+.dialog-heading {
+  border-bottom: 1px solid var(--line);
+  padding: 18px 22px 18px 30px;
+}
+.dialog-heading h2 {
+  font-size: 28px;
+  line-height: 1.24;
+}
+.dialog-heading small {
+  margin-bottom: 4px;
+  display: block;
+}
+.dialog-heading .tools {
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+.dialog-heading .language-link {
+  height: 34px;
+  min-width: 32px;
+  font:
+    600 14px Georgia,
+    serif;
+  color: var(--red);
+}
+.dialog-actions {
+  border-top: 1px solid var(--line);
+  padding: 13px 28px;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.dialog-actions .mark {
+  margin-right: auto;
+}
+.modal-preview {
+  width: min(1090px, 92vw);
+}
+.modal:has(.large-art) {
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  background: #100e10;
+  outline: none;
+  border: 0;
+}
+.detail-scroll,
+.reader-body {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.detail-layout {
+  padding: 26px 30px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr);
+  gap: 30px;
+}
+.detail-layout.compact {
+  display: block;
+  max-width: 760px;
+  margin: auto;
+}
+.story-icon {
+  float: right;
+  max-width: 95px;
+  max-height: 118px;
+  margin: 0 0 16px 15px;
+}
+.detail-copy > h3 {
+  color: var(--red);
+  margin: 12px 0 10px;
+}
+.detail-copy > h3:first-child {
+  margin-top: 0;
+}
+.detail-copy > p,
+.game-quote p,
+.reader-body > p {
+  line-height: 1.75;
+}
+.detail-copy > p,
+.reader-body > p {
+  margin-bottom: 15px;
+}
+.art-display {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/9;
+  cursor: zoom-in;
+  background: #211f20;
+}
+.art-display img {
+  display: block;
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+}
+.art-display .icon {
+  position: absolute;
+  right: 12px;
+  bottom: 11px;
+  color: #f4eadc;
+  background: #110f10ad;
+  box-sizing: content-box;
+  padding: 6px;
+}
+.picture-byline,
+.file-actions,
+.gain,
+.import-ok {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.picture-byline {
+  font-size: 13px;
+  justify-content: space-between;
+  color: var(--muted);
+  margin: 10px 0 20px;
+}
+.game-quote {
+  margin: 16px 0;
+}
+.game-quote p {
+  margin-top: 4px;
+}
+.game-quote small {
+  color: var(--red);
+}
+.also {
+  margin-top: 18px;
+}
+.also h3 {
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+.also button {
+  margin-right: 10px;
+}
+.mini-strip {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.mini-strip button {
+  position: relative;
+  margin: 0;
+  font: 13px/1.4 Georgia;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mini-strip img {
+  width: 80px;
+  height: 46px;
+}
+.fold {
+  border-top: 1px solid var(--line);
+  margin: 15px 0;
+  font-size: 14px;
+}
+.fold summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 0 4px;
+  color: var(--muted);
+}
+.fold summary:before {
+  content: '+';
+  display: inline-block;
+  min-width: 12px;
+  color: var(--red);
+  font: 19px/1 Georgia;
+}
+.fold[open] summary:before {
+  content: '−';
+}
+.fold ol {
+  padding: 10px 0 0 20px;
+}
+.fold li {
+  margin-bottom: 8px;
+  padding-left: 3px;
+}
+.fold li::marker {
+  color: var(--red);
+}
+code {
+  display: block;
+  font:
+    12px/1.6 Consolas,
+    'Microsoft YaHei UI',
+    monospace;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.large-art,
+.art-pan {
+  height: 100%;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+}
+.art-pan {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.art-pan:active {
+  cursor: grabbing;
+}
+.art-pan img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.art-controls {
+  position: absolute;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #171316ec;
+  color: var(--white);
+  padding: 6px;
+  border: 1px solid #e7d8d259;
+}
+.reader-body {
+  padding: 23px 30px 30px;
+  font-size: 15px;
+}
+.reader-body > h3 {
+  margin: 20px 0 10px;
+  color: var(--red);
+}
+.score-sheet {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 21px;
+  padding-bottom: 21px;
+  border-bottom: 1px solid var(--line);
+}
+.score-sheet p {
+  font-size: 14px;
+  color: var(--muted);
+}
+.score-sheet strong {
+  font: 23px/1.8 Georgia;
+}
+.score-sheet .meter {
+  margin-top: 5px;
+}
+.file-pick {
+  position: relative;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+}
+.file-pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.file-pick:focus-within {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+}
+.file-actions {
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.import-check {
+  border: 1px solid var(--line);
+  padding: 15px 18px;
+}
+.import-check h3 {
+  margin-bottom: 12px;
+}
+.import-check .row-opts {
+  margin-top: 14px;
+}
+.import-check p {
+  margin-top: 8px;
+}
+.gain {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+}
+.gain b {
+  margin-left: auto;
+}
+.gain small {
+  min-width: 80px;
+  text-align: right;
+  color: var(--red);
+}
+.import-ok {
+  justify-content: space-between;
+}
+.help-links {
+  display: grid;
+  justify-content: start;
+  gap: 10px;
+  margin: 15px 0 25px;
+}
+.help-links a,
+.reader-body a.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.reader-body a.action {
+  text-decoration: none;
+}
+.modal-reference {
+  width: 780px;
+}
+.modal-reference .under-tabs {
+  margin: 2px 30px 0;
+  flex: none;
+}
+.modal-reference .reader-body {
+  padding-top: 5px;
+}
+.modal-reference .note-row:first-child {
+  border-top: 0;
+}
+@media (max-width: 940px) {
+  .detail-layout {
+    gap: 20px;
+    padding: 19px 20px;
+  }
+  .dialog-heading,
+  .dialog-actions {
+    padding: 15px 20px;
+  }
+}
+@media (max-width: 760px) {
+  .modal {
+    max-width: calc(100vw - 20px);
+    width: 100%;
+    max-height: 93dvh;
+    outline-offset: 2px;
+  }
+  .dialog-heading {
+    padding: 13px 9px 13px 15px;
+    gap: 6px;
+  }
+  .dialog-heading h2 {
+    font-size: 22px;
+    text-wrap: wrap;
+  }
+  .dialog-heading .tool {
+    width: 31px;
+  }
+  .detail-layout {
+    display: block;
+    padding: 15px;
+  }
+  .detail-copy {
+    margin-top: 18px;
+  }
+  .dialog-actions {
+    padding: 10px 12px;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .dialog-actions .action {
+    padding: 7px 9px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .dialog-actions .mark {
+    font-size: 13px;
+  }
+  .reader-body {
+    padding: 16px;
+  }
+  .score-sheet {
+    gap: 9px;
+    padding-bottom: 15px;
+  }
+  .score-sheet strong {
+    font-size: 18px;
+  }
+  .score-sheet p {
+    font-size: 13px;
+  }
+  .art-controls {
+    gap: 2px;
+    bottom: 14px;
+  }
+  .modal-reference .under-tabs {
+    margin: 0 12px;
+    gap: 6px;
+  }
+  .modal-reference .under-tabs button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 420px) {
+  .dialog-actions .action {
+    padding-inline: 7px;
+  }
+  .dialog-actions:lang(en) .action .icon {
+    display: none;
+  }
+  .dialog-actions .action:lang(en) {
+    font-size: 12px;
+  }
+  .dialog-actions .mark:lang(en) {
+    font-size: 12px;
+  }
+}

@@ -1,0 +1,120 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { deflateSync } from 'node:zlib'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { readFileData, merge, exportNotes } from '../src/domain/import.ts'
+import { readFields } from '../src/domain/renpy.ts'
+import { blankRun, record, projectState, suggest, buildItinerary } from '../src/domain/planner.ts'
+import { blankProgress } from '../src/domain/catalog.ts'
+
+const word = (s) => {
+  const b = Buffer.from(s),
+    n = Buffer.alloc(4)
+  n.writeUInt32LE(b.length)
+  return Buffer.concat([Buffer.from('X'), n, b])
+}
+const toBuf = (data) =>
+  Buffer.concat(data.map((d) => (typeof d === 'string' ? Buffer.from(d, 'binary') : Buffer.from(d))))
+test('同名时间戳、假值和普通剧情文本不会解锁记忆，引用的真值按格合并', async () => {
+  const raw = toBuf([
+    [128, 2],
+    '}(',
+    word('_changed'),
+    '}(',
+    word('gallery_zch1_1'),
+    'q',
+    [0],
+    'G',
+    Buffer.alloc(8),
+    word('gallery_zch1_3'),
+    'G',
+    Buffer.alloc(8),
+    'u',
+    'h',
+    [0, 136],
+    word('gallery_zch1_2'),
+    [137],
+    word('_achievements'),
+    '](',
+    word('ACH_RAZOR'),
+    word('ACH_WINDOW'),
+    'e',
+    word('_seen_ever'),
+    '}',
+    word('gallery_zch1_4'),
+    [136],
+    'su.',
+  ])
+  const decoded = await readFileData(deflateSync(raw))
+  assert.deepEqual(decoded.progress, { images: ['zch1_1'], badges: ['ACH_RAZOR'], vessels: ['razor'] })
+  assert.equal(decoded.kind, 'persistent')
+})
+test('本地攻略进度可导出、恢复周目和合并，重复合并幂等', async () => {
+  const run = record(blankRun(), 'stranger-merge')
+  const progress = { ...blankProgress(), images: ['den_7'], badges: ['ACH_DEN_LION'] }
+  const parsed = await readFileData(Buffer.from(exportNotes(progress, run)))
+  assert.deepEqual(parsed.run, run)
+  const merged = merge({ ...blankProgress(), images: ['den_3'] }, parsed.progress)
+  assert.deepEqual(merged.images, ['den_3', 'den_7'])
+  assert.deepEqual(merge(merged, parsed.progress), merged)
+})
+test('存档字典分批写入时读取末批字段，导出再导入保留进行中的章节', async () => {
+  const raw = toBuf([
+    [128, 2],
+    '}(',
+    word('store.first_mound'),
+    word('stranger'),
+    word('store.loops_finished'),
+    'K',
+    [1],
+    'u(',
+    word('store.current_princess'),
+    word('prisoner'),
+    word('store.prisoner_encountered'),
+    [136],
+    'uN',
+    [134],
+    '.',
+  ])
+  const values = readFields(raw, true)
+  assert.equal(values.get('store.first_mound'), 'stranger')
+  assert.equal(values.get('store.current_princess'), 'prisoner')
+  const run = projectState(Object.fromEntries([...values].map(([k, v]) => [k.slice('store.'.length), v])))
+  assert.equal(run.active.key, 'prisoner')
+  const pending = await readFileData(Buffer.from(exportNotes(blankProgress(), run)))
+  assert.deepEqual(pending.run, run)
+})
+test('不识别的存档、无关 JSON 与残缺压缩流返回错误', async () => {
+  for (const junk of ['{}', 'x', 'abc', deflateSync(Buffer.from([128, 2, 46]))])
+    await assert.rejects(() => readFileData(Buffer.from(junk)))
+})
+const folder = process.env.STP_TEST_SAVES
+test('本机 Ren’Py 存档只读兼容性', { skip: !folder }, async () => {
+  const p = await readFileData(readFileSync(join(folder, 'persistent')))
+  assert.equal(p.kind, 'persistent')
+  console.log(
+    '已识别记忆、成就、可确定的交付形态',
+    p.progress.images.length,
+    p.progress.badges.length,
+    p.progress.vessels.length,
+  )
+  const slots = readdirSync(folder).filter((f) => f.endsWith('.save'))
+  let total = 0,
+    active = 0
+  for (const slot of slots) {
+    const parsed = await readFileData(readFileSync(join(folder, slot)))
+    assert.equal(parsed.kind, 'slot')
+    assert.ok(parsed.run.slots.length <= 5)
+    if (parsed.run.active) {
+      assert.ok(suggest(parsed.run, []).length)
+      assert.equal(
+        buildItinerary(['adversary', 'spectre', 'damsel'], parsed.run).every((r) => r.slots.length <= 5),
+        true,
+      )
+      active++
+    }
+    total += parsed.run.slots.length
+  }
+  console.log('可读存档数、历次交付记录数、进行中的章节数', slots.length, total, active)
+})

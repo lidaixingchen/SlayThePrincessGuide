@@ -1,0 +1,364 @@
+[
+  {
+    "cells": [
+      "fury_3",
+      "fury_4",
+      "fury_5",
+      "fury_6",
+      "fury_7",
+      "fury_17"
+    ],
+    "steps": [
+      {
+        "anchor": 511,
+        "text": [
+          "对手章空手下楼，穷尽探索对话，靠近她一步，坚持拒绝战斗。",
+          "Go downstairs unarmed in the Adversary. Exhaust the explore options, step closer and refuse to fight."
+        ]
+      },
+      {
+        "anchor": 512,
+        "text": [
+          "拒绝后保持沉默，别再与她交谈。让她杀死你，带冷淡之声进入愤怒。",
+          "Stay silent after refusing. Let her kill you to bring the Cold into the Fury."
+        ]
+      },
+      {
+        "anchor": 227,
+        "text": [
+          "让她一次次解构你，听到她终于疲惫无力。",
+          "Endure being taken apart again and again until she is exhausted."
+        ]
+      }
+    ]
+  },
+  {
+    "cells": [
+      "fury_16"
+    ],
+    "steps": [
+      {
+        "anchor": 212,
+        "text": [
+          "在对手章空手迎战。被打倒后选择死去，停止反复起身。",
+          "Fight the Adversary barehanded. Choose to die when knocked down instead of getting up repeatedly."
+        ]
+      },
+      {
+        "anchor": 222,
+        "text": [
+          "让她在地下室击败你，带着崩坏进入愤怒。",
+          "Let her defeat you downstairs to bring the Broken to the Fury."
+        ]
+      },
+      {
+        "anchor": 227,
+        "text": [
+          "继续走到身体被解构的段落。",
+          "Continue to the sequence where she takes your body apart."
+        ]
+      }
+    ]
+  },
+  {
+    "cells": [
+      "den_4",
+      "den_5",
+      "den_6",
+      "den_7",
+      "den_16",
+      "den_17"
+    ],
+    "steps": [
+      {
+        "anchor": 136,
+        "text": [
+          "进野兽的小屋时拿刀。避开迎面扑击，尽量保持自己没有受伤。",
+          "Take the blade in the Beast. Dodge the first pounce and avoid being wounded."
+        ]
+      },
+      {
+        "anchor": 44,
+        "text": [
+          "等她出手再反击，让她在吞下你之前杀死你。",
+          "Wait for her to strike and hit back. Let her kill you before she swallows you."
+        ]
+      },
+      {
+        "anchor": 145,
+        "text": [
+          "带固执进入巢穴，再次拿刀，下楼走入阴影迎战。",
+          "Bring the Stubborn to the Den, take the blade again and fight in the shadows."
+        ]
+      }
+    ]
+  },
+  {
+    "cells": [
+      "den_8",
+      "den_9",
+      "den_10",
+      "den_11",
+      "den_12",
+      "den_13",
+      "den_14",
+      "den_15",
+      "ACH_BEAST_FLIGHT"
+    ],
+    "steps": [
+      {
+        "anchor": 136,
+        "text": [
+          "野兽扑来时立即移动，连续闪避。全程不要反击或装死。",
+          "Move when the Beast pounces. Keep dodging without striking back or playing dead."
+        ]
+      },
+      {
+        "anchor": 141,
+        "text": [
+          "继续选择求生，直到出现「又来……」。让她在追逐中杀死你。",
+          "Keep trying to survive, then choose “Again…” and let the chase kill you."
+        ]
+      },
+      {
+        "anchor": 145,
+        "text": [
+          "带怀疑进入巢穴，引她追进隧道，直到她卡住。",
+          "With the Skeptic in the Den, lure her into the tunnel until she gets stuck."
+        ]
+      }
+    ]
+  },
+  {
+    "cells": [
+      "apotheosis_4",
+      "apotheosis_5",
+      "apotheosis_6",
+      "apotheosis_7"
+    ],
+    "steps": [
+      {
+        "anchor": 365,
+        "text": [
+          "第一章别告诉公主她会毁灭世界。塔楼章空手下楼，在她命令你跪下时说不。",
+          "Keep the end of the world to yourself in Chapter I. Go downstairs unarmed in the Tower and refuse to kneel."
+        ]
+      },
+      {
+        "anchor": 498,
+        "text": [
+          "她逼问动机时，先探索「我不会告诉你」，再次抵抗。之后保持沉默或告诉她真相。",
+          "When she asks about your motive, explore the answer that refuses to tell her. Then stay silent or reveal the truth."
+        ]
+      },
+      {
+        "anchor": 463,
+        "text": [
+          "拒绝帮助她毁灭世界，拒绝效忠。这需要前面两次抵抗。",
+          "Refuse to help her end the world. This refusal requires the two earlier acts of resistance."
+        ]
+      },
+      {
+        "anchor": 371,
+        "text": [
+          "进入成神，偏执之声加入。",
+          "Enter the Apotheosis with the Paranoid."
+        ]
+      }
+    ]
+  },
+  {
+    "cells": [
+      "apotheosis_9",
+      "apotheosis_10",
+      "apotheosis_11",
+      "apotheosis_12",
+      "apotheosis_13",
+      "apotheosis_14",
+      "apotheosis_15",
+      "apotheosis_16",
+      "apotheosis_17"
+    ],
+    "steps": [
+      {
+        "anchor": 538,
+        "text": [
+          "第一章先保留使命的秘密。在塔楼拿刀、握紧刀，拒绝跪下。",
+          "Keep your mission a secret in Chapter I. In the Tower, take the blade, tighten your grip and refuse to kneel."
+        ]
+      },
+      {
+        "anchor": 365,
+        "text": [
+          "被追问动机时拒绝回答。服从拿起武器、起身和结束这一切的指令。",
+          "Refuse to answer when she asks why you came. Follow the commands to pick up the weapon, stand and end this."
+        ]
+      },
+      {
+        "anchor": 204,
+        "text": [
+          "选择对自己动刀。",
+          "Turn the blade on yourself."
+        ]
+      },
+      {
+        "anchor": 371,
+        "text": [
+          "进入成神，逆反之声加入。",
+          "Enter the Apotheosis with the Contrarian."
+        ]
+      }
+    ]
+  },
+  {
+    "cells": [
+      "dragon_8",
+      "dragon_9",
+      "dragon_10",
+      "dragon_11",
+      "dragon_14",
+      "dragon_19"
+    ],
+    "steps": [
+      {
+        "anchor": 258,
+        "text": [
+          "在幽灵章先尝试抓住她或攻击她，再恢复交谈。",
+          "Try grabbing or attacking the Spectre first. Then return to the conversation."
+        ]
+      },
+      {
+        "anchor": 108,
+        "text": [
+          "允许她附身。",
+          "Allow her to possess you."
+        ]
+      },
+      {
+        "anchor": 112,
+        "text": [
+          "在附身期间对自己动刀。",
+          "Turn the blade on yourself while possessed."
+        ]
+      },
+      {
+        "anchor": 456,
+        "text": [
+          "在公主与龙中遇到冷酷的同伴。",
+          "Meet your harsher companion in the Princess and the Dragon."
+        ]
+      }
+    ]
+  },
+  {
+    "cells": [
+      "dragon_7",
+      "dragon_12",
+      "dragon_13",
+      "dragon_15"
+    ],
+    "steps": [
+      {
+        "anchor": 108,
+        "text": [
+          "友善地与幽灵交谈并允许附身，别抓她或刺她。",
+          "Speak kindly to the Spectre and let her possess you. Keep your hands and blade away from her."
+        ]
+      },
+      {
+        "anchor": 112,
+        "text": [
+          "在附身期间对自己动刀。",
+          "Turn the blade on yourself while possessed."
+        ]
+      },
+      {
+        "anchor": 456,
+        "text": [
+          "在公主与龙中遇到温柔的同伴。",
+          "Meet your gentler companion in the Princess and the Dragon."
+        ]
+      }
+    ]
+  },
+  {
+    "cells": [
+      "happy_3"
+    ],
+    "steps": [
+      {
+        "anchor": 119,
+        "text": [
+          "解救少女，先别离开，问她想做什么。",
+          "Rescue the Damsel. Ask what she wants before leaving."
+        ]
+      },
+      {
+        "anchor": 56,
+        "text": [
+          "继续追问，使她简化三次。在完全解构之前提出留下。",
+          "Keep asking until she has simplified three times. Propose staying before she fully deconstructs."
+        ]
+      },
+      {
+        "anchor": 61,
+        "text": [
+          "继续到从此过上幸福的生活，怀疑之声加入。",
+          "Continue to Happily Ever After with the Skeptic."
+        ]
+      }
+    ]
+  },
+  {
+    "cells": [
+      "happy_5"
+    ],
+    "steps": [
+      {
+        "anchor": 119,
+        "text": [
+          "在少女章解救她，一起上楼。",
+          "Rescue the Damsel and go upstairs with her."
+        ]
+      },
+      {
+        "anchor": 484,
+        "text": [
+          "提出留在小屋一起生活，坚持这个决定。",
+          "Propose staying together in the cabin and stand by that choice."
+        ]
+      },
+      {
+        "anchor": 61,
+        "text": [
+          "进入从此过上幸福的生活，投机者之声加入。",
+          "Enter Happily Ever After with the Opportunist."
+        ]
+      }
+    ]
+  },
+  {
+    "cells": [
+      "needle_14",
+      "needle_15",
+      "needle_16",
+      "needle_17"
+    ],
+    "steps": [
+      {
+        "anchor": 25,
+        "text": [
+          "在对手章提出解救她，尝试让她摆脱锁链。",
+          "Offer to rescue the Adversary. Try to free her from the chains."
+        ]
+      },
+      {
+        "anchor": 228,
+        "text": [
+          "带怀疑进入针眼。在下楼前留档，拿刀和空手追逐会走向不同结果。",
+          "Enter the Eye of the Needle with the Skeptic. Save before descending to compare the armed and unarmed chase."
+        ]
+      }
+    ]
+  }
+]

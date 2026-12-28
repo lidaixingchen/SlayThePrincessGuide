@@ -1,0 +1,468 @@
+.under-tabs {
+  border-bottom: 1px solid var(--line);
+  gap: 25px;
+  margin: 0 0 20px;
+}
+.under-tabs button {
+  font-size: 15px;
+  min-height: 43px;
+  padding: 7px 3px;
+  position: relative;
+}
+.under-tabs button[aria-pressed='true'] {
+  color: var(--red);
+  font-weight: 650;
+}
+.under-tabs button[aria-pressed='true']:after {
+  content: '';
+  background: currentColor;
+  height: 2px;
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+}
+.plan-top {
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.plan-top .row-opts {
+  flex-shrink: 0;
+}
+.slots,
+.schedule {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 13px;
+}
+.plan-slot {
+  position: relative;
+  border: 1px dashed var(--line);
+  background: color-mix(in srgb, var(--soft) 33%, transparent);
+  min-height: 141px;
+  display: grid;
+  justify-items: stretch;
+  grid-template-rows: 1fr auto;
+}
+.plan-slot.filled {
+  border: 1px solid var(--line);
+  background: var(--soft);
+}
+.slot-index {
+  position: absolute;
+  top: 6px;
+  left: 11px;
+  font: italic 15px Georgia;
+  color: var(--muted);
+}
+.slot-empty,
+.slot-info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  gap: 6px;
+  padding: 12px 4px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.slot-empty svg {
+  opacity: 0.5;
+  stroke-width: 1;
+}
+.slot-info img {
+  width: 60px;
+  height: 62px;
+  object-fit: contain;
+}
+.slot-info strong {
+  font-size: 17px;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.slot-info {
+  font-size: 13px;
+  padding: 10px 7px 4px;
+}
+.slot-info small {
+  line-height: 1.25;
+  font-size: 12px;
+}
+.slot-controls {
+  display: flex;
+  justify-content: center;
+  --tool: 30px;
+  color: var(--muted);
+}
+.planner-columns {
+  grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
+  column-gap: clamp(23px, 4.5vw, 65px);
+}
+.planner-columns .line-heading {
+  margin-top: 25px;
+}
+.plan-pickers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.plan-pickers label,
+.mirror-setting {
+  font-size: 14px;
+  color: var(--muted);
+  min-width: 0;
+}
+.plan-pickers label:last-child {
+  grid-column: 1/-1;
+}
+.plan-pickers select {
+  display: block;
+  margin-top: 4px;
+  width: 100%;
+  font-size: 15px;
+  text-overflow: ellipsis;
+}
+.plan-goal {
+  font-size: 15px;
+  margin: 14px 0 17px;
+  line-height: 1.75;
+}
+.plan-goal p {
+  margin-bottom: 6px;
+}
+.restriction {
+  margin: 10px 0;
+  font-size: 14px;
+  color: var(--red);
+  line-height: 1.6;
+}
+.mirror-setting,
+.check-text {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.mirror-setting {
+  margin: 22px 0 8px;
+  justify-content: space-between;
+}
+.mirror-setting select {
+  height: 34px;
+  padding-right: 15px;
+  min-width: 64px;
+}
+.check-text {
+  font-size: 13px;
+  cursor: pointer;
+}
+.rounds {
+  margin: 10px 0;
+  font-size: 14px;
+  line-height: 1.9;
+}
+.rounds span + span:before {
+  content: ' → ';
+  padding: 0 3px;
+  color: var(--muted);
+}
+.forecast {
+  margin: 0 0 13px;
+  background: color-mix(in srgb, var(--dim) 58%, transparent);
+  padding: 15px 17px;
+  border-left: 2px solid var(--red);
+}
+.forecast p + button {
+  margin-top: 9px;
+}
+.forecast button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 15px;
+  padding: 5px 0;
+  gap: 11px;
+}
+.forecast button .icon:first-child {
+  color: var(--red);
+}
+.forecast button span {
+  flex: 1;
+}
+.run-flags p {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  font-size: 14px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.run-flags p span {
+  max-width: 60%;
+  text-align: right;
+  color: var(--muted);
+}
+.run-flags small {
+  display: block;
+  margin-top: 7px;
+}
+.next-pick,
+.vessel-line > button:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.next-pick {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.next-pick button:first-child,
+.next-pick strong,
+.vessel-line > button:last-child small,
+.schedule small {
+  display: block;
+  text-align: left;
+}
+.next-pick button:first-child {
+  flex: 1;
+}
+.next-pick strong {
+  font-size: 15px;
+}
+.plan-copy {
+  font-size: 15px;
+  margin-bottom: 17px;
+  color: var(--muted);
+}
+.line-heading .plan-copy {
+  margin: 0;
+}
+.line-heading > span {
+  white-space: nowrap;
+}
+.itinerary {
+  margin: 25px 0;
+}
+.itinerary .line-heading {
+  justify-content: flex-start;
+}
+.itinerary .line-heading button {
+  margin-left: auto;
+}
+.schedule {
+  gap: 0;
+  border-block: 1px solid var(--line);
+}
+.schedule button,
+.vessel-line button:last-child {
+  text-align: left;
+  font-size: 15px;
+  min-width: 0;
+  line-height: 1.6;
+}
+.schedule button {
+  padding: 12px 8px;
+  flex-direction: column;
+  justify-content: start;
+}
+.schedule button + button {
+  border-left: 1px solid var(--line);
+}
+.schedule img,
+.vessel-line img {
+  width: 48px;
+  height: 53px;
+  object-fit: contain;
+}
+.schedule span,
+.schedule small {
+  text-align: center;
+}
+.vessel-index {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 36px;
+}
+.vessel-line > button:last-child {
+  justify-content: flex-start;
+  flex: 1;
+  padding: 9px 0;
+}
+.plan-mode {
+  width: fit-content;
+  margin-bottom: 16px;
+  max-width: 100%;
+}
+.collection-section {
+  margin-block: 26px;
+}
+.collection-row {
+  border-bottom: 1px solid var(--line);
+}
+.collection-row summary {
+  list-style: none;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 4px;
+  cursor: pointer;
+}
+.collection-row summary::-webkit-details-marker {
+  display: none;
+}
+.collection-row summary:hover,
+.collection-row[open] summary {
+  color: var(--red);
+}
+.collection-row summary img {
+  width: 42px;
+  height: 48px;
+  object-fit: contain;
+}
+.collection-row summary span {
+  flex: 1;
+}
+.collection-row summary small {
+  display: block;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.collection-row[open] summary > .icon {
+  transform: rotate(180deg);
+}
+.collection-content {
+  padding: 4px 4px 20px clamp(6px, 2vw, 34px);
+}
+.collection-content .fine .icon {
+  vertical-align: text-bottom;
+}
+.target-list {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 13px 0;
+}
+.target-list button {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  text-align: left;
+}
+.target-list button:hover {
+  background: var(--washed);
+  color: var(--red);
+}
+@media (max-width: 1120px) {
+  .slots {
+    gap: 7px;
+  }
+  .plan-slot {
+    min-height: 126px;
+  }
+  .planner-columns .line-heading {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 1000px) and (min-width: 821px), (max-width: 680px) {
+  .planner-columns {
+    display: block;
+  }
+  .slots {
+    gap: 6px;
+  }
+  .plan-slot {
+    min-height: 100px;
+  }
+  .slot-controls {
+    --tool: 23px;
+  }
+  .under-tabs {
+    gap: 20px;
+  }
+  .slot-info img {
+    width: 46px;
+    height: 48px;
+  }
+  .schedule {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .schedule button {
+    flex-direction: row;
+    width: 100%;
+    gap: 14px;
+    padding: 8px 0;
+    justify-content: start;
+  }
+  .schedule button + button {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .schedule span,
+  .schedule small {
+    text-align: left;
+  }
+  .vessel-index {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .under-tabs {
+    gap: 10px;
+    justify-content: space-between;
+  }
+  .under-tabs button {
+    font-size: 14px;
+  }
+  .plan-top {
+    align-items: start;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .plan-slot {
+    min-height: 95px;
+  }
+  .slot-index {
+    font-size: 12px;
+    left: 5px;
+    top: 2px;
+  }
+  .slot-info img,
+  .slot-empty .icon {
+    height: 33px;
+    width: 33px;
+  }
+  .slot-info strong,
+  .slot-empty span,
+  .slot-info small {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .slot-empty {
+    padding: 18px 2px 2px;
+  }
+  .slot-info {
+    padding: 13px 4px 5px;
+  }
+  .slot-info > span {
+    display: none;
+  }
+  .slot-controls {
+    --tool: 19px;
+    justify-content: space-around;
+  }
+  .slot-controls .tool {
+    min-height: 28px;
+    width: 32%;
+    flex-shrink: 1;
+  }
+  .slot-controls .icon {
+    width: 12px;
+  }
+  .slot-controls .tool:disabled {
+    visibility: hidden;
+  }
+}

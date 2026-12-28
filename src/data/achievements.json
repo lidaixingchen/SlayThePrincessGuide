@@ -1,0 +1,2622 @@
+[
+  {
+    "id": "ACH_CREDITS",
+    "key": "zfinale",
+    "anchor": 298,
+    "title": [
+      "我们的歌",
+      "Our Song"
+    ],
+    "hint": [
+      "通关游戏。（“好结局”不算）",
+      "Finish the Game. (The Good Ending doesn't count)"
+    ],
+    "goal": [
+      "完成一个会播放正常片尾的结局，观看片尾字幕。「好结局」不满足这个条件。",
+      "Finish an ending with the full credits and watch them. The Good Ending is excluded."
+    ],
+    "cell": "",
+    "grants": "credits.rpy:73",
+    "origin": ""
+  },
+  {
+    "id": "ACH_SOULS",
+    "key": "ztlq",
+    "anchor": 128,
+    "title": [
+      "自此开始 再见公主",
+      "The Real Slay the Princess Starts Here"
+    ],
+    "hint": [
+      "看到它，你就会明白。",
+      "You'll know it when you see it."
+    ],
+    "goal": [
+      "完成一次容器交付或空手返回，回到第一章的森林。",
+      "Return to the Chapter I woods after delivering a vessel or returning empty-handed."
+    ],
+    "cell": "",
+    "grants": "script.rpy:1419",
+    "origin": ""
+  },
+  {
+    "id": "ACH_MOUND_WAIT",
+    "key": "ztlq",
+    "anchor": 381,
+    "title": [
+      "我一直陪伴在你身边",
+      "I Never Left Your Side"
+    ],
+    "hint": [
+      "等待并见证命运。",
+      "Attempt to Out-Wait Your Destiny."
+    ],
+    "goal": [
+      "第一次和千变之丘交谈时，选择和她一起等待，直到永远。",
+      "During your first conversation with the Mound, choose to wait with her forever."
+    ],
+    "cell": "",
+    "grants": "quiet_1.rpy:649",
+    "origin": ""
+  },
+  {
+    "id": "ACH_MIRROR_BREAK",
+    "key": "ztlq",
+    "anchor": 317,
+    "title": [
+      "我不需要答案",
+      "I Don't Need Answers"
+    ],
+    "hint": [
+      "不问任何问题，直接打碎镜子。",
+      "Break the mirror without asking any questions."
+    ],
+    "goal": [
+      "遇到镜中的旁白后，什么都不问，立刻打碎镜子。",
+      "When the Narrator appears in the mirror, shatter it without asking any questions."
+    ],
+    "cell": "ztlq_8",
+    "grants": "mirror.rpy:1074",
+    "origin": ""
+  },
+  {
+    "id": "ACH_STRANGE_END",
+    "key": "zfinale",
+    "anchor": 394,
+    "title": [
+      "奇怪的开端",
+      "Strange Beginnings"
+    ],
+    "hint": [
+      "引发奇怪的结局。",
+      "Beget Strange Endings."
+    ],
+    "goal": [
+      "第一个成功交付陌生人，之后再交付四个。坚持反驳，随英雄回到特殊小屋。",
+      "Deliver the Stranger first, then four more vessels. Refuse the Mound and follow the Hero to the special cabin."
+    ],
+    "cell": "zfinale_11",
+    "grants": "felina_cabin_strange.rpy:2",
+    "origin": ""
+  },
+  {
+    "id": "ACH_GOOD",
+    "key": "zch1",
+    "anchor": 30,
+    "title": [
+      "好结局",
+      "The Good Ending"
+    ],
+    "hint": [
+      "你做到了！你拯救了所有人！",
+      "You did it! You saved everyone!"
+    ],
+    "goal": [
+      "首次交付前，拿刀立即动手，确信她死了，接受旁白的奖励。",
+      "Before your first delivery, slay her immediately, stay certain she is dead and accept the reward."
+    ],
+    "cell": "zch1_18",
+    "grants": "basement_1_knife.rpy:1178",
+    "origin": ""
+  },
+  {
+    "id": "ACH_GOOD2",
+    "key": "zch1",
+    "anchor": 448,
+    "title": [
+      "无路可退",
+      "Past the Point of No Return"
+    ],
+    "hint": [
+      "现在没法回头了。",
+      "There's no going back now."
+    ],
+    "goal": [
+      "至少交付一个容器后，拿刀直接杀死第一章的公主，确信她已死，尝试接受旁白的永恒奖励。",
+      "After delivering a vessel, immediately slay the Chapter I Princess, stay certain and try to accept the Narrator's eternal reward."
+    ],
+    "cell": "zch1_18",
+    "grants": "basement_1_knife.rpy:1173",
+    "origin": ""
+  },
+  {
+    "id": "ACH_END_LOOP",
+    "key": "zfinale",
+    "anchor": 307,
+    "title": [
+      "你正走在一条林间小路上……",
+      "You're on a path in the woods..."
+    ],
+    "hint": [
+      "小路的尽头有一间小屋。",
+      "And at the end of that path is a cabin."
+    ],
+    "goal": [
+      "带刀进入最终小屋，接受她提出的重置，让她杀死你。普通和陌生人小屋都可以。",
+      "Bring the blade into either final cabin, agree to reset and let her kill you."
+    ],
+    "cell": "zfinale_7",
+    "grants": "loop_ending.rpy:70",
+    "origin": ""
+  },
+  {
+    "id": "ACH_VOID1",
+    "key": "ztlq",
+    "anchor": 318,
+    "title": [
+      "否认",
+      "Denial"
+    ],
+    "hint": [
+      "回到你命定的道路，否则后果自负。",
+      "Return to your destined path, or face the consequences."
+    ],
+    "goal": [
+      "在第二章转身离开，第一次空手返回。",
+      "Turn away in Chapter II for your first empty return."
+    ],
+    "cell": "",
+    "grants": "caught.rpy:142, caught.rpy:160, caught.rpy:172",
+    "origin": ""
+  },
+  {
+    "id": "ACH_VOID2",
+    "key": "ztlq",
+    "anchor": 318,
+    "title": [
+      "愤怒",
+      "Anger"
+    ],
+    "hint": [
+      "那你为什么要回来？！",
+      "Why have you come back?!"
+    ],
+    "goal": [
+      "在不同的第二章转身离开，累计两次空手返回。",
+      "Walk away in another Chapter II for a total of two empty returns."
+    ],
+    "cell": "",
+    "grants": "caught.rpy:184",
+    "origin": ""
+  },
+  {
+    "id": "ACH_VOID3",
+    "key": "ztlq",
+    "anchor": 318,
+    "title": [
+      "交涉",
+      "Bargaining"
+    ],
+    "hint": [
+      "我怎么做才能让你不再这样？",
+      "What can I do to make you stop?"
+    ],
+    "goal": [
+      "交付第二个容器前，累计三次空手返回。",
+      "Accumulate three empty returns before your second delivery."
+    ],
+    "cell": "",
+    "grants": "caught.rpy:205",
+    "origin": ""
+  },
+  {
+    "id": "ACH_VOID4",
+    "key": "ztlq",
+    "anchor": 318,
+    "title": [
+      "沮丧",
+      "Depression"
+    ],
+    "hint": [
+      "你根本不知道自己在干什么。",
+      "You don't know what you're doing."
+    ],
+    "goal": [
+      "交付第二个容器前，累计四次空手返回。",
+      "Accumulate four empty returns before your second delivery."
+    ],
+    "cell": "",
+    "grants": "caught.rpy:219",
+    "origin": ""
+  },
+  {
+    "id": "ACH_VOID5",
+    "key": "ztlq",
+    "anchor": 318,
+    "title": [
+      "接受",
+      "Acceptance"
+    ],
+    "hint": [
+      "那就这样吧。",
+      "This is it."
+    ],
+    "goal": [
+      "交付第二个容器前，累计五次空手返回。",
+      "Accumulate five empty returns before your second delivery."
+    ],
+    "cell": "",
+    "grants": "caught.rpy:233",
+    "origin": ""
+  },
+  {
+    "id": "ACH_END_VOID",
+    "key": "ztlq",
+    "anchor": 316,
+    "title": [
+      "正如你曾是梦幻泡影……",
+      "Just as you once were nothing..."
+    ],
+    "hint": [
+      "你又再次变成水月镜花。",
+      "So have you become nothing once again."
+    ],
+    "goal": [
+      "交付第二个容器前，进入不同章节后转身离开，累计六次空手返回。第六次选择「意识消散」。",
+      "Before delivering a second vessel, turn away in different chapters for six empty returns. Let yourself fade on the sixth."
+    ],
+    "cell": "ztlq_9",
+    "grants": "caught.rpy:265",
+    "origin": ""
+  },
+  {
+    "id": "ACH_END_SLAY",
+    "key": "zfinale",
+    "anchor": 311,
+    "title": [
+      "崭新的无尽黎明",
+      "A New and Unending Dawn"
+    ],
+    "hint": [
+      "送公主上路。",
+      "Slay the Princess."
+    ],
+    "goal": [
+      "镜前残酷回应少于两次。在最终小屋拿刀，杀死公主，见证新世界。",
+      "Give fewer than two cruel replies at the mirrors. Take the blade in the final cabin and slay the Princess."
+    ],
+    "cell": "zfinale_15",
+    "grants": "felina_slain.rpy:330",
+    "origin": ""
+  },
+  {
+    "id": "ACH_END_SLAY_ALT",
+    "key": "zfinale",
+    "anchor": 312,
+    "title": [
+      "崭新的无尽黎明，人人都恨你。",
+      "A New and Unending Dawn, and Everyone Hates You"
+    ],
+    "hint": [
+      "送公主上路，并在途中树敌。",
+      "Slay the Princess, and make some enemies along the way."
+    ],
+    "goal": [
+      "镜前至少两次对声音作出残酷回应，例如「这是你的终点，但不是我的。」在最终小屋带刀杀死公主。",
+      "Give the voices at least two cruel replies at the mirrors, such as telling them this is their end, not yours. Slay her in the final cabin."
+    ],
+    "cell": "zfinale_15",
+    "grants": "felina_slain.rpy:260",
+    "origin": ""
+  },
+  {
+    "id": "ACH_END_FREE1",
+    "key": "zfinale",
+    "anchor": 302,
+    "title": [
+      "没有结局",
+      "There are no endings"
+    ],
+    "hint": [
+      "只有新的开始。",
+      "Only new beginnings"
+    ],
+    "goal": [
+      "在终局直接接受千变之丘的邀请，握住她的手。交锋后和她离开也会授予此成就。",
+      "Accept the Mound's invitation and take her hand. Leaving with her after fighting also counts."
+    ],
+    "cell": "zfinale_3",
+    "grants": "felina_start.rpy:386",
+    "origin": ""
+  },
+  {
+    "id": "ACH_END_FREE2",
+    "key": "zfinale",
+    "anchor": 584,
+    "title": [
+      "历经冲突",
+      "Through Conflict"
+    ],
+    "hint": [
+      "我们雕琢意义。",
+      "We Carve Meaning."
+    ],
+    "goal": [
+      "先拒绝她并进入交锋。从第二轮起，在允许离开的对话中改为和她一起走。",
+      "Refuse her initially and start the confrontation. From the second round onward, take an offer to leave together."
+    ],
+    "cell": "zfinale_3",
+    "grants": "felina_fight_0_staging.rpy:378, felina_fight_0_staging.rpy:383, felina_fight_1.rpy:722, felina_fight_1.rpy:1001, felina_fight_1.rpy:1192, felina_fight_1.rpy:1440, felina_fight_1.rpy:1553, felina_fight_1.rpy:1691, felina_fight_1.rpy:1811, felina_fight_1.rpy:2013, felina_fight_1.rpy:2200, felina_fight_1.rpy:2468, felina_fight_1.rpy:2701, felina_fight_1.rpy:2922, felina_fight_1.rpy:3112, felina_fight_1.rpy:3633, felina_fight_1.rpy:3855, felina_fight_1.rpy:4114, felina_fight_1.rpy:4229, felina_fight_1.rpy:4329, felina_fight_1.rpy:4542, felina_fight_1.rpy:4658, felina_fight_1.rpy:4789, felina_fight_1.rpy:4906, felina_fight_1.rpy:5026, felina_fight_1.rpy:5160, felina_fight_1.rpy:5298, felina_fight_1.rpy:5604, felina_fight_1.rpy:5722, felina_fight_1.rpy:5824, felina_fight_1.rpy:5919",
+    "origin": ""
+  },
+  {
+    "id": "ACH_END_CABIN",
+    "key": "zfinale",
+    "anchor": 306,
+    "title": [
+      "然后呢？接下来会发生什么？",
+      "And? What happens next?"
+    ],
+    "hint": [
+      "无论发生什么，你们都将一起面对。",
+      "Whatever it is, you'll face it together."
+    ],
+    "goal": [
+      "随英雄回到公主的内心，空手下楼，和她一起离开小屋。",
+      "Follow the Hero into her heart, go downstairs unarmed and leave the cabin together."
+    ],
+    "cell": "zfinale_9",
+    "grants": "felina_leave_cabin_ending.rpy:284",
+    "origin": ""
+  },
+  {
+    "id": "ACH_MIRROR1",
+    "key": "ztlq",
+    "anchor": 314,
+    "title": [
+      "尸体",
+      "The Body"
+    ],
+    "hint": [
+      "那就是你。",
+      "It's you."
+    ],
+    "goal": [
+      "交付第一个容器前，靠近镜子并凝视自己。",
+      "Look into the mirror on the first delivery."
+    ],
+    "cell": "ztlq_3",
+    "grants": "mirror.rpy:5",
+    "origin": ""
+  },
+  {
+    "id": "ACH_MIRROR2",
+    "key": "ztlq",
+    "anchor": 314,
+    "title": [
+      "肿胀",
+      "The Bloat"
+    ],
+    "hint": [
+      "你成长了。",
+      "You've grown."
+    ],
+    "goal": [
+      "完成第二个不同容器，凝视镜子。",
+      "Look into the mirror on the second delivery."
+    ],
+    "cell": "ztlq_4",
+    "grants": "mirror.rpy:14",
+    "origin": ""
+  },
+  {
+    "id": "ACH_MIRROR3",
+    "key": "ztlq",
+    "anchor": 314,
+    "title": [
+      "腐溃",
+      "The Decay"
+    ],
+    "hint": [
+      "你枯萎了。",
+      "You've withered."
+    ],
+    "goal": [
+      "完成第三个不同容器，凝视镜子。",
+      "Look into the mirror on the third delivery."
+    ],
+    "cell": "ztlq_5",
+    "grants": "mirror.rpy:23",
+    "origin": ""
+  },
+  {
+    "id": "ACH_MIRROR4",
+    "key": "ztlq",
+    "anchor": 314,
+    "title": [
+      "遗骸",
+      "The Remains"
+    ],
+    "hint": [
+      "你崩解了。",
+      "You've unraveled."
+    ],
+    "goal": [
+      "完成第四个不同容器，凝视镜子。",
+      "Look into the mirror on the fourth delivery."
+    ],
+    "cell": "ztlq_6",
+    "grants": "mirror.rpy:32",
+    "origin": ""
+  },
+  {
+    "id": "ACH_MIRROR5",
+    "key": "ztlq",
+    "anchor": 295,
+    "title": [
+      "长终之寂",
+      "The Long Quiet"
+    ],
+    "hint": [
+      "所有这一切，都是你。",
+      "All of this is you."
+    ],
+    "goal": [
+      "在第五面镜子前和旁白交谈，得知自己的身份。",
+      "Talk to the Narrator at the fifth mirror and learn who you are."
+    ],
+    "cell": "ztlq_8",
+    "grants": "mirror.rpy:1082, mirror.rpy:1194",
+    "origin": ""
+  },
+  {
+    "id": "ACH_MIRRORQUEST",
+    "key": "ztlq",
+    "anchor": 378,
+    "title": [
+      "作者之死",
+      "Death of the Author"
+    ],
+    "hint": [
+      "穷尽所有问题。",
+      "Run out of questions."
+    ],
+    "goal": [
+      "把问题一个个问下去，等镜子碎到只剩最后一块。",
+      "Keep asking the Narrator questions until one shard remains."
+    ],
+    "cell": "ztlq_8",
+    "grants": "mirror.rpy:1102",
+    "origin": ""
+  },
+  {
+    "id": "ACH_FURY",
+    "key": "fury",
+    "anchor": 340,
+    "title": [
+      "一颗饱经风霜的心",
+      "A Weathered Heart"
+    ],
+    "hint": [
+      "将愤怒带给她。",
+      "Bring the Fury to Her."
+    ],
+    "goal": [
+      "杀死愤怒、和她一起走，或在她筋疲力尽后独自离开。完成完整形态的交付。",
+      "Slay the Fury, walk out together or leave her behind after she is exhausted. Deliver her full form."
+    ],
+    "cell": "fury_18",
+    "grants": "restart_staging.rpy:112, mirror.rpy:1360",
+    "origin": ""
+  },
+  {
+    "id": "ACH_GREY_PRISONER",
+    "key": "grey",
+    "anchor": 250,
+    "title": [
+      "一颗深沉的心",
+      "A Deep Heart"
+    ],
+    "hint": [
+      "将淹死的灰公主带给她。",
+      "Bring the Drowned Grey to Her."
+    ],
+    "goal": [
+      "走完水淹结局，交付溺亡的灰公主。",
+      "Finish the flood ending and deliver the Drowned Grey."
+    ],
+    "cell": "grey_18",
+    "grants": "restart_staging.rpy:121, mirror.rpy:1369",
+    "origin": "prisoner"
+  },
+  {
+    "id": "ACH_GREY_DAMSEL",
+    "key": "grey",
+    "anchor": 187,
+    "title": [
+      "一颗光辉的心",
+      "A Bright Heart"
+    ],
+    "hint": [
+      "将烧死的灰公主带给她。",
+      "Bring the Burned Grey to Her."
+    ],
+    "goal": [
+      "走完火焚结局，交付烧焦的灰公主。",
+      "Finish the fire ending and deliver the Burned Grey."
+    ],
+    "cell": "grey_16",
+    "grants": "restart_staging.rpy:116, mirror.rpy:1364",
+    "origin": "damsel"
+  },
+  {
+    "id": "ACH_WRAITH",
+    "key": "wraith",
+    "anchor": 279,
+    "title": [
+      "一颗充满动力的心",
+      "A Driven Heart"
+    ],
+    "hint": [
+      "将亡灵带给她。",
+      "Bring the Wraith to Her."
+    ],
+    "goal": [
+      "完成亡灵的附身结局，离开或坠落均可交付。",
+      "Complete either Wraith ending. Leave or fall to deliver her."
+    ],
+    "cell": "wraith_10",
+    "grants": "restart_staging.rpy:136, mirror.rpy:1384",
+    "origin": ""
+  },
+  {
+    "id": "ACH_WILD_NERVES",
+    "key": "wild",
+    "anchor": 181,
+    "title": [
+      "一颗好奇又美丽的心",
+      "A Curious and Beautiful Heart"
+    ],
+    "hint": [
+      "将连结的荒野带给她。",
+      "Bring the Networked Wild to Her."
+    ],
+    "goal": [
+      "维持连接，一起冲破边界，交付相连的荒野。",
+      "Stay joined and break through the boundary. Deliver the Networked Wild."
+    ],
+    "cell": "wild_8",
+    "grants": "restart_staging.rpy:126, mirror.rpy:1374",
+    "origin": ""
+  },
+  {
+    "id": "ACH_WILD_WOUND",
+    "key": "wild",
+    "anchor": 179,
+    "title": [
+      "一颗伤痕累累却依然美丽的心",
+      "A Scarred and Beautiful Heart"
+    ],
+    "hint": [
+      "将受伤的荒野带给她。",
+      "Bring the Wounded Wild to Her."
+    ],
+    "goal": [
+      "选择分离，随后解救或杀死她，交付受伤的荒野。",
+      "Separate and either free or slay her to deliver the Wounded Wild."
+    ],
+    "cell": "wild_10",
+    "grants": "restart_staging.rpy:131, mirror.rpy:1379",
+    "origin": ""
+  },
+  {
+    "id": "ACH_ADVERSARY",
+    "key": "adversary",
+    "anchor": 219,
+    "title": [
+      "一颗勇敢的心",
+      "A Bold Heart"
+    ],
+    "hint": [
+      "将对手带给她。",
+      "Bring the Adversary to Her."
+    ],
+    "goal": [
+      "在对手章节持刀和她一直打下去，让千变之丘带走这场永恒的搏斗。",
+      "Keep fighting the Adversary with the blade until the Mound takes her from the endless duel."
+    ],
+    "cell": "adversary_19",
+    "grants": "restart_staging.rpy:22, mirror.rpy:1270",
+    "origin": ""
+  },
+  {
+    "id": "ACH_BEAST",
+    "key": "beast",
+    "anchor": 148,
+    "title": [
+      "一颗狡猾的心",
+      "A Cunning Heart"
+    ],
+    "hint": [
+      "将野兽带给她。",
+      "Bring the Beast to Her."
+    ],
+    "goal": [
+      "在她腹中说服她离开。等她在屋外把你吐出，交付野兽。",
+      "Convince her to leave while inside her. Let her spit you out outside and deliver the Beast."
+    ],
+    "cell": "beast_16",
+    "grants": "restart_staging.rpy:32, mirror.rpy:1280",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DAMSEL",
+    "key": "damsel",
+    "anchor": 52,
+    "title": [
+      "一颗温柔的心",
+      "A Gentle Heart"
+    ],
+    "hint": [
+      "将少女带给她。",
+      "Bring the Damsel to Her."
+    ],
+    "goal": [
+      "带着仍然完整的少女离开小屋，完成交付。",
+      "Leave the cabin with the intact Damsel and complete the delivery."
+    ],
+    "cell": "damsel_18",
+    "grants": "restart_staging.rpy:42, mirror.rpy:1290",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DAMSEL_DEREAL",
+    "key": "damsel",
+    "anchor": 59,
+    "title": [
+      "一颗易受影响的心",
+      "A Pliable Heart"
+    ],
+    "hint": [
+      "将解构的少女带给她。",
+      "Bring the Deconstructed Damsel to Her."
+    ],
+    "goal": [
+      "反复追问她的愿望，交付完全解构的少女。",
+      "Keep asking what she wants and deliver the fully deconstructed Damsel."
+    ],
+    "cell": "damsel_19",
+    "grants": "restart_staging.rpy:47, mirror.rpy:1295",
+    "origin": ""
+  },
+  {
+    "id": "ACH_NIGHTMARE",
+    "key": "nightmare",
+    "anchor": 122,
+    "title": [
+      "一颗柔软的心",
+      "A Tender Heart"
+    ],
+    "hint": [
+      "将梦魇带给她。",
+      "Bring the Nightmare to Her."
+    ],
+    "goal": [
+      "和她走出小屋，交付梦魇。",
+      "Walk outside with her and deliver the Nightmare."
+    ],
+    "cell": "nightmare_18",
+    "grants": "restart_staging.rpy:52, mirror.rpy:1300",
+    "origin": ""
+  },
+  {
+    "id": "ACH_PRISONER_FULL",
+    "key": "prisoner",
+    "anchor": 199,
+    "title": [
+      "一颗忍耐的心",
+      "A Patient Heart"
+    ],
+    "hint": [
+      "将囚徒带给她。",
+      "Bring the Prisoner to Her."
+    ],
+    "goal": [
+      "用空镣铐锁住自己，等待小屋消失，和她一同获释。",
+      "Lock yourself in the empty shackle, wait for the cabin to decay and be released together."
+    ],
+    "cell": "prisoner_14",
+    "grants": "restart_staging.rpy:70, mirror.rpy:1318",
+    "origin": ""
+  },
+  {
+    "id": "ACH_PRISONER_HEAD",
+    "key": "prisoner",
+    "anchor": 201,
+    "title": [
+      "一颗聪慧的心",
+      "A Clever Heart"
+    ],
+    "hint": [
+      "将囚徒的头颅带给她。",
+      "Bring the Prisoner's head to Her."
+    ],
+    "goal": [
+      "带着她的头走出小屋，完成交付。",
+      "Walk out with her head and finish the delivery."
+    ],
+    "cell": "prisoner_16",
+    "grants": "restart_staging.rpy:65, mirror.rpy:1313",
+    "origin": ""
+  },
+  {
+    "id": "ACH_RAZOR",
+    "key": "razor",
+    "anchor": 100,
+    "title": [
+      "铁笼中一颗被刺痛的心",
+      "A Piercing Heart in a Cage of Iron"
+    ],
+    "hint": [
+      "将剃刀（整体）带给她。",
+      "Bring the Razor (Full) to Her."
+    ],
+    "goal": [
+      "持刀路径进入相互保证毁灭，完成交付整个剃刀的结局。",
+      "Finish Mutually Assured Destruction on the armed path and deliver the entire Razor."
+    ],
+    "cell": "razor_17",
+    "grants": "restart_staging.rpy:80, mirror.rpy:1328",
+    "origin": ""
+  },
+  {
+    "id": "ACH_RAZORHEART",
+    "key": "razor",
+    "anchor": 101,
+    "title": [
+      "一颗被刺痛的心，自由跳动",
+      "A Piercing Heart, Beating Free"
+    ],
+    "hint": [
+      "将剃刀之心带给她。",
+      "Bring the Razor's heart to Her."
+    ],
+    "goal": [
+      "空手路径进入空杯，等待她自行瓦解，只交付心脏。",
+      "Reach the Empty Cup unarmed. Let her fall apart and deliver only her heart."
+    ],
+    "cell": "razor_19",
+    "grants": "restart_staging.rpy:72, mirror.rpy:1320",
+    "origin": ""
+  },
+  {
+    "id": "ACH_SPECTRE",
+    "key": "spectre",
+    "anchor": 111,
+    "title": [
+      "一颗向往的心",
+      "A Yearning Heart"
+    ],
+    "hint": [
+      "将幽灵带给她。",
+      "Bring the Spectre to Her."
+    ],
+    "goal": [
+      "附身后与她一起走出小屋，交付幽灵。",
+      "Leave together while possessed to deliver the Spectre."
+    ],
+    "cell": "spectre_17",
+    "grants": "restart_staging.rpy:82, mirror.rpy:1330",
+    "origin": ""
+  },
+  {
+    "id": "ACH_STRANGER",
+    "key": "stranger",
+    "anchor": 16,
+    "title": [
+      "一颗充满生气的心",
+      "A Rich and Vibrant Heart"
+    ],
+    "hint": [
+      "将陌生人带给她。",
+      "Bring the Stranger to Her."
+    ],
+    "goal": [
+      "等合为一体的陌生人被带走，完成交付。",
+      "Let the merged Stranger be taken and finish the delivery."
+    ],
+    "cell": "stranger_11",
+    "grants": "restart_staging.rpy:87, mirror.rpy:1335",
+    "origin": ""
+  },
+  {
+    "id": "ACH_TOWER",
+    "key": "tower",
+    "anchor": 368,
+    "title": [
+      "一颗强大的心",
+      "An Overwhelming Heart"
+    ],
+    "hint": [
+      "将塔楼带给她。",
+      "Bring the Tower to Her."
+    ],
+    "goal": [
+      "解放塔楼，陪她离开，完成交付。",
+      "Free the Tower and leave with her to deliver this vessel."
+    ],
+    "cell": "tower_12",
+    "grants": "restart_staging.rpy:92, mirror.rpy:1340",
+    "origin": ""
+  },
+  {
+    "id": "ACH_WITCH",
+    "key": "witch",
+    "anchor": 240,
+    "title": [
+      "一颗正义的心",
+      "A Righteous Heart"
+    ],
+    "hint": [
+      "将女巫带给她。",
+      "Bring the Witch to Her."
+    ],
+    "goal": [
+      "和女巫商量一起离开，走到楼梯上的背叛并完成交付。",
+      "Plan to leave together, follow the betrayal on the stairs and deliver the Witch."
+    ],
+    "cell": "witch_18",
+    "grants": "restart_staging.rpy:102, mirror.rpy:1350",
+    "origin": ""
+  },
+  {
+    "id": "ACH_NEEDLE",
+    "key": "needle",
+    "anchor": 362,
+    "title": [
+      "一颗燃烧的心",
+      "A Burning Heart"
+    ],
+    "hint": [
+      "将针眼带给她。",
+      "Bring the Eye of the Needle to Her."
+    ],
+    "goal": [
+      "完成针眼章节的追逐或决斗，交付针眼。",
+      "Finish the chase or duel and deliver the Eye of the Needle."
+    ],
+    "cell": "needle_19",
+    "grants": "restart_staging.rpy:27, mirror.rpy:1275",
+    "origin": ""
+  },
+  {
+    "id": "ACH_APOTHEOSIS",
+    "key": "apotheosis",
+    "anchor": 418,
+    "title": [
+      "一颗恐怖而神圣的心",
+      "A Terrifying and Divine Heart"
+    ],
+    "hint": [
+      "将成神的公主带给她。",
+      "Bring the Apotheosis to Her."
+    ],
+    "goal": [
+      "将成神的任一结局走完，交付她的心。",
+      "Complete an Apotheosis ending and deliver her heart."
+    ],
+    "cell": "apotheosis_19",
+    "grants": "restart_staging.rpy:97, mirror.rpy:1345",
+    "origin": ""
+  },
+  {
+    "id": "ACH_CLARITY",
+    "key": "clarity",
+    "anchor": 188,
+    "title": [
+      "一颗智慧的心",
+      "A Wise Heart"
+    ],
+    "hint": [
+      "将澄明时分带给她。",
+      "Bring the Moment of Clarity to Her."
+    ],
+    "goal": [
+      "完成澄明时分，带她到达外面并交付。",
+      "Finish the Moment of Clarity and deliver her outside."
+    ],
+    "cell": "clarity_13",
+    "grants": "restart_staging.rpy:57, mirror.rpy:1305",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DEN",
+    "key": "den",
+    "anchor": 159,
+    "title": [
+      "一颗贪婪的心",
+      "A Ravenous Heart"
+    ],
+    "hint": [
+      "将巢穴带给她。",
+      "Bring the Den to Her."
+    ],
+    "goal": [
+      "走完巢穴的一条结局，交付她。",
+      "Finish a Den ending and deliver her."
+    ],
+    "cell": "den_19",
+    "grants": "restart_staging.rpy:37, mirror.rpy:1285",
+    "origin": ""
+  },
+  {
+    "id": "ACH_THORN",
+    "key": "thorn",
+    "anchor": 287,
+    "title": [
+      "一颗谨慎的心",
+      "A Cautious Heart"
+    ],
+    "hint": [
+      "将棘刺带给她。",
+      "Bring the Thorn to Her."
+    ],
+    "goal": [
+      "走完棘刺章节，交付她。",
+      "Finish the Thorn's chapter and deliver her."
+    ],
+    "cell": "thorn_18",
+    "grants": "restart_staging.rpy:107, mirror.rpy:1355",
+    "origin": ""
+  },
+  {
+    "id": "ACH_ADV_UNARMED",
+    "key": "adversary",
+    "anchor": 572,
+    "title": [
+      "结束铃声尚未响",
+      "I Didn't Hear No Bell"
+    ],
+    "hint": [
+      "手无寸铁地与敌人战斗到底。",
+      "Fight your foe unarmed and go the distance."
+    ],
+    "goal": [
+      "徒手战斗，倒地后反复选择重新站起，坚持到战斗结束。",
+      "Fight barehanded and keep getting back up after each knockdown until the fight ends."
+    ],
+    "cell": "adversary_13",
+    "grants": "adversary_1_shared.rpy:2461",
+    "origin": ""
+  },
+  {
+    "id": "ACH_ADV_BAIT",
+    "key": "adversary",
+    "anchor": 571,
+    "title": [
+      "这不该奏效",
+      "That Shouldn't Have Worked"
+    ],
+    "hint": [
+      "正中敌人下怀。",
+      "Take the bait from your foe."
+    ],
+    "goal": [
+      "让她给你先手机会。明知是诱饵，仍拔出刀再次进攻。",
+      "Ask for the first strike. Take the bait, pull the blade free and attack again."
+    ],
+    "cell": "adversary_8",
+    "grants": "adversary_1_blade.rpy:496",
+    "origin": ""
+  },
+  {
+    "id": "ACH_ADV_PACIFISM",
+    "key": "adversary",
+    "anchor": 570,
+    "title": [
+      "把我打倒吧……",
+      "Strike Me Down..."
+    ],
+    "hint": [
+      "向敌人释放和平的力量。",
+      "Unleash the power of pacifism on your foe."
+    ],
+    "goal": [
+      "空手下楼，穷尽探索后靠近一步，明确拒战，保持沉默。",
+      "Go down unarmed, exhaust exploration, move closer, refuse to fight and stay silent."
+    ],
+    "cell": "adversary_16",
+    "grants": "adversary_1_shared.rpy:1955",
+    "origin": ""
+  },
+  {
+    "id": "ACH_ADV_FREE",
+    "key": "needle",
+    "anchor": 421,
+    "title": [
+      "盲人指引盲人",
+      "The Blind Leading the Blind"
+    ],
+    "hint": [
+      "释放不想要自由的人。",
+      "Free someone who doesn't want to be freed"
+    ],
+    "goal": [
+      "在对手尝试救她，带着怀疑进入针眼。引她出去后选择给予她自由。",
+      "Try to rescue the Adversary to bring the Skeptic. Lure her out and offer her freedom."
+    ],
+    "cell": "needle_14",
+    "grants": "adversary_2_start.rpy:1516",
+    "origin": ""
+  },
+  {
+    "id": "ACH_ADV_AGILE",
+    "key": "needle",
+    "anchor": 449,
+    "title": [
+      "开阔地带",
+      "A Wide Open Field"
+    ],
+    "hint": [
+      "将体型庞大的敌人引诱到有利地形，并赢得胜利。",
+      "Lure a hulking foe to advantageous terrain and win."
+    ],
+    "goal": [
+      "带刀将她引到开阔地带。利用空间优势攻击，在屋外的战斗中取胜。",
+      "Lure her into the open with the blade. Use the extra space to attack and win outside."
+    ],
+    "cell": "needle_9",
+    "grants": "adversary_2_start.rpy:1764",
+    "origin": ""
+  },
+  {
+    "id": "ACH_ADV_NO_DIE",
+    "key": "adversary",
+    "anchor": 409,
+    "title": [
+      "死不了的不会死……",
+      "That Which Cannot Die Cannot Die..."
+    ],
+    "hint": [
+      "血腥的舞步永不停歇。",
+      "A bloody dance to last forever."
+    ],
+    "goal": [
+      "在她复活后承认她不会死，继续和她交战。",
+      "After her revival, accept that she cannot die and keep fighting."
+    ],
+    "cell": "adversary_10",
+    "grants": "adversary_1_blade.rpy:710",
+    "origin": ""
+  },
+  {
+    "id": "ACH_BEAST_AHAB",
+    "key": "beast",
+    "anchor": 324,
+    "title": [
+      "腹中刺",
+      "Ahab"
+    ],
+    "hint": [
+      "在野兽腹中刺穿它的心脏。",
+      "Strike the heart from the belly of the beast."
+    ],
+    "goal": [
+      "带刀被吞下，选择用钢爪挖掘，找到并刺穿她的心。",
+      "Get swallowed with the blade, dig with steel claws and pierce her heart."
+    ],
+    "cell": "beast_4",
+    "grants": "beast_1_encounter.rpy:346",
+    "origin": ""
+  },
+  {
+    "id": "ACH_BEAST_DISSOLVE",
+    "key": "beast",
+    "anchor": 524,
+    "title": [
+      "溶解意志",
+      "Dissolving Will"
+    ],
+    "hint": [
+      "在极端监禁下解救一个生物。",
+      "Free a creature while under extreme duress."
+    ],
+    "goal": [
+      "被吞下后告诉她可以离开，或通过探索说明你也想自由。让她带你出去。",
+      "Once swallowed, tell her she can leave or explore your own wish for freedom. Let her take you out."
+    ],
+    "cell": "beast_5",
+    "grants": "beast_1_encounter.rpy:457",
+    "origin": ""
+  },
+  {
+    "id": "ACH_BEAST_DUSTIN",
+    "key": "beast",
+    "anchor": 608,
+    "title": [
+      "负鼠",
+      "Opossum"
+    ],
+    "hint": [
+      "假死骗过掠食者。",
+      "Fool a predator by faking your own death."
+    ],
+    "goal": [
+      "先躲过第一击，再装死，引她靠近查看。",
+      "Dodge the first pounce, then play dead so she comes closer."
+    ],
+    "cell": "beast_9",
+    "grants": "beast_1_encounter.rpy:1046",
+    "origin": ""
+  },
+  {
+    "id": "ACH_BEAST_FIGHT",
+    "key": "beast",
+    "anchor": 591,
+    "title": [
+      "战斗",
+      "Fight"
+    ],
+    "hint": [
+      "成功迎战巢穴中的生物。",
+      "Successfully take the fight to a creature in its den"
+    ],
+    "goal": [
+      "在野兽章拿刀，躲开扑击，在未受伤时等她出手再反击。",
+      "Take the blade in the Beast, dodge the pounce and counterattack while still unhurt."
+    ],
+    "cell": "beast_13",
+    "grants": "beast_1_encounter.rpy:960",
+    "origin": ""
+  },
+  {
+    "id": "ACH_BEAST_FLIGHT",
+    "key": "den",
+    "anchor": 520,
+    "title": [
+      "极限闪避",
+      "Flight"
+    ],
+    "hint": [
+      "成功逃离巢穴中的生物。",
+      "Successfully flee from a creature in its den"
+    ],
+    "goal": [
+      "在野兽章连续闪避，带怀疑进入巢穴。引她追进隧道，听到她的脚步变慢时即可获得成就，之后再决定是否救她。",
+      "Keep dodging in the Beast to enter the Den with the Skeptic. Lure her into the tunnel. The achievement triggers as her pursuit slows, before you decide whether to rescue her."
+    ],
+    "cell": "",
+    "grants": "beast_2.rpy:745",
+    "origin": ""
+  },
+  {
+    "id": "ACH_BEAST_FREEZE",
+    "key": "beast",
+    "anchor": 609,
+    "title": [
+      "呆立当场",
+      "Freeze"
+    ],
+    "hint": [
+      "初次见面就僵住。",
+      "Freeze in front of a creature on your first meeting."
+    ],
+    "goal": [
+      "初见野兽时选择站着不动，等她扑上来。",
+      "Stand still the first time the Beast pounces."
+    ],
+    "cell": "beast_3",
+    "grants": "beast_1_encounter.rpy:64",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DAMSEL_FREE",
+    "key": "damsel",
+    "anchor": 379,
+    "title": [
+      "浪漫迷雾",
+      "Romantic Haze"
+    ],
+    "hint": [
+      "你的爱会让你自由。",
+      "Your love will set you free."
+    ],
+    "goal": [
+      "解救后直接和她离开，忽略其他声音。",
+      "Leave together right after freeing her. Ignore the other voices."
+    ],
+    "cell": "damsel_5",
+    "grants": "damsel_1_encounter.rpy:1538",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DAMSEL_SLAY",
+    "key": "damsel",
+    "anchor": 488,
+    "title": [
+      "少女杀手",
+      "Ladykiller"
+    ],
+    "hint": [
+      "杀死一个无辜之人。",
+      "Slay an innocent."
+    ],
+    "goal": [
+      "带刀下楼，在她变化前动手杀死她。",
+      "Bring the blade down and slay her before she changes."
+    ],
+    "cell": "damsel_12",
+    "grants": "damsel_1_encounter.rpy:284",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DAMSEL_DEREALIZE",
+    "key": "damsel",
+    "anchor": 490,
+    "title": [
+      "他们从此过上幸福的生活",
+      "And They Lived Happily Ever After"
+    ],
+    "hint": [
+      "这就是她唯一的愿望。",
+      "It's all she wanted."
+    ],
+    "goal": [
+      "一直追问到无法再问，接受完全解构的少女。",
+      "Repeat the question until it runs out and accept the completely deconstructed Damsel."
+    ],
+    "cell": "damsel_11",
+    "grants": "damsel_1_encounter.rpy:1624",
+    "origin": ""
+  },
+  {
+    "id": "ACH_NIGHT_FALL",
+    "key": "nightmare",
+    "anchor": 396,
+    "title": [
+      "自由落体",
+      "Terminal Velocity"
+    ],
+    "hint": [
+      "坠落终生。",
+      "Fall for the rest of your life."
+    ],
+    "goal": [
+      "拿刀下楼，先答应带她走，等到楼上才动手，让她把你推下去。",
+      "Bring the blade and agree to leave together. Wait until upstairs to attack and be pushed into the void."
+    ],
+    "cell": "nightmare_8",
+    "grants": "nightmare_encounter.rpy:1226",
+    "origin": ""
+  },
+  {
+    "id": "ACH_NIGHT_FREE",
+    "key": "nightmare",
+    "anchor": 121,
+    "title": [
+      "恐怖世界",
+      "A World of Terror"
+    ],
+    "hint": [
+      "让你的恐怖笼罩整个世界。",
+      "Let your terrors loose upon the world."
+    ],
+    "goal": [
+      "答应带她离开。一路陪她上楼，跨出门槛。",
+      "Agree to free her. Climb the stairs together and step into the world."
+    ],
+    "cell": "nightmare_4",
+    "grants": "nightmare_encounter.rpy:995",
+    "origin": ""
+  },
+  {
+    "id": "ACH_NIGHT_STUCK",
+    "key": "nightmare",
+    "anchor": 522,
+    "title": [
+      "没有出口",
+      "House of... No... Leave"
+    ],
+    "hint": [
+      "困于梦中，不见楼梯。",
+      "Stuck in a dream without a stair to be seen."
+    ],
+    "goal": [
+      "持刀在地下室杀死她，发现楼梯已经消失。",
+      "Slay her downstairs with the blade. Discover that the stairs are gone."
+    ],
+    "cell": "nightmare_10",
+    "grants": "nightmare_encounter.rpy:1114",
+    "origin": ""
+  },
+  {
+    "id": "ACH_NIGHT_MONOLITH",
+    "key": "nightmare",
+    "anchor": 523,
+    "title": [
+      "巨大的恐惧",
+      "A Monolith of Fear"
+    ],
+    "hint": [
+      "看见她面具之下隐藏的东西。",
+      "See what hides behind her mask."
+    ],
+    "goal": [
+      "和她永远留下，或交涉后逃跑。看完面具下的整段记忆。",
+      "Stay forever or run away after talking. Watch the entire sequence beneath the mask."
+    ],
+    "cell": "nightmare_11",
+    "grants": "nightmare_encounter.rpy:501",
+    "origin": ""
+  },
+  {
+    "id": "ACH_PRISONER_SLAY",
+    "key": "prisoner",
+    "anchor": 392,
+    "title": [
+      "冷酷的理性",
+      "Coldly Rational"
+    ],
+    "hint": [
+      "处决囚徒。",
+      "Execute a prisoner."
+    ],
+    "goal": [
+      "亲手杀死囚徒，结束搏斗。",
+      "Kill the Prisoner yourself to end the struggle."
+    ],
+    "cell": "prisoner_11",
+    "grants": "prisoner_1_encounter.rpy:1490",
+    "origin": ""
+  },
+  {
+    "id": "ACH_PRISONER_STUCK",
+    "key": "prisoner",
+    "anchor": 384,
+    "title": [
+      "心灵的牢狱",
+      "Prison of the Mind"
+    ],
+    "hint": [
+      "成为自己的狱卒。",
+      "Become your own jailer."
+    ],
+    "goal": [
+      "检查空镣铐，把自己铐上，反复安静等待，直到小屋腐朽。",
+      "Inspect the spare shackle. Lock yourself in and wait in silence until the cabin rots away."
+    ],
+    "cell": "prisoner_3",
+    "grants": "prisoner_1_encounter.rpy:671",
+    "origin": ""
+  },
+  {
+    "id": "ACH_PRISONER_FREE",
+    "key": "prisoner",
+    "anchor": 385,
+    "title": [
+      "传声头",
+      "Talking Heads"
+    ],
+    "hint": [
+      "释放一个囚徒。",
+      "Free a prisoner."
+    ],
+    "goal": [
+      "她自行断头后拿起头颅，带着它离开。",
+      "Pick up her severed head and carry it outside."
+    ],
+    "cell": "prisoner_8",
+    "grants": "prisoner_1_encounter.rpy:1212",
+    "origin": ""
+  },
+  {
+    "id": "ACH_PRISONER_RESTLESS",
+    "key": "prisoner",
+    "anchor": 319,
+    "title": [
+      "躁动的思绪",
+      "Restless Thoughts"
+    ],
+    "hint": [
+      "一个声音毁了你的幸福结局。",
+      "Have a voice ruin your happy ending."
+    ],
+    "goal": [
+      "杀死囚徒，或等她斩下头颅后把头留下，独自离开。听怀疑之声打破虚假结局。",
+      "Kill the Prisoner or leave her severed head behind. Walk out alone and listen as the Skeptic disrupts the false ending."
+    ],
+    "cell": "",
+    "grants": "prisoner_1_encounter.rpy:1665",
+    "origin": ""
+  },
+  {
+    "id": "ACH_RAZOR_FINAL",
+    "key": "razor",
+    "anchor": 382,
+    "title": [
+      "水与钢",
+      "Water and Steel"
+    ],
+    "hint": [
+      "调动全部的力量，战胜锋利的敌人。",
+      "Master yourself and vanquish a sharp foe."
+    ],
+    "goal": [
+      "第二章拿刀，经军备竞赛进入相互保证毁灭，清空思绪，与她决斗。",
+      "Take the blade in Chapter II. Follow Arms Race to Mutually Assured Destruction, clear your mind and duel."
+    ],
+    "cell": "razor_13",
+    "grants": "razor_final.rpy:316",
+    "origin": ""
+  },
+  {
+    "id": "ACH_RAZOR_PACIFISM",
+    "key": "razor",
+    "anchor": 408,
+    "title": [
+      "无形无相",
+      "Be formless, shapeless"
+    ],
+    "hint": [
+      "让锋利的敌人战胜她自己。",
+      "Allow a sharp foe to vanquish herself."
+    ],
+    "goal": [
+      "第二章空手，经无路可逃进入空杯。清空思绪，连最后一个声音也放下。",
+      "Leave the blade in Chapter II. Follow No Way Out to the Empty Cup. Empty your mind, including the last voice."
+    ],
+    "cell": "razor_14",
+    "grants": "razor_final.rpy:434",
+    "origin": ""
+  },
+  {
+    "id": "ACH_SPECTRE_EXORCIST",
+    "key": "spectre",
+    "anchor": 402,
+    "title": [
+      "驱魔人",
+      "The Exorcist"
+    ],
+    "hint": [
+      "用你唯一能做到的方式摧毁一个灵魂。",
+      "Take on a spirit and destroy it the only way you can."
+    ],
+    "goal": [
+      "附身后对自己动刀，继续到公主与龙开场，等回忆写入。",
+      "Stab yourself while possessed. Continue into the opening of the Princess and the Dragon for both memories."
+    ],
+    "cell": "spectre_11",
+    "grants": "dragon.rpy:80, spectre_encounter.rpy:1371",
+    "origin": ""
+  },
+  {
+    "id": "ACH_SPECTRE_HITCH",
+    "key": "spectre",
+    "anchor": 410,
+    "title": [
+      "搭便车",
+      "Hitchhiker"
+    ],
+    "hint": [
+      "搭上一名乘客并送她前往目的地。",
+      "Pick up a passenger and take her to her destination."
+    ],
+    "goal": [
+      "附身后保护她，走上楼梯，打开门和她一起离开。",
+      "Protect her after possession, climb the stairs and open the door together."
+    ],
+    "cell": "spectre_6",
+    "grants": "spectre_encounter.rpy:1619",
+    "origin": ""
+  },
+  {
+    "id": "ACH_SPECTRE_HEART",
+    "key": "spectre",
+    "anchor": 386,
+    "title": [
+      "开膛掏心",
+      "Heart-ripper"
+    ],
+    "hint": [
+      "还有比心碎更可怕的命运。",
+      "There are worse fates to suffer than a broken heart."
+    ],
+    "goal": [
+      "反复挑衅或抓住她，拒绝合作，让她对你的心脏下手。",
+      "Provoke her or hold on to her and refuse to cooperate until she attacks your heart."
+    ],
+    "cell": "spectre_9",
+    "grants": "spectre_encounter.rpy:1787, spectre_encounter.rpy:1832, spectre_encounter.rpy:1866",
+    "origin": ""
+  },
+  {
+    "id": "ACH_STRANGER_FINISH",
+    "key": "stranger",
+    "anchor": 380,
+    "title": [
+      "选择的幻觉",
+      "The Illusion of Choice"
+    ],
+    "hint": [
+      "当一切皆有可能时，一切皆无可能。",
+      "When everything is possible, nothing is."
+    ],
+    "goal": [
+      "在互相矛盾的选择中走到尽头，见证她们重新合为一体。",
+      "Follow the contradictory choices to the end and watch them merge."
+    ],
+    "cell": "stranger_6",
+    "grants": "stranger_1_cabin.rpy:1528, stranger_1_cabin.rpy:1585",
+    "origin": ""
+  },
+  {
+    "id": "ACH_TOWER_OBEDIENT",
+    "key": "tower",
+    "anchor": 383,
+    "title": [
+      "你的忠仆",
+      "Your Obedient Servant"
+    ],
+    "hint": [
+      "向更强大的存在宣誓忠诚。",
+      "Pledge your loyalty to your better."
+    ],
+    "goal": [
+      "宣誓效忠，按她的命令打断锁链、带她出去。",
+      "Pledge loyalty, break her chains at her command and lead her out."
+    ],
+    "cell": "tower_6",
+    "grants": "tower_1_convo.rpy:1238",
+    "origin": ""
+  },
+  {
+    "id": "ACH_TOWER_SLAY",
+    "key": "tower",
+    "anchor": 411,
+    "title": [
+      "弑神者",
+      "Godkiller"
+    ],
+    "hint": [
+      "杀死更强大的存在。",
+      "Slay your better."
+    ],
+    "goal": [
+      "拿刀、拒绝跪下，连续选择起身、反抗和攻击，直到弑神。",
+      "Take the blade. Refuse to kneel, keep getting up and attack until you kill the god."
+    ],
+    "cell": "tower_8",
+    "grants": "tower_1_convo.rpy:1032",
+    "origin": ""
+  },
+  {
+    "id": "ACH_TOWER_WITNESS",
+    "key": "apotheosis",
+    "anchor": 371,
+    "title": [
+      "某物的终结",
+      "The End of Something"
+    ],
+    "hint": [
+      "见证比你更高力量的升华。",
+      "Witness your better's ascension"
+    ],
+    "goal": [
+      "抵达成神，继续穿过树林，看见她升华。",
+      "Reach the Apotheosis and continue through the woods to witness her ascent."
+    ],
+    "cell": "apotheosis_2",
+    "grants": "tower_2.rpy:224, tower_2.rpy:276",
+    "origin": ""
+  },
+  {
+    "id": "ACH_WITCH_BETRAY",
+    "key": "witch",
+    "anchor": 352,
+    "title": [
+      "蝎子",
+      "The Scorpion"
+    ],
+    "hint": [
+      "这是你的本性。",
+      "It was in your nature."
+    ],
+    "goal": [
+      "带刀让她先上楼，在她背对你时刺下去。",
+      "Carry the blade, let her lead and stab her in the back."
+    ],
+    "cell": "witch_11",
+    "grants": "witch_1_encounter.rpy:1206",
+    "origin": ""
+  },
+  {
+    "id": "ACH_WITCH_FOOL",
+    "key": "witch",
+    "anchor": 390,
+    "title": [
+      "青蛙",
+      "The Frog"
+    ],
+    "hint": [
+      "这是她的本性。",
+      "It was in her nature."
+    ],
+    "goal": [
+      "让女巫先走，不在楼梯上动手。眼看她把你关在里面。",
+      "Let the Witch go first and refrain from stabbing her on the stairs. Watch her lock you in."
+    ],
+    "cell": "witch_12",
+    "grants": "witch_1_encounter.rpy:1321, witch_1_encounter.rpy:1535",
+    "origin": ""
+  },
+  {
+    "id": "ACH_WITCH_ATTACK",
+    "key": "witch",
+    "anchor": 391,
+    "title": [
+      "利刃出 面具落",
+      "Knives Out and Masks Off"
+    ],
+    "hint": [
+      "直接攻击可疑人物。",
+      "Directly attack a suspicious character."
+    ],
+    "goal": [
+      "持刀直接攻击女巫，在正面对抗中使用卑鄙手段。",
+      "Attack the Witch with the blade and fight dirty during the confrontation."
+    ],
+    "cell": "witch_4",
+    "grants": "witch_1_encounter.rpy:654",
+    "origin": ""
+  },
+  {
+    "id": "ACH_WITCH_ABANDON",
+    "key": "witch",
+    "anchor": 377,
+    "title": [
+      "稳妥行事",
+      "Playing it Safe"
+    ],
+    "hint": [
+      "将可疑人物留在地下室。",
+      "Leave a suspicious character in the basement."
+    ],
+    "goal": [
+      "把女巫留在地下室，转身独自离开，试图锁上门。",
+      "Leave the Witch in the basement, walk away alone and try to lock the door."
+    ],
+    "cell": "witch_16",
+    "grants": "witch_1_encounter.rpy:1858",
+    "origin": ""
+  },
+  {
+    "id": "ACH_WITCH_SACRIFICE",
+    "key": "witch",
+    "anchor": 592,
+    "title": [
+      "前世赌局",
+      "Past Life Gambit"
+    ],
+    "hint": [
+      "把你的力量交给可疑人物。",
+      "Hand your power to a suspicious character."
+    ],
+    "goal": [
+      "拿刀下楼，把刀交给女巫以示和解，接受她的选择。",
+      "Take the blade down and offer it to the Witch as a gesture of trust. Accept her choice."
+    ],
+    "cell": "witch_3",
+    "grants": "witch_1_encounter.rpy:538",
+    "origin": ""
+  },
+  {
+    "id": "ACH_WILD_FREE",
+    "key": "wild",
+    "anchor": 519,
+    "title": [
+      "瞥见宏大",
+      "A Glimpse of Something Bigger"
+    ],
+    "hint": [
+      "拥抱你的蜕变。",
+      "Embrace your transformation."
+    ],
+    "goal": [
+      "向内寻找自由，保持连接，和她一起打破牢笼。",
+      "Turn inward for freedom. Stay connected and shatter the cage with her."
+    ],
+    "cell": "wild_2",
+    "grants": "wild_start.rpy:998",
+    "origin": ""
+  },
+  {
+    "id": "ACH_WILD_RIFT",
+    "key": "wild",
+    "anchor": 518,
+    "title": [
+      "伤口",
+      "The Wound"
+    ],
+    "hint": [
+      "有些泪水永远无法弥补。",
+      "Some tears can never be mended."
+    ],
+    "goal": [
+      "凝视内心的恐惧或仇恨，让彼此重新分离。",
+      "Look into your fear or hatred to separate again."
+    ],
+    "cell": "wild_3",
+    "grants": "wild_start.rpy:669",
+    "origin": ""
+  },
+  {
+    "id": "ACH_EXORCIST_III",
+    "key": "wraith",
+    "anchor": 593,
+    "title": [
+      "驱魔人 3",
+      "The Exorcist III"
+    ],
+    "hint": [
+      "在你的意志被夺取后，用唯一的方式对付敌人。",
+      "When taken against your will, deal with your enemy the only way you can."
+    ],
+    "goal": [
+      "在她占据身体后奋力挣扎，将你们一起投进深渊。",
+      "Struggle after possession and throw both of you into the abyss."
+    ],
+    "cell": "wraith_7",
+    "grants": "wraith_start.rpy:1343",
+    "origin": ""
+  },
+  {
+    "id": "ACH_PASSENGER",
+    "key": "wraith",
+    "anchor": 387,
+    "title": [
+      "乘客",
+      "The Passenger"
+    ],
+    "hint": [
+      "在你的意志被夺取后，见证敌人的自由。",
+      "When taken against your will, witness your enemy's freedom."
+    ],
+    "goal": [
+      "不把身体投向深渊，让亡灵控制你的身体走出去。",
+      "Resist the urge to jump. Let the Wraith walk outside in your body."
+    ],
+    "cell": "wraith_6",
+    "grants": "wraith_start.rpy:1216",
+    "origin": ""
+  },
+  {
+    "id": "ACH_THORN_KISS",
+    "key": "thorn",
+    "anchor": 389,
+    "title": [
+      "真爱之吻",
+      "True Love's Kiss"
+    ],
+    "hint": [
+      "吻她。",
+      "Kiss her."
+    ],
+    "goal": [
+      "给女巫刀时称赞她美丽，或说双方都害怕又受伤。带坠入情网之声救出棘刺，亲吻她。",
+      "Tell the Witch she is beautiful or that you are both afraid and hurt. With the Smitten, free the Thorn and kiss her."
+    ],
+    "cell": "thorn_15",
+    "grants": "witch_2_start.rpy:1129",
+    "origin": ""
+  },
+  {
+    "id": "ACH_THORN_TRAP",
+    "key": "thorn",
+    "anchor": 517,
+    "title": [
+      "信任问题",
+      "Trust Issues"
+    ],
+    "hint": [
+      "共享荆棘囚牢。",
+      "Share a thorny prison."
+    ],
+    "goal": [
+      "设法拿到刀后背叛她，选择刺杀，和她同困于荆棘。",
+      "Win the blade, betray her and try to slay her. Become trapped together in the thorns."
+    ],
+    "cell": "thorn_6",
+    "grants": "witch_2_start.rpy:926, witch_2_start.rpy:1523",
+    "origin": ""
+  },
+  {
+    "id": "ACH_THORN_ABANDON",
+    "key": "thorn",
+    "anchor": 388,
+    "title": [
+      "抛弃",
+      "Abandonment"
+    ],
+    "hint": [
+      "将她抛弃在荆棘囚牢。",
+      "Abandon her in a thorny prison."
+    ],
+    "goal": [
+      "转身离开棘刺，选择将她独自锁在荆棘丛中。",
+      "Turn away from the Thorn and choose to lock her in the briars alone."
+    ],
+    "cell": "thorn_7",
+    "grants": "witch_2_start.rpy:1344",
+    "origin": ""
+  },
+  {
+    "id": "ACH_THORN_LEAF",
+    "key": "thorn",
+    "anchor": 453,
+    "title": [
+      "翻开新的一页",
+      "Turning Over a New Leaf"
+    ],
+    "hint": [
+      "解决某些问题，重新学会信任。",
+      "Work through some issues and learn to trust again."
+    ],
+    "goal": [
+      "正面回应过去的背叛，赢得信任，拿刀割开荆棘，和她一起离开。",
+      "Acknowledge the betrayal and earn her trust. Cut through the thorns and leave together."
+    ],
+    "cell": "thorn_8",
+    "grants": "witch_2_start.rpy:1246",
+    "origin": ""
+  },
+  {
+    "id": "ACH_GRAY_DROWN",
+    "key": "grey",
+    "anchor": 610,
+    "title": [
+      "所有这些渴望……",
+      "And All This Longing..."
+    ],
+    "hint": [
+      "淹没于消逝的灵魂之手。",
+      "Drown at the hands of a faded spirit."
+    ],
+    "goal": [
+      "由囚徒进入，看着小屋被水淹没，等她将你拖下水。",
+      "Enter from the Prisoner. Let the cabin flood and let her drag you under."
+    ],
+    "cell": "grey_8",
+    "grants": "grey_start.rpy:1468",
+    "origin": "prisoner"
+  },
+  {
+    "id": "ACH_GRAY_BURN",
+    "key": "grey",
+    "anchor": 611,
+    "title": [
+      "烧掉房子",
+      "Burning Down the House"
+    ],
+    "hint": [
+      "燃烧于消逝的灵魂之手。",
+      "Burn at the hands of a faded spirit."
+    ],
+    "goal": [
+      "由少女进入，在小屋着火后尝试离开，走完火焚段落。",
+      "Enter from the Damsel. When the cabin catches fire, try to escape and watch the burning sequence."
+    ],
+    "cell": "grey_7",
+    "grants": "grey_start.rpy:1159",
+    "origin": "damsel"
+  },
+  {
+    "id": "ACH_ALONE",
+    "key": "zfinale",
+    "anchor": 492,
+    "title": [
+      "属于你的新世界",
+      "Your New World"
+    ],
+    "hint": [
+      "孤独并不是最可怕的事情。",
+      "There are worse things to be than alone."
+    ],
+    "goal": [
+      "让每个参与交锋的容器都具备红字资格，逐轮选择红字，获胜后选择「毁灭她」。",
+      "Make every participating vessel eligible for a red reply. Use red every round, then choose to destroy her."
+    ],
+    "cell": "zfinale_16",
+    "grants": "felina_violence.rpy:200",
+    "origin": ""
+  },
+  {
+    "id": "ACH_CAGE",
+    "key": "cage",
+    "anchor": 432,
+    "title": [
+      "一颗开放或旁观的心",
+      "An Open Heart, or a Watchful One"
+    ],
+    "hint": [
+      "将牢笼带给她。",
+      "Bring the Cage to Her."
+    ],
+    "goal": [
+      "走完牢笼的一条结局，完成交付。",
+      "Finish a Cage ending and deliver her."
+    ],
+    "cell": "cage_19",
+    "grants": "restart_staging.rpy:161, mirror.rpy:1409",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DRAGON",
+    "key": "dragon",
+    "anchor": 271,
+    "title": [
+      "一颗充满同情的心",
+      "An Empathetic Heart"
+    ],
+    "hint": [
+      "分享公主跳动的心，然后将其带给她。",
+      "Share in a Princess' beating heart before bringing it to Her."
+    ],
+    "goal": [
+      "保持两个身体，走完公主与龙的分支，交付分离的她。",
+      "Stay in two bodies and finish the chapter to deliver the separated Princess."
+    ],
+    "cell": "dragon_18",
+    "grants": "restart_staging.rpy:151, mirror.rpy:1399",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DRAGON_FUSE_HEART",
+    "key": "dragon",
+    "anchor": 273,
+    "title": [
+      "一颗刻印在版画中、充满同情的心",
+      "An Empathetic Heart, Held in Stencil"
+    ],
+    "hint": [
+      "分享一颗版画中的心，然后将其带给她。",
+      "Share in a Stenciled Heart before bringing it to Her."
+    ],
+    "goal": [
+      "在冷酷分支重新融合，交付合一的形态。",
+      "Fuse again on the harsh path and deliver the joined form."
+    ],
+    "cell": "dragon_19",
+    "grants": "restart_staging.rpy:156, mirror.rpy:1404",
+    "origin": ""
+  },
+  {
+    "id": "ACH_FURY_HEART",
+    "key": "fury",
+    "anchor": 346,
+    "title": [
+      "一颗丝带缠绕、饱经风霜的心。",
+      "A Weathered Heart, Held in Ribbons"
+    ],
+    "hint": [
+      "将解构的愤怒带给她。",
+      "Bring the Rewound Fury to Her."
+    ],
+    "goal": [
+      "在对手章徒手坚持到底，带逆反进入愤怒后选择放弃。也可从塔楼弑神进入，停止反击。让她继续拆解，直到无话可说，交付只剩心脏的她。",
+      "Rise repeatedly in the barehanded fight with the Adversary, then give up in the Fury with the Contrarian. Alternatively, slay the Tower and stop fighting the Fury. Endure the unwinding until there is nothing left to say and deliver the heart."
+    ],
+    "cell": "fury_19",
+    "grants": "restart_staging.rpy:166, mirror.rpy:1414",
+    "origin": ""
+  },
+  {
+    "id": "ACH_HAPPY",
+    "key": "happy",
+    "anchor": 75,
+    "title": [
+      "一颗真诚的心",
+      "An Honest Heart"
+    ],
+    "hint": [
+      "将你的幸福结局与她共享。",
+      "Share your happy ending with Her."
+    ],
+    "goal": [
+      "走完从此过上幸福的生活，完成交付。",
+      "Complete Happily Ever After and deliver her."
+    ],
+    "cell": "happy_18",
+    "grants": "restart_staging.rpy:141, restart_staging.rpy:146, mirror.rpy:1389, mirror.rpy:1394",
+    "origin": ""
+  },
+  {
+    "id": "ACH_GALLERY_FIXED",
+    "key": "zfinale",
+    "anchor": 298,
+    "title": [
+      "一曲难忘的回忆",
+      "A Song to Remember"
+    ],
+    "hint": [
+      "画廊全收集。",
+      "Finish the Gallery."
+    ],
+    "goal": [
+      "集齐游戏「记忆」中的 25 组、439 格。两种灰公主和首位陌生人需要安排不同流程。",
+      "Complete all 439 memories across 25 groups. Plan separate runs for the Greys and the Stranger as first vessel."
+    ],
+    "cell": "",
+    "grants": "gallery_staging.rpy:32",
+    "origin": ""
+  },
+  {
+    "id": "ACH_CAGE_RIDDLE",
+    "key": "cage",
+    "anchor": 444,
+    "title": [
+      "钢铁谜语",
+      "The Riddle of Steel"
+    ],
+    "hint": [
+      "在钢铁牢笼中春秋笔法。",
+      "Twist a pattern in a steely cage."
+    ],
+    "goal": [
+      "带刀进入，反复用刀割开束缚。割到最后再交出工具，走到杀死她的结局。",
+      "Bring the blade. Keep cutting yourself free, then hand over the implement and follow the slay ending."
+    ],
+    "cell": "cage_16",
+    "grants": "cage.rpy:2549",
+    "origin": ""
+  },
+  {
+    "id": "ACH_CAGE_TRAP",
+    "key": "cage",
+    "anchor": 447,
+    "title": [
+      "此路不通",
+      "No Exit"
+    ],
+    "hint": [
+      "一直被困在钢铁牢笼的定式墙壁之间。",
+      "Remain stuck between the walls of a pattern in a steely cage."
+    ],
+    "goal": [
+      "让斩首循环继续，不打破既定模式，走完双双死去的结局。",
+      "Let the decapitation loop continue. Follow the pattern through the death of both bodies."
+    ],
+    "cell": "cage_7",
+    "grants": "cage.rpy:1724",
+    "origin": ""
+  },
+  {
+    "id": "ACH_CAGE_DROP",
+    "key": "cage",
+    "anchor": 445,
+    "title": [
+      "自由意志",
+      "Free Will"
+    ],
+    "hint": [
+      "在钢铁牢笼的边缘展现你的意志。即使它会伤害你。",
+      "Exert your will at the edge of a steely cage. Even if it hurts you."
+    ],
+    "goal": [
+      "破局后抓住锁链，在迈向自由之前松手，把她丢下。",
+      "After breaking the pattern, take the chain and drop her just before freedom."
+    ],
+    "cell": "cage_15",
+    "grants": "cage.rpy:2363",
+    "origin": ""
+  },
+  {
+    "id": "ACH_CAGE_FREE",
+    "key": "cage",
+    "anchor": 446,
+    "title": [
+      "牢笼的寓言",
+      "Allegory of the Cage"
+    ],
+    "hint": [
+      "你牢笼的墙壁永远是你自己创造的。",
+      "The walls of your cage were always your own creation."
+    ],
+    "goal": [
+      "牵住锁链，选择迈向自由，带她出去。",
+      "Hold the chain and step into freedom together."
+    ],
+    "cell": "cage_14",
+    "grants": "cage.rpy:2274",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DRAGON_ABANDON",
+    "key": "dragon",
+    "anchor": 398,
+    "title": [
+      "机会主义",
+      "An Opportunist at Heart"
+    ],
+    "hint": [
+      "让一颗分享的心憔悴凋萎。",
+      "Leave a shared heart to languish."
+    ],
+    "goal": [
+      "幽灵章友善附身，回到原本身体后抛下温柔的她。",
+      "Treat the Spectre kindly. After returning to your body, abandon the gentle Princess."
+    ],
+    "cell": "dragon_7",
+    "grants": "dragon.rpy:2742",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DRAGON_FUSE",
+    "key": "dragon",
+    "anchor": 456,
+    "title": [
+      "公主与龙",
+      "The Princess and the Dragon"
+    ],
+    "hint": [
+      "与公主与龙与公主与龙与公主与龙。",
+      "and the Princess and the Dragon and the Princess and the Dragon and the Princess and the Dragon and"
+    ],
+    "goal": [
+      "先激怒幽灵再附身，遇见冷酷公主。回到身体后走向重新融合，让你们再度合一。",
+      "Provoke the Spectre before possession to meet the harsh Princess. After separating, follow the path to fusion and become one again."
+    ],
+    "cell": "dragon_9",
+    "grants": "dragon.rpy:1897",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DRAGON_LOOP",
+    "key": "dragon",
+    "anchor": 320,
+    "title": [
+      "不必总是选择相同的选项。",
+      "You don't have to keep picking the same option"
+    ],
+    "hint": [
+      "你也知道的，对吧？",
+      "You know that, right?"
+    ],
+    "goal": [
+      "在公主与龙开场连续选择「接下来呢」，穷尽重复选项。",
+      "Keep asking what happens next in the opening of the Princess and the Dragon until the repeated option runs out."
+    ],
+    "cell": "dragon_2",
+    "grants": "dragon.rpy:401",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DRAGON_FREE",
+    "key": "dragon",
+    "anchor": 455,
+    "title": [
+      "曾经是一，后来是二",
+      "What Once Was One, Then Was Two"
+    ],
+    "hint": [
+      "在真正了解彼此后，共享安宁时刻。",
+      "Share a quiet moment after really getting to know each other."
+    ],
+    "goal": [
+      "走到共同离开的分支，选择迈向自由。",
+      "Reach the joint departure and step into your freedom."
+    ],
+    "cell": "dragon_16",
+    "grants": "dragon.rpy:2189",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DRAGON_OOPS",
+    "key": "dragon",
+    "anchor": 399,
+    "title": [
+      "等等等等！",
+      "Wait wait wait wait wait!"
+    ],
+    "hint": [
+      "未能让冷酷的同伴放下武器。",
+      "Fail to disarm a harsh companion"
+    ],
+    "goal": [
+      "在冷酷分支回到身体后没能及时阻止她刺下利刃，让她动手。",
+      "Return to your body on the harsh path and fail to talk her out of using the blade."
+    ],
+    "cell": "dragon_11",
+    "grants": "dragon.rpy:1664",
+    "origin": ""
+  },
+  {
+    "id": "ACH_HAPPY_DANCE",
+    "key": "happy",
+    "anchor": 407,
+    "title": [
+      "我是真心的",
+      "I Meant It."
+    ],
+    "hint": [
+      "与你的幸福结局共舞。",
+      "Share a dance with your happy ending."
+    ],
+    "goal": [
+      "提前问她想做什么并谈到跳舞，或离开时牵她的手。走出小屋，和她共舞。",
+      "Ask what she wants and discuss dancing earlier, or hold her hand when leaving. Step outside and dance."
+    ],
+    "cell": "happy_12",
+    "grants": "happily_ever_after.rpy:2271",
+    "origin": ""
+  },
+  {
+    "id": "ACH_HAPPY_FLAMES",
+    "key": "happy",
+    "anchor": 403,
+    "title": [
+      "不必让火焰熄灭",
+      "We Don't Have to Let It Go Out."
+    ],
+    "hint": [
+      "让最后一支火炬继续燃烧。",
+      "Keep the last torch burning."
+    ],
+    "goal": [
+      "只剩一支火炬时，坚持守住最后的火焰。",
+      "When only one torch remains, insist on keeping it alight."
+    ],
+    "cell": "happy_6",
+    "grants": "happily_ever_after.rpy:1624",
+    "origin": ""
+  },
+  {
+    "id": "ACH_HAPPY_SLAY",
+    "key": "happy",
+    "anchor": 78,
+    "title": [
+      "终于结束了",
+      "It's Finally Over."
+    ],
+    "hint": [
+      "扼杀你的幸福结局。",
+      "Kill your happy ending."
+    ],
+    "goal": [
+      "让最后一支火炬熄灭，拿刀，在旁白劝阻后仍坚持动手。",
+      "Let the last torch die. Take the blade and insist on slaying her despite the Narrator."
+    ],
+    "cell": "happy_8",
+    "grants": "happily_ever_after.rpy:1933",
+    "origin": ""
+  },
+  {
+    "id": "ACH_HAPPY_GAMES",
+    "key": "happy",
+    "anchor": 351,
+    "title": [
+      "游戏之夜",
+      "Game Night"
+    ],
+    "hint": [
+      "在操纵性声音的帮助下赢得一局游戏。",
+      "Win a game with the help of a manipulative voice."
+    ],
+    "goal": [
+      "和少女到楼上后坚持留下一起生活，带投机者进入。提议玩游戏，听从他的建议获胜。",
+      "Insist on staying together upstairs with the Damsel. Bring the Opportunist, suggest a game and follow his advice to win."
+    ],
+    "cell": "happy_5",
+    "grants": "happily_ever_after.rpy:1118",
+    "origin": ""
+  },
+  {
+    "id": "ACH_HAPPY_SHADOWS",
+    "key": "happy",
+    "anchor": 457,
+    "title": [
+      "墙上影",
+      "Shadows on the Walls"
+    ],
+    "hint": [
+      "在紧张声音的帮助下推测出影子的身份。",
+      "Deduce the identity of a shadowy figure with the help of a questioning voice"
+    ],
+    "goal": [
+      "少女变化三次后再提出留下，带怀疑进入。探索墙上的影子，叫出坠入情网之声。",
+      "Ask the Damsel to stay after her third change. With the Skeptic, investigate the shadow and call out the Smitten."
+    ],
+    "cell": "happy_3",
+    "grants": "happily_ever_after.rpy:753, happily_ever_after.rpy:1422",
+    "origin": ""
+  },
+  {
+    "id": "ACH_APOTH_BLIND",
+    "key": "apotheosis",
+    "anchor": 587,
+    "title": [
+      "留作纪念",
+      "Something to remember you by"
+    ],
+    "hint": [
+      "给神灵留下一道刺目的伤疤。",
+      "Leave a divine being with a blinding scar."
+    ],
+    "goal": [
+      "带逆反冲向虚无，改选把刀掷向她的眼睛。",
+      "Charge into oblivion with the Contrarian and hurl the blade at her eye."
+    ],
+    "cell": "apotheosis_10",
+    "grants": "apotheosis_pristine.rpy:393",
+    "origin": ""
+  },
+  {
+    "id": "ACH_APOTH_BATTLE",
+    "key": "apotheosis",
+    "anchor": 589,
+    "title": [
+      "勇气与疯狂",
+      "Courage and Madness"
+    ],
+    "hint": [
+      "在与神圣敌人的战斗中，游走在刀锋的边缘。",
+      "Walk the razor's edge in a battle with a divine foe."
+    ],
+    "goal": [
+      "塔楼章空手，带偏执进入成神。挑战不可战胜者，选择再加把劲，克服心理障碍。",
+      "Leave the blade in the Tower for the Paranoid. Assail the unassailable and push harder to get past the mental barrier."
+    ],
+    "cell": "apotheosis_6",
+    "grants": "apotheosis_pristine.rpy:1516",
+    "origin": ""
+  },
+  {
+    "id": "ACH_APOTH_BOUND",
+    "key": "apotheosis",
+    "anchor": 525,
+    "title": [
+      "通向未知的窗口",
+      "A Window to the Unknown"
+    ],
+    "hint": [
+      "被束缚于神灵。",
+      "Become shackled to a divine being."
+    ],
+    "goal": [
+      "带逆反进入触须缠绕的分支，让她与你共同受苦，见证束缚。",
+      "Reach the tendrils with the Contrarian. Make her suffer with you and witness the binding."
+    ],
+    "cell": "apotheosis_12",
+    "grants": "apotheosis_pristine.rpy:749",
+    "origin": ""
+  },
+  {
+    "id": "ACH_APOTH_GRACE",
+    "key": "apotheosis",
+    "anchor": 452,
+    "title": [
+      "恩典",
+      "Grace"
+    ],
+    "hint": [
+      "接受神灵的恩典。",
+      "Receive grace from a divine being."
+    ],
+    "goal": [
+      "带逆反进入触须缠绕的分支，选择独自承受黑暗，直到她放飞你。",
+      "Reach the tendrils with the Contrarian. Suffer alone in darkness until she lets you fly."
+    ],
+    "cell": "apotheosis_17",
+    "grants": "apotheosis_pristine.rpy:1002",
+    "origin": ""
+  },
+  {
+    "id": "ACH_APOTH_THREADS",
+    "key": "apotheosis",
+    "anchor": 479,
+    "title": [
+      "女神崩解",
+      "A Goddess Unraveled"
+    ],
+    "hint": [
+      "与神灵分享你最黑暗的苦痛与偏执。",
+      "Share your darkest pain and paranoia with a divine being."
+    ],
+    "goal": [
+      "带偏执反抗，在感受到她的痛苦时选择反击，让她分担。",
+      "Resist with the Paranoid. Fight back to make her feel your suffering too."
+    ],
+    "cell": "apotheosis_7",
+    "grants": "apotheosis_pristine.rpy:1690",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DEN_LION",
+    "key": "den",
+    "anchor": 451,
+    "title": [
+      "狮与鼠",
+      "The Lion and the Mouse"
+    ],
+    "hint": [
+      "在黑暗的巢穴中结成不可能的联盟。",
+      "Form an unlikely alliance in a dark den."
+    ],
+    "goal": [
+      "带怀疑将她引到隧道里卡住。拉她脱困并一起挖掘，最后打开门，和她一同走出去。",
+      "With the Skeptic, lure her into the tunnel. Pull her free and dig together. Open the door and step outside with her."
+    ],
+    "cell": "den_15",
+    "grants": "den_pristine.rpy:958",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DEN_EAT",
+    "key": "den",
+    "anchor": 406,
+    "title": [
+      "她吃他吃她吃他吃……",
+      "She eats he eats she eats he eats..."
+    ],
+    "hint": [
+      "在黑暗的巢穴中拥抱本能。",
+      "Embrace instinct in a dark den."
+    ],
+    "goal": [
+      "在野兽章持刀反击，带固执进入巢穴。在巢穴再拿刀，进入阴影迎战，选择顺从本能，和她彼此吞噬。",
+      "Counterattack with the blade in the Beast for the Stubborn. Take the blade again in the Den, fight in the shadows and embrace instinct to devour each other."
+    ],
+    "cell": "den_7",
+    "grants": "den_pristine.rpy:413",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DEN_STRIKE",
+    "key": "den",
+    "anchor": 405,
+    "title": [
+      "英勇一击",
+      "Heroic Strike"
+    ],
+    "hint": [
+      "在黑暗的巢穴中，面对本能，保持人性。",
+      "Retain your humanity in the face of instinct in a dark den."
+    ],
+    "goal": [
+      "在野兽章持刀反击，带固执进入巢穴。在巢穴再拿刀，进入阴影迎战，抓住破绽刺向心脏。",
+      "Counterattack with the blade in the Beast to bring the Stubborn to the Den. Take the blade again, fight in the shadows and strike at her heart when you see the opening."
+    ],
+    "cell": "den_4",
+    "grants": "den_pristine.rpy:199",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DEN_COUP",
+    "key": "den",
+    "anchor": 401,
+    "title": [
+      "解除痛苦",
+      "Coup de grâce"
+    ],
+    "hint": [
+      "攻击黑暗巢穴中无法动弹的生物。",
+      "Strike an immobilized creature in a dark den."
+    ],
+    "goal": [
+      "在野兽章持续躲避，带怀疑进入巢穴。在巢穴拿刀，引她追进隧道。她卡住时把刀藏在背后，靠近后刺向心脏。",
+      "Keep dodging in the Beast to get the Skeptic. Take the blade in the Den and lure her into the tunnel. When she gets stuck, approach with the blade behind your back and strike her heart."
+    ],
+    "cell": "den_8",
+    "grants": "den_pristine.rpy:599",
+    "origin": ""
+  },
+  {
+    "id": "ACH_DEN_STARVE",
+    "key": "den",
+    "anchor": 404,
+    "title": [
+      "饥渴的煎熬",
+      "Hunger pangs"
+    ],
+    "hint": [
+      "和她一起在黑暗的巢穴中等待。",
+      "Wait with her in a dark den."
+    ],
+    "goal": [
+      "带怀疑将她引进隧道。她卡住后试图转身离开或回去拿刀。坍塌后选择沉默地等待结局。",
+      "Lure her into the tunnel with the Skeptic. When she is stuck, turn away or go back for the blade. Wait in silence after the collapse."
+    ],
+    "cell": "den_11",
+    "grants": "den_pristine.rpy:1378",
+    "origin": ""
+  },
+  {
+    "id": "ACH_FURY_UNARMED",
+    "key": "fury",
+    "anchor": 590,
+    "title": [
+      "坚持完赛",
+      "Going the distance"
+    ],
+    "hint": [
+      "战胜被拒绝的对手。",
+      "Triumph over a scorned adversary."
+    ],
+    "goal": [
+      "由对手徒手起身路线进入愤怒，不断向前迈步，顶住她的阻拦，杀死她。",
+      "Reach the Fury by rising repeatedly in the barehanded fight. Keep stepping forward through her attacks and slay her."
+    ],
+    "cell": "fury_11",
+    "grants": "fury_pristine.rpy:1828",
+    "origin": "adversary"
+  },
+  {
+    "id": "ACH_FURY_FREE",
+    "key": "fury",
+    "anchor": 450,
+    "title": [
+      "破旧书籍中的新篇章",
+      "A new leaf in a weathered book"
+    ],
+    "hint": [
+      "与被拒绝的对手一起寻找新的开始。",
+      "Find a new beginning with a scorned adversary."
+    ],
+    "goal": [
+      "带冷淡坚持到最后。听她说完，向她伸手，和她一起离开。",
+      "Endure until the end with the Cold. Hear her out, give her your hand and leave together."
+    ],
+    "cell": "fury_6",
+    "grants": "fury_pristine.rpy:955",
+    "origin": "adversary"
+  },
+  {
+    "id": "ACH_FURY_SAD_SLAY",
+    "key": "fury",
+    "anchor": 499,
+    "title": [
+      "一丝感触",
+      "A hint of feeling"
+    ],
+    "hint": [
+      "杀死一个崩解的对手。",
+      "Slay an unraveled adversary."
+    ],
+    "goal": [
+      "在对手拒战，带冷淡走到解构尽头。捡起刀，杀死无力的她。",
+      "Bring the Cold by refusing combat. At the end of the unraveling, take the blade and slay the exhausted Fury."
+    ],
+    "cell": "fury_5",
+    "grants": "fury_pristine.rpy:1178",
+    "origin": "adversary"
+  },
+  {
+    "id": "ACH_FURY_TOWER",
+    "key": "fury",
+    "anchor": 508,
+    "title": [
+      "量子穿跃",
+      "Quantum beak"
+    ],
+    "hint": [
+      "找到战胜被鄙弃的天使的方法。",
+      "Find the means to triumph over an angel scorned."
+    ],
+    "goal": [
+      "从塔楼弑神进入，继续对抗她，一次又一次攻击，选「结束这一切」。",
+      "Enter by slaying the Tower. Fight back again and again, then choose to end this."
+    ],
+    "cell": "fury_13",
+    "grants": "fury_pristine.rpy:2516",
+    "origin": "tower"
+  }
+]

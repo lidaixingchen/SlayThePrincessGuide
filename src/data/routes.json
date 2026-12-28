@@ -1,0 +1,1091 @@
+{
+  "zch1": [
+    {
+      "origin": "",
+      "steps": [
+        {
+          "anchor": 127,
+          "text": [
+            "在林间小路决定前往小屋，还是转身离开。",
+            "On the path in the woods, decide whether to visit the cabin or turn away."
+          ]
+        },
+        {
+          "anchor": 3,
+          "text": [
+            "进屋后先存档。是否拿起利刃决定了初见时公主的态度。",
+            "Save inside the cabin. Taking the pristine blade changes how the Princess greets you."
+          ]
+        },
+        {
+          "anchor": 19,
+          "text": [
+            "下楼后选择交谈、动手、解救或离开。",
+            "Descend and decide whether to speak, attack, free her or leave."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 127,
+        "text": [
+          "在林间小路的第一次选择前存档，再在桌上的利刃前留一个分支档。",
+          "Keep a save at the first choice in the woods and another by the blade on the table."
+        ]
+      }
+    }
+  ],
+  "stranger": [
+    {
+      "origin": "",
+      "steps": [
+        {
+          "anchor": 0,
+          "text": [
+            "开局转身离开小屋，一直走到高墙前，拒绝照旁白说的做。",
+            "Turn away from the cabin. Keep walking to the wall and refuse the Narrator's instructions."
+          ]
+        },
+        {
+          "anchor": 2,
+          "text": [
+            "进入陌生人章节后前往小屋。楼梯决定最先遇到的公主。",
+            "Enter the Stranger's cabin. Your choice of staircase determines whom you meet first."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 6,
+        "text": [
+          "在选择三道楼梯前存档。想看普通终局交锋里的陌生人，先交付其他容器。",
+          "Save before choosing a staircase. Deliver another vessel first to see the Stranger in the final confrontation."
+        ]
+      }
+    }
+  ],
+  "adversary": [
+    {
+      "origin": "",
+      "steps": [
+        {
+          "anchor": 18,
+          "text": [
+            "拿刀下楼，先和冷漠的公主交谈，继续握着刀。",
+            "Bring the blade downstairs and talk to the cold Princess. Hold on to the weapon."
+          ]
+        },
+        {
+          "anchor": 545,
+          "text": [
+            "交谈后动手，继续搏斗，选择做个了断，让你们同归于尽。",
+            "Attack after talking. Keep fighting and finish the job so you die together."
+          ]
+        },
+        {
+          "anchor": 211,
+          "text": [
+            "进入对手章节。再次进屋，决定要不要迎战。",
+            "Enter the Adversary's chapter and choose whether to fight her again."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 211,
+        "text": [
+          "进屋拿刀前存档。空手、武装和拒战会导向不同的交锋。",
+          "Save before taking the blade. Fighting armed, fighting barehanded and refusing to fight lead to different encounters."
+        ]
+      }
+    }
+  ],
+  "tower": [
+    {
+      "origin": "",
+      "steps": [
+        {
+          "anchor": 18,
+          "text": [
+            "带刀下楼。和公主交谈后握紧刀，选择送她上路。",
+            "Bring the blade, speak to her and tighten your grip. Choose to slay her."
+          ]
+        },
+        {
+          "anchor": 43,
+          "text": [
+            "在搏斗中选择放弃，由她杀死你。",
+            "Give up during the struggle and let her kill you."
+          ]
+        },
+        {
+          "anchor": 79,
+          "text": [
+            "进入塔楼，选择屈服、反抗或质疑她的命令。",
+            "Enter the Tower and decide whether to obey, resist or question her commands."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 79,
+        "text": [
+          "在下楼前存档，保留持刀和空手两条路径。",
+          "Save before going downstairs so you can return with or without the blade."
+        ]
+      }
+    }
+  ],
+  "spectre": [
+    {
+      "origin": "",
+      "steps": [
+        {
+          "anchor": 20,
+          "text": [
+            "拿刀下楼，一言不发，鼓起勇气直接动手。",
+            "Take the blade down. Steel your nerves and slay her without talking."
+          ]
+        },
+        {
+          "anchor": 26,
+          "text": [
+            "不检查尸体，也不怀疑她藏了武器。",
+            "Stay certain. Leave the body alone and do not question whether she was armed."
+          ]
+        },
+        {
+          "anchor": 29,
+          "text": [
+            "拒绝在小屋中永远幸福的结局，听从英雄的建议自尽。",
+            "Reject eternity in the cabin. Take the Hero's way out and slay yourself."
+          ]
+        },
+        {
+          "anchor": 107,
+          "text": [
+            "再次面对公主的鬼魂。",
+            "Meet her ghost in the Spectre's chapter."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 107,
+        "text": [
+          "接触幽灵前存档。抓她或刺向她会影响下一章同伴的态度。",
+          "Save before touching the Spectre. Grabbing or stabbing at her affects your companion in the next chapter."
+        ]
+      }
+    }
+  ],
+  "nightmare": [
+    {
+      "origin": "",
+      "steps": [
+        {
+          "anchor": 17,
+          "text": [
+            "把利刃留在桌上，空手下楼。",
+            "Leave the blade on the table and go down unarmed."
+          ]
+        },
+        {
+          "anchor": 120,
+          "text": [
+            "决定把公主锁在地下室里，上楼关门，等待事态发展。",
+            "Choose to keep her locked in the basement. Go upstairs, close the door and wait."
+          ]
+        },
+        {
+          "anchor": 39,
+          "text": [
+            "在梦魇章节选择放她走、攻击她或和她留下。",
+            "In the Nightmare, decide whether to free her, attack or stay with her."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 39,
+        "text": [
+          "在地下室见面前存档，保留楼下和楼上动手的机会。",
+          "Save before the encounter to keep both the upstairs and downstairs attacks available."
+        ]
+      }
+    }
+  ],
+  "razor": [
+    {
+      "origin": "",
+      "steps": [
+        {
+          "anchor": 20,
+          "text": [
+            "拿刀下楼，立刻鼓起勇气动手。",
+            "Take the blade downstairs and immediately steel your nerves to slay her."
+          ]
+        },
+        {
+          "anchor": 616,
+          "text": [
+            "怀疑她藏有武器，或确认她真的死了，让她反击。",
+            "Question whether she is armed or check that she is really dead. Let her retaliate."
+          ]
+        },
+        {
+          "anchor": 23,
+          "text": [
+            "进入剃刀。在小屋里拿刀与否会改变后续章节。",
+            "Enter the Razor. The blade choice in this cabin changes the following chapters."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 23,
+        "text": [
+          "第二章拿刀前存档。持刀通向军备竞赛，空手通向无路可逃。",
+          "Save at the Chapter II blade. Taking it leads to Arms Race. Leaving it leads to No Way Out."
+        ]
+      }
+    }
+  ],
+  "beast": [
+    {
+      "origin": "",
+      "steps": [
+        {
+          "anchor": 17,
+          "text": [
+            "空手下楼，遇到温柔的公主。",
+            "Go downstairs unarmed and meet the gentle Princess."
+          ]
+        },
+        {
+          "anchor": 25,
+          "text": [
+            "答应救她，门锁上、刀出现时背叛她，选择送她上路。",
+            "Offer to free her. When the door locks and the blade appears, betray her and attack."
+          ]
+        },
+        {
+          "anchor": 182,
+          "text": [
+            "公主反击后，选择放弃，让她杀死你。",
+            "When she fights back, give up and let her kill you."
+          ]
+        },
+        {
+          "anchor": 134,
+          "text": [
+            "进入野兽，留意每次躲避和反击的选择。",
+            "Enter the Beast and pay attention to each dodge and counterattack."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 134,
+        "text": [
+          "在林中及第一次躲避前各存档。尝试反击会改变巢穴的选项。",
+          "Save in the woods and before the first dodge. Trying to fight back changes options in the Den."
+        ]
+      }
+    }
+  ],
+  "witch": [
+    {
+      "origin": "",
+      "steps": [
+        {
+          "anchor": 17,
+          "text": [
+            "空手进入地下室，让公主信任你。",
+            "Approach the Princess unarmed and gain her trust."
+          ]
+        },
+        {
+          "anchor": 25,
+          "text": [
+            "答应救她。门锁上、刀出现时，选择背叛她，动手杀她。",
+            "Offer to free her. When the door locks and a blade appears, betray her and attack."
+          ]
+        },
+        {
+          "anchor": 183,
+          "text": [
+            "在她反击后把事情做完，让你们都死在地下室。",
+            "Finish the job when she fights back. Both of you must die in the basement."
+          ]
+        },
+        {
+          "anchor": 132,
+          "text": [
+            "进入女巫。你们都记得先前的背叛。",
+            "Enter the Witch. You both remember the betrayal."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 132,
+        "text": [
+          "进屋后拿刀前存档，保留递刀、直接战斗和安排上下楼顺序的选择。",
+          "Save before taking the blade to try handing it over, fighting or choosing who goes first."
+        ]
+      }
+    }
+  ],
+  "prisoner": [
+    {
+      "origin": "",
+      "steps": [
+        {
+          "anchor": 18,
+          "text": [
+            "持刀下楼，和冷漠的公主交谈。",
+            "Go down with the blade and talk to the cold Princess."
+          ]
+        },
+        {
+          "anchor": 25,
+          "text": [
+            "答应解救她。必要时放下刀，帮助她摆脱镣铐。",
+            "Agree to rescue her. Put down the blade if needed and help her out of the shackles."
+          ]
+        },
+        {
+          "anchor": 575,
+          "text": [
+            "旁白试图接管身体时警告公主，反抗指令，让她杀死你。",
+            "Warn her when the Narrator takes control. Resist his orders and let her kill you."
+          ]
+        },
+        {
+          "anchor": 36,
+          "text": [
+            "进入囚徒，怀疑之声会为你拿刀。",
+            "Enter the Prisoner. The Skeptic takes the blade for you."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 192,
+        "text": [
+          "在选择与她的距离前存档，再在她断头后留档。",
+          "Save before choosing where to sit and again after the beheading."
+        ]
+      }
+    }
+  ],
+  "damsel": [
+    {
+      "origin": "",
+      "steps": [
+        {
+          "anchor": 17,
+          "text": [
+            "不拿刀下楼，和温柔的公主见面。",
+            "Leave the blade upstairs and meet the gentle Princess."
+          ]
+        },
+        {
+          "anchor": 25,
+          "text": [
+            "答应救她。门锁上后，使用出现的刀帮她挣脱锁链。",
+            "Agree to help her. After the door locks, use the blade that appears to free her."
+          ]
+        },
+        {
+          "anchor": 48,
+          "text": [
+            "警告她，抵抗旁白，直到她为自保杀死你。",
+            "Warn her and resist the Narrator until she kills you in self-defense."
+          ]
+        },
+        {
+          "anchor": 50,
+          "text": [
+            "进入少女，坠入情网之声加入你们。",
+            "Enter the Damsel with the Voice of the Smitten."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 119,
+        "text": [
+          "在解救前存档，解救后、询问愿望前再存一份。",
+          "Save before freeing her and again before asking what she wants."
+        ]
+      }
+    }
+  ],
+  "needle": [
+    {
+      "origin": "adversary",
+      "steps": [
+        {
+          "anchor": 25,
+          "text": [
+            "在对手章提出解救她。另一条路是在战斗中选择躲避，灵活周旋。",
+            "Offer to rescue the Adversary. Another approach is to dodge and stay agile in the fight."
+          ]
+        },
+        {
+          "anchor": 228,
+          "text": [
+            "死后进入针眼。解救思路带来怀疑，闪避思路带来被害者。",
+            "After death, enter the Eye of the Needle. A rescue attempt brings the Skeptic. Evasion brings the Hunted."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 228,
+        "text": [
+          "第二章对手准备战斗前存档。要同时看灵活取胜和解救，保留不同声音的分支。",
+          "Save before the Adversary fight. Keep both voice variants to see victory through agility and the rescue."
+        ]
+      },
+      "companions": [
+        "固执始终在场。尝试解救她会带来怀疑，闪避和周旋可带来被害者。",
+        "The Stubborn stays. Trying to rescue her brings the Skeptic. Dodging can bring the Hunted."
+      ]
+    }
+  ],
+  "fury": [
+    {
+      "origin": "adversary",
+      "steps": [
+        {
+          "anchor": 212,
+          "text": [
+            "在对手章空手下楼，徒手进攻。",
+            "Go downstairs unarmed in the Adversary and attack barehanded."
+          ]
+        },
+        {
+          "anchor": 223,
+          "text": [
+            "被打倒后反复选择站起来，直到她彻底击垮你。",
+            "Get back up each time she knocks you down until she finally overwhelms you."
+          ]
+        },
+        {
+          "anchor": 224,
+          "text": [
+            "沿这条路进入愤怒，可继续徒手抗争。",
+            "This leads to the Fury, where you can press on barehanded."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 211,
+        "text": [
+          "在对手拿刀前存档。拒战、徒手坚持和从塔楼弑神进入的内容有区别。",
+          "Save before the Adversary's blade. Refusal, unarmed persistence and killing the Tower produce different scenes."
+        ]
+      },
+      "cover": "fury_2",
+      "companions": [
+        "固执与另一位同行。拒战带来冷淡，徒手坚持到底带来逆反，放弃起身可带来崩坏。",
+        "The Stubborn remains. Refusing the fight adds the Cold. Rising repeatedly adds the Contrarian. Giving up can bring the Broken."
+      ]
+    },
+    {
+      "origin": "tower",
+      "steps": [
+        {
+          "anchor": 538,
+          "text": [
+            "在第一章保留使命的秘密。在塔楼拿刀并握紧它，拒绝跪下。",
+            "Keep your mission secret in Chapter I. In the Tower, take the blade, tighten your grip and refuse to kneel."
+          ]
+        },
+        {
+          "anchor": 370,
+          "text": [
+            "拒绝说出动机。依次拿起武器、起身，选择结束这一切。",
+            "Refuse to reveal your motive. Pick up the weapon, stand and choose to end this."
+          ]
+        },
+        {
+          "anchor": 426,
+          "text": [
+            "每次都选择攻击公主，直至弑神。中途屈服会让最终攻击选项消失。",
+            "Choose to slay the Princess every time until the god falls. Submitting removes the final attack option."
+          ]
+        },
+        {
+          "anchor": 227,
+          "text": [
+            "进入塔楼来源的愤怒。",
+            "Enter the Fury from the Tower."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 79,
+        "text": [
+          "在塔楼拿刀前存档。进入愤怒后，另一入口会在本周目锁定。",
+          "Save before the blade in the Tower. Entering the Fury locks its other entrance for this run."
+        ]
+      },
+      "cover": "fury_14",
+      "companions": [
+        "崩坏与固执。此前对塔楼的反抗决定了这次重逢。",
+        "The Broken and the Stubborn. This encounter follows your victory over the Tower."
+      ]
+    }
+  ],
+  "apotheosis": [
+    {
+      "origin": "tower",
+      "steps": [
+        {
+          "anchor": 538,
+          "text": [
+            "第一章先保留使命的秘密。在塔楼拿刀、握紧刀，拒绝跪下。",
+            "Keep your mission a secret in Chapter I. In the Tower, take the blade, tighten your grip and refuse to kneel."
+          ]
+        },
+        {
+          "anchor": 365,
+          "text": [
+            "被追问动机时拒绝回答。服从拿起武器、起身和结束这一切的指令。",
+            "Refuse to answer when she asks why you came. Follow the commands to pick up the weapon, stand and end this."
+          ]
+        },
+        {
+          "anchor": 204,
+          "text": [
+            "选择对自己动刀。",
+            "Turn the blade on yourself."
+          ]
+        },
+        {
+          "anchor": 371,
+          "text": [
+            "进入成神，逆反之声加入。",
+            "Enter the Apotheosis with the Contrarian."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 79,
+        "text": [
+          "在塔楼拿刀前存档。拿刀可带逆反进入成神，空手并两次抵抗可带偏执进入。",
+          "Save before the blade in the Tower. Enter with the Contrarian by taking it, or with the Paranoid by going unarmed and resisting twice."
+        ]
+      },
+      "companions": [
+        "崩坏与逆反，或崩坏与偏执。由塔楼章是否拿过刀决定。",
+        "The Broken with the Contrarian if you took the blade in the Tower, or the Paranoid if you left it."
+      ]
+    }
+  ],
+  "dragon": [
+    {
+      "origin": "spectre",
+      "steps": [
+        {
+          "anchor": 108,
+          "text": [
+            "在幽灵章同意让她附身。友善交谈会遇温柔同伴，先抓她或刺她会遇冷酷同伴。",
+            "Accept possession in the Spectre. Friendly dialogue gives a gentler companion. Trying to grab or stab her first gives a harsher one."
+          ]
+        },
+        {
+          "anchor": 112,
+          "text": [
+            "附身后持刀刺向自己。楼下和上楼拿刀后都可以动手。",
+            "Stab yourself while possessed. You can do this downstairs or after retrieving the blade upstairs."
+          ]
+        },
+        {
+          "anchor": 456,
+          "text": [
+            "进入公主与龙。原本身体出现后，选择何时表明身份。",
+            "Enter the Princess and the Dragon. Decide when to reveal yourself to your old body."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 108,
+        "text": [
+          "附身前存档以保留两种态度，原本的身体到来前再存档。",
+          "Save before possession for both temperaments and again before your old body arrives."
+        ]
+      },
+      "companions": [
+        "投机者掌控着原本的身体。英雄和冷淡的声音也在那边。",
+        "The Opportunist controls your former body. The Hero and the Cold are there with him."
+      ]
+    }
+  ],
+  "wraith": [
+    {
+      "origin": "nightmare",
+      "steps": [
+        {
+          "anchor": 44,
+          "text": [
+            "在梦魇章节带刀下楼，选择杀死她，让楼梯和出路消失。",
+            "Bring the blade down and slay the Nightmare. The stairs and your exit disappear."
+          ]
+        },
+        {
+          "anchor": 29,
+          "text": [
+            "在虚空里结束自己的生命。",
+            "End your life in the void."
+          ]
+        },
+        {
+          "anchor": 126,
+          "text": [
+            "进入亡灵。她可以带你离开，你也可以夺回控制、跳下去。",
+            "Enter the Wraith. Let her carry you out or wrest control back and jump."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 126,
+        "text": [
+          "在她夺走身体前存档。两条入口共用同一个章节。",
+          "Save before she takes your body. Both entrances share this chapter."
+        ]
+      },
+      "companions": [
+        "偏执同行。永远坠落带来投机者，被困到死带来冷淡。",
+        "The Paranoid stays. Falling forever adds the Opportunist. Being trapped adds the Cold."
+      ]
+    },
+    {
+      "origin": "spectre",
+      "steps": [
+        {
+          "anchor": 258,
+          "text": [
+            "在幽灵章节试图抓她，反复挑衅或拒绝带她离开。",
+            "Try to grab the Spectre. Provoke her repeatedly or refuse to take her outside."
+          ]
+        },
+        {
+          "anchor": 261,
+          "text": [
+            "让她捏碎你的心脏，进入亡灵。",
+            "Let her crush your heart to reach the Wraith."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 107,
+        "text": [
+          "在触碰她或同意附身前存档。",
+          "Save before touching her or agreeing to possession."
+        ]
+      },
+      "companions": [
+        "冷淡同行。战斗失利带来受骗者，试图抛下她可带来偏执。",
+        "The Cold stays. Losing the fight adds the Cheated. Trying to leave her can bring the Paranoid."
+      ]
+    }
+  ],
+  "clarity": [
+    {
+      "origin": "nightmare",
+      "steps": [
+        {
+          "anchor": 123,
+          "text": [
+            "在梦魇面前选择永远留下，也可在交涉后逃跑。",
+            "Choose to stay with the Nightmare forever or try to run away after talking."
+          ]
+        },
+        {
+          "anchor": 124,
+          "text": [
+            "目睹面具下的记忆，进入澄明时分。",
+            "See the memories beneath the mask and enter the Moment of Clarity."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 124,
+        "text": [
+          "在森林里第一次决定是否前进前存档。还可以待在原处，继续什么都不做。",
+          "Save before the first decision to move. You can also wait where you are and keep doing nothing."
+        ]
+      },
+      "companions": [
+        "全部声音都在。此时你已听过许多轮回，唯独你自己不记得。",
+        "All the voices are here. They remember the many loops that you have forgotten."
+      ]
+    }
+  ],
+  "den": [
+    {
+      "origin": "beast",
+      "steps": [
+        {
+          "anchor": 136,
+          "text": [
+            "野兽扑来时立即移动。准备反击就先带刀，准备连续躲避则可空手。",
+            "Move as the Beast pounces. Bring the blade to counterattack, or leave it behind if you plan to dodge."
+          ]
+        },
+        {
+          "anchor": 145,
+          "text": [
+            "带刀反击而死会带来固执，持续闪避到死会带来怀疑。让她在吞下你之前杀死你。",
+            "Die counterattacking for the Stubborn or keep dodging until you die for the Skeptic. The Beast must kill you before swallowing you."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 134,
+        "text": [
+          "在野兽第一次扑击前存档，分别保留反击和从未动手两种经历。",
+          "Save before the Beast's first pounce. Keep one path with a counterattack and one without."
+        ]
+      },
+      "companions": [
+        "被害者始终在场。反击而死带来固执，连续躲避而死带来怀疑。",
+        "The Hunted remains. Dying in a counterattack adds the Stubborn. Dying after repeated dodges adds the Skeptic."
+      ]
+    }
+  ],
+  "wild": [
+    {
+      "origin": "beast",
+      "steps": [
+        {
+          "anchor": 138,
+          "text": [
+            "在野兽章节站着不动，或拖延到她把你吞下。",
+            "Stand still in the Beast or stall until she swallows you."
+          ]
+        },
+        {
+          "anchor": 168,
+          "text": [
+            "在腹中被消化，或用刀挖向她的心脏，和她一同死去。",
+            "Let her digest you or dig for her heart with the blade and die together."
+          ]
+        },
+        {
+          "anchor": 169,
+          "text": [
+            "进入荒野。保留连接，或直面曾经的恐惧。",
+            "Enter the Wild. Stay connected or face your fear."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 169,
+        "text": [
+          "在向内寻找自由与凝视伤痛之间存档。分离后还可以救她或杀她。",
+          "Save before choosing unity or pain. After separation you can free or slay her."
+        ]
+      },
+      "companions": [
+        "被害者同行。在腹中自尽、被消化、装死后被吞或挖向心脏，分别可带来固执、崩坏、逆反或投机者。",
+        "The Hunted stays. Suicide, digestion, playing dead and digging for her heart can add the Stubborn, Broken, Contrarian or Opportunist respectively."
+      ]
+    },
+    {
+      "origin": "witch",
+      "steps": [
+        {
+          "anchor": 232,
+          "text": [
+            "在女巫面前选择战斗到底，或抛下她并试图把她关起来。",
+            "Fight the Witch to the end, or abandon her and try to lock her in."
+          ]
+        },
+        {
+          "anchor": 595,
+          "text": [
+            "等小屋将你们压死，进入荒野。这里可以直面内心的仇恨。",
+            "Let the cabin crush you both. Enter the Wild and confront your hatred."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 132,
+        "text": [
+          "在与女巫正面冲突前存档，保留递刀和离开的机会。",
+          "Save before fighting the Witch to keep the blade handover and exit available."
+        ]
+      },
+      "companions": [
+        "投机者同行。奋战到底带来固执，上楼逃跑带来偏执，交谈或等死时被压垮可带来受骗者。",
+        "The Opportunist stays. Fighting to the end adds the Stubborn. Running upstairs adds the Paranoid. Being crushed while talking or waiting can add the Cheated."
+      ]
+    }
+  ],
+  "thorn": [
+    {
+      "origin": "witch",
+      "steps": [
+        {
+          "anchor": 233,
+          "text": [
+            "在女巫章节拿刀，亲手把刀交给她。",
+            "Bring the blade to the Witch and hand it to her."
+          ]
+        },
+        {
+          "anchor": 243,
+          "text": [
+            "称赞她漂亮，或说你们都受伤、都害怕。让她刺杀你。",
+            "Tell her she is beautiful or that you are both hurt and afraid. Let her stab you."
+          ]
+        },
+        {
+          "anchor": 241,
+          "text": [
+            "带着坠入情网之声进入棘刺。沉默或让她决定则会带来受骗者。",
+            "Enter the Thorn with the Smitten. Silence or leaving the choice to her brings the Cheated."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 233,
+        "text": [
+          "递刀前存档。要亲吻她，必须保留坠入情网之声。",
+          "Save before handing over the blade. Keep the Smitten for the kiss."
+        ]
+      },
+      "companions": [
+        "投机者与坠入情网的声音，或投机者与受骗者。交刀时的回答决定第二位。",
+        "The Opportunist is joined by the Smitten or the Cheated, depending on what you say as you hand over the blade."
+      ]
+    }
+  ],
+  "cage": [
+    {
+      "origin": "prisoner",
+      "steps": [
+        {
+          "anchor": 193,
+          "text": [
+            "在囚徒面前坐远一点，给她刀，等她斩下头颅。",
+            "Sit away from the Prisoner and give her the blade. Wait for her to sever her head."
+          ]
+        },
+        {
+          "anchor": 202,
+          "text": [
+            "刻意把头留下，独自走出小屋。",
+            "Deliberately leave the head behind and walk out alone."
+          ]
+        },
+        {
+          "anchor": 427,
+          "text": [
+            "探究是否还有其他办法，再把刀交给怀疑，获得崩坏。也可拒绝自杀，获得受骗者。",
+            "Explore whether there is another way, then give the blade to the Skeptic for the Broken. Refuse suicide for the Cheated."
+          ]
+        },
+        {
+          "anchor": 205,
+          "text": [
+            "进入牢笼。主动自尽会带来偏执，之后不能在森林里丢刀。",
+            "Enter the Cage. Killing yourself willingly brings the Paranoid and prevents discarding the blade in the woods."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 203,
+        "text": [
+          "把头留下后、决定如何结束虚假结局前存档。",
+          "Save after leaving the head behind, before deciding how to end the false ending."
+        ]
+      },
+      "companions": [
+        "怀疑同行。把刀交给他会带来崩坏，被迫死去带来受骗者，主动自尽带来偏执。",
+        "The Skeptic stays. Give him the blade for the Broken, die against your will for the Cheated or choose your death for the Paranoid."
+      ]
+    }
+  ],
+  "grey": [
+    {
+      "origin": "damsel",
+      "steps": [
+        {
+          "anchor": 44,
+          "text": [
+            "在少女章节带刀下楼，选择杀死她。",
+            "Take the blade downstairs in the Damsel and choose to slay her."
+          ]
+        },
+        {
+          "anchor": 51,
+          "text": [
+            "坠入情网之声让你自尽。",
+            "The Smitten makes you take your life."
+          ]
+        },
+        {
+          "anchor": 53,
+          "text": [
+            "进入烧焦的灰公主。火焚和水淹共用同一页画廊。",
+            "Enter the Burned Grey. The burned and drowned variants share a gallery page."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 44,
+        "text": [
+          "在少女或囚徒面前动刀前存档。两条入口在同一周目中互相锁定。",
+          "Save before attacking the Damsel or Prisoner. Entering either Grey locks the other for this run."
+        ]
+      },
+      "cover": "grey_11",
+      "companions": [
+        "坠入情网与冷淡。",
+        "The Smitten and the Cold."
+      ]
+    },
+    {
+      "origin": "prisoner",
+      "steps": [
+        {
+          "anchor": 191,
+          "text": [
+            "靠近囚徒，让她试图勒住你。反击并亲手杀死她。",
+            "Sit close to the Prisoner so she tries to strangle you. Fight back and kill her yourself."
+          ]
+        },
+        {
+          "anchor": 29,
+          "text": [
+            "经历虚假结局后自尽。",
+            "Take your life after the false ending."
+          ]
+        },
+        {
+          "anchor": 248,
+          "text": [
+            "进入溺亡的灰公主。与留下头颅的牢笼路线区分开。",
+            "Enter the Drowned Grey. Leaving the severed head behind would lead to the Cage."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 190,
+        "text": [
+          "靠近囚徒前存档。选择远处坐下可改走递刀路线。",
+          "Save before moving close. Sitting further away allows the blade handover instead."
+        ]
+      },
+      "cover": "grey_12",
+      "companions": [
+        "怀疑与冷淡。",
+        "The Skeptic and the Cold."
+      ]
+    }
+  ],
+  "happy": [
+    {
+      "origin": "damsel",
+      "steps": [
+        {
+          "anchor": 119,
+          "text": [
+            "在少女章节解救她，先别离开。",
+            "Free the Damsel and stay inside for now."
+          ]
+        },
+        {
+          "anchor": 484,
+          "text": [
+            "提出这里不对劲，或说服她就留在小屋。让坠入情网之声为你们安排幸福。",
+            "Question the situation or convince her to stay in the cabin. Let the Smitten arrange your happiness."
+          ]
+        },
+        {
+          "anchor": 61,
+          "text": [
+            "进入从此过上幸福的生活。追问她的愿望再决定留下，和直接提议留下，带来不同声音。",
+            "Enter Happily Ever After. Questioning her wants before staying and asking to stay right away bring different voices."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 119,
+        "text": [
+          "在解救后、第一次询问愿望前存档，另在最后一支火炬旁存档。",
+          "Save after the rescue before asking what she wants and again at the last torch."
+        ]
+      },
+      "companions": [
+        "坠入情网的声音离开了。追问到第三次简化再留下可带来怀疑，直接提议留下可带来投机者。",
+        "The Smitten has gone quiet. Stay after three stages of simplification for the Skeptic, or suggest staying directly for the Opportunist."
+      ]
+    }
+  ],
+  "ztlq": [
+    {
+      "origin": "",
+      "steps": [
+        {
+          "anchor": 294,
+          "text": [
+            "完成一条容器路线。走到镜子前，凝视镜中自己。",
+            "Finish a vessel route. Approach the mirror and look at yourself."
+          ]
+        },
+        {
+          "anchor": 294,
+          "text": [
+            "与千变之丘对话并回到森林。重复交付不同的容器，每次镜中都有变化。",
+            "Talk to the Shifting Mound and return to the woods. Deliver different vessels to change the reflection each time."
+          ]
+        },
+        {
+          "anchor": 295,
+          "text": [
+            "第五次前往镜子，见到旁白。",
+            "Reach the fifth mirror and meet the Narrator."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 294,
+        "text": [
+          "第一次交付后、与她告别前存档。想累计空手返回，须在交付第二个容器前完成。",
+          "Save before saying goodbye after the first delivery. Accumulate empty returns before delivering a second vessel."
+        ]
+      }
+    }
+  ],
+  "zfinale": [
+    {
+      "origin": "",
+      "steps": [
+        {
+          "anchor": 297,
+          "text": [
+            "交付五个容器。首位决定最终小屋里的公主，镜前的残酷回应次数影响击杀结局。",
+            "Deliver five vessels. The first determines who waits in the final cabin. Cruel mirror responses affect the slay ending."
+          ]
+        },
+        {
+          "anchor": 295,
+          "text": [
+            "和镜中的旁白交谈或打碎镜子。",
+            "Talk to the Narrator in the mirror or break it."
+          ]
+        },
+        {
+          "anchor": 298,
+          "text": [
+            "与千变之丘相见。你可以接受邀请，或反驳她并进入交锋。坚持拒绝她，英雄会带你回到小屋。",
+            "Meet the Shifting Mound. Accept her invitation or challenge her in the confrontation. Continue refusing and the Hero can take you back to the cabin."
+          ]
+        }
+      ],
+      "save": {
+        "anchor": 298,
+        "text": [
+          "在与千变之丘的首次对话、最后一次红字后和最终小屋拿刀前分别存档。",
+          "Save at the first exchange with the Mound, after the last red reply and before the blade in the final cabin."
+        ]
+      }
+    }
+  ]
+}

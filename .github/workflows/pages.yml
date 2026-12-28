@@ -1,0 +1,55 @@
+name: 测试与发布双语攻略
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: 检查并构建在线版
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@26
+      - run: pnpm run format:check
+      - run: pnpm test
+      - run: pnpm run build:web
+      - run: pnpm run test:web
+      - name: 浏览器验证
+        run: pnpm run test:public
+        env:
+          GUIDE_BROWSER: /usr/bin/google-chrome
+      - name: 准备网站文件
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: web-dist
+
+  deploy:
+    name: 发布到 GitHub Pages
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: 发布网站
+        id: deployment
+        uses: actions/deploy-pages@v5

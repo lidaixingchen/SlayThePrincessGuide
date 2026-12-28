@@ -1,0 +1,1106 @@
+[
+  {
+    "id": "adversary-fight",
+    "key": "adversary",
+    "state": "adversary",
+    "origins": [
+      "adversary"
+    ],
+    "achievement": "ACH_ADVERSARY",
+    "cell": "adversary_19",
+    "title": [
+      "永远战斗",
+      "Fight forever"
+    ],
+    "flag": "",
+    "value": "fight",
+    "red": false,
+    "ref": ""
+  },
+  {
+    "id": "needle-fight_succeed",
+    "key": "needle",
+    "state": "needle",
+    "origins": [
+      "adversary"
+    ],
+    "achievement": "ACH_NEEDLE",
+    "cell": "needle_9",
+    "title": [
+      "屋外取胜",
+      "Win in the open"
+    ],
+    "flag": "adversary_2_end",
+    "value": "fight_succeed",
+    "red": true,
+    "ref": "felina_fight_1.rpy:868"
+  },
+  {
+    "id": "needle-free",
+    "key": "needle",
+    "state": "needle",
+    "origins": [
+      "adversary"
+    ],
+    "achievement": "ACH_NEEDLE",
+    "cell": "needle_14",
+    "title": [
+      "带怀疑解放她",
+      "Free her with the Skeptic"
+    ],
+    "flag": "adversary_2_end",
+    "value": "free",
+    "red": false,
+    "ref": "felina_fight_1.rpy:868"
+  },
+  {
+    "id": "needle-fight_fail",
+    "key": "needle",
+    "state": "needle",
+    "origins": [
+      "adversary"
+    ],
+    "achievement": "ACH_NEEDLE",
+    "cell": "needle_5",
+    "title": [
+      "留在地下室迎战",
+      "Fight in the basement"
+    ],
+    "flag": "adversary_2_end",
+    "value": "fight_fail",
+    "red": false,
+    "ref": "felina_fight_1.rpy:868"
+  },
+  {
+    "id": "needle-flee_fail",
+    "key": "needle",
+    "state": "needle",
+    "origins": [
+      "adversary"
+    ],
+    "achievement": "ACH_NEEDLE",
+    "cell": "needle_15",
+    "title": [
+      "追逐失败",
+      "Fail the chase"
+    ],
+    "flag": "adversary_2_end",
+    "value": "flee_fail",
+    "red": false,
+    "ref": "felina_fight_1.rpy:868"
+  },
+  {
+    "id": "tower-submit",
+    "key": "tower",
+    "state": "tower",
+    "origins": [
+      "tower"
+    ],
+    "achievement": "ACH_TOWER",
+    "cell": "tower_6",
+    "title": [
+      "宣誓效忠",
+      "Pledge loyalty"
+    ],
+    "flag": "tower_end",
+    "value": "submit",
+    "red": false,
+    "ref": ""
+  },
+  {
+    "id": "apotheosis-defy",
+    "key": "apotheosis",
+    "state": "apotheosis",
+    "origins": [
+      "tower"
+    ],
+    "achievement": "ACH_APOTHEOSIS",
+    "cell": "apotheosis_10",
+    "title": [
+      "留下眼伤",
+      "Scar her eye"
+    ],
+    "flag": "apotheosis_end",
+    "value": "defy",
+    "red": true,
+    "ref": "felina_fight_1.rpy:3318, 3321, 3324"
+  },
+  {
+    "id": "apotheosis-prison",
+    "key": "apotheosis",
+    "state": "apotheosis",
+    "origins": [
+      "tower"
+    ],
+    "achievement": "ACH_APOTHEOSIS",
+    "cell": "apotheosis_12",
+    "title": [
+      "一同被束缚",
+      "Stay bound together"
+    ],
+    "flag": "apotheosis_end",
+    "value": "prison",
+    "red": true,
+    "ref": "felina_fight_1.rpy:3318, 3321, 3324"
+  },
+  {
+    "id": "apotheosis-unraveled",
+    "key": "apotheosis",
+    "state": "apotheosis",
+    "origins": [
+      "tower"
+    ],
+    "achievement": "ACH_APOTHEOSIS",
+    "cell": "apotheosis_7",
+    "title": [
+      "让女神崩解",
+      "Unravel the goddess"
+    ],
+    "flag": "apotheosis_end",
+    "value": "unraveled",
+    "red": true,
+    "ref": "felina_fight_1.rpy:3318, 3321, 3324"
+  },
+  {
+    "id": "apotheosis-fly",
+    "key": "apotheosis",
+    "state": "apotheosis",
+    "origins": [
+      "tower"
+    ],
+    "achievement": "ACH_APOTHEOSIS",
+    "cell": "apotheosis_17",
+    "title": [
+      "放飞",
+      "Fly away"
+    ],
+    "flag": "apotheosis_end",
+    "value": "fly",
+    "red": false,
+    "ref": "felina_fight_1.rpy:3318, 3321, 3324"
+  },
+  {
+    "id": "spectre-free",
+    "key": "spectre",
+    "state": "spectre",
+    "origins": [
+      "spectre"
+    ],
+    "achievement": "ACH_SPECTRE",
+    "cell": "spectre_6",
+    "title": [
+      "附身离开",
+      "Leave while possessed"
+    ],
+    "flag": "spectre_end",
+    "value": "free",
+    "red": false,
+    "ref": ""
+  },
+  {
+    "id": "dragon-free",
+    "key": "dragon",
+    "state": "dragon",
+    "origins": [
+      "spectre"
+    ],
+    "achievement": "ACH_DRAGON",
+    "cell": "dragon_16",
+    "title": [
+      "分开后一同离开",
+      "Leave in separate bodies"
+    ],
+    "flag": "dragon_end",
+    "value": "free",
+    "red": false,
+    "ref": "felina_fight_1.rpy:5136"
+  },
+  {
+    "id": "dragon-fusion",
+    "key": "dragon",
+    "state": "dragonfused",
+    "origins": [
+      "spectre"
+    ],
+    "achievement": "ACH_DRAGON_FUSE_HEART",
+    "cell": "dragon_9",
+    "title": [
+      "再度融合",
+      "Fuse again"
+    ],
+    "flag": "dragon_end",
+    "value": "fusion",
+    "red": false,
+    "ref": "felina_fight_1.rpy:5136"
+  },
+  {
+    "id": "dragon-abandon",
+    "key": "dragon",
+    "state": "dragonhand",
+    "origins": [
+      "spectre"
+    ],
+    "achievement": "ACH_DRAGON",
+    "cell": "dragon_7",
+    "title": [
+      "抛下同伴",
+      "Abandon her"
+    ],
+    "flag": "dragon_end",
+    "value": "abandon",
+    "red": true,
+    "ref": "felina_fight_1.rpy:5136"
+  },
+  {
+    "id": "nightmare-free",
+    "key": "nightmare",
+    "state": "nightmare",
+    "origins": [
+      "nightmare"
+    ],
+    "achievement": "ACH_NIGHTMARE",
+    "cell": "nightmare_4",
+    "title": [
+      "一起出去",
+      "Leave together"
+    ],
+    "flag": "",
+    "value": "free",
+    "red": false,
+    "ref": ""
+  },
+  {
+    "id": "clarity-free",
+    "key": "clarity",
+    "state": "clarity",
+    "origins": [
+      "nightmare"
+    ],
+    "achievement": "ACH_CLARITY",
+    "cell": "clarity_10",
+    "title": [
+      "握住她的手",
+      "Take her hand"
+    ],
+    "flag": "",
+    "value": "free",
+    "red": false,
+    "ref": ""
+  },
+  {
+    "id": "razor-fight",
+    "key": "razor",
+    "state": "razor",
+    "origins": [
+      "razor"
+    ],
+    "achievement": "ACH_RAZOR",
+    "cell": "razor_13",
+    "title": [
+      "相互保证毁灭 · 完整剃刀",
+      "Mutually Assured Destruction"
+    ],
+    "flag": "razor_end",
+    "value": "fight",
+    "red": true,
+    "ref": "felina_fight_1.rpy:2567, 2570"
+  },
+  {
+    "id": "razor-peace",
+    "key": "razor",
+    "state": "razorheart",
+    "origins": [
+      "razor"
+    ],
+    "achievement": "ACH_RAZORHEART",
+    "cell": "razor_14",
+    "title": [
+      "空杯 · 只剩心脏",
+      "The Empty Cup"
+    ],
+    "flag": "razor_end",
+    "value": "peace",
+    "red": true,
+    "ref": "felina_fight_1.rpy:2567, 2570"
+  },
+  {
+    "id": "beast-free",
+    "key": "beast",
+    "state": "beast",
+    "origins": [
+      "beast"
+    ],
+    "achievement": "ACH_BEAST",
+    "cell": "beast_5",
+    "title": [
+      "在腹中获救",
+      "Escape from inside"
+    ],
+    "flag": "",
+    "value": "free",
+    "red": false,
+    "ref": ""
+  },
+  {
+    "id": "den-slay",
+    "key": "den",
+    "state": "den",
+    "origins": [
+      "beast"
+    ],
+    "achievement": "ACH_DEN",
+    "cell": "den_4",
+    "title": [
+      "在阴影中刺向心脏",
+      "Strike in the shadows"
+    ],
+    "flag": "beast_2_end",
+    "value": "slay",
+    "red": true,
+    "ref": "felina_fight_1.rpy:1368"
+  },
+  {
+    "id": "den-coup",
+    "key": "den",
+    "state": "den",
+    "origins": [
+      "beast"
+    ],
+    "achievement": "ACH_DEN",
+    "cell": "den_8",
+    "title": [
+      "在隧道里终结她",
+      "Slay her in the tunnel"
+    ],
+    "flag": "beast_2_end",
+    "value": "slay",
+    "red": true,
+    "ref": "felina_fight_1.rpy:1368"
+  },
+  {
+    "id": "den-consume",
+    "key": "den",
+    "state": "den",
+    "origins": [
+      "beast"
+    ],
+    "achievement": "ACH_DEN",
+    "cell": "den_6",
+    "title": [
+      "彼此吞噬",
+      "Consume each other"
+    ],
+    "flag": "beast_2_end",
+    "value": "consume",
+    "red": false,
+    "ref": "felina_fight_1.rpy:1368"
+  },
+  {
+    "id": "den-free_succeed",
+    "key": "den",
+    "state": "den",
+    "origins": [
+      "beast"
+    ],
+    "achievement": "ACH_DEN",
+    "cell": "den_15",
+    "title": [
+      "携手脱困",
+      "Escape together"
+    ],
+    "flag": "beast_2_end",
+    "value": "free_succeed",
+    "red": false,
+    "ref": "felina_fight_1.rpy:1368"
+  },
+  {
+    "id": "den-free_fail",
+    "key": "den",
+    "state": "den",
+    "origins": [
+      "beast"
+    ],
+    "achievement": "ACH_DEN",
+    "cell": "den_9",
+    "title": [
+      "伸手后退缩",
+      "Flinch"
+    ],
+    "flag": "beast_2_end",
+    "value": "free_fail",
+    "red": false,
+    "ref": "felina_fight_1.rpy:1368"
+  },
+  {
+    "id": "den-starve",
+    "key": "den",
+    "state": "den",
+    "origins": [
+      "beast"
+    ],
+    "achievement": "ACH_DEN",
+    "cell": "den_11",
+    "title": [
+      "被困至饿死",
+      "Starve together"
+    ],
+    "flag": "beast_2_end",
+    "value": "starve",
+    "red": false,
+    "ref": "felina_fight_1.rpy:1368"
+  },
+  {
+    "id": "den-fight_fail",
+    "key": "den",
+    "state": "den",
+    "origins": [
+      "beast"
+    ],
+    "achievement": "ACH_DEN",
+    "cell": "den_3",
+    "title": [
+      "暗中迎战失利",
+      "Lose in the shadows"
+    ],
+    "flag": "beast_2_end",
+    "value": "fight_fail",
+    "red": false,
+    "ref": "felina_fight_1.rpy:1368"
+  },
+  {
+    "id": "witch-witch_betray_lock",
+    "key": "witch",
+    "state": "witch",
+    "origins": [
+      "witch"
+    ],
+    "achievement": "ACH_WITCH",
+    "cell": "witch_12",
+    "title": [
+      "被锁在屋内",
+      "Get locked inside"
+    ],
+    "flag": "witch_end",
+    "value": "witch_betray_lock",
+    "red": false,
+    "ref": ""
+  },
+  {
+    "id": "witch-witch_betray",
+    "key": "witch",
+    "state": "witch",
+    "origins": [
+      "witch"
+    ],
+    "achievement": "ACH_WITCH",
+    "cell": "witch_10",
+    "title": [
+      "你先走，被背叛",
+      "Go first and get betrayed"
+    ],
+    "flag": "witch_end",
+    "value": "witch_betray",
+    "red": false,
+    "ref": ""
+  },
+  {
+    "id": "witch-player_betray",
+    "key": "witch",
+    "state": "witch",
+    "origins": [
+      "witch"
+    ],
+    "achievement": "ACH_WITCH",
+    "cell": "witch_11",
+    "title": [
+      "刺向她的后背",
+      "Stab her in the back"
+    ],
+    "flag": "witch_end",
+    "value": "player_betray",
+    "red": false,
+    "ref": ""
+  },
+  {
+    "id": "thorn-free_kiss",
+    "key": "thorn",
+    "state": "thorn",
+    "origins": [
+      "witch"
+    ],
+    "achievement": "ACH_THORN",
+    "cell": "thorn_15",
+    "title": [
+      "解救并亲吻",
+      "Free her and kiss her"
+    ],
+    "flag": "thorn_end",
+    "value": "free_kiss",
+    "red": false,
+    "ref": ""
+  },
+  {
+    "id": "thorn-free",
+    "key": "thorn",
+    "state": "thorn",
+    "origins": [
+      "witch"
+    ],
+    "achievement": "ACH_THORN",
+    "cell": "thorn_8",
+    "title": [
+      "解救",
+      "Free her"
+    ],
+    "flag": "thorn_end",
+    "value": "free",
+    "red": false,
+    "ref": ""
+  },
+  {
+    "id": "thorn-abandoned",
+    "key": "thorn",
+    "state": "thorn",
+    "origins": [
+      "witch"
+    ],
+    "achievement": "ACH_THORN",
+    "cell": "thorn_7",
+    "title": [
+      "独自离开",
+      "Leave her behind"
+    ],
+    "flag": "thorn_end",
+    "value": "abandoned",
+    "red": false,
+    "ref": ""
+  },
+  {
+    "id": "thorn-slay_attempt",
+    "key": "thorn",
+    "state": "thorn",
+    "origins": [
+      "witch"
+    ],
+    "achievement": "ACH_THORN",
+    "cell": "thorn_5",
+    "title": [
+      "试图刺杀",
+      "Try to stab her"
+    ],
+    "flag": "thorn_end",
+    "value": "slay_attempt",
+    "red": false,
+    "ref": ""
+  },
+  {
+    "id": "thorn-stuck",
+    "key": "thorn",
+    "state": "thorn",
+    "origins": [
+      "witch"
+    ],
+    "achievement": "ACH_THORN",
+    "cell": "thorn_6",
+    "title": [
+      "困于荆棘",
+      "Remain trapped"
+    ],
+    "flag": "thorn_end",
+    "value": "stuck",
+    "red": false,
+    "ref": ""
+  },
+  {
+    "id": "thorn-stuck_together",
+    "key": "thorn",
+    "state": "thorn",
+    "origins": [
+      "witch"
+    ],
+    "achievement": "ACH_THORN",
+    "cell": "thorn_6",
+    "title": [
+      "一起被困",
+      "Stay trapped together"
+    ],
+    "flag": "thorn_end",
+    "value": "stuck_together",
+    "red": false,
+    "ref": ""
+  },
+  {
+    "id": "stranger-merge",
+    "key": "stranger",
+    "state": "stranger",
+    "origins": [
+      "stranger"
+    ],
+    "achievement": "ACH_STRANGER",
+    "cell": "stranger_6",
+    "title": [
+      "融为一体",
+      "Merge into one"
+    ],
+    "flag": "",
+    "value": "merge",
+    "red": true,
+    "ref": "felina_fight_1.rpy:2981"
+  },
+  {
+    "id": "prisoner-free",
+    "key": "prisoner",
+    "state": "prisonerhead",
+    "origins": [
+      "prisoner"
+    ],
+    "achievement": "ACH_PRISONER_HEAD",
+    "cell": "prisoner_8",
+    "title": [
+      "带走头颅",
+      "Take the head"
+    ],
+    "flag": "prisoner_end",
+    "value": "free",
+    "red": false,
+    "ref": ""
+  },
+  {
+    "id": "prisoner-stuck",
+    "key": "prisoner",
+    "state": "prisonerchain",
+    "origins": [
+      "prisoner"
+    ],
+    "achievement": "ACH_PRISONER_FULL",
+    "cell": "prisoner_3",
+    "title": [
+      "铐住自己",
+      "Shackle yourself"
+    ],
+    "flag": "prisoner_end",
+    "value": "stuck",
+    "red": false,
+    "ref": ""
+  },
+  {
+    "id": "cage-free",
+    "key": "cage",
+    "state": "cage",
+    "origins": [
+      "prisoner"
+    ],
+    "achievement": "ACH_CAGE",
+    "cell": "cage_14",
+    "title": [
+      "携手离开",
+      "Walk out together"
+    ],
+    "flag": "cage_end",
+    "value": "free",
+    "red": false,
+    "ref": "felina_fight_1.rpy:5699, 5702"
+  },
+  {
+    "id": "cage-drop",
+    "key": "cage",
+    "state": "cage",
+    "origins": [
+      "prisoner"
+    ],
+    "achievement": "ACH_CAGE",
+    "cell": "cage_15",
+    "title": [
+      "松手",
+      "Drop her"
+    ],
+    "flag": "cage_end",
+    "value": "drop",
+    "red": true,
+    "ref": "felina_fight_1.rpy:5699, 5702"
+  },
+  {
+    "id": "cage-slay",
+    "key": "cage",
+    "state": "cage",
+    "origins": [
+      "prisoner"
+    ],
+    "achievement": "ACH_CAGE",
+    "cell": "cage_16",
+    "title": [
+      "杀死她",
+      "Slay her"
+    ],
+    "flag": "cage_end",
+    "value": "slay",
+    "red": true,
+    "ref": "felina_fight_1.rpy:5699, 5702"
+  },
+  {
+    "id": "cage-stuck",
+    "key": "cage",
+    "state": "cage",
+    "origins": [
+      "prisoner"
+    ],
+    "achievement": "ACH_CAGE",
+    "cell": "cage_7",
+    "title": [
+      "延续斩首循环",
+      "Repeat the pattern"
+    ],
+    "flag": "cage_end",
+    "value": "stuck",
+    "red": false,
+    "ref": "felina_fight_1.rpy:5699, 5702"
+  },
+  {
+    "id": "damsel-free",
+    "key": "damsel",
+    "state": "damsel",
+    "origins": [
+      "damsel"
+    ],
+    "achievement": "ACH_DAMSEL",
+    "cell": "damsel_5",
+    "title": [
+      "带她离开",
+      "Leave together"
+    ],
+    "flag": "damsel_end",
+    "value": "free",
+    "red": false,
+    "ref": "felina_fight_1.rpy:1653"
+  },
+  {
+    "id": "damsel-dereal",
+    "key": "damsel",
+    "state": "dereal",
+    "origins": [
+      "damsel"
+    ],
+    "achievement": "ACH_DAMSEL_DEREAL",
+    "cell": "damsel_11",
+    "title": [
+      "完全解构",
+      "Fully deconstruct her"
+    ],
+    "flag": "damsel_end",
+    "value": "dereal",
+    "red": true,
+    "ref": "felina_fight_1.rpy:1653"
+  },
+  {
+    "id": "happy-dance",
+    "key": "happy",
+    "state": "happy",
+    "origins": [
+      "damsel"
+    ],
+    "achievement": "ACH_HAPPY",
+    "cell": "happy_12",
+    "title": [
+      "星空下共舞",
+      "Dance under the stars"
+    ],
+    "flag": "happy_end",
+    "value": "dance",
+    "red": false,
+    "ref": "felina_fight_1.rpy:5449"
+  },
+  {
+    "id": "happy-free",
+    "key": "happy",
+    "state": "happy",
+    "origins": [
+      "damsel"
+    ],
+    "achievement": "ACH_HAPPY",
+    "cell": "happy_11",
+    "title": [
+      "离开，未共舞",
+      "Leave without dancing"
+    ],
+    "flag": "happy_end",
+    "value": "free",
+    "red": false,
+    "ref": "felina_fight_1.rpy:5449"
+  },
+  {
+    "id": "happy-slay",
+    "key": "happy",
+    "state": "happy",
+    "origins": [
+      "damsel"
+    ],
+    "achievement": "ACH_HAPPY",
+    "cell": "happy_8",
+    "title": [
+      "熄灯后杀死她",
+      "Slay her after the last flame"
+    ],
+    "flag": "happy_end",
+    "value": "slay",
+    "red": true,
+    "ref": "felina_fight_1.rpy:5449"
+  },
+  {
+    "id": "happy-tend",
+    "key": "happy",
+    "state": "happydry",
+    "origins": [
+      "damsel"
+    ],
+    "achievement": "ACH_HAPPY",
+    "cell": "happy_6",
+    "title": [
+      "守住最后的火炬",
+      "Tend the final torch"
+    ],
+    "flag": "happy_end",
+    "value": "tend",
+    "red": false,
+    "ref": "felina_fight_1.rpy:5449"
+  },
+  {
+    "id": "fury-free",
+    "key": "fury",
+    "state": "fury",
+    "origins": [
+      "adversary"
+    ],
+    "achievement": "ACH_FURY",
+    "cell": "fury_6",
+    "title": [
+      "和她一起走",
+      "Leave with her"
+    ],
+    "flag": "fury_end",
+    "value": "free",
+    "red": false,
+    "ref": "felina_fight_1.rpy:4190, 4193"
+  },
+  {
+    "id": "fury-leave",
+    "key": "fury",
+    "state": "fury",
+    "origins": [
+      "adversary"
+    ],
+    "achievement": "ACH_FURY",
+    "cell": "fury_7",
+    "title": [
+      "独自离开",
+      "Leave alone"
+    ],
+    "flag": "fury_end",
+    "value": "leave",
+    "red": true,
+    "ref": "felina_fight_1.rpy:4190, 4193"
+  },
+  {
+    "id": "fury-slay",
+    "key": "fury",
+    "state": "fury",
+    "origins": [
+      "adversary"
+    ],
+    "achievement": "ACH_FURY",
+    "cell": "fury_5",
+    "title": [
+      "杀死虚弱的她",
+      "Slay her when exhausted"
+    ],
+    "flag": "fury_end",
+    "value": "slay",
+    "red": true,
+    "ref": "felina_fight_1.rpy:4190, 4193"
+  },
+  {
+    "id": "fury-slay_unarmed",
+    "key": "fury",
+    "state": "fury",
+    "origins": [
+      "adversary"
+    ],
+    "achievement": "ACH_FURY",
+    "cell": "fury_11",
+    "title": [
+      "徒手坚持并取胜",
+      "Prevail barehanded"
+    ],
+    "flag": "fury_end",
+    "value": "slay_unarmed",
+    "red": true,
+    "ref": "felina_fight_1.rpy:4190, 4193"
+  },
+  {
+    "id": "fury-slay_tower",
+    "key": "fury",
+    "state": "fury",
+    "origins": [
+      "tower"
+    ],
+    "achievement": "ACH_FURY",
+    "cell": "fury_13",
+    "title": [
+      "再次弑神",
+      "Slay a god again"
+    ],
+    "flag": "fury_end",
+    "value": "slay_tower",
+    "red": true,
+    "ref": "felina_fight_1.rpy:4190, 4193"
+  },
+  {
+    "id": "fury-heart",
+    "key": "fury",
+    "state": "furyheart",
+    "origins": [
+      "adversary",
+      "tower"
+    ],
+    "achievement": "ACH_FURY_HEART",
+    "cell": "fury_9",
+    "title": [
+      "只剩心脏",
+      "Only the heart"
+    ],
+    "flag": "fury_end",
+    "value": "heart",
+    "red": false,
+    "ref": "felina_fight_1.rpy:4190, 4193"
+  },
+  {
+    "id": "grey-burn",
+    "key": "grey",
+    "state": "greydamsel",
+    "origins": [
+      "damsel"
+    ],
+    "achievement": "ACH_GREY_DAMSEL",
+    "cell": "grey_7",
+    "title": [
+      "火焚",
+      "Burn"
+    ],
+    "flag": "grey_end",
+    "value": "burn",
+    "red": true,
+    "ref": "felina_fight_1.rpy:4421, 4424"
+  },
+  {
+    "id": "grey-drown",
+    "key": "grey",
+    "state": "greyprisoner",
+    "origins": [
+      "prisoner"
+    ],
+    "achievement": "ACH_GREY_PRISONER",
+    "cell": "grey_8",
+    "title": [
+      "水淹",
+      "Drown"
+    ],
+    "flag": "grey_end",
+    "value": "drown",
+    "red": true,
+    "ref": "felina_fight_1.rpy:4421, 4424"
+  },
+  {
+    "id": "wild-joined",
+    "key": "wild",
+    "state": "wildnerves",
+    "origins": [
+      "beast",
+      "witch"
+    ],
+    "achievement": "ACH_WILD_NERVES",
+    "cell": "wild_2",
+    "title": [
+      "保持相连",
+      "Stay connected"
+    ],
+    "flag": "wild_end",
+    "value": "joined",
+    "red": false,
+    "ref": "felina_fight_1.rpy:4635"
+  },
+  {
+    "id": "wild-separate",
+    "key": "wild",
+    "state": "wildwound",
+    "origins": [
+      "beast",
+      "witch"
+    ],
+    "achievement": "ACH_WILD_WOUND",
+    "cell": "wild_4",
+    "title": [
+      "分离后解救",
+      "Separate and rescue"
+    ],
+    "flag": "wild_end",
+    "value": "separate",
+    "red": false,
+    "ref": "felina_fight_1.rpy:4635"
+  },
+  {
+    "id": "wild-slay",
+    "key": "wild",
+    "state": "wildwound",
+    "origins": [
+      "beast",
+      "witch"
+    ],
+    "achievement": "ACH_WILD_WOUND",
+    "cell": "wild_6",
+    "title": [
+      "分离后杀死她",
+      "Separate and slay"
+    ],
+    "flag": "wild_end",
+    "value": "slay",
+    "red": true,
+    "ref": "felina_fight_1.rpy:4635"
+  },
+  {
+    "id": "wraith-free",
+    "key": "wraith",
+    "state": "wraith",
+    "origins": [
+      "nightmare",
+      "spectre"
+    ],
+    "achievement": "ACH_WRAITH",
+    "cell": "wraith_6",
+    "title": [
+      "让她带你离开",
+      "Let her take you outside"
+    ],
+    "flag": "wraith_end",
+    "value": "free",
+    "red": false,
+    "ref": "felina_fight_1.rpy:4865, 4868"
+  },
+  {
+    "id": "wraith-slay",
+    "key": "wraith",
+    "state": "wraith",
+    "origins": [
+      "nightmare",
+      "spectre"
+    ],
+    "achievement": "ACH_WRAITH",
+    "cell": "wraith_7",
+    "title": [
+      "一同坠落",
+      "Fall together"
+    ],
+    "flag": "wraith_end",
+    "value": "slay",
+    "red": true,
+    "ref": "felina_fight_1.rpy:4865, 4868"
+  }
+]

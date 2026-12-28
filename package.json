@@ -1,0 +1,45 @@
+{
+  "name": "slay-the-princess-guide",
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "《再见公主》双语手绘攻略 · Interactive route guide for Slay the Princess",
+  "repository": "github:lidaixingchen/SlayThePrincessGuide",
+  "homepage": "https://lidaixingchen.github.io/SlayThePrincessGuide/",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "dev": "node tools/drawing.mjs && vite",
+    "assets": "node tools/assets.mjs",
+    "verify:game": "node tools/assets.mjs --verify",
+    "format": "prettier --write \"src/**/*.{vue,ts,css}\" \"tests/*.mjs\" \"tools/*.mjs\" vite.config.mjs package.json tsconfig.json",
+    "format:check": "prettier --check \"src/**/*.{vue,ts,css}\" \"tests/*.mjs\" \"tools/*.mjs\" vite.config.mjs package.json tsconfig.json",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "build": "pnpm run build:offline",
+    "test:browser": "node tools/browser.mjs",
+    "assets:web": "node tools/previews.mjs",
+    "build:web": "pnpm run typecheck && node tools/drawing.mjs && vite build --mode web && node tools/offline.mjs web",
+    "build:offline": "pnpm run typecheck && node tools/drawing.mjs && vite build --mode offline && node tools/offline.mjs offline",
+    "test:web": "node tools/test-web.mjs",
+    "test:public": "node tools/browser.mjs web-dist/index.html"
+  },
+  "prettier": {
+    "printWidth": 108,
+    "singleQuote": true,
+    "semi": false,
+    "trailingComma": "all"
+  },
+  "dependencies": {
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.0",
+    "playwright-core": "^1.57.0",
+    "prettier": "3.5.0",
+    "sharp": "0.35.6",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0",
+    "vue-tsc": "^3.1.0"
+  }
+}

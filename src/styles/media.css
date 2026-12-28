@@ -1,0 +1,151 @@
+.album-source {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 18px;
+}
+.album-source .small-link {
+  font: inherit;
+  color: var(--red);
+  white-space: nowrap;
+}
+.artwork-panel .file-pick input {
+  display: block;
+}
+.artwork-panel code {
+  display: block;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.source-illustration {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: 144px;
+  color: #fff8ea;
+  background: #1f1919;
+  margin-bottom: 22px;
+  padding: 22px;
+  overflow: hidden;
+}
+.source-illustration img,
+.source-illustration:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 32%;
+  z-index: -2;
+}
+.source-illustration:after {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(25deg, #120e0ff0 0%, #1d15179c 41%, #1b171811 76%);
+}
+.source-illustration strong {
+  display: block;
+  font: 600 28px/1.35 var(--serif);
+}
+.source-illustration span {
+  font: 14px var(--sans);
+  color: #eadfc9;
+}
+.artwork-panel p.save-box {
+  margin-bottom: 0;
+}
+.art-fallback {
+  object-fit: contain !important;
+  background: var(--dim);
+  opacity: 0.58;
+  padding: 8%;
+}
+.share-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.share-control .tool {
+  color: inherit;
+}
+.share-message {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(100% + 7px);
+  padding: 6px 11px;
+  background: #241e1e;
+  color: #fff5e6;
+  font: 13px/1.45 var(--sans);
+  white-space: nowrap;
+  border-radius: 3px;
+  box-shadow: 0 3px 10px var(--shadow);
+}
+.manual-link {
+  width: min(540px, 90vw);
+  white-space: normal;
+}
+.manual-link input {
+  display: block;
+  padding: 10px;
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font: 15px var(--sans);
+}
+.manual-link .dialog-heading h2 {
+  font-size: 20px;
+}
+@media (max-width: 500px) {
+  .dialog-heading h2 {
+    overflow-wrap: anywhere;
+  }
+  .modal-preview .dialog-heading {
+    gap: 4px;
+  }
+  .modal-preview .dialog-heading .tools {
+    gap: 0;
+  }
+  .book-line:has(.share-control) .text-button {
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 389px) {
+  .book-line:has(.share-control) .text-button .icon {
+    display: none;
+  }
+  .book-line:has(.share-control) .tool {
+    width: 31px;
+  }
+  .modal-preview .dialog-heading {
+    flex-wrap: wrap;
+  }
+  .modal-preview > .dialog-heading .tools {
+    position: absolute;
+    right: 6px;
+    top: 8px;
+  }
+  .modal-preview .dialog-heading small {
+    padding-right: 154px;
+    min-height: 25px;
+  }
+  .modal-preview .dialog-heading h2 {
+    font-size: 19px;
+  }
+}
+@media (max-width: 500px) {
+  .source-illustration {
+    min-height: 115px;
+    padding: 15px;
+  }
+  .artwork-panel .action {
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+  .source-illustration strong {
+    font-size: 23px;
+  }
+}

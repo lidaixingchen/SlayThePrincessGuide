@@ -1,0 +1,161 @@
+<script setup lang="ts">
+import { onMounted, ref, computed, watch } from 'vue'
+import type { Ref, ComputedRef } from 'vue'
+import {
+  t,
+  bi,
+  prefs,
+  ui,
+  closeOverlay,
+  preview,
+  level,
+  changeLanguage,
+  referenceTabs,
+  levelLabels,
+  openReference,
+} from '../state.ts'
+import { saveDrawing } from '../download.ts'
+import { followProtected, pendingLink } from '../links.ts'
+import { unlockTier } from '../domain/sharing.ts'
+import { facts, visibleFact } from '../domain/navigation.ts'
+import type { Fact } from '../domain/navigation.ts'
+import type { Label } from '../i18n/messages.ts'
+import ProgressPanel from './ProgressPanel.vue'
+import PicturePanel from './PicturePanel.vue'
+import site from '../data/site.json' with { type: 'json' }
+import Preview from './Preview.vue'
+import Glyph from './Glyph.vue'
+import ToolButton from './ToolButton.vue'
+const modal: Ref<HTMLDialogElement | null> = ref(null)
+const downloading: Ref<boolean> = ref(false)
+const downloadFailed: Ref<boolean> = ref(false)
+async function exportDrawing(): Promise<void> {
+  downloading.value = true
+  downloadFailed.value = false
+  try {
+    await saveDrawing(prefs.lang)
+  } catch {
+    downloadFailed.value = true
+  } finally {
+    downloading.value = false
+  }
+}
+const refs: ComputedRef<Fact[]> = computed((): Fact[] =>
+  facts.filter((f: Fact): boolean => f.section === ui.refTab && visibleFact(f, prefs.level)),
+)
+const title: ComputedRef<Label> = computed(
+  (): Label =>
+    ui.modal === 'shared'
+      ? 'sharedTitle'
+      : ui.modal === 'art'
+        ? 'artTitle'
+        : ui.modal === 'progress'
+          ? 'manage'
+          : ui.modal === 'help'
+            ? 'help'
+            : 'notes',
+)
+const links: Record<string, string> = {
+  studio: site.game,
+  project: site.repository,
+  originalPost: site.flowchart,
+  creditsFile: './credits.txt',
+  original: 'https://link.excalidraw.com/readonly/eZqhS10VdYvin4HljFUf',
+  community1: 'https://steamcommunity.com/sharedfiles/filedetails/?id=3356655869',
+  community2: 'https://steamcommunity.com/sharedfiles/filedetails/?id=3362181574',
+}
+function backdrop(e: MouseEvent): void {
+  if (e.target !== modal.value || !modal.value) return
+  const rect: DOMRect = modal.value.getBoundingClientRect()
+  if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
+    closeOverlay()
+}
+watch(
+  (): number => ui.refTab,
+  (): void => {
+    const scroller: HTMLElement | null = document.querySelector('.reader-body')
+    if (scroller) scroller.scrollTop = 0
+  },
+)
+onMounted((): void => modal.value?.showModal())
+</script>
+<template>
+  <dialog
+    ref="modal"
+    class="modal"
+    :class="['modal-' + ui.modal]"
+    aria-labelledby="dialog-title"
+    @click="backdrop"
+    @cancel.prevent="closeOverlay"
+  >
+    <Preview v-if="ui.modal === 'preview' && ui.preview" />
+    <template v-else>
+      <header class="dialog-heading">
+        <h2 id="dialog-title">{{ t(title) }}</h2>
+        <div class="tools">
+          <button class="language-link" :aria-label="t('language')" @click="changeLanguage">
+            {{ prefs.lang === 'zh' ? 'EN' : '中' }}</button
+          ><ToolButton :label="t('close')" icon="close" @click="closeOverlay" />
+        </div>
+      </header>
+      <ProgressPanel v-if="ui.modal === 'progress'" />
+      <PicturePanel v-if="ui.modal === 'art'" />
+      <div v-if="ui.modal === 'shared' && pendingLink" class="reader-body scrollable">
+        <p>{{ t('shareRange') }} · {{ t(levelLabels[unlockTier(pendingLink)]) }}</p>
+        <div class="row-opts">
+          <button class="action ink" data-shared @click="followProtected">{{ t('shareReveal') }}</button>
+          <button class="small-link" @click="closeOverlay">{{ t('cancel') }}</button>
+        </div>
+      </div>
+      <div v-if="ui.modal === 'help'" class="reader-body scrollable">
+        <p>{{ t('aboutBody') }}</p>
+        <p>{{ t('aboutControls') }}</p>
+        <p class="save-box"><Glyph name="bookmark" />{{ t('keyHelp') }}</p>
+        <h3>{{ t('credits') }}</h3>
+        <p class="fine">{{ t('attribution') }}</p>
+        <div class="help-links">
+          <a v-for="(href, key) in links" :key="key" :href="href" target="_blank" rel="noreferrer"
+            >{{ t(key as Label) }} <Glyph name="external" :size="14"
+          /></a>
+        </div>
+        <div class="row-opts">
+          <button class="action" :disabled="downloading" data-download @click="exportDrawing">
+            <Glyph name="download" />{{ t('download') }}
+          </button>
+          <button class="action" @click="openReference('correction')">
+            <Glyph name="scroll" />{{ t('correction') }}
+          </button>
+        </div>
+        <p v-if="downloadFailed" role="alert">{{ t('downloadError') }}</p>
+      </div>
+      <template v-if="ui.modal === 'reference'">
+        <div class="under-tabs">
+          <button
+            v-for="(tab, i) in referenceTabs"
+            :key="tab"
+            :aria-pressed="ui.refTab === i"
+            @click="ui.refTab = i"
+          >
+            {{ t(tab) }}
+          </button>
+        </div>
+        <div class="reader-body scrollable">
+          <div class="empty" v-if="!refs.length">
+            <p>{{ t('protected') }}</p>
+            <button class="small-link" @click="level(4)">{{ t('showAll') }}</button>
+          </div>
+          <button
+            v-for="note in refs"
+            :key="note.title[1]"
+            class="note-row"
+            @click="preview({ kind: 'fact', id: String(facts.indexOf(note)) })"
+          >
+            <strong>{{ bi(note.title) }} <Glyph name="right" :size="14" /></strong>
+            <p>{{ bi(note.body) }}</p>
+            <code>{{ note.ref }}</code>
+          </button>
+        </div>
+      </template>
+    </template>
+  </dialog>
+</template>

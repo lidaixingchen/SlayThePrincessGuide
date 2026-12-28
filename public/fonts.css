@@ -1,0 +1,4 @@
+@font-face{font-family:Brush;src:url("./ink.woff2") format("woff2");font-display:swap}
+@font-face{font-family:Song;src:url("./serif.woff2") format("woff2");font-weight:200 900;font-display:swap}
+@font-face{font-family:Labels;src:url("./labels.woff") format("woff");font-display:swap}
+:root{--paper-grain:url("./paper.svg")}
