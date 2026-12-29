@@ -1,21 +1,32 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { ComputedRef, Ref, ShallowRef } from 'vue'
 import type { Step } from '../domain/catalog.ts'
 import { walkLabels } from '../i18n/walk.ts'
-import { bi, goalLabel, localName, prefs, t } from '../state.ts'
-import { canSeeWalk, companionSession, locateWalkStep, returnToWalkGuide } from '../walk.ts'
+import { bi, goalLabel, localName, prefs, t, view, trackText } from '../state.ts'
+import {
+  canSeeWalk,
+  companionSession,
+  locateWalkStep,
+  returnToWalkGuide,
+  captureWalkContext,
+} from '../walk.ts'
+import { walkContextKey } from '../domain/walk-progress.ts'
 import type { CompanionSession } from '../walk.ts'
 import type { WalkContext } from '../domain/walk-progress.ts'
 import Glyph from './Glyph.vue'
 import WalkSequence from './WalkSequence.vue'
 import { shareTypefaces } from '../typography.ts'
+import { previewRouteStep } from '../links.ts'
 
 const WINDOW_WIDTH: number = 488
 const WINDOW_HEIGHT: number = 680
 const dialog: Ref<HTMLDialogElement | null> = ref(null)
 const popupRoot: ShallowRef<HTMLElement | null> = shallowRef(null)
 const popupBlocked: Ref<boolean> = ref(false)
+const mapRequest: Ref<number | null> = ref(null)
+const keepMain: Ref<HTMLButtonElement | null> = ref(null)
+let mapTrigger: HTMLElement | null = null
 let popup: Window | null = null
 let stopSharing: (() => void) | undefined
 let rootSync: MutationObserver | null = null
@@ -27,8 +38,16 @@ const target: ComputedRef<string> = computed((): string => {
 const permitted: ComputedRef<boolean> = computed((): boolean =>
   Boolean(companionSession.value && canSeeWalk(companionSession.value.context)),
 )
+const sameGuide: ComputedRef<boolean> = computed(
+  (): boolean =>
+    !!companionSession.value &&
+    view.page === 'guide' &&
+    walkContextKey(companionSession.value.context) === walkContextKey(captureWalkContext()),
+)
 
 function disconnectPopup(): void {
+  mapRequest.value = null
+  mapTrigger = null
   stopSharing?.()
   stopSharing = undefined
   rootSync?.disconnect()
@@ -106,9 +125,32 @@ function openPopup(): void {
   popupBlocked.value = false
   child.focus()
 }
-function locate(step: Step, index: number): void {
+function openStep(chapter: string, stepId: string): void {
+  closeCompanion()
+  previewRouteStep(chapter, stepId)
+  window.focus()
+}
+function locate(_step: Step, index: number): void {
+  if (popup && !sameGuide.value) {
+    mapTrigger = popup.document.activeElement as HTMLElement | null
+    mapRequest.value = index
+    void nextTick((): void => keepMain.value?.focus())
+    return
+  }
+  openMap(index)
+}
+function cancelMap(): void {
+  mapRequest.value = null
+  mapTrigger?.focus()
+  mapTrigger = null
+}
+function openMap(index: number): void {
   const session: CompanionSession | null = companionSession.value
   if (!session) return
+  const step: Step | undefined = session.steps[index]
+  if (!step) return
+  mapRequest.value = null
+  mapTrigger = null
   if (!popup) closeCompanion()
   locateWalkStep(session.context, step, index)
   if (popup) window.focus()
@@ -151,7 +193,9 @@ onUnmounted((): void => {
     >
       <header class="walk-companion-head">
         <div>
-          <p><Glyph name="panel" :size="16" />{{ bi(walkLabels.companion) }}</p>
+          <p>
+            <Glyph name="panel" :size="16" />{{ bi(popupRoot ? walkLabels.pinned : walkLabels.companion) }}
+          </p>
           <h2 id="walk-companion-heading">
             <span class="walk-screen-reader">{{ bi(walkLabels.target) }}</span
             >{{ target }}
@@ -160,21 +204,37 @@ onUnmounted((): void => {
             {{ t('from') }} {{ localName(companionSession.context.origin) }}
           </small>
         </div>
-        <button
-          type="button"
-          class="walk-return"
-          :aria-label="bi(walkLabels.return)"
-          :title="bi(walkLabels.return)"
-          @click="closeCompanion(true)"
-        >
-          <Glyph name="back" :size="18" />{{ bi(walkLabels.return) }}
+        <button type="button" class="walk-return" @click="closeCompanion()">
+          <Glyph name="close" :size="16" />{{ popupRoot ? bi(walkLabels.closeOnly) : t('close') }}
         </button>
       </header>
+      <div v-if="popupRoot && !sameGuide" class="walk-main-target">
+        <small>{{ bi(walkLabels.mainAt) }} · {{ view.page === 'guide' ? trackText : t(view.page) }}</small>
+        <div v-if="mapRequest !== null" class="walk-conflict" @keydown.esc.stop.prevent="cancelMap">
+          <p role="status">
+            {{
+              bi(walkLabels.replaceMap)
+                .replace('{target}', target)
+                .replace('{step}', String(mapRequest + 1))
+            }}
+          </p>
+          <button type="button" class="action" ref="keepMain" @click="cancelMap">
+            {{ bi(walkLabels.keepMain) }}
+          </button>
+          <button type="button" class="action" data-map-in-main @click="openMap(mapRequest)">
+            {{ bi(walkLabels.mapMain) }}
+          </button>
+        </div>
+        <button v-else type="button" class="small-link" @click="closeCompanion(true)">
+          <Glyph name="external" :size="15" />{{ bi(walkLabels.openInMain) }} · {{ target }}
+        </button>
+      </div>
       <WalkSequence
         :context="companionSession.context"
         :steps="companionSession.steps"
         compact
         @locate="locate"
+        @open-step="openStep"
       />
       <footer v-if="!popupRoot" class="walk-companion-foot">
         <small v-if="popupBlocked" role="status">{{ bi(walkLabels.blocked) }}</small>

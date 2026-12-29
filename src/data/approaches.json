@@ -10,24 +10,46 @@
     ],
     "steps": [
       {
+        "id": "fury-refuse-adversary-fight",
+        "title": [
+          "拒绝与对手交战",
+          "Refuse to fight the Adversary"
+        ],
+        "scene": "adversary",
         "anchor": 511,
         "text": [
-          "对手章空手下楼，穷尽探索对话，靠近她一步，坚持拒绝战斗。",
-          "Go downstairs unarmed in the Adversary. Exhaust the explore options, step closer and refuse to fight."
+          "从对手的小屋空手下楼。告诉她你还没决定要做什么，旁白插话时保持沉默。靠近后拒绝交战。她打过来后，默默站稳，再次拒绝。",
+          "Go downstairs unarmed in the Adversary. Say you haven’t decided what to do, and remain silent if the Narrator interrupts. Step closer and refuse the fight. Once she hits you, silently stand your ground and refuse again."
         ]
       },
       {
+        "id": "fury-stay-silent-adversary",
+        "title": [
+          "沉默到底",
+          "Stay silent"
+        ],
+        "scene": "adversary",
         "anchor": 512,
         "text": [
-          "拒绝后保持沉默，别再与她交谈。让她杀死你，带冷淡之声进入愤怒。",
-          "Stay silent after refusing. Let her kill you to bring the Cold into the Fury."
+          "保持沉默。她抓住你、最后一次发问时再次保持沉默，带冷淡之声进入愤怒。",
+          "Remain silent. When she grabs you and asks her last question, remain silent again to bring the Cold into the Fury."
         ]
       },
       {
+        "id": "fury-endure-fury",
+        "title": [
+          "撑过愤怒的折磨",
+          "Endure the Fury’s attacks"
+        ],
+        "scene": "fury",
         "anchor": 227,
         "text": [
-          "让她一次次解构你，听到她终于疲惫无力。",
-          "Endure being taken apart again and again until she is exhausted."
+          "从愤怒的小屋桌边开始。若要在最后杀死她，先拿刀。走向镜子、擦净镜面后下楼，让她了结你。等她拆解你的身体时保持沉默，听完她的独白。",
+          "Start at the Fury’s table. Take the blade if you intend to slay her at the end. Approach and wipe the mirror, go downstairs, and let her end you. Say nothing when she takes you apart and listen to her."
+        ],
+        "saveBefore": [
+          "在愤怒的小屋桌边、拿刀前存档。",
+          "Save at the Fury’s table before taking the blade."
         ]
       }
     ]
@@ -38,6 +60,12 @@
     ],
     "steps": [
       {
+        "id": "fury-stay-down-adversary",
+        "title": [
+          "倒下后不再起身",
+          "Stay down after the fall"
+        ],
+        "scene": "adversary",
         "anchor": 212,
         "text": [
           "在对手章空手迎战。被打倒后选择死去，停止反复起身。",
@@ -45,6 +73,12 @@
         ]
       },
       {
+        "id": "fury-let-adversary-win",
+        "title": [
+          "在地下室落败",
+          "Let the Adversary win"
+        ],
+        "scene": "adversary",
         "anchor": 222,
         "text": [
           "让她在地下室击败你，带着崩坏进入愤怒。",
@@ -52,10 +86,16 @@
         ]
       },
       {
+        "id": "fury-face-fury-ordeal",
+        "title": [
+          "面对愤怒的考验",
+          "Face the Fury’s ordeal"
+        ],
+        "scene": "fury",
         "anchor": 227,
         "text": [
-          "继续走到身体被解构的段落。",
-          "Continue to the sequence where she takes your body apart."
+          "从愤怒的小屋桌边空手走向镜子，擦净镜面后下楼。让她了结你，等她拆解你的身体时保持沉默。",
+          "Leave the blade on the table in the Fury. Approach and wipe the mirror, go downstairs, and let her end you. Say nothing when she takes you apart."
         ]
       }
     ]
@@ -71,6 +111,12 @@
     ],
     "steps": [
       {
+        "id": "den-armed-first-dodge",
+        "title": [
+          "持刀躲开扑击",
+          "Dodge the pounce with the blade"
+        ],
+        "scene": "beast",
         "anchor": 136,
         "text": [
           "进野兽的小屋时拿刀。避开迎面扑击，尽量保持自己没有受伤。",
@@ -78,6 +124,12 @@
         ]
       },
       {
+        "id": "den-wait-and-counterattack",
+        "title": [
+          "等她扑来再反击",
+          "Wait for her strike, then counter"
+        ],
+        "scene": "beast",
         "anchor": 44,
         "text": [
           "等她出手再反击，让她在吞下你之前杀死你。",
@@ -85,6 +137,12 @@
         ]
       },
       {
+        "id": "den-fight-in-den-shadows",
+        "title": [
+          "在暗处迎战",
+          "Fight in the shadows"
+        ],
+        "scene": "den",
         "anchor": 145,
         "text": [
           "带固执进入巢穴，再次拿刀，下楼走入阴影迎战。",
@@ -107,6 +165,12 @@
     ],
     "steps": [
       {
+        "id": "den-keep-dodging",
+        "title": [
+          "连续闪避",
+          "Keep dodging"
+        ],
+        "scene": "beast",
         "anchor": 136,
         "text": [
           "野兽扑来时立即移动，连续闪避。全程不要反击或装死。",
@@ -114,6 +178,12 @@
         ]
       },
       {
+        "id": "den-continue-chase",
+        "title": [
+          "再逃一次",
+          "Keep the chase going"
+        ],
+        "scene": "beast",
         "anchor": 141,
         "text": [
           "继续选择求生，直到出现「又来……」。让她在追逐中杀死你。",
@@ -121,6 +191,12 @@
         ]
       },
       {
+        "id": "den-lure-into-tunnel",
+        "title": [
+          "把她引入隧道",
+          "Lure her into the tunnel"
+        ],
+        "scene": "den",
         "anchor": 145,
         "text": [
           "带怀疑进入巢穴，引她追进隧道，直到她卡住。",
@@ -138,6 +214,12 @@
     ],
     "steps": [
       {
+        "id": "apotheosis-defy-tower-unarmed",
+        "title": [
+          "空手拒绝下跪",
+          "Refuse to kneel unarmed"
+        ],
+        "scene": "tower",
         "anchor": 365,
         "text": [
           "第一章别告诉公主她会毁灭世界。塔楼章空手下楼，在她命令你跪下时说不。",
@@ -145,6 +227,12 @@
         ]
       },
       {
+        "id": "apotheosis-evade-tower-question",
+        "title": [
+          "回避塔楼的追问",
+          "Evade the Tower’s question"
+        ],
+        "scene": "tower",
         "anchor": 498,
         "text": [
           "她逼问动机时，先探索「我不会告诉你」，再次抵抗。之后保持沉默或告诉她真相。",
@@ -152,6 +240,12 @@
         ]
       },
       {
+        "id": "apotheosis-refuse-to-help-tower",
+        "title": [
+          "拒绝协助",
+          "Refuse to help"
+        ],
+        "scene": "tower",
         "anchor": 463,
         "text": [
           "拒绝帮助她毁灭世界，拒绝效忠。这需要前面两次抵抗。",
@@ -159,6 +253,12 @@
         ]
       },
       {
+        "id": "apotheosis-enter-with-paranoid",
+        "title": [
+          "偏执之声加入",
+          "The Paranoid joins"
+        ],
+        "scene": "apotheosis",
         "anchor": 371,
         "text": [
           "进入成神，偏执之声加入。",
@@ -181,6 +281,12 @@
     ],
     "steps": [
       {
+        "id": "apotheosis-contrarian-bring-blade",
+        "title": [
+          "带刀进入塔楼",
+          "Bring the blade to the Tower"
+        ],
+        "scene": "tower",
         "anchor": 538,
         "text": [
           "第一章先保留使命的秘密。在塔楼拿刀、握紧刀，拒绝跪下。",
@@ -188,6 +294,12 @@
         ]
       },
       {
+        "id": "apotheosis-contrarian-pick-up-weapon",
+        "title": [
+          "拿武器并站起来",
+          "Pick up the weapon and stand"
+        ],
+        "scene": "tower",
         "anchor": 365,
         "text": [
           "被追问动机时拒绝回答。服从拿起武器、起身和结束这一切的指令。",
@@ -195,6 +307,12 @@
         ]
       },
       {
+        "id": "apotheosis-contrarian-turn-blade",
+        "title": [
+          "将刀转向自己",
+          "Turn the blade on yourself"
+        ],
+        "scene": "tower",
         "anchor": 204,
         "text": [
           "选择对自己动刀。",
@@ -202,6 +320,12 @@
         ]
       },
       {
+        "id": "apotheosis-meet-contrarian",
+        "title": [
+          "逆反之声加入",
+          "The Contrarian joins"
+        ],
+        "scene": "apotheosis",
         "anchor": 371,
         "text": [
           "进入成神，逆反之声加入。",
@@ -221,20 +345,42 @@
     ],
     "steps": [
       {
+        "id": "dragon-confront-spectre",
+        "title": [
+          "先与幽灵对抗",
+          "Confront the Spectre first"
+        ],
+        "scene": "spectre",
         "anchor": 258,
         "text": [
-          "在幽灵章先尝试抓住她或攻击她，再恢复交谈。",
-          "Try grabbing or attacking the Spectre first. Then return to the conversation."
+          "从桌边下楼。空手就抓她，持刀就试着刺她。等她回应后再问她想要什么。",
+          "Head downstairs from the table. Try grabbing her if unarmed or striking her if armed. After she responds, ask what she wants."
+        ],
+        "saveBefore": [
+          "到桌边后，拿刀或下楼前另存一份。",
+          "Once at the table, make a separate save before taking the blade or going downstairs."
         ]
       },
       {
+        "id": "dragon-accept-after-confronting",
+        "title": [
+          "随后同意附身",
+          "Allow possession after the confrontation"
+        ],
+        "scene": "spectre",
         "anchor": 108,
         "text": [
-          "允许她附身。",
-          "Allow her to possess you."
+          "在她提出请求的菜单里同意附身。",
+          "Agree to let her possess you in the menu where she asks."
         ]
       },
       {
+        "id": "dragon-use-blade-after-confronting",
+        "title": [
+          "附身后用刀",
+          "Use the blade while possessed"
+        ],
+        "scene": "spectre",
         "anchor": 112,
         "text": [
           "在附身期间对自己动刀。",
@@ -242,10 +388,20 @@
         ]
       },
       {
+        "id": "dragon-meet-harsh-companion",
+        "title": [
+          "等到原本的身体出现",
+          "Wait for your old body"
+        ],
+        "scene": "dragon",
         "anchor": 456,
         "text": [
-          "在公主与龙中遇到冷酷的同伴。",
-          "Meet your harsher companion in the Princess and the Dragon."
+          "和公主聊起章节标题。听见门响后继续对话，直到回到原本的身体。",
+          "Bring up the chapter titles with the Princess. After you hear the door, continue the conversation until you return to your body."
+        ],
+        "saveBefore": [
+          "听到门响时，先另存一份，再决定要不要请她透露身份。",
+          "When you hear the door, make a separate save before asking her whether to reveal your identity."
         ]
       }
     ]
@@ -255,17 +411,36 @@
       "dragon_7",
       "dragon_12",
       "dragon_13",
-      "dragon_15"
+      "dragon_15",
+      "dragon_16",
+      "dragon_17",
+      "dragon_18"
     ],
     "steps": [
       {
+        "id": "dragon-accept-after-kindness",
+        "title": [
+          "友善交谈并同意附身",
+          "Speak kindly and allow possession"
+        ],
+        "scene": "spectre",
         "anchor": 108,
         "text": [
-          "友善地与幽灵交谈并允许附身，别抓她或刺她。",
-          "Speak kindly to the Spectre and let her possess you. Keep your hands and blade away from her."
+          "从桌边进入地下室，先观察幽灵，再问她想要什么。同意她的请求。",
+          "From the table, head downstairs and wait for the Spectre. Ask what she wants, then agree to her request."
+        ],
+        "saveBefore": [
+          "到桌边后，拿刀或下楼前另存一份。",
+          "Once at the table, make a separate save before taking the blade or going downstairs."
         ]
       },
       {
+        "id": "dragon-use-blade-after-kindness",
+        "title": [
+          "附身后用刀",
+          "Use the blade while possessed"
+        ],
+        "scene": "spectre",
         "anchor": 112,
         "text": [
           "在附身期间对自己动刀。",
@@ -273,10 +448,20 @@
         ]
       },
       {
+        "id": "dragon-meet-gentle-companion",
+        "title": [
+          "等到原本的身体出现",
+          "Wait for your old body"
+        ],
+        "scene": "dragon",
         "anchor": 456,
         "text": [
-          "在公主与龙中遇到温柔的同伴。",
-          "Meet your gentler companion in the Princess and the Dragon."
+          "和公主聊起章节标题。听见门响后继续对话，直到回到原本的身体。",
+          "Bring up the chapter titles with the Princess. After you hear the door, continue the conversation until you return to your body."
+        ],
+        "saveBefore": [
+          "听到门响时，先另存一份，再决定要不要请她透露身份。",
+          "When you hear the door, make a separate save before asking her whether to reveal your identity."
         ]
       }
     ]
@@ -287,24 +472,50 @@
     ],
     "steps": [
       {
+        "id": "happy-rescue-and-ask-wants",
+        "title": [
+          "解救后询问愿望",
+          "Free her and ask what she wants"
+        ],
+        "scene": "damsel",
         "anchor": 119,
         "text": [
-          "解救少女，先别离开，问她想做什么。",
-          "Rescue the Damsel. Ask what she wants before leaving."
+          "在少女章从小屋桌边空手下楼，救下少女，然后问她想做什么。",
+          "In the Damsel, leave the blade on the cabin table. Go downstairs, free her, and ask what she wants."
+        ],
+        "saveBefore": [
+          "在地下室选择解救前存档。解救后，等到询问她想做什么的选项出现时另存一份。",
+          "Save downstairs before choosing to free her. After freeing her, make a separate save when the option to ask what she wants appears."
         ]
       },
       {
+        "id": "happy-ask-before-staying",
+        "title": [
+          "追问后提议留下",
+          "Keep asking, then suggest staying"
+        ],
+        "scene": "damsel",
         "anchor": 56,
         "text": [
-          "继续追问，使她简化三次。在完全解构之前提出留下。",
-          "Keep asking until she has simplified three times. Propose staying before she fully deconstructs."
+          "继续追问，使她简化三次。在地下室提议留下，即可带怀疑之声进入下一章。",
+          "Keep asking until she has simplified three times. Propose staying downstairs to bring the Skeptic into the next chapter."
         ]
       },
       {
+        "id": "happy-enter-with-skeptic",
+        "title": [
+          "怀疑之声加入",
+          "The Skeptic joins"
+        ],
+        "scene": "happy",
         "anchor": 61,
         "text": [
           "继续到从此过上幸福的生活，怀疑之声加入。",
           "Continue to Happily Ever After with the Skeptic."
+        ],
+        "saveBefore": [
+          "等到只剩最后一支火把时，在回应前存档。",
+          "When only one torch remains, save before you respond."
         ]
       }
     ]
@@ -315,24 +526,50 @@
     ],
     "steps": [
       {
+        "id": "happy-rescue-and-go-upstairs",
+        "title": [
+          "解救后一起上楼",
+          "Free her and go upstairs together"
+        ],
+        "scene": "damsel",
         "anchor": 119,
         "text": [
-          "在少女章解救她，一起上楼。",
-          "Rescue the Damsel and go upstairs with her."
+          "在少女章从小屋桌边空手下楼，救下少女，然后直接选择离开。",
+          "In the Damsel, leave the blade on the cabin table. Go downstairs, free her, and choose to leave right away."
+        ],
+        "saveBefore": [
+          "在地下室选择解救前存档。解救后，等到询问她想做什么的选项出现时另存一份。",
+          "Save downstairs before choosing to free her. After freeing her, make a separate save when the option to ask what she wants appears."
         ]
       },
       {
+        "id": "happy-stand-by-staying",
+        "title": [
+          "坚持留在小屋",
+          "Insist on staying in the cabin"
+        ],
+        "scene": "damsel",
         "anchor": 484,
         "text": [
-          "提出留在小屋一起生活，坚持这个决定。",
-          "Propose staying together in the cabin and stand by that choice."
+          "自己打开地下室的门。上楼后拒绝拿刀，提议一起留在小屋，并坚持这个决定。",
+          "Open the basement door yourself. Upstairs, refuse to take the blade, suggest staying in the cabin together, and insist."
         ]
       },
       {
+        "id": "happy-enter-with-opportunist",
+        "title": [
+          "投机者之声加入",
+          "The Opportunist joins"
+        ],
+        "scene": "happy",
         "anchor": 61,
         "text": [
           "进入从此过上幸福的生活，投机者之声加入。",
           "Enter Happily Ever After with the Opportunist."
+        ],
+        "saveBefore": [
+          "等到只剩最后一支火把时，在回应前存档。",
+          "When only one torch remains, save before you respond."
         ]
       }
     ]
@@ -346,17 +583,37 @@
     ],
     "steps": [
       {
+        "id": "needle-try-freeing-adversary",
+        "title": [
+          "尝试解开对手的锁链",
+          "Try to free the Adversary"
+        ],
+        "scene": "adversary",
         "anchor": 25,
         "text": [
           "在对手章提出解救她，尝试让她摆脱锁链。",
           "Offer to rescue the Adversary. Try to free her from the chains."
+        ],
+        "saveBefore": [
+          "进入地下室后，在提出解救或开始交战前存档。",
+          "Once downstairs, save before offering rescue or starting the fight."
         ]
       },
       {
+        "id": "needle-needle-with-skeptic",
+        "title": [
+          "怀疑之声加入",
+          "The Skeptic joins"
+        ],
+        "scene": "needle",
         "anchor": 228,
         "text": [
           "带怀疑进入针眼。在下楼前留档，拿刀和空手追逐会走向不同结果。",
           "Enter the Eye of the Needle with the Skeptic. Save before descending to compare the armed and unarmed chase."
+        ],
+        "saveBefore": [
+          "在针眼章小屋里，拿刀或下楼前存档。",
+          "In the Eye of the Needle’s cabin, save before taking the blade or going downstairs."
         ]
       }
     ]

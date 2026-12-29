@@ -12,6 +12,7 @@ import {
   variant,
   variants,
 } from '../src/domain/catalog.ts'
+import { facts } from '../src/domain/navigation.ts'
 import { indexChoices } from '../src/domain/choices.ts'
 import { chapterChoices } from '../tools/sections.mjs'
 import { walkSource } from '../src/domain/walk-progress.ts'
@@ -42,13 +43,17 @@ test('按章载入的推荐选项覆盖本章、前置章节与全部分支记�
     }
   }
   for (const row of data.routes) {
-    const step = { anchor: row.anchor, text: ['', row.step] }
+    const step = { id: row.step, anchor: 0, text: ['', ''] }
     assert.deepEqual(
       byChapter.get(row.chapter)(step, row.chapter, row.origin),
       choiceFor(step, row.chapter, row.origin),
     )
   }
 })
+
+function goalStep(item) {
+  return { id: 'goal-' + item.id, anchor: item.anchor, text: item.goal }
+}
 
 function routeStep(key, origin, anchor) {
   return variant(key, origin).steps.find((step) => step.anchor === anchor)
@@ -87,11 +92,22 @@ test('支线的继承步骤和同一地图锚点的原文按来路和步骤区�
   assert.ok(!resisting.picks.some((pair) => pair[1] === '[Pick up the blade.]'))
 })
 
+test('改写步骤标题、正文和地图位置后仍识别游戏原文', () => {
+  const key = 'zch1'
+  const [step] = variant(key).steps
+  const revised = { ...step, anchor: -1, title: ['新标题', 'New title'], text: ['新正文', 'New text'] }
+  const actual = choiceFor(revised, key, '')
+  assert.deepEqual(actual, choiceFor(step, key, ''))
+  assert.deepEqual(actual.pickIds, ['script:1625'])
+  assert.equal(actual.others[0].option, 'script:1628')
+  assert.equal(choiceFor({ ...step, id: undefined }, key, ''), undefined)
+})
+
 test('交付和成就追踪的最后一步解析出实际选项', () => {
   const goal = memories.get('happy_12')
   const award = achievements.get('ACH_HAPPY_DANCE')
   for (const item of [goal, award]) {
-    const step = { anchor: item.anchor, text: item.goal }
+    const step = goalStep(item)
     const result = choiceFor(step, 'happy', 'damsel')
     assert.deepEqual(result.picks, [['[向她伸出你的手。]', '[Offer her your hand.]']])
     assert.equal(result.others[0].label[1], '[Leave.]')
@@ -101,7 +117,7 @@ test('交付和成就追踪的最后一步解析出实际选项', () => {
 test('所有容器结果的追踪目标都有可用选项', () => {
   for (const branch of branches) {
     const item = memories.get(branch.cell)
-    const step = { anchor: item.anchor, text: item.goal }
+    const step = goalStep(item)
     const origins = branch.origins.length ? branch.origins : variants[branch.key].map((part) => part.origin)
     for (const origin of origins) assert.ok(choiceFor(step, branch.key, origin), branch.id)
   }
@@ -112,11 +128,11 @@ test('每条双语选项记录有效且能对应攻略或追踪步骤', () => {
   function register(key, origin, steps) {
     const context = JSON.stringify([key, origin])
     const entries = knownSteps.get(context) ?? new Set()
-    for (const step of steps) entries.add(JSON.stringify([step.anchor, step.text[1]]))
+    for (const step of steps) entries.add(step.id)
     knownSteps.set(context, entries)
   }
-  for (const [key, chapters] of Object.entries(variants)) {
-    for (const part of chapters) register(key, part.origin, part.steps)
+  for (const [key, parts] of Object.entries(variants)) {
+    for (const part of parts) register(key, part.origin, part.steps)
   }
   for (const approach of approaches) {
     for (const id of approach.cells) {
@@ -125,11 +141,13 @@ test('每条双语选项记录有效且能对应攻略或追踪步骤', () => {
       for (const part of variants[key]) register(key, part.origin, approach.steps)
     }
   }
-  for (const item of [...memories.values(), ...achievements.values()]) {
+  const notes = facts.map((note, index) => ({ ...note, id: String(index), goal: note.body }))
+  for (const item of [...memories.values(), ...achievements.values(), ...notes]) {
     const key = item.target ?? item.key
     for (const part of variants[key]) {
-      if (item.origin && part.origin !== item.origin) continue
-      register(key, part.origin, [{ anchor: item.anchor, text: item.goal }])
+      const step = goalStep(item)
+      register(key, part.origin, [step])
+      if (part.origin) register(part.origin, '', [step])
     }
   }
   const selectors = new Set()
@@ -137,7 +155,7 @@ test('每条双语选项记录有效且能对应攻略或追踪步骤', () => {
   const options = new Set()
   for (const row of data.routes) {
     const scope = JSON.stringify([row.chapter, row.origin])
-    const step = JSON.stringify([row.anchor, row.step])
+    const step = row.step
     assert.ok(knownSteps.get(scope)?.has(step), row.step)
     const selector = JSON.stringify([scope, step])
     assert.ok(!selectors.has(selector), row.step)

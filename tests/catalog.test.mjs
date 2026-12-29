@@ -49,16 +49,27 @@ test('每个攻略入口、分歧步骤与建议存档点均有中英文本和�
   )
   const marks = new Set(catalog('chart').vertices.map((node) => node.n))
   const routes = catalog('routes')
-  const check = (step, id) => {
+  const stepIds = new Set()
+  const sceneKeys = new Set(gallery.map((group) => group.key))
+  const checkPosition = (step, id) => {
     bilingual(step.text, id)
     assert.ok(marks.has(step.anchor), id)
+  }
+  const checkStep = (step, key) => {
+    checkPosition(step, key)
+    assert.match(step.id, /^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/u)
+    assert.ok(!stepIds.has(step.id), step.id)
+    assert.ok(sceneKeys.has(step.scene), step.id)
+    bilingual(step.title, step.id)
+    if (step.saveBefore) bilingual(step.saveBefore, step.id)
+    stepIds.add(step.id)
   }
   for (const group of gallery) {
     const variants = routes[group.key]
     assert.ok(variants?.length, group.key)
     for (const entry of variants) {
-      check(entry.save, group.key)
-      for (const step of entry.steps) check(step, group.key)
+      checkPosition(entry.save, group.key)
+      for (const step of entry.steps) checkStep(step, group.key)
       if (entry.companions) bilingual(entry.companions, group.key)
     }
   }
@@ -69,13 +80,37 @@ test('每个攻略入口、分歧步骤与建议存档点均有中英文本和�
       assert.ok(!special.has(id), id)
       special.add(id)
     }
-    for (const step of approach.steps) check(step, approach.cells.join(','))
+    for (const step of approach.steps) checkStep(step, approach.cells.join(','))
   }
   for (const result of catalog('outcomes')) {
     bilingual(result.title, result.id)
     assert.ok(memories.has(result.cell), result.id)
   }
 })
+test('关键存档点属于动作所在步骤，跨章步骤标记实际场景', () => {
+  const routes = catalog('routes')
+  const step = (key, id, origin = '') =>
+    routes[key].find((part) => part.origin === origin).steps.find((s) => s.id === id)
+
+  assert.match(step('zch1', 'zch1-forest-path').saveBefore[0], /第一次选择/u)
+  assert.match(step('zch1', 'zch1-cabin-blade').saveBefore[0], /拿刀或下楼前/u)
+  assert.match(step('stranger', 'stranger-choose-staircase').saveBefore[0], /楼梯出现后，在选定前/u)
+  assert.match(step('prisoner', 'prisoner-choose-seat').saveBefore[0], /坐多近前.*离开选项/u)
+  assert.match(step('damsel', 'damsel-rescue-damsel').saveBefore[0], /解救前.*询问她想做什么前/u)
+  assert.match(
+    step('cage', 'cage-end-false-ending', 'prisoner').saveBefore[0],
+    /怀疑之声打断.*决定怎么做之前/u,
+  )
+  assert.match(step('happy', 'happy-free-and-stay', 'damsel').saveBefore[0], /选择解救前/u)
+  assert.match(step('happy', 'happy-suggest-staying', 'damsel').saveBefore[0], /解救后.*询问她想做什么/u)
+  assert.match(step('grey', 'grey-sit-close-to-prisoner', 'prisoner').saveBefore[0], /坐多近前/u)
+  assert.match(step('tower', 'tower-face-tower').saveBefore[0], /拿刀或下楼前/u)
+  assert.match(step('thorn', 'thorn-offer-witch-blade', 'witch').saveBefore[0], /提出交刀前/u)
+  assert.equal(step('witch', 'witch-gain-trust').scene, 'zch1')
+  assert.equal(step('thorn', 'thorn-offer-witch-blade', 'witch').scene, 'witch')
+  assert.equal(step('thorn', 'thorn-enter-thorn', 'witch').scene, 'thorn')
+})
+
 test('本地配图与全部大图和缩略图对应', { skip: !existsSync('public/game') }, () => {
   for (const group of catalog('gallery')) {
     assert.ok(existsSync('public/game/chapter/' + group.key + '.png'))

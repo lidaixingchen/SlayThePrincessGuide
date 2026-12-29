@@ -37,15 +37,18 @@ export async function readSection(file: string): Promise<Response> {
   return new Response(stream)
 }
 
-const loaded: Map<string, Promise<ChoiceLookup>> = new Map()
-export function getChoices(key: string): Promise<ChoiceLookup> {
-  const cached: Promise<ChoiceLookup> | undefined = loaded.get(key)
+type ChoiceSource = ChoiceLookup | Promise<ChoiceLookup>
+// 返回已读章节时同步渲染原文，让浏览器按完整的卡片高度恢复阅读位置。
+const loaded: Map<string, ChoiceSource> = new Map()
+export function getChoices(key: string): ChoiceSource {
+  const cached: ChoiceSource | undefined = loaded.get(key)
   if (cached) return cached
   const lookup: Promise<ChoiceLookup> = readSection(choiceFile(key))
-    .then(
-      async (response: Response): Promise<ChoiceLookup> =>
-        indexChoices((await response.json()) as ChoiceCatalog),
-    )
+    .then(async (response: Response): Promise<ChoiceLookup> => {
+      const choices: ChoiceLookup = indexChoices((await response.json()) as ChoiceCatalog)
+      loaded.set(key, choices)
+      return choices
+    })
     .catch((e: unknown): never => {
       loaded.delete(key)
       throw e

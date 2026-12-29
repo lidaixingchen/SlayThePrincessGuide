@@ -4,6 +4,7 @@ import routeData from '../data/routes.json' with { type: 'json' }
 import approachData from '../data/approaches.json' with { type: 'json' }
 import outcomeData from '../data/outcomes.json' with { type: 'json' }
 import sources from '../data/scripts.json' with { type: 'json' }
+import { walkLabels } from '../i18n/walk.ts'
 
 export type Language = 'zh' | 'en'
 export type Pair = readonly [string, string]
@@ -15,12 +16,18 @@ export interface Progress {
   vessels: string[]
 }
 export interface Step {
+  id?: string
+  title?: Pair
+  scene?: string
+  saveBefore?: Pair
   anchor: number
   text: Pair
 }
 export interface Variant {
   origin: string
   steps: Step[]
+  cabinGoals?: string[]
+  forestGoals?: string[]
   save: Step
   cover?: string
   companions?: Pair
@@ -72,6 +79,8 @@ export interface Outcome {
   ref: string
 }
 export const START: string = 'zch1'
+export const TURN_AWAY: string = START + '-turn-away'
+export const STRANGER: string = 'stranger'
 export const BETWEEN: string = 'ztlq'
 export const FINALE: string = 'zfinale'
 export const ALL: string = '*'
@@ -140,10 +149,31 @@ export function entrySteps(key: string, origin: string = '', id: string = ''): S
   const special: Approach | undefined = approaches.find((a: Approach): boolean => a.cells.includes(memory))
   return special?.steps ?? variant(key, origin).steps
 }
+// 进入后续章节时，桌边及地下室里的决定由具体目标给出。
+function toCabin(key: string, next?: Step): Step[] {
+  const section: Variant = variant(key)
+  const arrive: Step = {
+    id: key + '-cabin-arrival',
+    scene: key,
+    title: walkLabels.cabinArrival,
+    anchor: chapter(key).anchor,
+    text: next?.title
+      ? [
+          walkLabels.cabinNext[0].replace('{step}', next.title[0]),
+          walkLabels.cabinNext[1].replace('{step}', next.title[1]),
+        ]
+      : walkLabels.cabinGoal,
+    saveBefore: next?.saveBefore ? undefined : walkLabels.beforeBlade,
+  }
+  return [...section.steps.slice(0, -1), arrive]
+}
 export function detailSteps(key: string, origin: string = '', id: string = ''): Step[] {
   const part: Variant = variant(key, origin)
-  const steps: Step[] = entrySteps(key, origin, id)
-  return part.origin ? [...variant(part.origin).steps, ...steps] : steps
+  if (part.cabinGoals?.includes(id)) return toCabin(key)
+  const steps: Step[] = part.forestGoals?.includes(id)
+    ? part.steps.slice(0, -1)
+    : entrySteps(key, origin, id)
+  return part.origin ? [...toCabin(part.origin, steps[0]), ...steps] : steps
 }
 export function relatedAwards(id: string): Achievement[] {
   const mem: Memory = cell(id)

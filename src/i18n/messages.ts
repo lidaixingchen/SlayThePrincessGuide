@@ -1,12 +1,26 @@
 import type { Pair } from '../domain/catalog.ts'
 export const messages = {
   copyLink: ['复制分享链接', 'Copy share link'],
+  shareRoute: ['分享整条路线', 'Share the full route'],
+  shareStep: ['分享当前步骤', 'Share this step'],
+  shareOutline: ['路线预览', 'Route preview'],
+  shareFollow: ['跟随这条路线', 'Follow this route'],
+  sharePreviewHint: [
+    '先看看这条路线。开始跟随后会打开你上次记录的位置。',
+    'Look through the route first. Following it opens your last saved step.',
+  ],
   shareCopied: ['链接已复制', 'Link copied'],
   manualLink: ['选择并复制链接', 'Select and copy the link'],
   shareMissing: ['分享链接无法识别，请检查地址。', 'This link could not be opened. Check the address.'],
   sharedTitle: ['分享的内容超出剧透范围', 'This link goes beyond your spoiler setting'],
-  shareReveal: ['调高剧透范围并查看', 'Raise the limit and open'],
+  shareReveal: ['调整全站剧透范围并记住', 'Raise the site-wide limit and remember it'],
   shareRange: ['查看该链接需要开放至', 'This link requires'],
+  shareOnce: ['仅查看本次内容', 'View only this content'],
+  shareOnceTitle: ['临时查看分享内容', 'Temporary preview'],
+  shareOnceHint: [
+    '关闭后继续按原剧透范围阅读。',
+    'Close this preview to continue with your current spoiler setting.',
+  ],
   artTitle: ['图像来源', 'Artwork source'],
   artwork: ['原画', 'Art'],
   artWeb: ['网页预览', 'Web previews'],

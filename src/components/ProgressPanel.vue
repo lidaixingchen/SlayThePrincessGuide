@@ -1,26 +1,37 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onUnmounted, watch } from 'vue'
 import type { Ref, ComputedRef } from 'vue'
 import { progressKinds, totals } from '../domain/catalog.ts'
 import type { Checklist, Progress } from '../domain/catalog.ts'
-import { merge, exportNotes, readFileData } from '../domain/import.ts'
+import { merge, exportNotes, progressDifference, readFileData } from '../domain/import.ts'
 import type { Loaded } from '../domain/import.ts'
 import type { Run, Slot } from '../domain/planner.ts'
 import { progress, run, t, uiText, localName, prefs } from '../state.ts'
 import Glyph from './Glyph.vue'
 import { saveFile } from '../download.ts'
-import { walkNotes, saveWalkNotes } from '../walk.ts'
-import { mergeWalkNotes, undoWalkMerge } from '../domain/walk-progress.ts'
-import type { WalkNotes } from '../domain/walk-progress.ts'
+import { applyWalkImport, discardWalkImportUndo, undoWalkImport, walkNotes } from '../walk.ts'
 
 const pending: Ref<Loaded | null> = ref(null)
 const busy: Ref<boolean> = ref(false)
 const failed: Ref<boolean> = ref(false)
-const undo: Ref<{
-  progress: Progress
-  run: Run
-  steps?: { before: WalkNotes; imported: WalkNotes }
-} | null> = ref(null)
+interface ImportUndo {
+  added: Progress
+  run?: Run
+  steps: boolean
+}
+const undo: Ref<ImportUndo | null> = ref(null)
+watch(
+  progress,
+  (current: Progress): void => {
+    if (!undo.value) return
+    const added: Progress = undo.value.added
+    for (const kind of progressKinds) {
+      added[kind] = added[kind].filter((id: string): boolean => current[kind].includes(id))
+    }
+  },
+  { deep: true, flush: 'sync' },
+)
+onUnmounted(discardWalkImportUndo)
 const merged: ComputedRef<Progress> = computed(
   (): Progress => (pending.value ? merge(progress.value, pending.value.progress) : progress.value),
 )
@@ -43,26 +54,28 @@ async function choose(e: Event): Promise<void> {
   }
 }
 function accept(load: boolean): void {
-  if (!pending.value) return
+  const incoming: Loaded | null = pending.value
+  if (!incoming) return
+  const nextRun: Run | undefined = load ? incoming.run : undefined
+  const nextProgress: Progress = merged.value
   undo.value = {
-    progress: progress.value,
-    run: run.value,
-    steps: pending.value.steps ? { before: walkNotes.value, imported: pending.value.steps } : undefined,
+    added: progressDifference(nextProgress, progress.value),
+    run: nextRun ? run.value : undefined,
+    steps: !!incoming.steps,
   }
-  progress.value = merged.value
-  if (pending.value.steps) saveWalkNotes(mergeWalkNotes(walkNotes.value, pending.value.steps))
-  if (load && pending.value.run) run.value = pending.value.run
+  progress.value = nextProgress
+  if (incoming.steps) applyWalkImport(incoming.steps)
+  else discardWalkImportUndo()
+  if (nextRun) run.value = nextRun
   pending.value = null
 }
 function restore(): void {
-  if (!undo.value) return
-  progress.value = undo.value.progress
-  run.value = undo.value.run
-  if (undo.value.steps) {
-    const { before, imported }: { before: WalkNotes; imported: WalkNotes } = undo.value.steps
-    saveWalkNotes(undoWalkMerge(before, imported, walkNotes.value))
-  }
+  const previous: ImportUndo | null = undo.value
+  if (!previous) return
   undo.value = null
+  progress.value = progressDifference(progress.value, previous.added)
+  if (previous.run) run.value = previous.run
+  if (previous.steps) undoWalkImport()
 }
 function download(): void {
   const file: Blob = new Blob([exportNotes(progress.value, run.value, walkNotes.value)], {

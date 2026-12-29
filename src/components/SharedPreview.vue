@@ -1,0 +1,160 @@
+<script setup lang="ts">
+import { computed, ref, shallowRef, watch } from 'vue'
+import type { ComputedRef, Ref, ShallowRef } from 'vue'
+import { asPair, chapter, chapterKey } from '../domain/catalog.ts'
+import type { Pair, Step, Tier } from '../domain/catalog.ts'
+import type { ChoiceLookup, ChoiceSet } from '../domain/choices.ts'
+import { caption, vertices } from '../domain/navigation.ts'
+import { sharedRoute, sharedSteps, unlockTier } from '../domain/sharing.ts'
+import type { Destination, SharedRoute } from '../domain/sharing.ts'
+import { walkMenu } from '../domain/walk-menu.ts'
+import type { MenuPlan } from '../domain/walk-menu.ts'
+import { walkSource } from '../domain/walk-progress.ts'
+import type { WalkContext, WalkSource } from '../domain/walk-progress.ts'
+import { messages } from '../i18n/messages.ts'
+import { readText } from '../i18n/reading.ts'
+import { walkLabels as labels } from '../i18n/walk.ts'
+import { getChoices } from '../sections.ts'
+
+interface Props {
+  link: Destination
+  outline?: boolean
+}
+const props: Readonly<Props> = defineProps<Props>()
+const route: ComputedRef<SharedRoute> = computed((): SharedRoute => sharedRoute(props.link)!)
+const steps: ComputedRef<Step[]> = computed((): Step[] => sharedSteps(route.value))
+const stepIndex: ComputedRef<number> = computed((): number => {
+  const id: string | undefined = props.link.stepId
+  return id === undefined ? -1 : steps.value.findIndex((step: Step): boolean => step.id === id)
+})
+const context: ComputedRef<WalkContext> = computed((): WalkContext => {
+  const { key, origin }: SharedRoute = route.value
+  const { kind, id }: Destination = props.link
+  return { key, origin, track: kind === 'route' ? null : { kind, id, origin } }
+})
+const source: ComputedRef<WalkSource | undefined> = computed((): WalkSource | undefined =>
+  stepIndex.value < 0 ? undefined : walkSource(context.value, stepIndex.value),
+)
+const lookup: ShallowRef<ChoiceLookup | undefined> = shallowRef()
+const failed: Ref<boolean> = ref(false)
+
+watch(
+  (): string | undefined => source.value?.key,
+  async (
+    key: string | undefined,
+    _previous: string | undefined,
+    onCleanup: (cleanup: () => void) => void,
+  ): Promise<void> => {
+    lookup.value = undefined
+    failed.value = false
+    if (!key) return
+    let active: boolean = true
+    onCleanup((): void => {
+      active = false
+    })
+    try {
+      const request: ReturnType<typeof getChoices> = getChoices(key)
+      const data: ChoiceLookup = typeof request === 'function' ? request : await request
+      if (active) lookup.value = data
+    } catch {
+      if (active) failed.value = true
+    }
+  },
+  { immediate: true },
+)
+
+const menu: ComputedRef<MenuPlan | undefined> = computed((): MenuPlan | undefined => {
+  const step: Step | undefined = steps.value[stepIndex.value]
+  const from: WalkSource | undefined = source.value
+  if (!step || !from) return
+  const choices: ChoiceSet | undefined = lookup.value?.(step, from.key, from.origin)
+  return choices && walkMenu(choices, context.value)
+})
+
+function local(pair: Pair): string {
+  return asPair(pair, props.link.lang)
+}
+
+const heading: ComputedRef<string> = computed((): string => {
+  const { target, key }: SharedRoute = route.value
+  if (!target) return local(chapter(key).title)
+  if ('title' in target) return local(target.title)
+  return `${local(chapter(chapterKey(target.id)).title)} ${target.pos}`
+})
+const pointTitle: ComputedRef<string> = computed((): string => {
+  const point: number | undefined = props.link.point
+  return point === undefined ? '' : caption(vertices[point]!.n, props.link.lang)
+})
+const rows: ComputedRef<Step[]> = computed((): Step[] => {
+  const { link }: Props = props
+  if (link.point !== undefined) return []
+  if (link.stepId !== undefined) return stepIndex.value < 0 ? [] : [steps.value[stepIndex.value]!]
+  if (route.value.target && !props.outline) return steps.value.slice(-1)
+  const tier: Tier = unlockTier(link)
+  return steps.value.filter(
+    (step: Step): boolean => !step.id || unlockTier({ ...link, stepId: step.id }) <= tier,
+  )
+})
+</script>
+
+<template>
+  <section class="reader-body scrollable" :lang="link.lang === 'zh' ? 'zh-CN' : 'en'" data-shared-preview>
+    <p class="fine">{{ local(outline ? messages.sharePreviewHint : messages.shareOnceHint) }}</p>
+    <h3>{{ heading }}</h3>
+    <p v-if="route.origin && link.page !== 'preview'" class="fine">
+      {{ local(messages.entry) }} · {{ local(chapter(route.origin).title) }}
+    </p>
+    <p v-if="link.point !== undefined" class="shared-point">{{ pointTitle }}</p>
+    <slot />
+    <ol v-if="outline" class="shared-stages">
+      <li v-for="(step, index) in rows" :key="step.id ?? index">
+        {{ local(step.title ?? labels.goalCheck) }}
+      </li>
+    </ol>
+    <article v-for="(step, index) in outline ? [] : rows" :key="step.id ?? index">
+      <h4 v-if="step.title">{{ local(step.title) }}</h4>
+      <p>{{ local(step.text) }}</p>
+    </article>
+    <p v-if="failed" class="fine" role="alert">{{ local(readText.choicesError) }}</p>
+    <p v-else-if="source && !lookup" class="fine" role="status">{{ local(messages.reading) }}</p>
+    <div v-if="menu?.groups.length" class="shared-menu" data-shared-menu>
+      <section v-for="(group, index) in menu.groups" :key="index" :data-relation="group.kind">
+        <h4>
+          {{ local(group.title ?? labels[group.kind]) }}
+          <small v-if="group.title && group.kind === 'sequence'">{{ local(labels.sequence) }}</small>
+        </h4>
+        <component :is="group.kind === 'sequence' ? 'ol' : 'ul'">
+          <li v-for="(option, position) in group.options" :key="position">
+            <small v-if="option.when">{{ local(option.when) }}</small>
+            {{ local(option.label) }}
+          </li>
+        </component>
+      </section>
+      <details v-if="menu.others.length">
+        <summary>{{ local(labels.alternatives) }}</summary>
+        <ul>
+          <li v-for="item in menu.others" :key="item.option">{{ local(item.label) }}</li>
+        </ul>
+      </details>
+    </div>
+    <p v-if="link.point === undefined && !rows.length">{{ local(chapter(route.key).clue) }}</p>
+  </section>
+</template>
+
+<style scoped>
+.shared-point {
+  white-space: pre-line;
+}
+.shared-stages {
+  padding-inline-start: 1.7em;
+  margin-block: 1em;
+  color: var(--muted);
+  line-height: 1.85;
+}
+.shared-stages li::marker {
+  color: var(--red);
+}
+.shared-menu small {
+  display: block;
+}
+</style>
