@@ -31,6 +31,12 @@ import Glyph from './Glyph.vue'
 import ToolButton from './ToolButton.vue'
 const modal: Ref<HTMLDialogElement | null> = ref(null)
 const temporary: Ref<boolean> = ref(false)
+const permitted: ComputedRef<boolean> = computed(
+  (): boolean => !!pendingLink.value && unlockTier(pendingLink.value) <= prefs.level,
+)
+const stepPreview: ComputedRef<boolean> = computed(
+  (): boolean => permitted.value && !!pendingLink.value?.stepId,
+)
 const outline: ComputedRef<boolean> = computed(
   (): boolean =>
     !!pendingLink.value &&
@@ -60,9 +66,11 @@ const title: ComputedRef<Label> = computed(
     ui.modal === 'shared'
       ? outline.value
         ? 'shareOutline'
-        : temporary.value
-          ? 'shareOnceTitle'
-          : 'sharedTitle'
+        : stepPreview.value
+          ? 'shareStepPreview'
+          : temporary.value || permitted.value
+            ? 'shareOnceTitle'
+            : 'sharedTitle'
       : ui.modal === 'art'
         ? 'artTitle'
         : ui.modal === 'progress'
@@ -93,9 +101,19 @@ watch(
     if (scroller) scroller.scrollTop = 0
   },
 )
-watch([pendingLink, (): typeof ui.modal => ui.modal], (): void => {
-  temporary.value = false
-})
+watch(
+  [pendingLink, (): typeof ui.modal => ui.modal],
+  (): void => {
+    temporary.value = false
+  },
+  { flush: 'sync' },
+)
+watch(
+  (): number => prefs.level,
+  (): void => {
+    if (temporary.value) closeOverlay()
+  },
+)
 watch(
   temporary,
   (open: boolean): void => {
@@ -135,11 +153,12 @@ onMounted((): void => modal.value?.showModal())
       <ReadingPanel v-if="ui.modal === 'reading'" />
       <PicturePanel v-if="ui.modal === 'art'" />
       <SharedPreview
-        v-if="ui.modal === 'shared' && pendingLink && (temporary || outline)"
+        v-if="ui.modal === 'shared' && pendingLink && (temporary || outline || stepPreview)"
         :link="pendingLink"
         :outline="outline"
+        :step-preview="stepPreview"
       >
-        <div v-if="outline" class="row-opts">
+        <div v-if="outline || stepPreview" class="row-opts">
           <button type="button" class="action ink" data-shared-follow autofocus @click="followRoute">
             {{ t('shareFollow') }}
           </button>
@@ -147,12 +166,13 @@ onMounted((): void => modal.value?.showModal())
         </div>
       </SharedPreview>
       <div v-else-if="ui.modal === 'shared' && pendingLink" class="reader-body scrollable">
-        <p>{{ t('shareRange') }} · {{ t(levelLabels[unlockTier(pendingLink)]) }}</p>
+        <p v-if="permitted">{{ t('shareMapHint') }}</p>
+        <p v-else>{{ t('shareRange') }} · {{ t(levelLabels[unlockTier(pendingLink)]) }}</p>
         <div class="row-opts">
           <button class="action ink" type="button" data-shared-once autofocus @click="temporary = true">
             {{ t('shareOnce') }}
           </button>
-          <button class="action" type="button" data-shared @click="followProtected">
+          <button v-if="!permitted" class="action" type="button" data-shared @click="followProtected">
             {{ t('shareReveal') }}
           </button>
           <button class="small-link" type="button" @click="closeOverlay">{{ t('cancel') }}</button>

@@ -4,7 +4,11 @@ import type { ComputedRef, Ref, ShallowRef } from 'vue'
 import { asPair, chapter, chapterKey } from '../domain/catalog.ts'
 import type { Pair, Step, Tier } from '../domain/catalog.ts'
 import type { ChoiceLookup, ChoiceSet } from '../domain/choices.ts'
-import { caption, vertices } from '../domain/navigation.ts'
+import { eventTarget, replayPoint } from '../domain/map-events.ts'
+import type { MapEvent } from '../domain/map-events.ts'
+import { mapNote } from '../domain/map-notes.ts'
+import type { MapNote } from '../domain/map-notes.ts'
+import { caption, originAt, vertices } from '../domain/navigation.ts'
 import { sharedRoute, sharedSteps, unlockTier } from '../domain/sharing.ts'
 import type { Destination, SharedRoute } from '../domain/sharing.ts'
 import { walkMenu } from '../domain/walk-menu.ts'
@@ -12,17 +16,21 @@ import type { MenuPlan } from '../domain/walk-menu.ts'
 import { walkSource } from '../domain/walk-progress.ts'
 import type { WalkContext, WalkSource } from '../domain/walk-progress.ts'
 import { messages } from '../i18n/messages.ts'
+import { replayText } from '../i18n/album.ts'
 import { readText } from '../i18n/reading.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
 import { getChoices } from '../sections.ts'
+import MapActionDetail from './MapActionDetail.vue'
 
 interface Props {
   link: Destination
   outline?: boolean
+  stepPreview?: boolean
 }
 const props: Readonly<Props> = defineProps<Props>()
 const route: ComputedRef<SharedRoute> = computed((): SharedRoute => sharedRoute(props.link)!)
-const steps: ComputedRef<Step[]> = computed((): Step[] => sharedSteps(route.value))
+const tier: ComputedRef<Tier> = computed((): Tier => unlockTier(props.link))
+const steps: ComputedRef<Step[]> = computed((): Step[] => sharedSteps(route.value, tier.value))
 const stepIndex: ComputedRef<number> = computed((): number => {
   const id: string | undefined = props.link.stepId
   return id === undefined ? -1 : steps.value.findIndex((step: Step): boolean => step.id === id)
@@ -77,7 +85,8 @@ function local(pair: Pair): string {
 
 const heading: ComputedRef<string> = computed((): string => {
   const { target, key }: SharedRoute = route.value
-  if (!target) return local(chapter(key).title)
+  if (props.link.point !== undefined) return local(chapter(vertices[props.link.point]!.key).title)
+  if (!target || props.link.stepId !== undefined) return local(chapter(key).title)
   if ('title' in target) return local(target.title)
   return `${local(chapter(chapterKey(target.id)).title)} ${target.pos}`
 })
@@ -85,26 +94,81 @@ const pointTitle: ComputedRef<string> = computed((): string => {
   const point: number | undefined = props.link.point
   return point === undefined ? '' : caption(vertices[point]!.n, props.link.lang)
 })
+const note: ComputedRef<MapNote | undefined> = computed((): MapNote | undefined =>
+  props.link.point === undefined ? undefined : mapNote(props.link.point),
+)
+const scene: ComputedRef<MapEvent | undefined> = computed((): MapEvent | undefined => {
+  const { link }: Props = props
+  if (link.point === undefined || !link.action) return
+  return eventTarget(link.id, route.value.origin, tier.value, link.action)
+})
+const finale: ComputedRef<boolean> = computed(
+  (): boolean =>
+    scene.value?.kind === 'replay' && props.link.point === replayPoint(scene.value, tier.value),
+)
+const origin: ComputedRef<string> = computed((): string => {
+  const { point }: Destination = props.link
+  return point === undefined || scene.value ? route.value.origin : originAt(point, route.value.origin)
+})
 const rows: ComputedRef<Step[]> = computed((): Step[] => {
   const { link }: Props = props
-  if (link.point !== undefined) return []
+  if (link.page === 'map') return []
   if (link.stepId !== undefined) return stepIndex.value < 0 ? [] : [steps.value[stepIndex.value]!]
-  if (route.value.target && !props.outline) return steps.value.slice(-1)
-  const tier: Tier = unlockTier(link)
+  if (route.value.target && !props.outline)
+    return steps.value.filter((step: Step): boolean => step.id === 'goal-' + route.value.targetId)
   return steps.value.filter(
-    (step: Step): boolean => !step.id || unlockTier({ ...link, stepId: step.id }) <= tier,
+    (step: Step): boolean => !step.id || unlockTier({ ...link, stepId: step.id }) <= tier.value,
   )
 })
 </script>
 
 <template>
   <section class="reader-body scrollable" :lang="link.lang === 'zh' ? 'zh-CN' : 'en'" data-shared-preview>
-    <p class="fine">{{ local(outline ? messages.sharePreviewHint : messages.shareOnceHint) }}</p>
-    <h3>{{ heading }}</h3>
-    <p v-if="route.origin && link.page !== 'preview'" class="fine">
-      {{ local(messages.entry) }} · {{ local(chapter(route.origin).title) }}
+    <p class="fine">
+      {{
+        local(
+          outline
+            ? messages.sharePreviewHint
+            : stepPreview
+              ? messages.shareStepHint
+              : messages.shareOnceHint,
+        )
+      }}
     </p>
-    <p v-if="link.point !== undefined" class="shared-point">{{ pointTitle }}</p>
+    <h3>{{ heading }}</h3>
+    <p v-if="origin && link.page !== 'preview'" class="fine">
+      {{ local(messages.entry) }} · {{ local(chapter(origin).title) }}
+    </p>
+    <article v-if="scene?.action">
+      <h4 v-if="scene.kind === 'replay'">{{ local(finale ? replayText.finale : replayText.delivery) }}</h4>
+      <p class="shared-point">{{ pointTitle }}</p>
+      <MapActionDetail
+        :action="scene.action"
+        :chapter="scene.key"
+        :origin="route.origin"
+        :finale="finale"
+        :shared-lang="link.lang"
+      />
+    </article>
+    <article v-else-if="note" data-shared-note>
+      <h4>{{ local(note.title) }}</h4>
+      <section v-for="(group, index) in note.groups" :key="index">
+        <h5 v-if="group.title">{{ local(group.title) }}</h5>
+        <p v-if="group.lead" class="shared-point">{{ local(group.lead) }}</p>
+        <ul v-if="group.rules?.length">
+          <li v-for="(rule, ruleIndex) in group.rules" :key="ruleIndex">
+            <p>{{ local(rule.text) }}</p>
+            <p v-if="rule.example" class="fine">{{ local(rule.example) }}</p>
+          </li>
+        </ul>
+        <ul v-if="group.voices?.length">
+          <li v-for="voice in group.voices" :key="local(voice.title)">
+            {{ local(voice.alias) }} · {{ local(voice.title) }}
+          </li>
+        </ul>
+      </section>
+    </article>
+    <p v-else-if="link.point !== undefined" class="shared-point">{{ pointTitle }}</p>
     <slot />
     <ol v-if="outline" class="shared-stages">
       <li v-for="(step, index) in rows" :key="step.id ?? index">
@@ -130,14 +194,10 @@ const rows: ComputedRef<Step[]> = computed((): Step[] => {
           </li>
         </component>
       </section>
-      <details v-if="menu.others.length">
-        <summary>{{ local(labels.alternatives) }}</summary>
-        <ul>
-          <li v-for="item in menu.others" :key="item.option">{{ local(item.label) }}</li>
-        </ul>
-      </details>
     </div>
-    <p v-if="link.point === undefined && !rows.length">{{ local(chapter(route.key).clue) }}</p>
+    <p v-if="link.point === undefined && link.stepId === undefined && !rows.length">
+      {{ local(route.target ? messages.protected : chapter(route.key).clue) }}
+    </p>
   </section>
 </template>
 

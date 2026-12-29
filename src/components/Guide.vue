@@ -15,7 +15,7 @@ import {
 } from '../domain/catalog.ts'
 import { logo, galleryImage } from '../media.ts'
 import type { Achievement, Chapter, Memory, Variant, Outcome, Step } from '../domain/catalog.ts'
-import { facts, voices, visibleFact } from '../domain/navigation.ts'
+import { facts, voices, visibleFact, solutionInScope } from '../domain/navigation.ts'
 import type { Fact, Voice } from '../domain/navigation.ts'
 import {
   current,
@@ -89,11 +89,17 @@ const badges: ComputedRef<Achievement[]> = computed((): Achievement[] =>
 )
 const cells: ComputedRef<Memory[]> = computed((): Memory[] =>
   current.value.cells.filter(
-    (m: Memory): boolean => visibleMemory(m, prefs.level) && (!m.origin || m.origin === view.origin),
+    (m: Memory): boolean =>
+      visibleMemory(m, prefs.level) &&
+      solutionInScope(m.id, prefs.level, view.origin) &&
+      (!m.origin || m.origin === view.origin),
   ),
 )
 const hero: ComputedRef<string> = computed((): string =>
-  view.track?.kind === 'memory' ? view.track.id : chapterCover(view.key, view.origin, prefs.level),
+  view.track?.kind === 'memory' &&
+  solutionInScope(view.track.id, prefs.level, view.origin, view.track.action)
+    ? view.track.id
+    : chapterCover(view.key, view.origin, prefs.level),
 )
 function onMap(): void {
   if (view.track) trace(view.track)
@@ -157,6 +163,13 @@ function references(): void {
         </div>
       </div>
       <WalkEntry v-if="activeVariant.origin" :key="walkContextKey(context)" />
+      <p
+        v-if="view.track && !solutionInScope(view.track.id, prefs.level, view.origin, view.track.action)"
+        class="save-box"
+        data-solution-range
+      >
+        {{ t('protected') }}
+      </p>
       <WalkSequence :key="walkContextKey(context)" :context="context" :steps="steps" @locate="stepOnMap" />
       <button
         v-if="reading.mode !== 'full'"

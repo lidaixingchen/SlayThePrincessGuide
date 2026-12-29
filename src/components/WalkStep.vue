@@ -5,6 +5,9 @@ import { asPair, atTier, chapters, START, STRANGER, variant } from '../domain/ca
 import type { Language, Pair, Step, Tier } from '../domain/catalog.ts'
 import { getChoices } from '../sections.ts'
 import type { Alternative, ChoiceLookup, ChoiceSet } from '../domain/choices.ts'
+import { actionFor } from '../domain/map-actions.ts'
+import type { MapAction } from '../domain/map-actions.ts'
+import MapActionDetail from './MapActionDetail.vue'
 import { walkMenu } from '../domain/walk-menu.ts'
 import type { BladeState, MenuGroup, MenuItem, MenuPlan } from '../domain/walk-menu.ts'
 import { readText } from '../i18n/reading.ts'
@@ -26,6 +29,11 @@ interface Props {
   preview: boolean
 }
 const props: Readonly<Props> = defineProps<Props>()
+const action: ComputedRef<MapAction | undefined> = computed((): MapAction | undefined =>
+  props.step.action && props.context.track && !props.leaving
+    ? actionFor(props.context.track.id, props.context.origin, props.step.action)
+    : undefined,
+)
 const revealResults: Ref<boolean> = ref(false)
 type BladeFilter = BladeState | 'both'
 const bladeFilters: readonly BladeFilter[] = ['both', 'armed', 'unarmed']
@@ -160,6 +168,13 @@ watch(
     <p class="walk-instruction" :class="{ 'walk-instruction-alone': !menu }">
       {{ leaving ? bi(labels.leaveHint) : bi(step.text) }}
     </p>
+    <MapActionDetail
+      v-if="action && (action.mode === 'replay' || action.fromEntry)"
+      :action="action"
+      :chapter="context.key"
+      :origin="context.origin"
+      menu-only
+    />
     <div v-if="failed" class="walk-choice-heading" role="alert">
       <small>{{ bi(readText.choicesError) }}</small>
       <button type="button" class="walk-choice-language" data-reload-choices @click="loadOptions">

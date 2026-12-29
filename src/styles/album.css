@@ -221,3 +221,86 @@
     min-height: 0;
   }
 }
+.album-checklist {
+  border: 1px solid var(--line);
+  border-block-start: 2px solid var(--red);
+  background: var(--soft);
+  padding: clamp(12px, 2.5vw, 22px);
+  margin: 14px 0;
+  min-width: 0;
+}
+.album-checklist header,
+.album-checklist-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.album-checklist header p,
+.album-checklist-summary p,
+.album-endings small {
+  color: var(--muted);
+  font: 13px/1.5 var(--sans);
+}
+.album-checklist header h2 {
+  margin: 4px 0;
+  font-size: clamp(16px, 3vw, 22px);
+}
+.album-checklist-summary {
+  justify-content: flex-start;
+  padding-block: 8px;
+}
+.album-checklist-summary strong {
+  color: var(--red);
+  font-variant-numeric: tabular-nums;
+}
+.album-endings {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.album-endings li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  border-block-start: 1px solid var(--line);
+  padding-block: 7px;
+}
+.album-endings li > button[data-award] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  padding: 4px 8px;
+  text-align: start;
+}
+.album-endings li > button[data-award]:hover {
+  background: var(--washed);
+}
+.album-endings li small {
+  grid-row: 2;
+}
+.album-endings li .icon {
+  grid-column: 2;
+  grid-row: 1;
+}
+.album-endings-empty {
+  margin-block: 12px;
+}
+.album-undo {
+  margin-block: 8px;
+}
+.album-undo .fold {
+  display: block;
+  max-height: 12rem;
+  overflow: auto;
+}
+.album-undo .fold button {
+  display: flex;
+  margin-block: 6px;
+  text-align: left;
+}
+.album-checklist .small-link,
+.album-undo .small-link {
+  gap: 6px;
+}

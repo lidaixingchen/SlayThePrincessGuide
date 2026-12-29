@@ -1,7 +1,8 @@
 import { toRaw } from 'vue'
 import { albumNeighbor, canReadAlbumEntry } from './domain/album.ts'
 import type { AlbumDirection } from './domain/album.ts'
-import { hasProgress, preview, targetVisible } from './state.ts'
+import { hasProgress, preview, targetVisible, prefs } from './state.ts'
+import { solutionInScope } from './domain/navigation.ts'
 import type { Filter, Target } from './state.ts'
 import { reading } from './reading.ts'
 
@@ -19,12 +20,15 @@ export function collectionMatches(kind: AlbumKind, id: string, filter: Filter): 
 }
 
 export function albumEntryReadable(kind: AlbumKind, id: string, revealed: boolean = false): boolean {
-  return canReadAlbumEntry(reading.mode, hasProgress(kind === 'memory' ? 'images' : 'badges', id), revealed)
+  return (
+    solutionInScope(id, prefs.level) &&
+    canReadAlbumEntry(reading.mode, hasProgress(kind === 'memory' ? 'images' : 'badges', id), revealed)
+  )
 }
 
 export function previewAlbumEntry(next: AlbumTarget, scope: AlbumScope): void {
   scopes.set(next, scope)
-  preview(next)
+  preview(next, { ids: scope.ids, adjacent: true })
 }
 
 export function albumScope(target: Target): AlbumScope | undefined {

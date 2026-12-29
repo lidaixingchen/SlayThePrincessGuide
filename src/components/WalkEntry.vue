@@ -1,42 +1,63 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
-import { variants } from '../domain/catalog.ts'
+import { atTier, variants } from '../domain/catalog.ts'
 import type { Variant } from '../domain/catalog.ts'
-import { bi, goal, localName, showGroup, t, trace, view } from '../state.ts'
+import { fromGroup } from '../domain/navigation.ts'
+import { bi, goal, inspect, localName, prefs, showGroup, t, trace, view } from '../state.ts'
+import { inspectorText } from '../i18n/inspector.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
 import Glyph from './Glyph.vue'
 
-const choices: ComputedRef<Variant[]> = computed((): Variant[] => variants[view.key]!)
+interface Props {
+  scope?: 'map' | 'guide'
+  chapterKey?: string
+  origin?: string
+}
+const props: Readonly<Props> = defineProps<Props>()
+const key: ComputedRef<string> = computed((): string => props.chapterKey ?? view.key)
+const activeOrigin: ComputedRef<string> = computed((): string => props.origin ?? view.origin)
+const choices: ComputedRef<Variant[]> = computed((): Variant[] =>
+  variants[key.value]!.filter(
+    (entry: Variant): boolean => !!entry.origin && atTier(entry.origin, prefs.level),
+  ),
+)
 const single: ComputedRef<boolean> = computed((): boolean => choices.value.length === 1)
-const fixed: ComputedRef<boolean> = computed((): boolean => {
-  if (!view.track) return false
+const fixed: ComputedRef<string> = computed((): string => {
+  if (!view.track || key.value !== view.key) return ''
   const detail: ReturnType<typeof goal> = goal(view.track)
-  return 'origin' in detail && !!detail.origin
+  return 'origin' in detail ? detail.origin : ''
 })
 const pending: Ref<string> = ref('')
 function select(origin: string): void {
   pending.value = ''
-  if (!single.value && origin === view.origin) return
-  if (view.track && (single.value || fixed.value)) {
+  if (!single.value && origin === activeOrigin.value) return
+  if (single.value && props.scope === 'map') {
+    inspect(fromGroup(origin))
+    return
+  }
+  if (view.track && (single.value || fixed.value || key.value !== view.key)) {
     pending.value = origin
     return
   }
-  if (view.track) trace({ ...view.track, origin }, 'guide')
+  if (view.track) trace({ ...view.track, origin }, props.scope ?? 'guide')
   else change(origin)
 }
 function change(origin: string): void {
-  if (single.value) showGroup(origin, 'guide')
-  else showGroup(view.key, 'guide', origin)
+  pending.value = ''
+  const scope: NonNullable<Props['scope']> = props.scope ?? 'guide'
+  if (single.value) showGroup(origin, scope)
+  else showGroup(key.value, scope, origin)
 }
 </script>
 <template>
-  <div class="origin-row">
-    <span>{{ fixed ? bi(labels.requiredOrigin) : t('from') }}</span>
+  <div v-if="choices.length" class="origin-row" :class="{ 'row-opts': scope === 'map' }">
+    <span v-if="scope !== 'map' || !single">{{ fixed ? bi(labels.requiredOrigin) : t('from') }}</span>
     <template v-if="single">
-      <strong>{{ localName(view.origin) }}</strong>
-      <button type="button" class="walk-parent" @click="select(view.origin)">
-        {{ bi(labels.viewParent) }}<Glyph name="right" :size="13" />
+      <strong v-if="scope !== 'map'">{{ localName(activeOrigin) }}</strong>
+      <button type="button" class="walk-parent" @click="select(activeOrigin)">
+        {{ bi(scope === 'map' ? inspectorText.previewParent : labels.viewParent) }}
+        <Glyph name="right" :size="13" />
       </button>
     </template>
     <template v-else>
@@ -44,7 +65,7 @@ function change(origin: string): void {
         v-for="entry in choices"
         :key="entry.origin"
         type="button"
-        :aria-pressed="view.origin === entry.origin"
+        :aria-pressed="activeOrigin === entry.origin"
         @click="select(entry.origin)"
       >
         {{ localName(entry.origin) }}
@@ -57,7 +78,10 @@ function change(origin: string): void {
       :aria-label="bi(labels.conflict)"
       @keydown.esc.stop="pending = ''"
     >
-      <p role="status">{{ bi(labels.conflict) }}</p>
+      <p v-if="fixed" role="status">
+        {{ bi(inspectorText.requiresOrigin).replace('{chapter}', localName(fixed)) }}
+      </p>
+      <p :role="fixed ? undefined : 'status'">{{ bi(labels.conflict) }}</p>
       <button type="button" @click="pending = ''">{{ bi(labels.keepTarget) }}</button>
       <button type="button" @click="change(pending)">
         {{

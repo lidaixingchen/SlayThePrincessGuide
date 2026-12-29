@@ -2,7 +2,7 @@ import { shallowReactive, shallowRef } from 'vue'
 import type { ShallowRef } from 'vue'
 import { atTier } from './domain/catalog.ts'
 import type { Language, Step } from './domain/catalog.ts'
-import { moveToStep, prefs, showGroup, steps, targetVisible, trace, ui, view } from './state.ts'
+import { moveToStep, prefs, showGroup, stepsFor, targetVisible, trace, ui, view } from './state.ts'
 import type { Target } from './state.ts'
 import {
   changeWalkProgress,
@@ -215,7 +215,13 @@ export function setWalkDisplay(_context: WalkContext, readingMode: string, displ
 }
 
 export function openCompanion(): void {
-  companionSession.value = { context: captureWalkContext(), steps: steps.value }
+  const context: WalkContext = captureWalkContext()
+  companionSession.value = {
+    context,
+    get steps(): Step[] {
+      return stepsFor(context)
+    },
+  }
 }
 
 export function returnToWalkGuide(context: WalkContext): void {
