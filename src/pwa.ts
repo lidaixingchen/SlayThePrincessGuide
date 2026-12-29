@@ -50,6 +50,7 @@ let installPrompt: InstallPrompt | null = null
 let registration: ServiceWorkerRegistration | null = null
 let workerUrl: string = ''
 let wasControlled: boolean = false
+let currentStatus: symbol | undefined
 
 function controller(): ServiceWorker | null {
   // 浏览器强制刷新可绕过本页控制器，已激活的同作用域 Worker 仍能处理缓存命令。
@@ -91,11 +92,11 @@ function workerCommand(command: GalleryCommand): Promise<WorkerProgress> {
           failed()
           return
         }
-        showProgress(event.data)
         if (event.data.done) {
           close()
           resolve(event.data)
         } else {
+          showProgress(event.data)
           resetTimeout()
         }
       }
@@ -111,19 +112,25 @@ function workerCommand(command: GalleryCommand): Promise<WorkerProgress> {
 
 export async function refreshOffline(): Promise<void> {
   if (offlineState.phase !== 'ready' || offlineState.activity !== 'idle') return
+  const request: symbol = Symbol('status')
+  currentStatus = request
   try {
-    await workerCommand('status')
+    const result: WorkerProgress = await workerCommand('status')
+    if (currentStatus === request) showProgress(result)
   } catch {
-    offlineState.notice = 'error'
+    if (currentStatus === request) offlineState.notice = 'error'
   }
 }
 
 export async function manageGallery(command: 'save-gallery' | 'clear-gallery'): Promise<void> {
   if (offlineState.phase !== 'ready' || offlineState.activity !== 'idle') return
+  // 打开面板时的查询可能晚于保存或清除完成，只有新的状态查询可更新计数。
+  currentStatus = undefined
   offlineState.activity = command === 'save-gallery' ? 'saving' : 'clearing'
   offlineState.notice = ''
   try {
     const result: WorkerProgress = await workerCommand(command)
+    showProgress(result)
     offlineState.notice = command === 'clear-gallery' ? 'cleared' : result.failed ? 'partial' : 'saved'
   } catch {
     offlineState.notice = 'error'
