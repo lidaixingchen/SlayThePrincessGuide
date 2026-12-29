@@ -232,6 +232,34 @@ try {
   await reopened.locator('canvas.world').waitFor()
   const reopenedPanel = await openPanel(reopened)
   await reopenedPanel.locator('[data-offline-ready]').waitFor()
+  await reopenedPanel.locator('[data-offline-clear]:enabled').waitFor()
+  await reopened.keyboard.press('Escape')
+  await reopenedPanel.waitFor({ state: 'detached' })
+  // 再次打开面板时，保留这一次状态查询的真实回复，直到清除完成。
+  await reopened.evaluate(() => {
+    const Channel = window.MessageChannel
+    window.MessageChannel = class extends Channel {
+      constructor() {
+        super()
+        const port = this.port1
+        port.addEventListener(
+          'message',
+          (event) => {
+            if (!event.data?.done || !event.data?.version) return
+            event.stopImmediatePropagation()
+            window.MessageChannel = Channel
+            window.deliverGalleryStatus = () => {
+              port.onmessage(event)
+              return event.data.saved
+            }
+          },
+          { once: true },
+        )
+      }
+    }
+  })
+  await openPanel(reopened)
+  await reopened.waitForFunction(() => typeof window.deliverGalleryStatus === 'function')
   assert.equal(await reopened.evaluate((path) => fetch(path).then(({ ok }) => ok), retryPath), true)
   await reopenedPanel.locator('[data-offline-clear]').click()
   await reopened.waitForFunction(
@@ -239,9 +267,12 @@ try {
     galleries.length,
   )
   assert.equal(await cacheContains(reopened, retryPath), false)
+  assert.equal(await reopened.evaluate(() => window.deliverGalleryStatus()), galleries.length)
+  assert.equal(await reopenedPanel.locator('[data-offline-count]').innerText(), '0 / ' + galleries.length)
+  assert.equal(await reopenedPanel.locator('[data-offline-clear]').isDisabled(), true)
   assert.equal(await cacheContains(reopened, 'guide.js'), true)
   assert.equal(await reopened.evaluate((name) => caches.has(name), unrelatedCache), true)
-  console.log('✓ 断网后新开页面、离线取图、清除图集保留攻略')
+  console.log('✓ 断网访问与取图、清除图集后保留攻略、延迟回复后的缓存计数')
 
   serverOffline = false
   await context.setOffline(false)
