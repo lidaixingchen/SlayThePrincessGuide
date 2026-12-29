@@ -94,6 +94,12 @@ function actionIds(kind, id, origin = '') {
   return labels.map((label) => Object.keys(data.options).find((key) => data.options[key].label === label))
 }
 test('千变之丘的邀请和交锋后的和解用不同入口', () => {
+  const meeting = actionIds('memory', 'zfinale_1')
+  const intermission = actionIds('memory', 'zfinale_2')
+  assert.ok(meeting.includes('mirror:395'))
+  assert.ok(!meeting.some((id) => id.startsWith('felina_start:')))
+  assert.ok(intermission.includes('felina_start:169'))
+  assert.ok(!intermission.includes('felina_start:232'))
   const early = actionIds('achievement', 'ACH_END_FREE1')
   const late = actionIds('achievement', 'ACH_END_FREE2')
   assert.ok(early.includes('felina_start:232'))
@@ -126,6 +132,10 @@ test('荒野按目标保留连接或直面痛楚，亡灵在镜子后决定去�
     const path = actionIds('achievement', 'ACH_EXORCIST_III', origin)
     assert.ok(!path.includes('wraith_start:1060'))
     assert.deepEqual(path.slice(-3), ['wraith_start:551', 'wraith_start:851', 'wraith_start:1063'])
+    const walk = actionIds('achievement', 'ACH_PASSENGER', origin)
+    assert.deepEqual(walk.slice(-3), ['wraith_start:551', 'wraith_start:851', 'wraith_start:1060'])
+    const deliver = actionIds('achievement', 'ACH_WRAITH', origin)
+    assert.deepEqual(deliver.slice(-3), ['wraith_start:851', 'wraith_start:1060', 'wraith_start:1063'])
   }
 })
 test('囚徒的证据在森林取得，座位随目标明确', () => {
@@ -135,11 +145,42 @@ test('囚徒的证据在森林取得，座位随目标明确', () => {
   for (const [id, seat] of [
     ['prisoner_3', 'prisoner_1_encounter:92'],
     ['prisoner_9', 'prisoner_1_encounter:106'],
+    ['prisoner_11', 'prisoner_1_encounter:92'],
+    ['ACH_PRISONER_SLAY', 'prisoner_1_encounter:92'],
   ]) {
-    const path = actionIds('memory', id)
+    const path = actionIds(achievements.has(id) ? 'achievement' : 'memory', id)
     assert.deepEqual(
       path.filter((item) => ['prisoner_1_encounter:92', 'prisoner_1_encounter:106'].includes(item)),
       [seat],
     )
+  }
+})
+
+test('第一章转入第二章的标题记忆止于片头', () => {
+  for (const id of [
+    'zch1_5',
+    'zch1_6',
+    'zch1_7',
+    'zch1_8',
+    'zch1_9',
+    'zch1_10',
+    'zch1_11',
+    'zch1_12',
+    'zch1_13',
+    'zch1_14',
+  ]) {
+    assert.ok(
+      actionIds('memory', id).every((ref) => /^(script|basement_1_empty|basement_1_knife):/.test(ref)),
+      id,
+    )
+    const key = memories.get(id).target
+    assert.ok(!detailSteps(key, '', id).some((s) => s.scene === key), id)
+  }
+})
+test('巢穴主动反击的目标只推荐持刀反击，继续躲避只作为另一种结果', () => {
+  for (const id of ['den_4', 'den_5', 'den_6', 'den_7', 'den_16', 'den_17']) {
+    const options = actionIds('memory', id, 'beast')
+    assert.ok(options.includes('beast_1_encounter:777'), id)
+    assert.ok(!options.includes('beast_1_encounter:755'), id)
   }
 })

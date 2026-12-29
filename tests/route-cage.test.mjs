@@ -39,9 +39,9 @@ function assertChoices(menu, ids) {
 
 test('囚徒章先拿刀和落座，再选距离，两处存档都有明确时机', () => {
   const { step, menu } = scenario('prisoner', 'prisoner-choose-seat', null, '')
-  assertChoices(menu, [...arm, sit, 'prisoner_1_encounter:113', ...distance])
+  assertChoices(menu, [...arm, sit, ...distance])
   assert.equal(menu.groups[1].kind, 'choose')
-  assert.equal(menu.groups[2].kind, 'choose')
+  assert.equal(menu.others[0].option, 'prisoner_1_encounter:113')
   assert.match(step.saveBefore[0], /距离选项.*离开选项/u)
 })
 
@@ -61,12 +61,34 @@ test('牢笼和溺亡的灰公主从小屋拿刀进入对应座位', () => {
   const grey = scenario('grey', 'grey-sit-close-to-prisoner')
   assertChoices(grey.menu, [...arm, sit, distance[1], 'prisoner_1_encounter:1389'])
   assert.match(grey.step.saveBefore[1], /seating menu/u)
-  assertChoices(scenario('grey', 'grey-leave-false-ending').menu, [
-    ...reward,
-    'prisoner_1_encounter:1727',
-    'prisoner_1_encounter:1622',
-    paranoid,
-  ])
+  const ending = scenario('grey', 'grey-leave-false-ending').menu
+  assert.deepEqual(
+    ending.groups.filter((group) => group.alternative).map((group) => group.kind),
+    ['single', 'sequence'],
+  )
+  assertChoices(ending, [...reward, 'prisoner_1_encounter:1727', 'prisoner_1_encounter:1622', paranoid])
+})
+
+test('牢笼小屋前的记忆只需前往小屋，按空手交付的路线提前选好声音', () => {
+  const arrival = resolve(
+    { id: 'goal-cage_2' },
+    { key: 'cage', origin: 'prisoner', track: { kind: 'memory', id: 'cage_2' } },
+  )
+  assert.equal(arrival.groups.length, 1)
+  assert.equal(arrival.groups[0].kind, 'choose')
+  assert.deepEqual(
+    arrival.groups[0].options.map((o) => o.label),
+    ['cage:424', 'cage:427'].map((ref) => data.options[ref].label),
+  )
+  for (const id of ['cage_1', 'cage_3', 'cage_4']) {
+    const track = { kind: 'memory', id }
+    assertChoices(scenario('cage', 'cage-enter-cage', track).menu, ['cage:427', 'cage:490', 'cage:594'])
+  }
+  for (const id of ['cage_18', 'cage_19', 'cage_20', 'ACH_CAGE']) {
+    const track = { kind: id.startsWith('ACH_') ? 'achievement' : 'memory', id }
+    const menu = scenario('cage', 'cage-end-false-ending', track).menu
+    assertChoices(menu, [...reward, 'prisoner_1_encounter:1622', 'prisoner_1_encounter:1683', ...voices])
+  }
 })
 
 test('牢笼两种开放结局在囚徒章选择可丢刀的声音，依序在林间丢刀并走到门口', () => {
@@ -130,4 +152,23 @@ test('带刀的牢笼目标直接前往小屋，普通入口也可选择偏执�
     ...voices,
     paranoid,
   ])
+})
+
+test('钢铁谜语在囚徒章带偏执，进地下室先招呼她再动刀', () => {
+  for (const id of ['cage_16', 'cage_17', 'ACH_CAGE_RIDDLE']) {
+    const track = { kind: id.startsWith('ACH_') ? 'achievement' : 'memory', id }
+    const before = scenario('cage', 'cage-end-false-ending', track)
+    assertChoices(before.menu, [...reward, 'prisoner_1_encounter:1622', paranoid])
+    assert.match(before.menu.help[0], /偏执/)
+    const menu = resolve({ id: 'goal-' + id }, { key: 'cage', origin: 'prisoner', track })
+    assertChoices(menu, ['cage:709', 'cage:802', 'cage:1023', 'cage:1136', 'cage:2418'])
+    assert.match((memories.get(id) ?? achievements.get(id)).goal[0], /偏执/)
+  }
+})
+
+test('牢笼第五格在地下室丢刀，保留林中持刀的前提', () => {
+  const track = { kind: 'memory', id: 'cage_5' }
+  const menu = resolve({ id: 'goal-cage_5' }, { key: 'cage', origin: 'prisoner', track })
+  assertChoices(menu, ['cage:733', 'cage:969', 'cage:1201'])
+  assert.match(memories.get(track.id).goal[0], /放下利刃/)
 })

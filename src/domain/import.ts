@@ -47,6 +47,8 @@ export function progressDifference(current: Progress, removed: Progress): Progre
 export const exportNotes = (progress: Progress, run: Run, steps: WalkNotes): string =>
   JSON.stringify({ edition: EDITION, progress, run, steps }, null, 2)
 const validOrigin = (value: string): boolean => roots.some((g: Chapter): boolean => g.key === value)
+const validCount = (value: number | null, maximum: number = Infinity): boolean =>
+  value === null || (Number.isInteger(value) && value >= 0 && value <= maximum)
 function restore(bytes: Uint8Array): Loaded {
   const obj: { edition: string; progress: Progress; run: Run; steps: unknown } = JSON.parse(
     new TextDecoder().decode(bytes),
@@ -55,18 +57,20 @@ function restore(bytes: Uint8Array): Loaded {
   const p: Progress = obj.progress
   const run: Run = obj.run
   if (
+    (run.source !== 'unrecorded' && run.source !== 'started' && run.source !== 'imported') ||
     !Array.isArray(run.slots) ||
-    run.slots.length > CAPACITY ||
-    run.empty < 0 ||
-    run.empty > LAST_EMPTY ||
-    !Number.isInteger(run.empty) ||
-    !Number.isInteger(run.cruel)
+    !Array.isArray(run.knownEncounters) ||
+    !Number.isInteger(run.unresolvedSlots) ||
+    run.unresolvedSlots < 0 ||
+    run.slots.length + run.unresolvedSlots > CAPACITY ||
+    !validCount(run.empty, LAST_EMPTY) ||
+    !validCount(run.cruel)
   )
     throw new Error('format')
   const slots: Slot[] = run.slots.map((slot: Slot): Slot => {
     const result: Outcome | undefined = outcomes.get(slot.id)
-    if (!result || !result.origins.includes(slot.origin)) throw new Error('format')
-    return {
+    if (!result) throw new Error('format')
+    const restoredSlot: Slot = {
       id: result.id,
       origin: slot.origin,
       state: result.state,
@@ -74,25 +78,60 @@ function restore(bytes: Uint8Array): Loaded {
       red: result.red && slot.red === true,
       certain: slot.certain === true,
     }
+    if (slot.origin) {
+      if (!result.origins.includes(slot.origin)) throw new Error('format')
+    } else {
+      const candidates: Set<string> = new Set(
+        branches
+          .filter((b: Outcome): boolean => b.state === result.state)
+          .flatMap((b: Outcome): string[] => b.origins),
+      )
+      const possibleOrigins: string[] = clean(slot.possibleOrigins ?? [], (origin: string): boolean =>
+        candidates.has(origin),
+      )
+      if (!possibleOrigins.length) throw new Error('format')
+      restoredSlot.possibleOrigins = possibleOrigins
+    }
+    return restoredSlot
   })
   const restored: Run = {
+    source: run.source,
     slots,
+    unresolvedSlots: run.unresolvedSlots,
     empty: run.empty,
     cruel: run.cruel,
     away: clean(run.away, validOrigin),
     locks: clean(run.locks, (x: string): boolean => chapters.has(x)),
+    knownEncounters: clean(run.knownEncounters, (x: string): boolean => chapters.has(x)),
   }
   if (run.active) {
     const { key, origin, state }: ActiveRoute = run.active
-    if (
-      !branches.some(
+    const valid = (candidate: string): boolean =>
+      branches.some(
         (b: Outcome): boolean =>
-          b.key === key && b.origins.includes(origin) && (!state || b.state === state),
+          b.key === key && b.origins.includes(candidate) && (!state || b.state === state),
       )
-    )
-      throw new Error('format')
     restored.active = { key, origin, state }
+    if (origin) {
+      if (!valid(origin)) throw new Error('format')
+    } else {
+      const possibleOrigins: string[] = clean(run.active.possibleOrigins ?? [], valid)
+      if (!possibleOrigins.length) throw new Error('format')
+      restored.active.possibleOrigins = possibleOrigins
+    }
   }
+  if (
+    restored.source === 'unrecorded' &&
+    (restored.slots.length ||
+      restored.unresolvedSlots ||
+      restored.away.length ||
+      restored.locks.length ||
+      restored.knownEncounters.length ||
+      restored.active ||
+      restored.empty !== null ||
+      restored.cruel !== null)
+  )
+    throw new Error('format')
   return {
     kind: 'backup',
     steps: parseWalkNotes(obj.steps),

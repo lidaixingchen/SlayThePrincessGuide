@@ -1,11 +1,32 @@
+<script lang="ts">
+import { reactive } from 'vue'
+
+const openGroups: Set<string> = reactive(new Set<string>())
+</script>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { ComputedRef } from 'vue'
-import { variant, cell, chapterKey, achievements } from '../domain/catalog.ts'
+import { saveText, cell, chapterKey, achievements } from '../domain/catalog.ts'
 import { logo } from '../media.ts'
 import { planCollection, stages } from '../domain/collection.ts'
-import type { Stage, ChecklistGroup, GroupGoal } from '../domain/collection.ts'
-import { t, bi, run, progress, localName, showGroup, preview, goalLabel } from '../state.ts'
+import type { Stage, ChecklistGroup, ChecklistGoal, GroupGoal } from '../domain/collection.ts'
+import type { EntryAvailability } from '../domain/planner.ts'
+import { plannerLabels, entryReasonText, runConditionText } from '../i18n/planner.ts'
+import {
+  t,
+  bi,
+  run,
+  progress,
+  prefs,
+  view,
+  localName,
+  showGroup,
+  preview,
+  goalLabel,
+  trace,
+} from '../state.ts'
+import type { Target } from '../state.ts'
 import Glyph from './Glyph.vue'
 
 interface Batch {
@@ -14,7 +35,7 @@ interface Batch {
   count: number
 }
 const batches: ComputedRef<Batch[]> = computed((): Batch[] => {
-  const groups: ChecklistGroup[] = planCollection(progress.value, run.value)
+  const groups: ChecklistGroup[] = planCollection(progress.value, run.value, prefs.level)
   return stages
     .map((stage: Stage): Batch => {
       const rows: ChecklistGroup[] = groups.filter((g: ChecklistGroup): boolean => g.stage === stage)
@@ -29,15 +50,47 @@ const label = (item: GroupGoal, key: string): string =>
     : chapterKey(item.id) === key
       ? cell(item.id).pos
       : goalLabel(item)
+const groupKey = (group: ChecklistGroup): string => group.key + '/' + group.origin
+const groupHeading = (stage: Stage): string =>
+  stage === 'unknown' ? bi(plannerLabels.verifyEntries) : t(stage === 'later' ? 'nextRuns' : stage)
+function rememberGroup(group: ChecklistGroup, event: Event): void {
+  if ((event.currentTarget as HTMLDetailsElement).open) openGroups.add(groupKey(group))
+  else openGroups.delete(groupKey(group))
+}
+function selectedEntry(item: ChecklistGoal, group: ChecklistGroup): EntryAvailability | undefined {
+  const chosen: string | undefined = view.planOrigins[item.id]
+  return (
+    item.entries.find((entry: EntryAvailability): boolean => entry.origin === chosen) ??
+    item.entries.find((entry: EntryAvailability): boolean => entry.origin === (group.origin || group.key))
+  )
+}
+function rememberOrigin(item: ChecklistGoal, event: Event): void {
+  view.planOrigins[item.id] = (event.currentTarget as HTMLSelectElement).value
+}
+function openTarget(item: ChecklistGoal, group: ChecklistGroup, tracking: boolean = false): void {
+  const origin: string = selectedEntry(item, group)?.origin ?? group.origin
+  const target: Target = { kind: item.kind, id: item.id, origin: origin === group.key ? '' : origin }
+  if (item.entries.length > 1) view.planOrigins[item.id] = origin
+  openGroups.add(groupKey(group))
+  if (tracking && prefs.reading.mode === 'full') trace(target)
+  else preview(target)
+}
 </script>
 <template>
-  <p class="plan-copy">{{ t('groupInfo') }}</p>
+  <p class="plan-copy">{{ bi(plannerLabels.collectionSummary) }}</p>
   <section v-for="batch in batches" :key="batch.stage" class="collection-section" :data-stage="batch.stage">
     <div class="line-heading">
-      <h2>{{ t(batch.stage === 'later' ? 'nextRuns' : batch.stage) }}</h2>
+      <h2>{{ groupHeading(batch.stage) }}</h2>
       <strong>{{ batch.count }}</strong>
     </div>
-    <details v-for="g in batch.rows" :key="g.key + g.origin" class="collection-row" :data-goals="g.key">
+    <details
+      v-for="g in batch.rows"
+      :key="groupKey(g)"
+      class="collection-row"
+      :data-goals="g.key"
+      :open="openGroups.has(groupKey(g))"
+      @toggle="rememberGroup(g, $event)"
+    >
       <summary>
         <img :src="logo(g.key)" alt="" loading="lazy" />
         <span
@@ -48,27 +101,62 @@ const label = (item: GroupGoal, key: string): string =>
         ><Glyph name="down" :size="16" />
       </summary>
       <div class="collection-content">
-        <p class="fine">
-          <Glyph name="bookmark" :size="15" /> {{ bi(variant(g.key, g.origin).save.text) }}
+        <p class="fine" v-if="prefs.reading.mode === 'full'">
+          <Glyph name="bookmark" :size="15" /> {{ bi(saveText(g.key, g.origin, prefs.level)) }}
         </p>
-        <div class="target-list">
-          <button
+        <ul class="target-list">
+          <li
             v-for="item in g.items"
             :key="item.id"
-            :data-goal="item.id"
-            :aria-label="goalLabel(item)"
-            @click="preview({ ...item, origin: g.origin })"
+            :data-plan-item="item.id"
+            :data-plan-origin="selectedEntry(item, g)?.origin ?? g.origin"
           >
-            <Glyph :name="item.kind === 'achievement' ? 'achievements' : 'gallery'" :size="15" />{{
-              label(item, g.key)
-            }}
-          </button>
-        </div>
-        <button class="small-link" @click="showGroup(g.key, 'guide', g.origin)">
+            <div class="plan-target-actions">
+              <button :data-goal="item.id" :aria-label="goalLabel(item)" @click="openTarget(item, g)">
+                <Glyph :name="item.kind === 'achievement' ? 'achievements' : 'gallery'" :size="15" />{{
+                  label(item, g.key)
+                }}
+              </button>
+              <select
+                v-if="item.entries.length > 1"
+                :aria-label="goalLabel(item) + ' · ' + bi(plannerLabels.pickOrigin)"
+                :value="selectedEntry(item, g)?.origin"
+                @change="rememberOrigin(item, $event)"
+              >
+                <option v-for="entry in item.entries" :key="entry.origin" :value="entry.origin">
+                  {{ localName(entry.origin) }} · {{ bi(entryReasonText(entry.reason)) }}
+                </option>
+              </select>
+              <button
+                v-if="prefs.reading.mode === 'full' && item.entries.length"
+                :data-plan-track="item.id"
+                :aria-label="bi(plannerLabels.track) + ' · ' + goalLabel(item)"
+                :title="bi(plannerLabels.track)"
+                @click="openTarget(item, g, true)"
+              >
+                <Glyph name="map" :size="15" />
+              </button>
+            </div>
+            <small v-if="item.entries.length === 1 && item.entries[0]?.state !== 'open'">
+              {{ bi(entryReasonText(item.entries[0]!.reason)) }}
+            </small>
+            <small
+              v-if="item.condition && prefs.reading.mode === 'full'"
+              :data-condition="item.condition.state"
+            >
+              {{ bi(runConditionText(item.condition)) }}
+            </small>
+          </li>
+        </ul>
+        <button
+          v-if="prefs.reading.mode === 'full'"
+          class="small-link"
+          @click="showGroup(g.key, 'guide', g.origin)"
+        >
           {{ t('guide') }}<Glyph name="right" :size="16" />
         </button>
       </div>
     </details>
   </section>
-  <p v-if="!batches.length" class="empty">{{ t('targetsDone') }}</p>
+  <p v-if="!batches.length" class="empty">{{ bi(plannerLabels.scopeDone) }}</p>
 </template>

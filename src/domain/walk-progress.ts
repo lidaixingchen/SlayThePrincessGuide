@@ -1,4 +1,5 @@
 import { variant } from './catalog.ts'
+import { actionFor } from './map-actions.ts'
 import type { Step, Variant } from './catalog.ts'
 import type { Target } from '../state.ts'
 
@@ -23,7 +24,9 @@ export interface WalkNote {
 export type WalkNotes = Record<string, WalkNote>
 
 export function walkContextKey({ key, origin, track }: WalkContext): string {
-  return JSON.stringify([key, origin, track?.kind, track?.id])
+  const fields: (string | undefined)[] = [key, origin, track?.kind, track?.id]
+  if (track?.action && actionFor(track.id, origin)?.id !== track.action) fields.push(track.action)
+  return JSON.stringify(fields)
 }
 
 export function walkSource(context: WalkContext, index: number): WalkSource {

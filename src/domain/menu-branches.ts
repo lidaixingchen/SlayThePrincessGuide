@@ -34,6 +34,7 @@ const accept: readonly string[] = [
 const confront: readonly string[] = ['felina_start:169', 'felina_start:214']
 const acceptImmediately: ReadonlySet<string> = new Set(['zfinale_3', 'zfinale_4', 'ACH_END_FREE1'])
 const debate: ReadonlySet<string> = new Set([
+  'zfinale_2',
   'zfinale_5',
   'zfinale_6',
   'zfinale_7',
@@ -64,7 +65,13 @@ const mirror: readonly string[] = [
   'wraith_start:513',
   'wraith_start:551',
 ]
+const struggle: string = 'wraith_start:851'
 const exits: readonly string[] = ['wraith_start:1060', 'wraith_start:1063']
+const resistPossession: MenuGroupSpec = {
+  kind: 'single',
+  title: ['选择挣扎，才能决定身体的去向', 'Struggle to choose where your body goes'],
+  options: [struggle],
+}
 const wraithExit: MenuGroupSpec = {
   kind: 'choose',
   title: ['被附身后，决定去向', 'Once possessed, decide where to go'],
@@ -116,9 +123,10 @@ export function branchMenu({ context, picksKey, labels, resolve }: MenuQuery): M
     if (debate.has(goal)) return resolve([ask, enterDebate])
     return resolve([ask, acceptInvitation, enterDebate])
   }
-  if (picksKey === menuKey(mirror) && exits.every((id: string): boolean => labels.has(id))) {
+  const possession: readonly string[] = [struggle, ...exits]
+  if (picksKey === menuKey(mirror) && possession.every((id: string): boolean => labels.has(id))) {
     const arrive: MenuGroupSpec = { kind: 'sequence', options: mirror }
-    return resolve(goal ? [arrive] : [arrive, wraithExit], undefined, exits)
+    return resolve(goal ? [arrive] : [arrive, resistPossession, wraithExit], undefined, possession)
   }
-  if (picksKey === menuKey(exits)) return resolve([wraithExit])
+  if (picksKey === menuKey(possession)) return resolve([resistPossession, wraithExit])
 }

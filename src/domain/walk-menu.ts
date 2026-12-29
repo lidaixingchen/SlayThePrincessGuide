@@ -103,27 +103,16 @@ const rules: readonly MenuRule[] = [
   },
 
   {
-    picks: ['beast_1_encounter:755', denCounter],
-    groups: [
-      {
-        kind: 'choose',
-        options: [
-          { id: denCounter, when: ['持刀反击', 'Counterattack while armed'] },
-          { id: 'beast_1_encounter:755', when: ['继续闪避', 'Keep dodging'] },
-        ],
-      },
-    ],
-  },
-  {
     picks: denChase,
     required: [denCounter],
     groups: [
       {
         kind: 'single',
+        alternative: true,
         title: ['持刀且未受伤时反击', 'Counterattack while armed and unhurt'],
         options: [denCounter],
       },
-      { kind: 'sequence', title: ['继续闪避', 'Keep dodging'], options: denChase },
+      { kind: 'sequence', alternative: true, title: ['继续闪避', 'Keep dodging'], options: denChase },
     ],
   },
 
@@ -158,6 +147,7 @@ const rules: readonly MenuRule[] = [
     groups: [
       {
         kind: 'sequence',
+        blade: 'armed',
         title: ['持刀交手', 'Fight with the blade'],
         options: [
           { id: 'witch_1_start:459', when: ['刀仍在桌上时', 'If the blade is still on the table'] },
@@ -169,6 +159,7 @@ const rules: readonly MenuRule[] = [
       },
       {
         kind: 'sequence',
+        blade: 'unarmed',
         title: ['空手下楼，随后逃离', 'Go downstairs unarmed, then flee'],
         options: [
           'witch_1_start:474',
@@ -291,6 +282,7 @@ export function walkMenu(choices: ChoiceSet, context: WalkContext): MenuPlan {
       (spec: MenuGroupSpec): MenuGroup => ({
         kind: spec.kind,
         blade: spec.blade,
+        alternative: spec.alternative,
         title: spec.title,
         options: spec.options.map((entry: string | MenuOption): MenuItem => {
           const item: MenuOption = typeof entry === 'string' ? { id: entry } : entry
@@ -298,6 +290,7 @@ export function walkMenu(choices: ChoiceSet, context: WalkContext): MenuPlan {
           return {
             label: labels.get(item.id)!,
             when: item.when,
+            optional: item.optional,
             outcome: item.showOutcome === false ? undefined : alternatives.get(item.id),
           }
         }),
@@ -310,6 +303,24 @@ export function walkMenu(choices: ChoiceSet, context: WalkContext): MenuPlan {
     }
   }
 
+  if (choices.groups) {
+    const groups: MenuGroupSpec[] = []
+    let sequence: string[] = []
+    function flush(): void {
+      if (sequence.length)
+        groups.push({ kind: sequence.length === 1 ? 'single' : 'sequence', options: sequence })
+      sequence = []
+    }
+    for (const group of choices.groups) {
+      if (group.length === 1) sequence.push(group[0]!)
+      else {
+        flush()
+        groups.push({ kind: 'choose', options: group })
+      }
+    }
+    flush()
+    return resolve(groups)
+  }
   const picksKey: string = menuKey(choices.pickIds)
 
   const query: MenuQuery = { context, choices, picksKey, labels, alternatives, resolve }
@@ -354,7 +365,8 @@ export function walkMenu(choices: ChoiceSet, context: WalkContext): MenuPlan {
   const alternativeGroup: readonly MenuGroupSpec[] | undefined = rulesByAlternatives.get(
     menuKey([...alternatives.keys()]),
   )
-  if (!choices.pickIds.length && alternativeGroup) return resolve(alternativeGroup)
+  if (!choices.pickIds.length && alternativeGroup)
+    return context.track ? resolve([]) : resolve(alternativeGroup)
   if (choices.pickIds.length === 1) return resolve([{ kind: 'single', options: choices.pickIds }])
   const reference: readonly string[] = choices.pickIds.length
     ? choices.pickIds

@@ -1,19 +1,18 @@
 import { shallowRef, watch } from 'vue'
 import type { ShallowRef } from 'vue'
-import type { Destination, SharedRoute } from './domain/sharing.ts'
-import { readShare, shareURL, sharedRoute, unlockTier } from './domain/sharing.ts'
+import type { Destination, MapPositionDestination, SharedRoute } from './domain/sharing.ts'
+import { mapPositionDestination, readShare, shareURL, sharedRoute, unlockTier } from './domain/sharing.ts'
 import {
   view,
+  focusedAction,
   prefs,
   goalOrigin,
   level,
-  trace,
-  preview,
-  showGroup,
+  openSharedView,
+  rememberSharedPreview,
   openModal,
   flash,
-  inspect,
-  dismiss,
+  closeOverlay,
   ui,
 } from './state.ts'
 import type { Target } from './state.ts'
@@ -27,43 +26,55 @@ interface SharedWalkStep {
 }
 export const sharedWalkStep: ShallowRef<SharedWalkStep | null> = shallowRef(null)
 
+export function currentMapDestination(): MapPositionDestination | null {
+  if (focusedAction.value && prefs.reading.mode === 'full')
+    return {
+      kind: 'memory',
+      ...focusedAction.value.target,
+      point: view.focus,
+      page: 'map',
+      lang: prefs.lang,
+    }
+  return mapPositionDestination(view.focus, view.mapReading.origin ?? view.origin, prefs.lang)
+}
 export function currentLink(item?: Target, stepId?: string, routeOnly: boolean = false): string {
+  if (!item && stepId === undefined && !routeOnly && view.page === 'map') {
+    const destination: Destination | null = currentMapDestination()
+    return destination ? shareURL(destination, prefs.level) : ''
+  }
+  return shareURL(currentRouteDestination(item, stepId), prefs.level)
+}
+
+export function currentRouteDestination(item?: Target, stepId?: string): Destination {
   const subject: Target | null = item ?? view.track
-  const page: Destination['page'] = item
-    ? 'preview'
-    : view.page === 'map' && !routeOnly && !stepId
-      ? 'map'
-      : 'guide'
   const destination: Destination = {
     kind: subject?.kind ?? 'route',
     id: subject?.id ?? view.key,
-    origin: subject ? goalOrigin(subject) : view.origin,
+    origin: item ? goalOrigin(item) : view.origin,
+    action: subject?.action,
     lang: prefs.lang,
-    page,
+    page: item ? 'preview' : 'guide',
   }
   if (stepId !== undefined) destination.stepId = stepId
-  if (page === 'map' && view.focus >= 0) {
-    const pointLink: string = shareURL({ ...destination, point: view.focus }, prefs.level)
-    if (pointLink) return pointLink
-  }
-  return shareURL(destination, prefs.level)
+  return destination
 }
 
-function follow(link: Destination): void {
+function changesTracking(link: Destination): boolean {
+  if (!view.track || link.page !== 'guide') return false
+  const route: SharedRoute | null = sharedRoute(link)
+  return (
+    route?.targetId !== view.track.id ||
+    route.origin !== view.origin ||
+    route.key !== view.key ||
+    route.action !== view.track.action
+  )
+}
+function follow(link: Destination, replace: boolean = false): void {
   const route: SharedRoute | null = sharedRoute(link)
   if (!route) return
   pendingLink.value = null
   sharedWalkStep.value = null
-  prefs.lang = link.lang
-  dismiss()
-  if (link.kind === 'route') {
-    showGroup(route.key, link.page === 'map' ? 'map' : 'guide', route.origin)
-  } else {
-    const target: Target = { kind: link.kind, id: link.id, origin: route.origin }
-    if (link.page === 'preview') preview(target)
-    else trace(target, link.page)
-  }
-  if (link.point !== undefined && view.focus !== link.point) inspect(link.point, true)
+  openSharedView(link, replace)
   if (link.page === 'guide') {
     const stepId: string | undefined = link.stepId
     if (stepId && unlockTier({ ...link, stepId }) <= prefs.level)
@@ -80,22 +91,27 @@ export function previewRouteStep(key: string, stepId: string): void {
 export function followProtected(): void {
   const link: Destination | null = pendingLink.value
   if (!link) return
+  const previewFirst: boolean = changesTracking(link)
   level(unlockTier(link))
-  follow(link)
+  if (previewFirst) {
+    pendingLink.value = link
+    openModal('shared')
+  } else follow(link, !!history.state?.share)
 }
 export function followRoute(): void {
   const link: Destination | null = pendingLink.value
-  if (link && unlockTier(link) <= prefs.level) follow(link)
+  if (link && unlockTier(link) <= prefs.level) follow(link, !!history.state?.share)
 }
-function receive(applyLanguage: boolean = true): void {
-  const hash: string = location.hash
+function receive(applyLanguage: boolean = true, restored?: string): void {
+  const hash: string = restored ?? location.hash
   if (!hash) return
   const link: Destination | null = readShare(hash, prefs.lang)
+  const replace: boolean = !!restored || history.state === null
   if (link && !prefs.reading.chosen) {
     prefs.lang = link.lang
     return
   }
-  history.replaceState(history.state, '', location.href.split('#')[0]!)
+  if (!restored) history.replaceState(history.state, '', location.href.split('#')[0]!)
   if (hash === '#lang=en' || hash === '#lang=zh') {
     prefs.lang = hash === '#lang=en' ? 'en' : 'zh'
     return
@@ -105,12 +121,17 @@ function receive(applyLanguage: boolean = true): void {
     return
   }
   if (!applyLanguage) link.lang = prefs.lang
-  if (unlockTier(link) > prefs.level || (link.page === 'guide' && !link.stepId)) {
+  const ask: boolean =
+    unlockTier(link) > prefs.level ||
+    (link.page === 'guide' && (!link.stepId || changesTracking(link))) ||
+    (link.page === 'map' && prefs.reading.mode !== 'full' && link.point !== undefined)
+  if (!restored && (ask || link.page === 'preview')) rememberSharedPreview(hash, replace)
+  if (ask) {
     pendingLink.value = link
     openModal('shared')
     return
   }
-  follow(link)
+  follow(link, replace)
 }
 export function installShareLinks(): void {
   receive()
@@ -125,4 +146,10 @@ export function installShareLinks(): void {
     },
   )
   window.addEventListener('hashchange', (): void => receive())
+  window.addEventListener('popstate', (event: PopStateEvent): void => {
+    pendingLink.value = null
+    if (ui.modal === 'shared') closeOverlay()
+    const hash: string | undefined = event.state?.share
+    if (hash) receive(true, hash)
+  })
 }

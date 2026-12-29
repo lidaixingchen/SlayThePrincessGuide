@@ -40,20 +40,27 @@ const cageUnarmedTargets: ReadonlySet<string> = new Set([
   'cage_13',
   'cage_14',
   'cage_15',
+  'cage_18',
+  'cage_19',
+  'cage_20',
+  'ACH_CAGE',
   'ACH_CAGE_FREE',
   'ACH_CAGE_DROP',
 ])
 
+const cageCutTargets: ReadonlySet<string> = new Set(['cage_16', 'cage_17', 'ACH_CAGE_RIDDLE'])
 const cageArmedTargets: ReadonlySet<string> = new Set([
+  'cage_1',
+  'cage_2',
+  'cage_3',
+  'cage_4',
   'cage_5',
   'cage_6',
   'cage_7',
   'cage_8',
   'cage_9',
   'cage_10',
-  'cage_16',
-  'cage_17',
-  'ACH_CAGE_RIDDLE',
+  ...cageCutTargets,
   'ACH_CAGE_TRAP',
 ])
 
@@ -74,12 +81,7 @@ export const prisonerRules: readonly MenuRule[] = [
     picks: [...prisonerBlade, prisonerSit],
     required: [...prisonerSeats, prisonerAttack],
     groups: [
-      { kind: 'sequence', options: prisonerBlade },
-      {
-        kind: 'choose',
-        title: ['与囚徒刚见面时', 'When you first meet the Prisoner'],
-        options: [prisonerSit, prisonerAttack],
-      },
+      { kind: 'sequence', options: [...prisonerBlade, prisonerSit] },
       {
         kind: 'choose',
         title: ['和她坐在一起后，决定距离', 'After choosing to sit with her, decide how close'],
@@ -125,20 +127,22 @@ export const prisonerRules: readonly MenuRule[] = [
     groups: [
       { kind: 'sequence', options: [prisonerDoor, prisonerReply, askSkeptic] },
       {
-        kind: 'choose',
-        title: [
-          '听完怀疑之声的建议后，从两种走法任选一种',
-          'After hearing the Skeptic’s advice, choose either path',
-        ],
-        options: ['prisoner_1_encounter:1727', acceptReward],
+        kind: 'single',
+        alternative: true,
+        title: ['直接听从怀疑之声', 'Follow the Skeptic’s advice immediately'],
+        options: ['prisoner_1_encounter:1727'],
       },
       {
-        kind: 'single',
-        title: [
-          '若接受了奖励，等怀疑之声打断虚假结局',
-          'If you accepted the reward, wait for the Skeptic to interrupt the false ending',
+        kind: 'sequence',
+        alternative: true,
+        title: ['或先接受奖励', 'Or accept the reward first'],
+        options: [
+          acceptReward,
+          {
+            id: useBladeOnSelf,
+            when: ['等怀疑之声打断虚假结局', 'Wait for the Skeptic to interrupt the false ending'],
+          },
         ],
-        options: [useBladeOnSelf],
       },
     ],
   },
@@ -180,21 +184,19 @@ const sitBack: ReadonlySet<string> = new Set([
   'prisoner_6',
   'prisoner_7',
   'prisoner_8',
+  'prisoner_11',
+  'ACH_PRISONER_SLAY',
   'prisoner_13',
   'prisoner_14',
   'prisoner_15',
   'prisoner_16',
+  'prisoner_17',
   'ACH_PRISONER_FULL',
   'ACH_PRISONER_HEAD',
   'ACH_PRISONER_FREE',
   'ACH_PRISONER_STUCK',
 ])
-const sitClose: ReadonlySet<string> = new Set([
-  'prisoner_9',
-  'prisoner_10',
-  'prisoner_11',
-  'ACH_PRISONER_SLAY',
-])
+const sitClose: ReadonlySet<string> = new Set(['prisoner_9', 'prisoner_10', 'ACH_PRISONER_RESTLESS'])
 const downstairs: ReadonlySet<string> = new Set(['prisoner_1', 'prisoner_2'])
 export function prisonerMenu({
   context,
@@ -229,6 +231,21 @@ export function prisonerMenu({
     labels.has(refuseSkeptic) &&
     labels.has(useBladeOnSelf)
   ) {
+    if (cageCutTargets.has(cageTarget)) {
+      return resolve(
+        [
+          {
+            kind: 'sequence',
+            options: [prisonerDoor, prisonerReply, askSkeptic, acceptReward, useBladeOnSelf],
+          },
+        ],
+        [
+          '带偏执之声进入牢笼。先开口打招呼，才能按他的提示开始割断束缚。',
+          'Bring the Paranoid into the Cage. Say hello first to follow his advice and start cutting.',
+        ],
+        [giveBladeToSkeptic, refuseSkeptic, askForAlternative],
+      )
+    }
     const voiceChoices: MenuOption[] = [
       { id: giveBladeToSkeptic, when: ['带崩坏之声', 'Bring the Broken'] },
       {

@@ -52,8 +52,8 @@
       "Attempt to Out-Wait Your Destiny."
     ],
     "goal": [
-      "第一次和千变之丘交谈时，选择和她一起等待，直到永远。",
-      "During your first conversation with the Mound, choose to wait with her forever."
+      "第一次和千变之丘交谈时，选择和她永远等待。电脑版会自动存档并退出。重新打开游戏，等这段对话继续后再核对成就。",
+      "In your first conversation with the Mound, choose to wait forever. On PC the game saves and quits. Reopen it, let the conversation resume, then check the achievement."
     ],
     "cell": "",
     "grants": "quiet_1.rpy:649",
@@ -142,7 +142,7 @@
   {
     "id": "ACH_END_LOOP",
     "key": "zfinale",
-    "anchor": 307,
+    "anchor": 308,
     "title": [
       "你正走在一条林间小路上……",
       "You're on a path in the woods..."
@@ -152,8 +152,8 @@
       "And at the end of that path is a cabin."
     ],
     "goal": [
-      "带刀进入最终小屋，接受她提出的重置，让她杀死你。普通和陌生人小屋都可以。",
-      "Bring the blade into either final cabin, agree to reset and let her kill you."
+      "带刀进入普通或陌生人最终小屋，同意重置。回到林间小路后，再任选一次对话或行动，进入片尾时核对成就。",
+      "Bring the blade into either final cabin and agree to reset. Back in the woods, pick any reply or action, then check the achievement as the credits begin."
     ],
     "cell": "zfinale_7",
     "grants": "loop_ending.rpy:70",
@@ -1052,8 +1052,8 @@
       "Free someone who doesn't want to be freed"
     ],
     "goal": [
-      "在对手尝试救她，带着怀疑进入针眼。引她出去后选择给予她自由。",
-      "Try to rescue the Adversary to bring the Skeptic. Lure her out and offer her freedom."
+      "试着解救对手，带怀疑之声进入针眼。空手下楼，让她追来，跑到门口后选择给予她自由。",
+      "Try to free the Adversary and enter the Eye of the Needle with the Skeptic. Go downstairs unarmed, run for the door when she pursues you, and offer her freedom."
     ],
     "cell": "needle_14",
     "grants": "adversary_2_start.rpy:1516",
@@ -1072,8 +1072,8 @@
       "Lure a hulking foe to advantageous terrain and win."
     ],
     "goal": [
-      "带刀将她引到开阔地带。利用空间优势攻击，在屋外的战斗中取胜。",
-      "Lure her into the open with the blade. Use the extra space to attack and win outside."
+      "在对手章持刀闪避或诱敌，带被害者之声进入针眼。再次拿刀，引她到屋外，利用开阔地取胜。",
+      "Dodge or bait the Adversary with the blade to bring the Hunted to the Needle. Take the blade again, lure her outside and win in the open."
     ],
     "cell": "needle_9",
     "grants": "adversary_2_start.rpy:1764",
@@ -1152,8 +1152,8 @@
       "Fool a predator by faking your own death."
     ],
     "goal": [
-      "先躲过第一击，再装死，引她靠近查看。",
-      "Dodge the first pounce, then play dead so she comes closer."
+      "等她扑来时选「装死」。同一条箭头上的「站着不动」不会解锁这项。",
+      "Choose “Play dead” as she pounces. “Stand still” on this arrow does not grant this reward."
     ],
     "cell": "beast_9",
     "grants": "beast_1_encounter.rpy:1046",
@@ -1392,8 +1392,8 @@
       "Become your own jailer."
     ],
     "goal": [
-      "检查空镣铐，把自己铐上，反复安静等待，直到小屋腐朽。",
-      "Inspect the spare shackle. Lock yourself in and wait in silence until the cabin rots away."
+      "检查空镣铐。将自己铐进去并受困时，触发这项成就。",
+      "Inspect the empty shackle. The achievement triggers when you lock yourself in and become trapped."
     ],
     "cell": "prisoner_3",
     "grants": "prisoner_1_encounter.rpy:671",
@@ -1432,8 +1432,8 @@
       "Have a voice ruin your happy ending."
     ],
     "goal": [
-      "杀死囚徒，或等她斩下头颅后把头留下，独自离开。听怀疑之声打破虚假结局。",
-      "Kill the Prisoner or leave her severed head behind. Walk out alone and listen as the Skeptic disrupts the false ending."
+      "杀死囚徒，选择接受虚假奖励，听怀疑之声打破平静。",
+      "Kill the Prisoner, accept the false reward, and hear the Skeptic break the illusion."
     ],
     "cell": "",
     "grants": "prisoner_1_encounter.rpy:1665",
@@ -1652,8 +1652,8 @@
       "It was in her nature."
     ],
     "goal": [
-      "让女巫先走，不在楼梯上动手。眼看她把你关在里面。",
-      "Let the Witch go first and refrain from stabbing her on the stairs. Watch her lock you in."
+      "带刀下楼，让女巫先上楼。连续两次拒绝从背后刺她，直到她把你锁在小屋里。",
+      "Bring the blade downstairs and let the Witch go first. Refuse twice to stab her in the back and let her lock you inside."
     ],
     "cell": "witch_12",
     "grants": "witch_1_encounter.rpy:1321, witch_1_encounter.rpy:1535",
@@ -1672,8 +1672,8 @@
       "Directly attack a suspicious character."
     ],
     "goal": [
-      "持刀直接攻击女巫，在正面对抗中使用卑鄙手段。",
-      "Attack the Witch with the blade and fight dirty during the confrontation."
+      "持刀下楼，直接攻击女巫，和她正面对抗。",
+      "Descend with the blade and attack the Witch head-on."
     ],
     "cell": "witch_4",
     "grants": "witch_1_encounter.rpy:654",
@@ -1852,8 +1852,8 @@
       "Abandon her in a thorny prison."
     ],
     "goal": [
-      "拒绝和解并转身离开。荆棘封住去路后，选择什么都不做。",
-      "Refuse reconciliation and turn away. When the thorns block your path, do nothing."
+      "拒绝和解，转身离开。成就在走入出口前的离开段落触发。",
+      "Reject reconciliation and turn to leave. The achievement triggers on the way out."
     ],
     "cell": "thorn_7",
     "grants": "witch_2_start.rpy:1344",
@@ -1992,8 +1992,8 @@
       "Share in a Stenciled Heart before bringing it to Her."
     ],
     "goal": [
-      "在冷酷分支重新融合，交付合一的形态。",
-      "Fuse again on the harsh path and deliver the joined form."
+      "在冷酷或温柔分支重新融合，交付合一的形态。",
+      "Reunite with either the harsh or gentle Princess and deliver the fused vessel."
     ],
     "cell": "dragon_19",
     "grants": "restart_staging.rpy:156, mirror.rpy:1404",
@@ -2072,8 +2072,8 @@
       "Twist a pattern in a steely cage."
     ],
     "goal": [
-      "带刀进入，反复用刀割开束缚。割到最后再交出工具，走到杀死她的结局。",
-      "Bring the blade. Keep cutting yourself free, then hand over the implement and follow the slay ending."
+      "在囚徒章亲自结束虚假结局，带偏执之声进入牢笼。持刀下楼，先打招呼，再连续割断束缚，最后交出工具。",
+      "End the false ending yourself to bring the Paranoid. Keep the blade, say hello downstairs, cut yourself free in stages, then give her your implement."
     ],
     "cell": "cage_16",
     "grants": "cage.rpy:2549",
@@ -2172,8 +2172,8 @@
       "and the Princess and the Dragon and the Princess and the Dragon and the Princess and the Dragon and"
     ],
     "goal": [
-      "先激怒幽灵再附身，遇见冷酷公主。回到身体后走向重新融合，让你们再度合一。",
-      "Provoke the Spectre before possession to meet the harsh Princess. After separating, follow the path to fusion and become one again."
+      "回到身体后，与冷酷的她交锋，或在温柔分支选择杀死她，直到你们重新合一。",
+      "After returning to your body, fight the harsh Princess, or choose to slay the gentle one. Continue until you merge again."
     ],
     "cell": "dragon_9",
     "grants": "dragon.rpy:1897",
@@ -2192,8 +2192,8 @@
       "You know that, right?"
     ],
     "goal": [
-      "在公主与龙开场连续选择「接下来呢」，穷尽重复选项。",
-      "Keep asking what happens next in the opening of the Princess and the Dragon until the repeated option runs out."
+      "在公主与龙开场先选“等待”，再连续五次选“我们不能就这样等着，我们总得做点什么”。",
+      "In the opening of the Princess and the Dragon, choose “Wait.” Then pick “There has to be something for us to do other than wait.” five times in a row."
     ],
     "cell": "dragon_2",
     "grants": "dragon.rpy:401",
@@ -2352,8 +2352,8 @@
       "Leave a divine being with a blinding scar."
     ],
     "goal": [
-      "带逆反冲向虚无，改选把刀掷向她的眼睛。",
-      "Charge into oblivion with the Contrarian and hurl the blade at her eye."
+      "带逆反冲向虚无，先剖开她神圣的心脏，再把刀掷向她的眼睛。",
+      "Charge into the void with the Contrarian. Carve out her divine heart, then throw the blade at her eye."
     ],
     "cell": "apotheosis_10",
     "grants": "apotheosis_pristine.rpy:393",

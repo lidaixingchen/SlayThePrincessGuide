@@ -1,3 +1,24 @@
+<script lang="ts">
+import { ref as persistentRef, watch as watchReading } from 'vue'
+import type { Ref as PersistentRef } from 'vue'
+import type { Run as RecordedRun } from '../domain/planner.ts'
+import { prefs as plannerPrefs } from '../state.ts'
+
+interface RunEdit {
+  before: RecordedRun
+  after: RecordedRun
+}
+const savedEdit: PersistentRef<RunEdit | null> = persistentRef(null)
+const revealed: PersistentRef<boolean> = persistentRef(false)
+watchReading(
+  [(): string => plannerPrefs.reading.mode, (): number => plannerPrefs.level],
+  (): void => {
+    revealed.value = false
+  },
+  { flush: 'sync' },
+)
+</script>
+
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { Ref, ComputedRef } from 'vue'
@@ -5,7 +26,7 @@ import { roots, branches, cell, states, outcomes, achievements, ordered } from '
 import { logo } from '../media.ts'
 import type { Chapter, Outcome } from '../domain/catalog.ts'
 import {
-  blankRun,
+  startRun,
   buildItinerary,
   canUse,
   record,
@@ -18,8 +39,24 @@ import {
   LAST_EMPTY,
   full,
   matchesState,
+  emptyKey,
+  deliveryCount,
+  runStatus,
+  runCount,
+  setCruelReplies,
+  entryAvailability,
 } from '../domain/planner.ts'
-import type { Ending, Run, Status, Slot, Forecast, Suggestion, ActiveRoute } from '../domain/planner.ts'
+import type {
+  Ending,
+  Run,
+  Status,
+  Slot,
+  Forecast,
+  Suggestion,
+  ActiveRoute,
+  EntryAvailability,
+} from '../domain/planner.ts'
+import { plannerLabels, plannerStatus, entryReasonText } from '../i18n/planner.ts'
 import {
   t,
   bi,
@@ -33,7 +70,6 @@ import {
   openReference,
   uiText,
   showGroup,
-  flash,
 } from '../state.ts'
 import type { PlanTab } from '../state.ts'
 import Glyph from './Glyph.vue'
@@ -52,28 +88,21 @@ const endingBadges: Record<Ending, string> = {
   slay_whoops: 'ACH_END_SLAY_ALT',
 }
 const tabs: PlanTab[] = ['currentRun', 'plans', 'collection']
-const revealed: Ref<boolean> = ref(false)
 const showPlanner: ComputedRef<boolean> = computed(
   (): boolean => prefs.level === 4 && (prefs.reading.mode === 'full' || revealed.value),
-)
-watch(
-  [(): string => prefs.reading.mode, (): number => prefs.level],
-  (): void => {
-    revealed.value = false
-  },
-  { flush: 'sync' },
 )
 function revealPlanner(): void {
   level(4)
   revealed.value = true
 }
-const source: Ref<string> = ref(run.value.active?.origin ?? roots[0]!.key)
+function currentOrigin(active?: ActiveRoute): string {
+  return active ? active.origin : roots[0]!.key
+}
+const source: Ref<string> = ref(currentOrigin(run.value.active))
 const entry: Ref<string> = ref(run.value.active?.key ?? source.value)
 const targets: ComputedRef<Chapter[]> = computed((): Chapter[] =>
-  ordered.filter(
-    (g: Chapter): boolean =>
-      branches.some((o: Outcome): boolean => o.key === g.key && o.origins.includes(source.value)) &&
-      (!run.value.active || canUse(run.value, source.value, g.key) === 'open'),
+  ordered.filter((g: Chapter): boolean =>
+    branches.some((o: Outcome): boolean => o.key === g.key && o.origins.includes(source.value)),
   ),
 )
 const choices: ComputedRef<Outcome[]> = computed((): Outcome[] =>
@@ -82,15 +111,22 @@ const choices: ComputedRef<Outcome[]> = computed((): Outcome[] =>
       o.key === entry.value && o.origins.includes(source.value) && matchesState(run.value, o),
   ),
 )
-const picked: Ref<string> = ref(choices.value[0]!.id)
-const option: ComputedRef<Outcome> = computed(
-  (): Outcome => outcomes.get(picked.value) ?? choices.value[0]!,
+const picked: Ref<string> = ref(choices.value[0]?.id ?? '')
+const option: ComputedRef<Outcome | undefined> = computed(
+  (): Outcome | undefined =>
+    choices.value.find((choice: Outcome): boolean => choice.id === picked.value) ?? choices.value[0],
 )
 const restrict: Ref<boolean> = ref(false)
 const confirm: Ref<boolean> = ref(false)
-const undo: Ref<Run | null> = ref(null)
+const undo: ComputedRef<RunEdit | null> = computed((): RunEdit | null =>
+  savedEdit.value?.after === run.value ? savedEdit.value : null,
+)
 const completed: ComputedRef<Forecast> = computed((): Forecast => forecast(run.value))
+const canRecord: ComputedRef<boolean> = computed((): boolean => runStatus(run.value) !== 'unrecorded')
 const status: ComputedRef<Status> = computed((): Status => canUse(run.value, source.value, entry.value))
+const availability: ComputedRef<EntryAvailability> = computed(
+  (): EntryAvailability => entryAvailability(run.value, source.value, entry.value),
+)
 const emptyStatus: ComputedRef<Status> = computed(
   (): Status => canUse(run.value, source.value, entry.value, true),
 )
@@ -107,14 +143,20 @@ const RECOMMENDATIONS: number = 4
 const next: ComputedRef<Suggestion[]> = computed((): Suggestion[] =>
   suggest(run.value, missing.value, restrict.value).slice(0, RECOMMENDATIONS),
 )
-const mirrors: ComputedRef<number> = computed((): number => Math.min(CAPACITY - 1, run.value.slots.length))
+const cruel: ComputedRef<number | null> = computed((): number | null => runCount(run.value, 'cruel'))
+const empty: ComputedRef<number | null> = computed((): number | null => runCount(run.value, 'empty'))
+const delivered: ComputedRef<number> = computed((): number => deliveryCount(run.value))
+const mirrors: ComputedRef<number[]> = computed((): number[] => {
+  const limit: number = Math.min(CAPACITY - 1, delivered.value)
+  const counts: number[] = Array.from({ length: limit + 1 }, (_: unknown, count: number): number => count)
+  if (cruel.value !== null && cruel.value > limit) counts.push(cruel.value)
+  return counts
+})
 const steps: ComputedRef<Slot[]> = computed((): Slot[] => redRounds(run.value))
 const redCount: ComputedRef<number> = computed(
   (): number => steps.value.filter((s: Slot): boolean => s.red).length,
 )
-const endOfRun: ComputedRef<boolean> = computed(
-  (): boolean => full(run.value) || run.value.empty >= LAST_EMPTY,
-)
+const endOfRun: ComputedRef<boolean> = computed((): boolean => full(run.value) || emptyKey(run.value))
 const stateName = (item: Outcome): string =>
   states.filter((o: Outcome): boolean => o.key === item.key).length > 1
     ? localName(item.key) + ' · ' + bi(item.title)
@@ -124,33 +166,36 @@ const blockedNames: ComputedRef<string> = computed((): string =>
   completed.value.blocked.map((s: Slot): string => localName(s.key)).join(' / '),
 )
 const lockLast: ComputedRef<boolean> = computed(
-  (): boolean => run.value.slots.length === 1 && run.value.away.includes('stranger'),
+  (): boolean => delivered.value === 1 && run.value.away.includes('stranger'),
 )
 function replace(nextRun: Run): void {
-  undo.value = run.value
+  const before: Run = run.value
   run.value = nextRun
+  savedEdit.value = { before, after: run.value }
   confirm.value = false
 }
 function restore(): void {
   if (undo.value) {
-    run.value = undo.value
-    undo.value = null
+    run.value = undo.value.before
+    savedEdit.value = null
   }
   confirm.value = false
 }
 function reset(): void {
-  if (confirm.value) replace(blankRun())
+  if (confirm.value) replace(startRun())
   else confirm.value = true
 }
 function recordPicked(): void {
-  if (status.value === 'open') replace(record(run.value, option.value.id, source.value))
+  if (canRecord.value && status.value === 'open' && option.value)
+    replace(record(run.value, option.value.id, source.value))
 }
 function fromEmpty(): void {
-  if (emptyStatus.value === 'open') replace(reserve(run.value, source.value, entry.value))
+  if (canRecord.value && emptyStatus.value === 'open')
+    replace(reserve(run.value, source.value, entry.value))
 }
 function remove(i: number): void {
   const slots: Slot[] = run.value.slots.filter((_: Slot, index: number): boolean => i !== index)
-  replace({ ...run.value, slots, cruel: Math.min(run.value.cruel, slots.length) })
+  replace({ ...run.value, slots })
 }
 function move(i: number, by: number): void {
   const slots: Slot[] = run.value.slots.slice()
@@ -159,16 +204,35 @@ function move(i: number, by: number): void {
   replace({ ...run.value, slots })
 }
 function chooseOrigin(): void {
-  entry.value = source.value
+  entry.value =
+    run.value.active &&
+    targets.value.some((chapter: Chapter): boolean => chapter.key === run.value.active?.key)
+      ? run.value.active.key
+      : source.value
   chooseEntry()
 }
 function chooseEntry(): void {
-  picked.value = choices.value[0]!.id
+  picked.value = choices.value[0]?.id ?? ''
 }
-function loadPlan(nextRun: Run): void {
-  replace(nextRun)
-  view.planTab = 'currentRun'
-  flash('done')
+function chooseSuggestion(suggestion: Suggestion): void {
+  source.value = suggestion.origin
+  entry.value = suggestion.key
+  picked.value = suggestion.id
+}
+function changeCruel(event: Event): void {
+  if (!canRecord.value) return
+  const choice: string = (event.currentTarget as HTMLSelectElement).value
+  replace(setCruelReplies(run.value, choice === '' ? null : Number(choice)))
+}
+function inspectPlan(plan: Run): void {
+  const nextSlot: Slot | undefined =
+    plan.slots.find(
+      (slot: Slot): boolean =>
+        !run.value.slots.some(
+          (existing: Slot): boolean => existing.id === slot.id && existing.origin === slot.origin,
+        ),
+    ) ?? plan.slots[0]
+  if (nextSlot) slotInfo(nextSlot)
 }
 function redTable(): void {
   openReference('redRules')
@@ -177,9 +241,13 @@ function goal(id: string): void {
   preview({ kind: 'achievement', id })
 }
 function slotInfo(s: Slot): void {
-  if (s.certain) preview({ kind: 'memory', id: outcomes.get(s.id)!.cell, origin: s.origin })
-  else showGroup(s.key, 'guide', s.origin)
+  if (s.certain && s.origin) preview({ kind: 'memory', id: outcomes.get(s.id)!.cell, origin: s.origin })
+  else if (prefs.reading.mode === 'full') showGroup(s.key, 'guide', s.origin)
 }
+const chapterAvailability = (key: string): string =>
+  bi(entryReasonText(entryAvailability(run.value, source.value, key).reason))
+const slotOriginLabel = (slot: Slot): string =>
+  slot.origin ? localName(slot.origin) : bi(plannerLabels.unknownOrigin)
 watch(
   (): PlanTab => view.planTab,
   (): void => {
@@ -190,7 +258,7 @@ watch(
   (): ActiveRoute | undefined => run.value.active,
   (active: ActiveRoute | undefined): void => {
     if (active) {
-      source.value = active.origin
+      source.value = currentOrigin(active)
       entry.value = active.key
       chooseEntry()
     }
@@ -225,7 +293,10 @@ watch(
     </div>
     <template v-if="view.planTab === 'currentRun'">
       <div class="plan-top">
-        <p class="fine">{{ t('simulated') }}</p>
+        <div>
+          <strong :data-run-status="runStatus(run)">{{ bi(plannerStatus[runStatus(run)]) }}</strong>
+          <p class="fine">{{ bi(canRecord ? plannerLabels.currentNote : plannerLabels.startToRecord) }}</p>
+        </div>
         <div class="row-opts">
           <button v-if="undo" class="small-link" @click="restore">
             <Glyph name="undo" :size="14" />{{ t('undo') }}
@@ -234,14 +305,22 @@ watch(
           <button class="small-link" @click="reset">{{ t(confirm ? 'confirmRun' : 'newRun') }}</button>
         </div>
       </div>
+      <p v-if="run.unresolvedSlots" class="fine">
+        {{ bi(plannerLabels.unresolvedDeliveries).replace('{count}', String(run.unresolvedSlots)) }}
+      </p>
       <div class="slots">
         <div v-for="i in CAPACITY" :key="i" :class="['plan-slot', { filled: run.slots[i - 1] }]">
-          <small class="slot-index">{{ i }}</small>
+          <small class="slot-index">{{ run.unresolvedSlots && i <= delivered ? '·' : i }}</small>
           <template v-if="run.slots[i - 1]">
-            <button class="slot-info" @click="slotInfo(run.slots[i - 1]!)">
+            <button
+              class="slot-info"
+              :data-goal="outcomes.get(run.slots[i - 1]!.id)?.cell"
+              @click="slotInfo(run.slots[i - 1]!)"
+            >
               <img :src="logo(run.slots[i - 1]!.key)" alt="" />
               <strong>{{ localName(run.slots[i - 1]!.key) }}</strong>
               <span>{{ summary(run.slots[i - 1]!) }}</span>
+              <small>{{ slotOriginLabel(run.slots[i - 1]!) }}</small>
               <small :class="{ red: run.slots[i - 1]!.red }">{{
                 i === 1 && completed.special ? t('skip') : t(run.slots[i - 1]!.red ? 'red' : 'normal')
               }}</small>
@@ -271,7 +350,8 @@ watch(
             </div>
           </template>
           <div v-else class="slot-empty">
-            <Glyph name="heart" :size="32" /><span>{{ t('placeholder') }}</span>
+            <Glyph name="heart" :size="32" />
+            <span>{{ i <= delivered ? bi(plannerLabels.unresolvedDelivery) : t('placeholder') }}</span>
           </div>
         </div>
       </div>
@@ -280,7 +360,7 @@ watch(
           <template v-if="!endOfRun">
             <div class="line-heading">
               <h2>{{ t('addVessel') }}</h2>
-              <small>{{ uiText(run.slots.length, CAPACITY) }}</small>
+              <small>{{ uiText(delivered, CAPACITY) }}</small>
             </div>
             <aside v-if="run.active" class="save-box" data-active-route>
               <Glyph name="bookmark" />
@@ -295,9 +375,12 @@ watch(
                 }}<select
                   v-model="source"
                   data-pick="origin"
-                  :disabled="!!run.active"
+                  :disabled="!!run.active?.origin"
                   @change="chooseOrigin"
                 >
+                  <option v-if="run.active && !run.active.origin" value="" disabled>
+                    {{ bi(plannerLabels.pickOrigin) }}
+                  </option>
                   <option v-for="g in roots" :key="g.key" :value="g.key">
                     {{ bi(g.title) }}{{ locks.includes(g.key) ? ' · ' + t('used') : '' }}
                   </option>
@@ -306,7 +389,9 @@ watch(
               <label
                 >{{ t('chapter')
                 }}<select v-model="entry" data-pick="chapter" @change="chooseEntry">
-                  <option v-for="g in targets" :key="g.key" :value="g.key">{{ bi(g.title) }}</option>
+                  <option v-for="g in targets" :key="g.key" :value="g.key">
+                    {{ bi(g.title) }} · {{ chapterAvailability(g.key) }}
+                  </option>
                 </select></label
               >
               <label
@@ -325,19 +410,27 @@ watch(
               </button>
             </div>
             <div class="row-opts">
-              <button class="action ink" data-deliver :disabled="status !== 'open'" @click="recordPicked">
+              <button
+                class="action ink"
+                data-deliver
+                :disabled="!canRecord || status !== 'open' || !option"
+                @click="recordPicked"
+              >
                 <Glyph name="plus" :size="17" />{{ t(status === 'open' ? 'addVessel' : status) }}
               </button>
               <button
                 class="action"
                 data-return
-                :disabled="emptyStatus !== 'open'"
+                :disabled="!canRecord || emptyStatus !== 'open'"
                 :title="t(emptyStatus)"
                 @click="fromEmpty"
               >
                 {{ t('emptyReturn') }}
               </button>
             </div>
+            <p v-if="availability.state === 'unknown'" class="fine" data-entry-availability="unknown">
+              {{ bi(entryReasonText(availability.reason)) }}
+            </p>
             <p class="restriction" v-if="emptyStatus !== 'open'">{{ t(emptyStatus) }}</p>
           </template>
           <div class="line-heading">
@@ -346,16 +439,17 @@ watch(
           </div>
           <p class="fine">{{ t('reverseOrder') }}</p>
           <div class="rounds">
-            <span v-for="s in steps" :key="s.origin" :class="{ red: s.red }">{{ localName(s.key) }}</span>
+            <span v-for="s in steps" :key="s.id" :class="{ red: s.red }">{{ localName(s.key) }}</span>
           </div>
           <p v-if="completed.blocked.length" class="restriction">
             {{ t('blockedBy') }} · {{ blockedNames }}
           </p>
-          <p v-else-if="run.slots.length" class="red fine">{{ t('redReady') }}</p>
+          <p v-else-if="run.slots.length && completed.eligible" class="red fine">{{ t('redReady') }}</p>
           <label class="mirror-setting"
             >{{ t('mirror')
-            }}<select v-model.number="run.cruel" data-pick="cruel">
-              <option v-for="n in mirrors + 1" :key="n" :value="n - 1">{{ n - 1 }}</option>
+            }}<select :value="cruel ?? ''" :disabled="!canRecord" data-pick="cruel" @change="changeCruel">
+              <option value="">{{ bi(plannerLabels.unknownCount) }}</option>
+              <option v-for="n in mirrors" :key="n" :value="n">{{ n }}</option>
             </select></label
           >
           <p class="fine">{{ t('mirrorNote') }}</p>
@@ -368,26 +462,49 @@ watch(
             </button>
           </div>
           <div class="forecast">
-            <strong v-if="run.slots.length">{{ t(completed.special ? 'special' : 'regular') }}</strong>
+            <strong v-if="run.slots.length && !run.unresolvedSlots">
+              {{ t(completed.special ? 'special' : 'regular') }}
+            </strong>
             <p class="fine" v-if="!endOfRun">{{ t('requiredFive') }}</p>
             <button
               v-for="end in completed.endings"
               :key="end"
               :data-ending="end"
+              :data-goal="endingBadges[end]"
               @click="goal(endingBadges[end])"
             >
               <Glyph name="diamond" :size="12" /><span>{{ t(end) }}</span
               ><Glyph name="right" :size="15" />
             </button>
+            <template v-if="completed.possibleEndings.length">
+              <p class="fine">{{ bi(plannerLabels.possibleEndings) }}</p>
+              <button
+                v-for="end in completed.possibleEndings"
+                :key="end"
+                :data-ending="end"
+                data-ending-state="unknown"
+                :data-goal="endingBadges[end]"
+                @click="goal(endingBadges[end])"
+              >
+                <Glyph name="diamond" :size="12" /><span>{{ t(end) }}</span>
+                <Glyph name="right" :size="15" />
+              </button>
+            </template>
           </div>
           <div class="run-flags">
             <p>
-              {{ t('returnCount') }} <strong>{{ uiText(run.empty, LAST_EMPTY) }}</strong>
+              {{ t('returnCount') }}
+              <strong data-empty-count>{{
+                empty === null ? bi(plannerLabels.unknownCount) : uiText(empty, LAST_EMPTY)
+              }}</strong>
             </p>
             <p>
               {{ t('entered') }} <span>{{ locks.map(localName).join(' · ') || t('none') }}</span>
             </p>
             <small>{{ t('returnAdvice') }}</small>
+            <small v-if="empty !== null && empty < LAST_EMPTY && completed.canReturn">
+              {{ bi(plannerLabels.nextEmptyThreshold).replace('{count}', String(empty + 1)) }}
+            </small>
           </div>
           <template v-if="!endOfRun">
             <div class="line-heading">
@@ -398,14 +515,18 @@ watch(
             </div>
             <p class="fine">{{ t('suggestInfo') }}</p>
             <div class="next-pick" v-for="n in next" :key="n.id">
-              <button @click="preview({ kind: 'memory', id: n.cell, origin: n.origin })">
+              <button
+                :data-goal="n.cell"
+                @click="preview({ kind: 'memory', id: n.cell, origin: n.origin })"
+              >
                 <strong>{{ localName(n.key) }}</strong
                 ><small>{{ localName(n.origin) }} · {{ bi(n.title) }}</small>
+                <small>{{ bi(entryReasonText(entryAvailability(run, n.origin, n.key).reason)) }}</small>
               </button>
               <ToolButton
-                :label="t('planEntry') + ' · ' + localName(n.key)"
-                icon="plus"
-                @click="replace(record(run, n.id, n.origin))"
+                :label="bi(plannerLabels.selectDelivery) + ' · ' + localName(n.key)"
+                icon="right"
+                @click="chooseSuggestion(n)"
               />
             </div>
             <p class="fine" v-if="!next.length">{{ t('noSuggestion') }}</p>
@@ -430,14 +551,21 @@ watch(
         <div class="line-heading">
           <h2>{{ t('run') }} {{ j + 1 }}</h2>
           <small>{{ uiText(plan.slots.length, CAPACITY) }}</small>
-          <button class="small-link" @click="loadPlan(plan)">{{ t('copyPlan') }}</button>
+          <button v-if="plan.slots.length" class="small-link" @click="inspectPlan(plan)">
+            {{ bi(plannerLabels.lookupDelivery) }}
+          </button>
         </div>
         <div class="schedule">
-          <button v-for="s in plan.slots" :key="s.origin" @click="slotInfo(s)">
+          <button
+            v-for="s in plan.slots"
+            :key="s.id"
+            :data-goal="outcomes.get(s.id)?.cell"
+            @click="slotInfo(s)"
+          >
             <img :src="logo(s.key)" alt="" loading="lazy" />
             <span
               ><strong>{{ localName(s.key) }}</strong
-              ><small>{{ localName(s.origin) }} · {{ summary(s) }}</small></span
+              ><small>{{ slotOriginLabel(s) }} · {{ summary(s) }}</small></span
             >
           </button>
         </div>
@@ -452,7 +580,7 @@ watch(
       <div class="vessel-index">
         <div v-for="s in states" :key="s.state" class="vessel-line">
           <CheckMark kind="vessels" :id="s.state" :label="stateName(s)" />
-          <button @click="preview({ kind: 'memory', id: s.cell })">
+          <button :data-goal="s.cell" @click="preview({ kind: 'memory', id: s.cell })">
             <img :src="logo(s.key)" alt="" loading="lazy" /><span
               >{{ stateName(s) }}<small>{{ bi(achievements.get(s.achievement)!.title) }}</small></span
             >

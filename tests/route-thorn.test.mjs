@@ -5,6 +5,7 @@ import { detailSteps } from '../src/domain/catalog.ts'
 import { indexChoices } from '../src/domain/choices.ts'
 import { walkMenu } from '../src/domain/walk-menu.ts'
 import { walkSource } from '../src/domain/walk-progress.ts'
+import { mapRoute, routeExits } from '../src/domain/navigation.ts'
 
 const key = 'thorn'
 const origin = 'witch'
@@ -99,4 +100,62 @@ test('女巫的荒野入口按两条路径展示各自完整的操作', () => {
     [...takeBlade, ...goDown, ...witch(625, 1032)],
     [...goDown, ...witch(565, 1981)],
   )
+})
+
+test('棘刺亲吻与普通松绑各走自己的出口，女巫交刀须先拿刀', () => {
+  for (const [id, end, actions, excluded] of [
+    ['thorn_15', 934, [405, 935, 934], [512]],
+    ['thorn_8', 513, [512, 513], [935, 934]],
+  ]) {
+    const route = mapRoute(key, origin, end, id)
+    let last = -1
+    for (const point of [256, 258, 257, 260, 390, ...actions]) {
+      last = route.nodes.indexOf(point, last + 1)
+      assert.ok(last >= 0, id + ' / ' + point)
+    }
+    for (const point of [259, ...excluded]) assert.ok(!route.nodes.includes(point), id + ' / ' + point)
+    assert.equal(route.status, 'complete')
+    const exits = routeExits(route, route.nodes.indexOf(511), 4)
+    const ordinary = exits.find(({ option }) => option === 512)
+    assert.equal(ordinary.recommended, id === 'thorn_8')
+    assert.equal(ordinary.returnsToTarget, id === 'thorn_8' ? 'yes' : 'no')
+  }
+})
+
+test('持刀上楼后可以选择背刺，也可以连续拒绝两次', () => {
+  for (const id of [
+    'witch_11',
+    'witch_12',
+    'witch_13',
+    'witch_14',
+    'witch_15',
+    'ACH_WITCH_FOOL',
+    'ACH_WITCH_BETRAY',
+  ]) {
+    const context = {
+      key: 'witch',
+      origin: '',
+      track: { kind: id.startsWith('ACH_') ? 'achievement' : 'memory', id },
+    }
+    const betrayal = ['witch_11', 'ACH_WITCH_BETRAY'].includes(id)
+    const route = mapRoute('witch', '', undefined, id)
+    assert.deepEqual(
+      route.nodes.filter((p) => [258, 259, 396, 398, 399, 400].includes(p)),
+      [258, 396, 398, betrayal ? 400 : 399],
+      id,
+    )
+    const menu = walkMenu(choiceFor({ id: 'goal-' + id }, 'witch', ''), context)
+    const steps = [
+      ...takeBlade,
+      ...goDown,
+      ...witch(101, 312, 1093, 1109, 1137),
+      ...witch(...(betrayal ? [1190] : [1171, 1183])),
+    ]
+    expectSequences(menu, steps)
+    const intro = walkMenu(choiceFor({ id: 'witch-meet-witch' }, 'witch', ''), context)
+    assert.equal(
+      intro.groups.some((g) => g.kind === 'choose'),
+      false,
+    )
+  }
 })

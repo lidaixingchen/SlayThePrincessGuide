@@ -110,6 +110,7 @@ test('剃刀在拿刀菜单就遵照成就或记忆，普通路线保留两种�
   for (const track of [
     { kind: 'achievement', id: 'ACH_RAZOR_FINAL' },
     { kind: 'achievement', id: 'ACH_RAZOR' },
+    { kind: 'memory', id: 'razor_3' },
     { kind: 'memory', id: 'razor_13' },
     { kind: 'memory', id: 'razor_16' },
     { kind: 'memory', id: 'razor_17' },
@@ -122,6 +123,7 @@ test('剃刀在拿刀菜单就遵照成就或记忆，普通路线保留两种�
   for (const track of [
     { kind: 'achievement', id: 'ACH_RAZOR_PACIFISM' },
     { kind: 'achievement', id: 'ACH_RAZORHEART' },
+    { kind: 'memory', id: 'razor_9' },
     { kind: 'memory', id: 'razor_14' },
     { kind: 'memory', id: 'razor_15' },
     { kind: 'memory', id: 'razor_18' },
@@ -192,11 +194,22 @@ test('囚徒的座位在同一子菜单，攻击在另外的交谈菜单', () =>
   const sit = 'prisoner_1_encounter:71'
   const menu = plan('prisoner', [...table, sit], [...seats, attack])
   expectGroups(menu, [
-    ['sequence', table],
-    ['choose', [sit, attack]],
+    ['sequence', [...table, sit]],
     ['choose', seats],
   ])
-  assert.deepEqual(menu.others, [])
+  assert.deepEqual(
+    menu.others.map((item) => item.option),
+    [attack],
+  )
+  for (const [id, seat] of [
+    ['prisoner_17', seats[0]],
+    ['ACH_PRISONER_RESTLESS', seats[1]],
+  ]) {
+    const track = { id, kind: id.startsWith('ACH_') ? 'achievement' : 'memory' }
+    expectGroups(plan('prisoner', [...table, sit], [...seats, attack], track), [
+      ['sequence', [...table, sit, seat]],
+    ])
+  }
 })
 
 test('巢穴的反击与继续闪避是两种走法，伸手与退缩是同一菜单的两项', () => {

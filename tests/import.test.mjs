@@ -5,7 +5,16 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { readFileData, merge, exportNotes, progressDifference } from '../src/domain/import.ts'
 import { readFields } from '../src/domain/renpy.ts'
-import { blankRun, record, projectState, suggest, buildItinerary } from '../src/domain/planner.ts'
+import {
+  blankRun,
+  startRun,
+  runStatus,
+  runCount,
+  record,
+  projectState,
+  suggest,
+  buildItinerary,
+} from '../src/domain/planner.ts'
 import { blankProgress } from '../src/domain/catalog.ts'
 import { walkContextKey } from '../src/domain/walk-progress.ts'
 
@@ -52,7 +61,7 @@ test('同名时间戳、假值和普通剧情文本不会解锁记忆，引用�
   assert.equal(decoded.kind, 'persistent')
 })
 test('本地攻略进度可导出、恢复周目和合并，重复合并幂等', async () => {
-  const run = record(blankRun(), 'stranger-merge')
+  const run = record(startRun(), 'stranger-merge')
   const progress = { ...blankProgress(), images: ['den_7'], badges: ['ACH_DEN_LION'] }
   const steps = {
     [walkContextKey({ key: 'witch', origin: '', track: null })]: {
@@ -66,6 +75,33 @@ test('本地攻略进度可导出、恢复周目和合并，重复合并幂等',
   const merged = merge({ ...blankProgress(), images: ['den_3'] }, parsed.progress)
   assert.deepEqual(merged.images, ['den_3', 'den_7'])
   assert.deepEqual(merge(merged, parsed.progress), merged)
+})
+test('攻略备份原样保留未记录、明确开始和存档导入的周目', async () => {
+  const backup = (run) => readFileData(Buffer.from(exportNotes(blankProgress(), run, {})))
+  const blank = await backup(blankRun())
+  const started = await backup(startRun())
+  const imported = await backup(projectState({ first_mound: 'stranger', loops_destroyed: 1 }))
+  assert.equal(runStatus(blank.run), 'unrecorded')
+  assert.equal(runStatus(started.run), 'started')
+  assert.equal(runCount(started.run, 'empty'), 0)
+  assert.equal(runStatus(imported.run), 'imported')
+  assert.equal(runCount(imported.run, 'empty'), 1)
+  assert.equal(runCount(imported.run, 'cruel'), null)
+  const wild = projectState({ wild_encountered: false, witch_encountered: true })
+  assert.deepEqual((await backup(wild)).run, wild)
+})
+test('导入的共享章节保留可能来源，备份来回不会变成已确定来源', async () => {
+  const run = projectState({ first_mound: 'wildnerves', loops_finished: 1, current_princess: 'fury' })
+  const restored = await readFileData(Buffer.from(exportNotes(blankProgress(), run, {})))
+  assert.deepEqual(restored.run, run)
+  assert.deepEqual(run.slots[0].possibleOrigins, ['beast', 'witch'])
+  assert.deepEqual(run.active.possibleOrigins, ['adversary', 'tower'])
+})
+test('备份保留存档可确定的交付总数，不补写形态未知的容器', async () => {
+  const imported = projectState({ first_mound: 'stranger', loops_finished: 3 })
+  const backedUp = await readFileData(Buffer.from(exportNotes(blankProgress(), imported, {})))
+  assert.deepEqual(backedUp.run, imported)
+  assert.deepEqual(backedUp.progress.vessels, [])
 })
 test('存档字典分批写入时读取末批字段，导出再导入保留进行中的章节', async () => {
   const raw = toBuf([

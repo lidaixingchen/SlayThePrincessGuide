@@ -5,6 +5,7 @@ import type { WalkContext } from './walk-progress.ts'
 export interface MenuItem {
   label: Pair
   when?: Pair
+  optional?: boolean
   outcome?: Alternative
 }
 
@@ -13,6 +14,7 @@ export type BladeState = 'armed' | 'unarmed'
 export interface MenuGroup {
   kind: 'sequence' | 'choose' | 'single' | 'reference'
   blade?: BladeState
+  alternative?: boolean
   title?: Pair
   options: MenuItem[]
 }
@@ -26,12 +28,14 @@ export interface MenuPlan {
 export interface MenuOption {
   id: string
   when?: Pair
+  optional?: boolean
   showOutcome?: boolean
 }
 
 export interface MenuGroupSpec {
   kind: MenuGroup['kind']
   blade?: BladeState
+  alternative?: boolean
   title?: Pair
   options: readonly (string | MenuOption)[]
 }

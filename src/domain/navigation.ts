@@ -1,6 +1,10 @@
 import rawChart from '../data/chart.json' with { type: 'json' }
 import rawNames from '../data/captions.json' with { type: 'json' }
 import rawFacts from '../data/facts.json' with { type: 'json' }
+import mapRules from '../data/map-path-rules.json' with { type: 'json' }
+import verifiedMenus from '../data/walk-menu.json' with { type: 'json' }
+import { alternativeActions, eventPoint, eventTarget } from './map-events.ts'
+import type { MapEvent } from './map-events.ts'
 import {
   atTier,
   START,
@@ -10,14 +14,29 @@ import {
   chapter,
   chapterTier,
   ordered,
+  achievements,
+  memories,
   variant,
   variants,
   awards,
   visibleMemory,
   awardTier,
-  entrySteps,
+  detailSteps,
 } from './catalog.ts'
 import type { Language, Pair, Tier, Chapter, Achievement, Memory, Step, Variant } from './catalog.ts'
+import type { ReadingMode } from './reading.ts'
+import { advancePathVisit, applyPathRule, checkRequirement, findMapPath } from './map-path.ts'
+import type {
+  ConditionResult,
+  MapConditions,
+  PathEdge,
+  PathPlan,
+  PathRequirement,
+  PathResult,
+  PathRule,
+  PathVisit,
+  PathWaypoint,
+} from './map-path.ts'
 export interface Box {
   x: number
   y: number
@@ -25,17 +44,50 @@ export interface Box {
   h: number
 }
 export interface Vertex extends Box {
+  id: string
+  revealWith?: string
   n: number
   key: string
   size: number
   ink: string
   box?: Box
   cover?: boolean
-  image?: boolean
+  image?: string
 }
 export interface Route {
   nodes: number[]
   arrows: number[]
+}
+export interface MapStepLocation {
+  id: string
+  scene: string
+  point: number
+  index: number
+}
+export interface MapRouteResult extends Route {
+  key: string
+  origin: string
+  goal: string
+  target: number
+  visits: PathVisit[]
+  segments: PathEdge[]
+  steps: MapStepLocation[]
+  status: 'complete' | 'partial' | 'note' | 'collection'
+  clue: boolean
+  action?: string
+  issue?: 'conflict' | 'unknown' | 'disconnected' | 'range'
+  blocked?: MapRouteBlock
+  nextStep?: string
+  plan: PathPlan
+}
+export interface MapRouteOptions {
+  action?: string
+  conditions?: MapConditions
+}
+export interface MapRouteBlock {
+  from: number
+  point: number
+  conditions: MapExitCondition[]
 }
 export type Edge = readonly [number, number, number, ...number[]]
 export interface Fact {
@@ -61,9 +113,17 @@ export interface Hit {
   level: Tier
   keywords: string
   sub?: Pair
+  point?: number
+  origin?: string
 }
 export const area: { width: number; height: number } = { width: rawChart.width, height: rawChart.height }
 export const vertices: Vertex[] = rawChart.vertices
+const vertexIndex: Map<string, number> = new Map(
+  vertices.map((vertex: Vertex, index: number): [string, number] => [vertex.id, index]),
+)
+function mapPoint(id: string): number {
+  return vertexIndex.get(id)!
+}
 export const edges: Edge[] = rawChart.edges as unknown as Edge[]
 export const captions: Pair[] = rawNames as unknown as Pair[]
 export const facts: Fact[] = rawFacts as unknown as Fact[]
@@ -139,7 +199,21 @@ function razorCabinNodes(): Set<number> {
   return nodes
 }
 const razorCabin: Set<number> = razorCabinNodes()
+const achievementOnly: Map<number, Tier> = new Map(
+  awards
+    .filter(
+      (award: Achievement): boolean => award.key !== 'razor' && awardTier(award) > chapterTier(award.key),
+    )
+    .flatMap((award: Achievement): [number, Tier][] =>
+      (marks.get(award.anchor) ?? [])
+        .filter((point: number): boolean => vertices[point]!.key === award.key)
+        .map((point: number): [number, Tier] => [point, awardTier(award)]),
+    ),
+)
 function minLevel(v: Vertex, id: number): Tier {
+  if (v.revealWith) return chapterTier(v.revealWith)
+  const tier: Tier | undefined = achievementOnly.get(id)
+  if (tier !== undefined) return tier
   if (FINAL_NOTES.has(v.n)) return 4
   if (LATER_TITLES.has(v.n) || (v.key === 'razor' && !razorCabin.has(id))) return 3
   if ((voiceAnchors.has(v.n) || v.n === VOICE_NAMES) && v.key === START) return 2
@@ -154,8 +228,11 @@ export const factTier = (f: Fact): Tier =>
 export const visibleFact = (f: Fact, level: Tier): boolean => factTier(f) <= level
 export const OPENING: number = fromGroup(START)
 const ORIGIN: number = fromGroup(BETWEEN)
+const anchorPoints: Readonly<Record<string, string | undefined>> = mapRules.anchorPoints
 export const focusAt = (key: string, origin: string, anchor: number): number => {
   if (anchor === chapter(key).anchor) return fromGroup(key, origin)
+  const operation: string | undefined = anchorPoints[key + '/' + anchor]
+  if (operation !== undefined) return mapPoint(operation)
   const ids: number[] = marks.get(anchor) ?? []
   if (ids.length > 1) {
     const local: boolean = ids.some((id: number): boolean => vertices[id]!.key === key)
@@ -175,10 +252,6 @@ export const focusAt = (key: string, origin: string, anchor: number): number => 
     pin(anchor)
   )
 }
-const join = (a: Route, b: Route): Route => ({
-  nodes: [...new Set([...a.nodes, ...b.nodes])],
-  arrows: [...new Set([...a.arrows, ...b.arrows])],
-})
 const one = (id: number): Route => ({ nodes: [id], arrows: [] })
 const paths: Map<string, Route> = new Map()
 const PATH_CACHE: number = 1000
@@ -217,66 +290,511 @@ export function arcPath(start: number, end: number): Route {
 }
 
 export function pathTo(end: number): Route {
-  const key: string = vertices[end]!.key
-  const start: number = key === BETWEEN || key === FINALE ? ORIGIN : OPENING
-  const route: Route = arcPath(start, end)
-  if (route.nodes.length) return route
-  const gate: number = fromGroup(key)
-  return join(arcPath(start, gate), one(end))
+  return mapRoute(vertices[end]!.key, originAt(end), end)
 }
-// “解救她”等文字分布在多个分支。只有位于本入口和本章之间的选项才能作为途经点。
-function guided(start: number, end: number, hints: number[]): Route {
-  let route: Route = one(start)
-  let cursor: number = start
-  for (const n of hints) {
-    if (cursor === end) break
-    const candidates: number[] = marks.get(n) ?? []
-    let best: Route | undefined
-    let length: number = Infinity
-    for (const id of candidates) {
-      const head: Route = arcPath(cursor, id)
-      if (!head.nodes.length) continue
-      const tail: Route = arcPath(id, end)
-      if (tail.nodes.length && head.nodes.length + tail.nodes.length < length) {
-        best = head
-        length = head.nodes.length + tail.nodes.length
+
+interface GoalPath {
+  ids: string[]
+  point?: string
+  stepPoints?: Readonly<Record<string, string[] | undefined>>
+  through?: string[]
+  menuEnd?: string
+  ref: string
+}
+
+interface MapLink {
+  option: number
+  destination: number
+  segments: PathEdge[]
+}
+
+const pointRules: Map<number, PathRule> = new Map(
+  Object.entries(mapRules.points as unknown as Record<string, PathRule>).map(
+    ([id, rule]: [string, PathRule]): [number, PathRule] => [mapPoint(id), rule],
+  ),
+)
+const stepPoints: Readonly<Record<string, string[] | undefined>> = mapRules.stepPoints
+const stepConsequences: Readonly<Record<string, string | undefined>> = mapRules.stepConsequences
+const corridorPoints: Readonly<Record<string, string[] | undefined>> = mapRules.corridorPoints
+const menuPoints: Readonly<Record<string, string | undefined>> = mapRules.menuPoints
+const menuByEnd: Map<string, string[]> = new Map(
+  verifiedMenus.map((sequence: string[]): [string, string[]] => [sequence.at(-1)!, sequence]),
+)
+const goalPaths: readonly GoalPath[] = mapRules.goals
+const goalPathById: Map<string, GoalPath> = new Map(
+  goalPaths.flatMap((rule: GoalPath): [string, GoalPath][] =>
+    rule.ids.map((id: string): [string, GoalPath] => [id, rule]),
+  ),
+)
+const repeated: Set<number> = new Set(mapRules.repeatPoints.map(mapPoint))
+const saveHints: Map<number, Pair> = new Map(
+  Object.entries(mapRules.saveHints as unknown as Record<string, Pair>).map(
+    ([id, label]: [string, Pair]): [number, Pair] => [mapPoint(id), label],
+  ),
+)
+const semanticLinks: Set<string> = new Set(
+  mapRules.semanticLinks.map((edge: string[]): string => edge.map(mapPoint).join('/')),
+)
+const gameplay: Map<number, PathEdge[]> = new Map()
+const incoming: Map<number, PathEdge[]> = new Map()
+const exits: Map<number, MapLink[]> = new Map()
+const annotations: Map<number, number[]> = new Map()
+function addMapLink(source: number, destination: number, arrow: number, labels: number[]): void {
+  const tags: number[] = labels.filter(
+    (point: number): boolean => point !== source && point !== destination,
+  )
+  if (arrow < 0 && !semanticLinks.has([source, destination].join('/'))) {
+    for (const point of [...tags, destination]) {
+      const attached: number[] = annotations.get(point) ?? []
+      attached.push(source)
+      annotations.set(point, attached)
+    }
+    return
+  }
+  const segments: PathEdge[] = []
+  let from: number = source
+  for (const to of [...tags, destination]) {
+    const segment: PathEdge = { from, to, arrow, rule: pointRules.get(to) }
+    const forward: PathEdge[] = gameplay.get(from) ?? []
+    forward.push(segment)
+    gameplay.set(from, forward)
+    const backward: PathEdge[] = incoming.get(to) ?? []
+    backward.push(segment)
+    incoming.set(to, backward)
+    segments.push(segment)
+    from = to
+  }
+  const options: MapLink[] = exits.get(source) ?? []
+  options.push({ option: tags[0] ?? destination, destination, segments })
+  exits.set(source, options)
+}
+for (const [source, destination, arrow, ...tags] of edges) addMapLink(source, destination, arrow, tags)
+for (const point of repeated) {
+  const replay: PathEdge = { from: point, to: point, arrow: -1, rule: pointRules.get(point) }
+  gameplay.get(point)?.push(replay)
+  incoming.get(point)?.push(replay)
+}
+
+function waypoint(step: Step, key: string, goal?: GoalPath): PathWaypoint {
+  const id: string = step.id ?? ''
+  const scene: string = step.scene ?? key
+  const options: number[] =
+    (goal?.stepPoints?.[id] ?? stepPoints[id])?.map(mapPoint) ??
+    (marks.get(step.anchor) ?? []).filter((point: number): boolean => vertices[point]!.key === scene)
+  return { id, scene, points: options }
+}
+
+function goalEvidence(id: string): Memory | Achievement | undefined {
+  return memories.get(id) ?? achievements.get(id)
+}
+
+function routeSteps(waypoints: readonly PathWaypoint[], visits: readonly PathVisit[]): MapStepLocation[] {
+  const steps: MapStepLocation[] = []
+  let previous: number = 0
+  visits.forEach(({ point, next }: PathVisit, index: number): void => {
+    for (let reached: number = previous; reached < next; reached++) {
+      const step: PathWaypoint = waypoints[reached]!
+      if (step.id) steps.push({ id: step.id, scene: vertices[point]!.key, point, index })
+    }
+    previous = next
+  })
+  return steps
+}
+
+function firstRouteBlock(path: PathResult | undefined): MapRouteBlock | undefined {
+  if (!path) return
+  for (let index: number = 0; index < path.segments.length; index++) {
+    const edge: PathEdge = path.segments[index]!
+    const available: MapConditions = path.visits[index]!.conditions
+    const conditions: MapExitCondition[] = (edge.rule?.requires ?? [])
+      .map(
+        (rule: PathRequirement): MapExitCondition => ({
+          ...rule,
+          status: checkRequirement(available, rule),
+        }),
+      )
+      .filter((condition: MapExitCondition): boolean => condition.status !== 'satisfied')
+    if (conditions.length) return { from: edge.from, point: edge.to, conditions }
+  }
+}
+
+const chapterPaths: Map<string, MapRouteResult> = new Map()
+export function mapRoute(
+  key: string,
+  origin: string = '',
+  target?: number,
+  goal: string = '',
+  options: MapRouteOptions = {},
+): MapRouteResult {
+  const evidence: Memory | Achievement | undefined = goalEvidence(goal)
+  const entry: Variant = variant(key, evidence?.origin || origin)
+  const address: string = JSON.stringify([
+    key,
+    entry.origin,
+    target,
+    goal,
+    options.conditions,
+    options.action,
+  ])
+  const cached: MapRouteResult | undefined = chapterPaths.get(address)
+  if (cached) return cached
+
+  const gate: number = fromGroup(key, entry.origin)
+  const from: number = key === BETWEEN || key === FINALE ? ORIGIN : OPENING
+  const site: MapEvent | undefined = eventTarget(goal, entry.origin, undefined, options.action)
+  const picked: number | undefined = target ?? eventPoint(site)
+  const stages: Set<string> = new Set([vertices[from]!.key, key, entry.origin])
+  if (picked !== undefined && vertices[picked]) stages.add(vertices[picked]!.key)
+  if (key === BETWEEN) stages.add(FINALE)
+  const corridor: number[] = corridorPoints[key + '/' + entry.origin]?.map(mapPoint) ?? []
+  const goalPath: GoalPath | undefined = goalPathById.get(goal)
+  const collection: boolean = site?.kind === 'global'
+  const replay: boolean = !!evidence && 'replay' in evidence && evidence.replay
+  const clue: boolean = site?.verified === false
+  const waypoints: PathWaypoint[] = []
+  if (!collection && !(goal && (key === START || key === BETWEEN))) {
+    for (const step of detailSteps(key, entry.origin, goal, site?.action?.id)) {
+      waypoints.push(waypoint(step, key, goalPath))
+      const consequence: string | undefined = stepConsequences[step.id ?? '']
+      if (consequence) {
+        const point: number = mapPoint(consequence)
+        waypoints.push({ id: '', scene: vertices[point]!.key, points: [point] })
       }
     }
-    if (best) {
-      route = join(route, best)
-      cursor = best.nodes.at(-1)!
-    }
   }
-  const tail: Route = arcPath(cursor, end)
-  return join(route, tail.nodes.length ? tail : one(end))
-}
-const chapterPaths: Map<string, Route> = new Map()
-function entrance(key: string, origin: string, goal: string = ''): Route {
-  const steps: Step[] = entrySteps(key, origin, goal)
-  const hints: number[] = steps.map((s: Step): number => s.anchor)
-  const address: string = [key, origin, ...hints].join('/')
-  const known: Route | undefined = chapterPaths.get(address)
-  if (known) return known
-  const entry: Variant = variant(key, origin)
-  const gate: number = fromGroup(key, entry.origin)
-  const start: number = entry.origin
-    ? fromGroup(entry.origin)
-    : key === BETWEEN || key === FINALE
-      ? ORIGIN
-      : OPENING
-  const path: Route = guided(start, gate, hints)
-  const result: Route = entry.origin ? join(entrance(entry.origin, ''), path) : path
+  const menu: string[] = menuByEnd.get(goalPath?.menuEnd ?? '') ?? []
+  const menuStops: string[] = menu.flatMap((choice: string): string[] =>
+    menuPoints[choice] === undefined ? [] : [menuPoints[choice]!],
+  )
+  for (const point of [...menuStops, ...(site?.action?.through ?? goalPath?.through ?? [])].map(mapPoint))
+    waypoints.push({ id: '', scene: vertices[point]!.key, points: [point] })
+
+  const dest: number =
+    picked ??
+    (key === START || key === BETWEEN || key === FINALE ? (waypoints.at(-1)?.points[0] ?? gate) : gate)
+  const detached: boolean = dest !== from && !incoming.has(dest) && !gameplay.has(dest)
+  const isNote: boolean = !collection && (detached || site?.kind === 'note')
+  const owner: number | undefined = site?.kind === 'note' ? site.owner : undefined
+  const destinations: number[] = collection
+    ? []
+    : owner !== undefined
+      ? [owner]
+      : detached
+        ? (annotations.get(dest) ?? [])
+        : [dest]
+  const plan: PathPlan = {
+    graph: gameplay,
+    incoming,
+    waypoints,
+    targets: destinations,
+    allows: ({ to }: PathEdge): boolean => stages.has(vertices[to]!.key) || corridor.includes(to),
+  }
+  const initial: PathVisit = { point: from, next: 0, conditions: options.conditions ?? {} }
+  const earlyTarget: boolean = !goal && target !== undefined
+  const solved: PathResult = collection
+    ? { visits: [], segments: [], complete: false, uncertain: false }
+    : findMapPath(plan, initial, { partial: true, earlyTarget })!
+  const status: MapRouteResult['status'] = collection
+    ? 'collection'
+    : isNote
+      ? 'note'
+      : solved.complete && !clue
+        ? 'complete'
+        : 'partial'
+  const potential: PathResult | undefined =
+    status === 'partial' && !solved.complete
+      ? findMapPath(plan, initial, { allowUnknown: true, earlyTarget })
+      : undefined
+  const unrestricted: PathResult | undefined =
+    status === 'partial' && !solved.complete && !potential
+      ? findMapPath(plan, initial, { ignoreConditions: true, earlyTarget })
+      : undefined
+  const issue: MapRouteResult['issue'] =
+    status !== 'partial'
+      ? undefined
+      : potential || (clue && solved.complete)
+        ? 'unknown'
+        : unrestricted
+          ? 'conflict'
+          : 'disconnected'
+  const steps: MapStepLocation[] = routeSteps(waypoints, solved.visits)
+  const matched: number = solved.visits.at(-1)?.next ?? 0
+  if (goal && !collection && !replay && vertices[dest]) {
+    const index: number = solved.visits.findLastIndex((visit: PathVisit): boolean => visit.point === dest)
+    if (index >= 0 || isNote)
+      steps.push({ id: 'goal-' + goal, scene: vertices[dest]!.key, point: dest, index })
+  }
+  const result: MapRouteResult = {
+    key,
+    origin: entry.origin,
+    goal,
+    action: site?.action?.id,
+    clue,
+    target: dest,
+    nodes: solved.visits.map((visit: PathVisit): number => visit.point),
+    arrows: solved.segments
+      .map((edge: PathEdge): number => edge.arrow)
+      .filter(
+        (arrow: number, index: number, all: number[]): boolean => arrow >= 0 && arrow !== all[index - 1],
+      ),
+    visits: solved.visits,
+    segments: solved.segments,
+    steps,
+    status,
+    issue,
+    blocked: firstRouteBlock(potential ?? unrestricted),
+    nextStep: solved.complete ? undefined : waypoints[matched]?.id || undefined,
+    plan: solved.complete && earlyTarget ? { ...plan, waypoints: waypoints.slice(0, matched) } : plan,
+  }
+  if (chapterPaths.size >= PATH_CACHE) chapterPaths.clear()
   chapterPaths.set(address, result)
   return result
 }
-export function mapRoute(key: string, origin: string = '', target?: number, goal: string = ''): Route {
-  const gate: number = fromGroup(key, variant(key, origin).origin)
-  const route: Route = entrance(key, origin, goal)
-  if (target === undefined || target === gate) return route
-  if (route.nodes.includes(target)) return route
-  const tail: Route = arcPath(gate, target)
-  if (tail.nodes.length) return join(route, tail)
-  return join(route, one(target))
+
+export function locateRouteStep(
+  key: string,
+  origin: string,
+  goal: string,
+  stepId: string,
+  target?: number,
+): number | undefined {
+  return mapRoute(key, origin, target, goal).steps.find(
+    (step: MapStepLocation): boolean => step.id === stepId,
+  )?.point
+}
+
+export function locateMapGoal(
+  key: string,
+  origin: string,
+  goal: string,
+  action?: string,
+): number | undefined {
+  const entry: Variant = variant(key, goalEvidence(goal)?.origin || origin)
+  return eventPoint(eventTarget(goal, entry.origin, undefined, action))
+}
+
+export function solutionInScope(id: string, level: Tier, origin: string = '', action?: string): boolean {
+  if (level === 4) return true
+  const item: Memory | Achievement | undefined = goalEvidence(id)
+  if (!item) return true
+  const key: string = 'target' in item ? item.target : item.key
+  const point: number | undefined = locateMapGoal(key, origin, id, action)
+  return point === undefined || visible(point, level)
+}
+
+export interface MapExitCondition extends PathRequirement {
+  status: ConditionResult
+  recorded?: ConditionResult
+}
+
+export interface MapExit {
+  option: number
+  destination: number
+  arrows: number[]
+  label: Pair
+  conditions: MapExitCondition[]
+  outcome: MapConditions
+  recommended: boolean
+  returnsToTarget: 'yes' | 'no' | 'unknown'
+}
+
+export interface MapBranch {
+  point: number
+  index: number
+  exits: MapExit[]
+  saveBefore?: Pair
+}
+
+export interface MapBranchOptions {
+  allowed?: (point: number) => boolean
+  recorded?: MapConditions
+}
+
+function exitState(
+  plan: PathPlan,
+  visit: PathVisit,
+  link: MapLink,
+  recorded?: MapConditions,
+): { visit: PathVisit; conditions: MapExitCondition[]; reachedTarget: boolean } {
+  let state: PathVisit = visit
+  let reachedTarget: boolean = false
+  const conditions: MapExitCondition[] = []
+  for (const segment of link.segments) {
+    const canRepeat: boolean = repeated.has(state.point)
+    if (canRepeat && !reachedTarget) {
+      const rule: PathRule | undefined = pointRules.get(state.point)
+      if (rule?.count) {
+        const { name, limit }: { name: string; limit: number } = rule.count
+        const current: unknown = state.conditions[name]
+        if (typeof current === 'number' && current < limit) {
+          state = { ...state, conditions: { ...state.conditions, [name]: limit } }
+        }
+      }
+    }
+    for (const requirement of segment.rule?.requires ?? [])
+      conditions.push({
+        ...requirement,
+        status: checkRequirement(state.conditions, requirement),
+        recorded: recorded === undefined ? undefined : checkRequirement(recorded, requirement),
+      })
+    state = advancePathVisit(plan, {
+      point: segment.to,
+      next: state.next,
+      conditions: applyPathRule(state.conditions, segment.rule),
+    })
+    if (plan.targets.includes(state.point) && state.next === plan.waypoints.length) {
+      reachedTarget = true
+      break
+    }
+  }
+  return { visit: state, conditions, reachedTarget }
+}
+
+function returnToTarget(
+  route: MapRouteResult,
+  plan: PathPlan,
+  next: PathVisit,
+  conditions: MapExitCondition[],
+  link: MapLink,
+  reachedTarget: boolean,
+): MapExit['returnsToTarget'] {
+  if (route.clue || route.status === 'note' || route.status === 'collection') return 'unknown'
+  const known: boolean = conditions.every(
+    (condition: MapExitCondition): boolean => condition.status === 'satisfied',
+  )
+  if (reachedTarget) return known ? 'yes' : 'unknown'
+  if (!link.segments.every(plan.allows)) return 'no'
+  if (known && findMapPath(plan, next)) return 'yes'
+  if (findMapPath(plan, next, { allowUnknown: true })) return 'unknown'
+  return route.issue === 'disconnected' ? 'unknown' : 'no'
+}
+
+export function routeExits(
+  route: MapRouteResult,
+  index: number,
+  level: Tier,
+  options: MapBranchOptions = {},
+): MapExit[] {
+  const visit: PathVisit | undefined = route.visits[index]
+  function allowed(point: number): boolean {
+    return visible(point, level) && (options.allowed?.(point) ?? true)
+  }
+  if (!visit || !allowed(visit.point)) return []
+  const event: MapEvent | undefined = route.goal ? eventTarget(route.goal, route.origin) : undefined
+  const alternatives: number[] =
+    event && event.node === route.target ? alternativeActions(event).filter(allowed) : []
+  const plan: PathPlan = {
+    ...route.plan,
+    targets: [...route.plan.targets, ...alternatives],
+    allows: (edge: PathEdge): boolean => route.plan.allows(edge) && allowed(edge.to),
+  }
+  const list: Map<string, MapExit> = new Map()
+  for (const link of exits.get(visit.point) ?? []) {
+    if (!link.segments.every((segment: PathEdge): boolean => allowed(segment.to))) continue
+    const state: ReturnType<typeof exitState> = exitState(plan, visit, link, options.recorded)
+    if (state.conditions.some((condition: MapExitCondition): boolean => condition.status === 'conflict'))
+      continue
+    const option: number = link.option
+    const position: number = vertices[option]!.n
+    const recommended: boolean = !route.clue && link.segments.includes(route.segments[index]!)
+    const effects: [string, unknown][] = Object.entries(state.visit.conditions).sort()
+    const signature: string = JSON.stringify([position, link.destination, state.conditions, effects])
+    const existing: MapExit | undefined = list.get(signature)
+    const arrows: number[] = [...new Set(link.segments.map((edge: PathEdge): number => edge.arrow))].filter(
+      (arrow: number): boolean => arrow >= 0,
+    )
+    if (existing) {
+      existing.recommended ||= recommended
+      for (const arrow of arrows) if (!existing.arrows.includes(arrow)) existing.arrows.push(arrow)
+      continue
+    }
+    list.set(signature, {
+      option,
+      destination: link.destination,
+      arrows,
+      label: captions[position]!,
+      conditions: state.conditions,
+      outcome: state.visit.conditions,
+      recommended,
+      returnsToTarget: returnToTarget(
+        route,
+        plan,
+        state.visit,
+        state.conditions,
+        link,
+        state.reachedTarget,
+      ),
+    })
+  }
+  return [...list.values()].sort(
+    (a: MapExit, b: MapExit): number => Number(b.recommended) - Number(a.recommended),
+  )
+}
+
+export function mapSaveBefore(route: MapRouteResult, index: number): Pair | undefined {
+  const point: number | undefined = route.nodes[index]
+  if (point === undefined) return
+  return (
+    saveHints.get(point) ??
+    detailSteps(route.key, route.origin, route.goal, route.action).find(
+      (step: Step): boolean =>
+        !!step.saveBefore &&
+        route.steps.some(
+          (located: MapStepLocation): boolean => located.id === step.id && located.index === index,
+        ),
+    )?.saveBefore
+  )
+}
+
+export function nextRouteBranch(
+  route: MapRouteResult,
+  from: number,
+  direction: -1 | 1,
+  level: Tier,
+  options: MapBranchOptions = {},
+): MapBranch | undefined {
+  for (
+    let index: number = from + direction;
+    index >= 0 && index < route.visits.length;
+    index += direction
+  ) {
+    const branches: MapExit[] = routeExits(route, index, level, options)
+    if (branches.length > 1)
+      return {
+        point: route.visits[index]!.point,
+        index,
+        exits: branches,
+        saveBefore: mapSaveBefore(route, index),
+      }
+  }
+}
+
+export function rankRouteOccurrences(
+  anchor: number,
+  key: string,
+  origin: string,
+  level: Tier,
+  route: Route = mapRoute(key, origin),
+): number[] {
+  const rank: (point: number) => number = routeOccurrenceRank(key, origin, route)
+  return occurrences(anchor, level).sort((a: number, b: number): number => rank(a) - rank(b))
+}
+
+function routeOccurrenceRank(key: string, origin: string, route: Route): (point: number) => number {
+  const entry: string = variant(key, origin).origin
+  const gate: number = fromGroup(key, entry)
+  const routePoints: Set<number> = new Set(route.nodes)
+  const OTHER_CHAPTERS: number = 3
+  return (point: number): number => {
+    const { key: group }: Vertex = vertices[point]!
+    const local: boolean =
+      group === key &&
+      (variants[key]!.length === 1 || point === gate || arcPath(gate, point).nodes.length > 0)
+    if (local) return routePoints.has(point) ? 0 : 1
+    if (group === entry || (group !== key && routePoints.has(point))) return 2
+    const chapterOrder: number = ordered.findIndex((chapter: Chapter): boolean => chapter.key === group)
+    return OTHER_CHAPTERS + chapterOrder
+  }
 }
 
 const fold = (s: string): string =>
@@ -285,6 +803,23 @@ const fold = (s: string): string =>
     .toLowerCase()
     .replace(/[\s·.、，。“”"'‘’_（）()\-/—]+/gu, '')
 export const textMatches = (value: string, query: string): boolean => fold(value).includes(fold(query))
+function searchableFactTier(fact: Fact): Tier {
+  // 一则说明可能会在正文里交代更晚的章节去向。
+  let level: Tier = factTier(fact)
+  for (const group of ordered) {
+    const tier: Tier = chapterTier(group.key)
+    if (tier <= level) continue
+    if (
+      group.title.some((title: string, language: number): boolean =>
+        textMatches(fact.body[language]!, title),
+      )
+    ) {
+      level = tier
+    }
+  }
+  return level
+}
+
 function indexCatalog(): Hit[] {
   const result: Hit[] = []
   ordered.forEach((g: Chapter): void => {
@@ -343,23 +878,8 @@ function indexCatalog(): Hit[] {
       key: f.key,
       label: f.title,
       anchor: f.anchor,
-      level: factTier(f),
+      level: searchableFactTier(f),
       keywords: f.body.join(' '),
-    })
-  })
-  captions.forEach((c: Pair, n: number): void => {
-    const first: number = marks
-      .get(n)!
-      .reduce((best: number, i: number): number => (levels[i]! < levels[best]! ? i : best))
-    const key: string = vertices[first]!.key
-    result.push({
-      kind: 'node',
-      id: String(n),
-      key,
-      label: c,
-      anchor: n,
-      level: levels[first]!,
-      keywords: '',
     })
   })
   return result
@@ -370,7 +890,7 @@ interface Indexed {
   deep: string
 }
 const searchData: Indexed[] = indexCatalog().map(
-  (item: Hit): Indexed => ({ item, tokens: [...item.label, item.id].map(fold), deep: fold(item.keywords) }),
+  (item: Hit): Indexed => ({ item, tokens: item.label.map(fold), deep: fold(item.keywords) }),
 )
 const WEIGHT: Record<Hit['kind'], number> = {
   chapter: 0,
@@ -380,32 +900,89 @@ const WEIGHT: Record<Hit['kind'], number> = {
   node: 4,
   fact: 5,
 }
-const SCORE_STEP: number = 10
-const LIMIT: number = 90
-export function search(query: string, level: Tier): Hit[] {
+export interface SearchLocation {
+  label: Pair
+  keywords: string
+}
+interface SearchRoute {
+  key: string
+  origin: string
+  route: Route
+}
+interface SearchOptions {
+  mode: ReadingMode
+  context?: SearchRoute
+  location?: (point: number) => SearchLocation | undefined
+}
+interface RankedHit {
+  item: Hit
+  textRank: number
+  routeRank: number
+}
+export function search(query: string, level: Tier, options: SearchOptions = { mode: 'full' }): Hit[] {
   const q: string = fold(query)
   if (!q) return []
-  const matches: { item: Hit; rank: number }[] = []
+  const matches: RankedHit[] = []
+  const full: boolean = options.mode === 'full'
+  const context: SearchRoute | undefined = options.context
+  const routeRank: ((point: number) => number) | undefined =
+    context && routeOccurrenceRank(context.key, context.origin, context.route)
+
+  function add(
+    item: Hit,
+    tokens: readonly string[],
+    deep: string,
+    id: string = '',
+    readable: boolean = full,
+  ): void {
+    const textRank: number =
+      id === q || tokens.includes(q)
+        ? 0
+        : tokens.some((s: string): boolean => s.startsWith(q))
+          ? 1
+          : tokens.some((s: string): boolean => s.includes(q))
+            ? 2
+            : deep.includes(q)
+              ? 3
+              : -1
+    if (textRank < 0) return
+    if (item.point !== undefined) {
+      item.origin = originAt(item.point, context?.key === item.key ? context.origin : undefined)
+    }
+    matches.push({
+      item: readable ? item : { ...item, sub: undefined, keywords: '' },
+      textRank,
+      routeRank: item.point === undefined ? 0 : (routeRank?.(item.point) ?? 0),
+    })
+  }
+
   searchData.forEach(({ item, tokens, deep }: Indexed): void => {
     if (item.level > level || !atTier(item.key, level)) return
-    if (
-      item.kind === 'memory' &&
-      !visibleMemory(chapter(item.key).cells.find((m: Memory): boolean => m.id === item.id)!, level)
-    )
-      return
-    const rank: number = tokens.includes(q)
-      ? 0
-      : tokens.some((s: string): boolean => s.startsWith(q))
-        ? 1
-        : tokens.some((s: string): boolean => s.includes(q))
-          ? 2
-          : deep.includes(q)
-            ? 3
-            : -1
-    if (rank >= 0) matches.push({ item, rank: rank * SCORE_STEP + WEIGHT[item.kind] })
+    if (item.kind === 'memory' && !visibleMemory(memories.get(item.id)!, level)) return
+    if (!full && (item.kind === 'voice' || item.kind === 'fact')) return
+    const readable: boolean =
+      full && ((item.kind !== 'memory' && item.kind !== 'achievement') || solutionInScope(item.id, level))
+    add(item, tokens, readable ? deep : '', item.kind === 'fact' ? '' : fold(item.id), readable)
   })
+  if (full) {
+    vertices.forEach(({ id, key, n }: Vertex, point: number): void => {
+      if (!visible(point, level) || !atTier(key, level)) return
+      const location: SearchLocation | undefined = options.location
+        ? options.location(point)
+        : { label: captions[n]!, keywords: '' }
+      if (location === undefined) return
+      const { label, keywords }: SearchLocation = location
+      add(
+        { kind: 'node', id, key, label, anchor: n, point, level: levels[point]!, keywords },
+        label.map(fold),
+        fold(keywords),
+      )
+    })
+  }
   return matches
-    .sort((a: { rank: number }, b: { rank: number }): number => a.rank - b.rank)
-    .slice(0, LIMIT)
-    .map(({ item }: { item: Hit }): Hit => item)
+    .sort(
+      (a: RankedHit, b: RankedHit): number =>
+        a.textRank - b.textRank || WEIGHT[a.item.kind] - WEIGHT[b.item.kind] || a.routeRank - b.routeRank,
+    )
+    .map(({ item }: RankedHit): Hit => item)
 }

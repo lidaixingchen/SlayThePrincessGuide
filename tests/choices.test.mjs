@@ -2,6 +2,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import approaches from '../src/data/approaches.json' with { type: 'json' }
 import data from '../src/data/choices.json' with { type: 'json' }
+import actions from '../src/data/map-actions.json' with { type: 'json' }
+import events from '../src/data/map-events.json' with { type: 'json' }
+import entryMenus from '../src/data/map-entry-menus.json' with { type: 'json' }
+import sequences from '../src/data/walk-menu.json' with { type: 'json' }
+import { menuKey } from '../src/domain/menu-spec.ts'
 import {
   achievements,
   branches,
@@ -152,7 +157,15 @@ test('每条双语选项记录有效且能对应攻略或追踪步骤', () => {
   }
   const selectors = new Set()
   const visited = new Set()
-  const options = new Set()
+  const options = new Set([
+    ...events.replay.opening,
+    ...events.replay.advance,
+    ...Object.values(entryMenus).flat(),
+    ...actions.flatMap((action) => [
+      ...action.steps.flat(),
+      ...Object.values(action.deliverySteps ?? {}).flat(),
+    ]),
+  ])
   for (const row of data.routes) {
     const scope = JSON.stringify([row.chapter, row.origin])
     const step = row.step
@@ -177,5 +190,45 @@ test('每条双语选项记录有效且能对应攻略或追踪步骤', () => {
       assert.match(path, /^(tl\/chinese_simplified\/)?scripts\/.+\.rpy$/)
       assert.ok(Number.isInteger(line) && line > 0)
     }
+  }
+})
+
+test('针眼的屋外战斗与门口落败分别匹配同行声音和地图选择', () => {
+  for (const goal of ['needle_9', 'needle_10', 'needle_11', 'needle_12', 'needle_13', 'ACH_ADV_AGILE']) {
+    const step = detailSteps('needle', 'adversary', goal).find(
+      (row) => row.id === 'needle-evade-with-blade',
+    )
+    assert.ok(step, goal)
+    assert.deepEqual(choiceFor(step, 'needle', 'adversary').pickIds, [
+      'adversary_1_start:458',
+      'adversary_1_start:469',
+      'adversary_1_shared:367',
+      'adversary_1_shared:1059',
+    ])
+  }
+  for (const goal of ['needle_15', 'needle_16', 'needle_17']) {
+    const choices = choiceFor(goalStep(memories.get(goal)), 'needle', 'adversary')
+    assert.deepEqual(choices.pickIds, ['adversary_2_start:1127', 'adversary_2_start:1276'])
+  }
+})
+
+test('每条有序菜单都由实际攻略步骤引用，选项组合唯一', () => {
+  const used = new Set(data.routes.map((row) => menuKey(row.picks)))
+  const seen = new Set()
+  for (const ids of sequences) {
+    const key = menuKey(ids)
+    assert.ok(used.has(key), key)
+    assert.ok(!seen.has(key), key)
+    seen.add(key)
+  }
+})
+
+test('从梦魇到亡灵先从她身上取下利刃，之后才能结束虚空遭遇', () => {
+  const step = data.routes.find((r) => r.step === 'wraith-end-void-encounter')
+  assert.deepEqual(step.picks, ['nightmare_encounter:1445', 'nightmare_encounter:1470'])
+  assert.ok(sequences.some((sequence) => sequence.join() === step.picks.join()))
+  for (const id of ['wraith_2', 'wraith_11']) {
+    const steps = detailSteps('wraith', 'nightmare', id)
+    assert.ok(steps.some((s) => s.id === step.step))
   }
 })

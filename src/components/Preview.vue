@@ -1,30 +1,53 @@
 <script setup lang="ts">
-import { computed, ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { computed, ref, watch, nextTick, onMounted, onUnmounted, toRaw } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import {
   achievements,
   cell,
   chapter,
   chapterKey,
-  relatedAwards,
   visibleMemory,
-  visibleAward,
+  atTier,
   saveText,
   detailSteps,
   scriptPath,
   START,
   BETWEEN,
+  FINALE,
 } from '../domain/catalog.ts'
 import { logo, galleryImage, localImage } from '../media.ts'
-import type { Achievement, Memory, Step } from '../domain/catalog.ts'
-import { facts } from '../domain/navigation.ts'
+import type { Achievement, Memory, Pair, Step } from '../domain/catalog.ts'
+import { facts, visible, solutionInScope } from '../domain/navigation.ts'
 import type { Fact } from '../domain/navigation.ts'
 import { albumAdjacent, albumEntryReadable, albumScope, previewAlbumEntry } from '../album.ts'
-import type { AlbumDirection } from '../domain/album.ts'
-import { albumLabels } from '../i18n/album.ts'
+import { albumRelations } from '../domain/album.ts'
+import type { AlbumDirection, AlbumRelation } from '../domain/album.ts'
+import {
+  alternativeActions,
+  actionRequirements,
+  eventConditions,
+  eventCounter,
+  eventPoint,
+  replayPoint,
+  eventStatus,
+  eventTarget,
+  eventsFor,
+  globalEvents,
+} from '../domain/map-events.ts'
+import type { EventCounter, EventItem, EventQuery, MapEvent } from '../domain/map-events.ts'
+import { checkRequirement } from '../domain/map-path.ts'
+import { stablePosition } from '../domain/map-positions.ts'
+import { entryOptions } from '../domain/planner.ts'
+import type { EntryAvailability } from '../domain/planner.ts'
+import { albumLabels, eventStatusLabels, replayText, sceneText } from '../i18n/album.ts'
+import { entryReasonText, plannerLabels } from '../i18n/planner.ts'
+import { collectionQuery } from '../map/collection.ts'
 import { reading } from '../reading.ts'
 import {
   ui,
+  view,
+  run,
+  runConditions,
   prefs,
   t,
   bi,
@@ -35,8 +58,13 @@ import {
   goal,
   preview,
   trace,
+  inspect,
+  inspectAction,
+  page,
+  nodeTitle,
   localName,
   closeOverlay,
+  returnToSource,
   changeLanguage,
 } from '../state.ts'
 import type { Target } from '../state.ts'
@@ -44,6 +72,8 @@ import Glyph from './Glyph.vue'
 import ToolButton from './ToolButton.vue'
 import ShareButton from './ShareButton.vue'
 import CheckMark from './CheckMark.vue'
+import PreviewRelations from './PreviewRelations.vue'
+import MapActionDetail from './MapActionDetail.vue'
 
 const target: ComputedRef<Target> = computed((): Target => ui.preview!)
 const group: ComputedRef<string> = computed((): string => goalGroup(target.value))
@@ -63,6 +93,9 @@ const revealedArt: Ref<Set<string>> = ref(new Set<string>())
 const revealedAnswers: Ref<Set<string>> = ref(new Set<string>())
 const pictureControl: Ref<HTMLElement | null> = ref(null)
 const answerTitle: Ref<HTMLElement | null> = ref(null)
+const inScope: ComputedRef<boolean> = computed((): boolean =>
+  solutionInScope(target.value.id, prefs.level, target.value.origin, target.value.action),
+)
 const answerVisible: ComputedRef<boolean> = computed((): boolean => {
   const { kind, id }: Target = target.value
   return kind === 'fact' || albumEntryReadable(kind, id, revealedAnswers.value.has(id))
@@ -80,13 +113,7 @@ async function revealAnswer(id: string): Promise<void> {
   await nextTick()
   answerTitle.value?.focus()
 }
-const pic: ComputedRef<Memory | null> = computed(
-  (): Memory | null =>
-    memory.value ??
-    (answerVisible.value && badge.value?.cell && visibleMemory(cell(badge.value.cell), prefs.level)
-      ? cell(badge.value.cell)
-      : null),
-)
+const pic: ComputedRef<Memory | null> = memory
 const pictureVisible: ComputedRef<boolean> = computed(
   (): boolean => !!pic.value && artVisible(pic.value.id),
 )
@@ -103,27 +130,133 @@ const allowed: ComputedRef<Memory[]> = computed((): Memory[] =>
       )
     : [],
 )
-const related: ComputedRef<Achievement[]> = computed((): Achievement[] =>
-  answerVisible.value && memory.value
-    ? relatedAwards(memory.value.id).filter(
-        (a: Achievement): boolean =>
-          visibleAward(a, prefs.level) &&
-          albumEntryReadable('achievement', a.id, revealedAnswers.value.has(a.id)),
+const chosenOrigin: Ref<string | undefined> = ref()
+const chosenAction: Ref<string | undefined> = ref(target.value.action)
+const selectedTarget: ComputedRef<Target> = computed(
+  (): Target => ({
+    ...target.value,
+    origin: chosenOrigin.value ?? target.value.origin,
+    action: chosenAction.value,
+  }),
+)
+const origin: ComputedRef<string> = computed((): string => goalOrigin(selectedTarget.value))
+const query: ComputedRef<EventQuery> = computed((): EventQuery => collectionQuery(origin.value))
+const routes: ComputedRef<EntryAvailability[]> = computed((): EntryAvailability[] => {
+  if (
+    !answerVisible.value ||
+    !atTier(group.value, prefs.level) ||
+    [START, BETWEEN, FINALE].includes(group.value)
+  )
+    return []
+  const fixed: string = (memory.value ?? badge.value)?.origin ?? ''
+  const order: Record<EntryAvailability['state'], number> = { open: 0, unknown: 1, blocked: 2 }
+  return entryOptions(run.value, group.value, fixed)
+    .filter((entry: EntryAvailability): boolean => atTier(entry.origin, prefs.level))
+    .sort((a: EntryAvailability, b: EntryAvailability): number => order[a.state] - order[b.state])
+})
+const entry: ComputedRef<EntryAvailability | undefined> = computed((): EntryAvailability | undefined =>
+  routes.value.find(
+    (candidate: EntryAvailability): boolean => candidate.origin === (origin.value || group.value),
+  ),
+)
+function changeOrigin(event: Event): void {
+  chosenOrigin.value = (event.currentTarget as HTMLSelectElement).value
+  chosenAction.value = undefined
+}
+const related: ComputedRef<AlbumRelation[]> = computed((): AlbumRelation[] =>
+  answerVisible.value && !note.value ? albumRelations(target.value.id, query.value) : [],
+)
+const sites: ComputedRef<MapEvent[]> = computed((): MapEvent[] =>
+  answerVisible.value && !note.value
+    ? eventsFor(target.value.id, query.value).filter((event: MapEvent): boolean =>
+        atTier(event.key, prefs.level),
       )
     : [],
 )
-const together: ComputedRef<string[]> = computed((): string[] =>
-  answerVisible.value
-    ? (memory.value?.together ?? []).filter(
-        (id: string): boolean => visibleMemory(cell(id), prefs.level) && artVisible(id),
-      )
-    : [],
+const mainSite: ComputedRef<MapEvent | undefined> = computed((): MapEvent | undefined =>
+  answerVisible.value && !note.value
+    ? eventTarget(target.value.id, origin.value, prefs.level, chosenAction.value)
+    : undefined,
 )
-const origin: ComputedRef<string> = computed((): string => goalOrigin(target.value))
+const hasPaths: ComputedRef<boolean> = computed(
+  (): boolean => sites.value.length > 1 && sites.value.some((site: MapEvent): boolean => !!site.action),
+)
+const shownSites: ComputedRef<MapEvent[]> = computed((): MapEvent[] =>
+  hasPaths.value && mainSite.value ? [mainSite.value] : sites.value,
+)
+function changePath(event: Event): void {
+  chosenAction.value = (event.currentTarget as HTMLSelectElement).value || undefined
+}
+function pathName(site: MapEvent): string {
+  return site.action ? bi(site.action.title) : (visiblePoint(eventPoint(site)) ?? bi(albumLabels.operation))
+}
+const counter: ComputedRef<EventCounter | undefined> = computed((): EventCounter | undefined =>
+  mainSite.value?.destination === 'emptyReturns' ? eventCounter(mainSite.value, query.value) : undefined,
+)
+const nextMilestone: ComputedRef<number | undefined> = computed((): number | undefined => {
+  const current: number | undefined = counter.value?.current
+  if (current === undefined) return undefined
+  const milestones: number[] = globalEvents(query.value)
+    .filter((site: MapEvent): boolean => site.destination === 'emptyReturns' && (site.count ?? 0) > current)
+    .map((site: MapEvent): number => site.count!)
+  return milestones.length ? Math.min(...milestones) : undefined
+})
+const canSwitch: ComputedRef<boolean> = computed(
+  (): boolean =>
+    !!view.track &&
+    (view.track.kind !== target.value.kind ||
+      view.track.id !== target.value.id ||
+      view.track.origin !== origin.value ||
+      eventTarget(view.track.id, view.origin, prefs.level, view.track.action)?.id !== mainSite.value?.id),
+)
+function visiblePoint(point?: number): string | undefined {
+  return point !== undefined && visible(point, prefs.level) ? nodeTitle(point) : undefined
+}
+function siteGoal(site: MapEvent): Pair | undefined {
+  const item: EventItem | undefined = site.items.find(
+    (entry: EventItem): boolean => entry.id === target.value.id,
+  )
+  const general: Pair | undefined = (memory.value ?? badge.value)?.goal
+  if (item && (!general || bi(general) !== bi(item.goal))) return item.goal
+}
+const replayLocation: ComputedRef<number | undefined> = computed((): number | undefined => {
+  if (!inScope.value) return
+  const point: number | undefined = replayPoint(mainSite.value, prefs.level)
+  if (point !== undefined && visible(point, prefs.level)) return point
+})
+function locationLabel(site: MapEvent): Pair {
+  if (site.kind === 'replay') return replayText.delivery
+  if (!site.verified) return albumLabels.clue
+  return site.kind === 'note' || site.node === undefined ? albumLabels.note : albumLabels.operation
+}
+function locate(site: MapEvent, point: number | undefined = eventPoint(site)): void {
+  if (point !== undefined && visible(point, prefs.level)) {
+    if (site.action) inspectAction(target.value.id, origin.value, site.action.id, point)
+    else inspect(point, { origin: origin.value })
+  }
+}
+const detailsScroll: Ref<HTMLElement | null> = ref(null)
+const dialogTitle: Ref<HTMLElement | null> = ref(null)
+interface PreviewPosition {
+  top: number
+  related: string
+  origin: string
+  action?: string
+}
+const positions: WeakMap<Target, PreviewPosition> = new WeakMap()
+function openRelated(next: Target): void {
+  positions.set(toRaw(target.value), {
+    top: detailsScroll.value?.scrollTop ?? 0,
+    related: next.id,
+    origin: origin.value,
+    action: chosenAction.value,
+  })
+  preview(next)
+}
 const route: ComputedRef<Step[]> = computed((): Step[] =>
   group.value === START || group.value === BETWEEN
     ? []
-    : detailSteps(group.value, origin.value, target.value.id),
+    : detailSteps(group.value, origin.value, target.value.id, chosenAction.value),
 )
 const index: ComputedRef<number> = computed((): number =>
   allowed.value.findIndex((v: Memory): boolean => v.id === target.value.id),
@@ -138,6 +271,13 @@ const next: ComputedRef<Target | undefined> = computed((): Target | undefined =>
 const sources: ComputedRef<string[]> = computed((): string[] => {
   const data: Memory | Fact | Achievement = item.value
   if ('ref' in data) return [data.ref]
+  const references: Set<string> = new Set()
+  for (const site of sites.value) {
+    for (const source of site.items.find((entry: EventItem): boolean => entry.id === target.value.id)
+      ?.sources ?? [])
+      references.add(`${source.file}:${source.line}`)
+  }
+  if (references.size) return [...references]
   return data.grants
     .split(/[,，、·]\s*/)
     .map((ref: string): string =>
@@ -187,7 +327,7 @@ function turn(direction: AlbumDirection): void {
   if (scope.value && adjacent.kind !== 'fact') {
     const relatedOrigin: string | undefined = goalGroup(adjacent) === group.value ? origin.value : undefined
     previewAlbumEntry({ ...adjacent, kind: adjacent.kind, origin: relatedOrigin }, scope.value)
-  } else preview(adjacent)
+  } else preview(adjacent, { adjacent: true })
 }
 function navigate(e: KeyboardEvent): void {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
@@ -206,12 +346,22 @@ function navigate(e: KeyboardEvent): void {
   if (large.value && (e.key === '+' || e.key === '=')) zoom(ZOOM_STEP)
   if (large.value && e.key === '-') zoom(-ZOOM_STEP)
 }
-watch(target, (): void => {
+watch(target, async (current: Target): Promise<void> => {
+  const position: PreviewPosition | undefined = positions.get(toRaw(current))
+  chosenOrigin.value = position?.origin
+  chosenAction.value = position ? position.action : current.action
   moving = false
   reset()
   if (!pic.value) large.value = false
-  const body: HTMLElement | null = document.querySelector('.detail-scroll')
-  if (body) body.scrollTop = 0
+  await nextTick()
+  const body: HTMLElement | null = detailsScroll.value
+  if (!body) return
+  body.scrollTop = position?.top ?? 0
+  const relatedItem: HTMLElement | null = position
+    ? body.querySelector(`[data-related-item="${CSS.escape(position.related)}"]`)
+    : null
+  const control: HTMLElement | null = relatedItem ?? dialogTitle.value
+  control?.focus({ preventScroll: true })
 })
 watch(large, reset)
 onMounted((): void => window.addEventListener('keydown', navigate))
@@ -282,11 +432,15 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
   <template v-else>
     <div class="dialog-heading preview-heading">
       <div class="preview-title">
-        <small>{{ t(target.kind) }} · {{ localName(previewChapter) }}</small>
-        <h2 id="dialog-title" aria-live="polite">{{ goalLabel(target) }}</h2>
+        <small
+          >{{ bi(albumLabels.currentItem) }} · {{ t(target.kind) }} · {{ localName(previewChapter) }}</small
+        >
+        <h2 id="dialog-title" ref="dialogTitle" tabindex="-1" aria-live="polite">
+          {{ goalLabel(target) }}
+        </h2>
       </div>
       <div class="tools">
-        <ShareButton :item="target" />
+        <ShareButton :item="selectedTarget" />
         <button class="language-link" :aria-label="t('language')" @click="changeLanguage">
           {{ prefs.lang === 'zh' ? 'EN' : '中' }}
         </button>
@@ -301,10 +455,19 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
             :disabled="!next"
             @click="turn(1)"
         /></template>
-        <ToolButton :label="t('close')" icon="close" @click="closeOverlay" />
+        <ToolButton
+          :label="ui.parents.length ? bi(albumLabels.goBack) : t('close')"
+          :icon="ui.parents.length ? 'back' : 'close'"
+          @click="closeOverlay"
+        />
       </div>
     </div>
-    <div class="detail-scroll scrollable">
+    <div ref="detailsScroll" class="detail-scroll scrollable">
+      <nav v-if="ui.list || view.source" class="preview-list-nav">
+        <button class="small-link" type="button" data-return-source @click="returnToSource">
+          <Glyph name="back" :size="15" />{{ bi(albumLabels.returnToList) }}
+        </button>
+      </nav>
       <div class="detail-layout" :class="{ compact: !pic, 'covered-preview': pic && !pictureVisible }">
         <div v-if="pic" class="detail-media">
           <template v-if="pictureVisible">
@@ -324,31 +487,16 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
               </button>
             </div>
           </template>
-          <div v-else class="album-cover detail-cover">
+          <div v-else-if="inScope" class="album-cover detail-cover">
             <button type="button" class="action" data-reveal-art @click="revealArt(pic.id)">
               <Glyph name="eye" />{{ bi(albumLabels.revealArt) }}
             </button>
           </div>
-          <div class="game-quote" v-if="memory">
+          <div class="game-quote" v-if="memory && inScope">
             <small>{{ t('official') }}</small>
             <p>{{ bi(memory.hint) }}</p>
             <p class="fine">{{ other(memory.hint) }}</p>
           </div>
-          <div class="also" v-if="together.length">
-            <h3>{{ t('together') }}</h3>
-            <div class="mini-strip">
-              <button
-                v-for="otherId in together"
-                :key="otherId"
-                @click="preview({ kind: 'memory', id: otherId })"
-              >
-                <img :src="galleryImage(otherId, true)" alt="" />{{ cell(otherId).pos }}
-              </button>
-            </div>
-          </div>
-          <button class="small-link" v-if="badge" @click="preview({ kind: 'memory', id: pic.id })">
-            {{ t('related') }} <Glyph name="right" :size="14" />
-          </button>
         </div>
         <div class="detail-copy">
           <img v-if="!pic && reading.mode === 'full'" class="story-icon" :src="logo(group)" alt="" />
@@ -366,17 +514,122 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
           </template>
           <template v-if="(memory || badge) && answerVisible">
             <h3 ref="answerTitle" tabindex="-1">{{ t('unlock') }}</h3>
-            <p class="goal-text">{{ bi((memory ?? badge)!.goal) }}</p>
+            <p v-if="!mainSite?.action" class="goal-text">{{ bi((memory ?? badge)!.goal) }}</p>
+            <section v-if="routes.length" class="preview-entry">
+              <label v-if="routes.length > 1">
+                <span>{{ bi(albumLabels.sourceEntry) }}</span>
+                <select :value="origin" data-preview-entry @change="changeOrigin">
+                  <option v-for="candidate in routes" :key="candidate.origin" :value="candidate.origin">
+                    {{ localName(candidate.origin) }} · {{ bi(entryReasonText(candidate.reason)) }}
+                  </option>
+                </select>
+              </label>
+              <p v-else-if="entry">
+                <strong>{{ bi(albumLabels.sourceEntry) }}</strong> · {{ localName(entry.origin) }}
+              </p>
+              <p v-if="entry" :data-entry-state="entry.state">{{ bi(entryReasonText(entry.reason)) }}</p>
+              <button
+                v-if="entry && entry.state !== 'open' && reading.mode === 'full'"
+                class="small-link"
+                type="button"
+                @click="page('plan')"
+              >
+                {{ bi(albumLabels.seePlans) }} <Glyph name="right" :size="14" />
+              </button>
+            </section>
+            <section v-if="counter" class="preview-counter" data-empty-returns>
+              <h4>{{ bi(albumLabels.emptyReturns) }}</h4>
+              <p>
+                {{ bi(albumLabels.knownCount) }} · {{ counter.current ?? bi(plannerLabels.unknownCount) }} /
+                {{ counter.required }}
+              </p>
+              <p v-if="nextMilestone !== undefined">
+                {{ bi(albumLabels.nextThreshold) }} · {{ nextMilestone }}
+              </p>
+            </section>
+            <section v-if="hasPaths" class="preview-entry">
+              <label>
+                <span>{{ bi(sceneText.choose) }}</span>
+                <select :value="mainSite?.action?.id ?? ''" data-preview-path @change="changePath">
+                  <option v-for="site in sites" :key="site.id" :value="site.action?.id ?? ''">
+                    {{ pathName(site) }}
+                  </option>
+                </select>
+              </label>
+            </section>
+            <ul v-if="shownSites.length" class="preview-sites">
+              <li v-for="site in shownSites" :key="site.id" :data-preview-event="site.id">
+                <MapActionDetail
+                  v-if="site.action"
+                  :action="site.action"
+                  :chapter="site.key"
+                  :origin="origin"
+                />
+                <p v-if="visiblePoint(eventPoint(site))">
+                  <strong>{{ bi(locationLabel(site)) }}</strong
+                  ><template v-if="!site.action || site.kind === 'replay'">
+                    · {{ visiblePoint(eventPoint(site)) }}</template
+                  >
+                  <button
+                    v-if="site.kind !== 'global'"
+                    type="button"
+                    class="small-link"
+                    @click="locate(site)"
+                  >
+                    <Glyph name="locate" :size="15" />{{ bi(albumLabels.inspect) }}
+                  </button>
+                </p>
+                <p v-if="site.kind === 'replay' && replayLocation !== undefined">
+                  <strong>{{ bi(replayText.finale) }}</strong> · {{ nodeTitle(replayLocation) }}
+                  <button
+                    type="button"
+                    class="small-link"
+                    data-replay-location
+                    @click="locate(site, replayLocation)"
+                  >
+                    <Glyph name="locate" :size="15" />{{ bi(replayText.locate) }}
+                  </button>
+                </p>
+                <p v-if="!site.action && siteGoal(site)">{{ bi(siteGoal(site)!) }}</p>
+                <template v-if="eventConditions(site).length">
+                  <p v-for="condition in eventConditions(site)" :key="condition[0]">{{ bi(condition) }}</p>
+                  <small :data-event-status="eventStatus(site, query)">{{
+                    bi(eventStatusLabels[eventStatus(site, query)])
+                  }}</small>
+                </template>
+                <template v-for="point in alternativeActions(site)" :key="point">
+                  <p v-if="visiblePoint(point)" :data-preview-action="stablePosition(point)">
+                    <strong>{{ bi(albumLabels.alternative) }}</strong> · {{ nodeTitle(point) }}
+                    <button type="button" class="small-link" @click="locate(site, point)">
+                      <Glyph name="locate" :size="15" />{{ bi(albumLabels.inspect) }}
+                    </button>
+                    <small
+                      v-for="condition in actionRequirements(site, point)"
+                      :key="condition.name"
+                      :data-action-condition="checkRequirement(runConditions, condition)"
+                      >{{ bi(condition.label) }} ·
+                      {{ bi(eventStatusLabels[checkRequirement(runConditions, condition)]) }}</small
+                    >
+                  </p>
+                </template>
+                <p v-if="site.saveAt !== undefined && visiblePoint(site.saveAt)" class="relation-save">
+                  <Glyph name="bookmark" :size="14" />{{ t('savePoint') }} · {{ visiblePoint(site.saveAt) }}
+                </p>
+              </li>
+            </ul>
             <details v-if="route.length" class="fold" :open="route.length <= 3">
               <summary>{{ t('entry') }} · {{ localName(group) }}</summary>
               <ol>
                 <li v-for="(s, i) in route" :key="i">{{ bi(s.text) }}</li>
               </ol>
             </details>
-            <p class="save-box">
-              <Glyph name="bookmark" :size="16" />{{ bi(saveText(group, origin, prefs.level)) }}
+            <p v-if="mainSite?.kind !== 'global'" class="save-box">
+              <Glyph name="bookmark" :size="16" />{{
+                bi(mainSite?.saveNote ?? saveText(group, origin, prefs.level))
+              }}
             </p>
           </template>
+          <p v-else-if="!inScope" class="save-box" data-solution-range>{{ t('protected') }}</p>
           <button
             v-else-if="memory || badge"
             type="button"
@@ -386,17 +639,12 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
           >
             <Glyph name="guide" />{{ bi(albumLabels.revealAnswer) }}
           </button>
-          <div v-if="related.length" class="also">
-            <h3>{{ t('associated') }}</h3>
-            <button
-              class="small-link"
-              v-for="a in related"
-              :key="a.id"
-              @click="preview({ kind: 'achievement', id: a.id })"
-            >
-              {{ bi(a.title) }} <Glyph name="right" :size="14" />
-            </button>
-          </div>
+          <PreviewRelations
+            :groups="related"
+            :origin="origin"
+            :save-note="mainSite?.saveNote && bi(mainSite.saveNote)"
+            @open="openRelated"
+          />
           <details v-if="answerVisible" class="fold refs">
             <summary>{{ t('evidence') }}</summary>
             <code v-for="src in sources" :key="src">{{ src }}</code>
@@ -417,10 +665,23 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
         full
       />
       <template v-if="answerVisible">
-        <button class="action" @click="trace(target, 'guide')">
-          <Glyph name="guide" />{{ t('guide') }}
+        <button v-if="!mainSite?.destination" class="action" @click="trace(selectedTarget, 'guide')">
+          <Glyph name="guide" />{{ bi(albumLabels.followGuide) }}
         </button>
-        <button class="action ink" @click="trace(target)"><Glyph name="map" />{{ t('jump') }}</button>
+        <button class="action ink" @click="trace(selectedTarget)">
+          <Glyph :name="mainSite?.destination === 'gallery' ? 'gallery' : 'map'" />
+          {{
+            bi(
+              mainSite?.destination === 'gallery'
+                ? albumLabels.galleryChecklist
+                : mainSite?.destination === 'endings'
+                  ? albumLabels.endingsChecklist
+                  : canSwitch
+                    ? albumLabels.switchTarget
+                    : albumLabels.follow,
+            )
+          }}
+        </button>
       </template>
     </footer>
   </template>

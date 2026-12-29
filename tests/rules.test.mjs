@@ -3,6 +3,14 @@ import assert from 'node:assert/strict'
 import { branches, states, chapters, memories, achievements, variants } from '../src/domain/catalog.ts'
 import {
   blankRun,
+  startRun,
+  runStatus,
+  runCount,
+  cruelReplyCondition,
+  deliveryCount,
+  encountered,
+  entryAvailability,
+  entryOptions,
   reserve,
   record,
   canUse,
@@ -12,7 +20,48 @@ import {
   redRounds,
   projectState,
 } from '../src/domain/planner.ts'
-const runOf = (...ids) => ids.reduce((run, id) => record(run, id), blankRun())
+const runOf = (...ids) => ids.reduce((run, id) => record(run, id), startRun())
+test('周目在记录前、明确开始后和导入后都有明确来源', () => {
+  assert.equal(blankRun().source, 'unrecorded')
+  assert.equal(runStatus(blankRun()), 'unrecorded')
+  assert.equal(runStatus(startRun()), 'started')
+  assert.equal(runStatus(projectState({ first_mound: '', loops_finished: 0 })), 'imported')
+  assert.throws(() => record(blankRun(), 'stranger-merge'), /unrecorded/)
+  assert.throws(() => reserve(blankRun(), 'witch'), /unrecorded/)
+})
+test('空手次数与镜前回应仅按本轮证据判断，未提供次数的存档保留未知', () => {
+  const partial = projectState({ first_mound: 'stranger', loops_finished: 1 })
+  assert.equal(runCount(blankRun(), 'empty'), null)
+  assert.equal(runCount(startRun(), 'empty'), 0)
+  assert.equal(runCount(partial, 'empty'), null)
+  assert.equal(runCount(partial, 'cruel'), null)
+  assert.equal(runCount(reserve(partial, 'beast'), 'empty'), null)
+  assert.equal(runCount(projectState({ loops_destroyed: false }), 'empty'), null)
+  assert.equal(runCount(projectState({ loops_destroyed: 0 }), 'empty'), 0)
+  assert.equal(runCount(projectState({ mirror_n_cruel_count: 0 }), 'cruel'), 0)
+  assert.equal(runCount(projectState({ loops_finished: 0 }), 'cruel'), 0)
+  assert.equal(runCount(projectState({ loops_finished: 0 }), 'empty'), null)
+  assert.equal(cruelReplyCondition(projectState({ mirror_n_cruel_count: 1 }), true), 'conflict')
+  assert.equal(cruelReplyCondition(projectState({ mirror_n_cruel_count: 2 }), true), 'met')
+  assert.equal(cruelReplyCondition(partial, true), 'unknown')
+  assert.equal(cruelReplyCondition(projectState({ mirror_n_cruel_count: 1 }), false), 'met')
+  const full = runOf('stranger-merge', 'den-slay', 'razor-peace', 'grey-burn', 'cage-drop')
+  const uncertain = forecast({ ...full, cruel: null })
+  assert.deepEqual(uncertain.possibleEndings, ['slay', 'slay_whoops'])
+  assert.ok(!uncertain.endings.includes('slay'))
+})
+
+test('存档已知交付总数时，缺失的容器细节仍计入路线和空手上限', () => {
+  const incomplete = projectState({ first_mound: 'stranger', loops_finished: 2, loops_destroyed: 0 })
+  assert.equal(incomplete.slots.length, 1)
+  assert.equal(deliveryCount(incomplete), 2)
+  assert.equal(canUse(incomplete, 'beast', 'den', true), 'returnLimit')
+  assert.equal(entryAvailability(incomplete, 'beast', 'den').state, 'unknown')
+  const finale = projectState({ first_mound: 'stranger', loops_finished: 5, loops_destroyed: 0 })
+  assert.equal(entryAvailability(finale, 'beast', 'den').reason, 'full')
+  assert.ok(!forecast(finale).endings.includes('annihilation'))
+  assert.ok(forecast(finale).possibleEndings.includes('annihilation'))
+})
 test('同一周目的父路线和共享章节分别占用，空手离开也占用入口', () => {
   const run = runOf('fury-slay_unarmed')
   assert.equal(canUse(run, 'adversary', 'adversary'), 'used')
@@ -26,6 +75,33 @@ test('同一周目的父路线和共享章节分别占用，空手离开也占�
   assert.equal(canUse(run, 'stranger', 'stranger', true), 'open')
   assert.equal(canUse(blankRun(), 'stranger', 'stranger', true), 'strangerFirst')
 })
+test('地图逐入口说明状态，未导入或未记录的条件保留未知', () => {
+  assert.equal(entryAvailability(blankRun(), 'witch', 'thorn').state, 'unknown')
+  assert.equal(entryAvailability(startRun(), 'witch', 'thorn').state, 'open')
+  const run = runOf('fury-slay_unarmed')
+  assert.deepEqual(
+    entryOptions(run, 'fury').map(({ origin, state, reason }) => [origin, state, reason]),
+    [
+      ['adversary', 'blocked', 'used'],
+      ['tower', 'blocked', 'shared'],
+    ],
+  )
+  assert.deepEqual(
+    entryOptions(run, 'fury', 'tower').map(({ origin }) => origin),
+    ['tower'],
+  )
+  const active = projectState({ current_princess: 'wild', wild_source: 'witch', witch_encountered: true })
+  assert.equal(entryAvailability(active, 'witch', 'wild').state, 'open')
+  assert.equal(entryAvailability(active, 'beast', 'wild').reason, 'inProgress')
+  const incomplete = projectState({ loops_destroyed: 1, loops_finished: 0 })
+  assert.equal(entryAvailability(incomplete, 'witch', 'thorn').state, 'unknown')
+  const uncertainSource = projectState({ first_mound: 'wildnerves', loops_destroyed: 0 })
+  assert.equal(entryAvailability(uncertainSource, 'witch', 'wild').reason, 'shared')
+  assert.equal(entryAvailability(uncertainSource, 'witch', 'thorn').state, 'unknown')
+  assert.equal(entryAvailability(uncertainSource, 'beast', 'den').state, 'unknown')
+  assert.equal(entryAvailability(uncertainSource, 'tower', 'apotheosis').state, 'open')
+  assert.equal(uncertainSource.slots[0].origin, '')
+})
 test('五容器红字逆序，首位陌生人跳过，镜前回应和最终选择独立判定', () => {
   const run = runOf('stranger-merge', 'den-slay', 'razor-peace', 'grey-burn', 'cage-drop')
   assert.deepEqual(
@@ -38,7 +114,7 @@ test('五容器红字逆序，首位陌生人跳过，镜前回应和最终选�
   assert.equal(redRounds(other).length, 5)
   assert.equal(forecast(other).endings.includes('annihilation'), false)
   assert.throws(() => record(run, 'witch-witch_betray_lock'))
-  assert.equal(forecast(blankRun()).endings.includes('good'), true)
+  assert.equal(forecast(startRun()).endings.includes('good'), true)
 })
 test('空手累计六次，已交付一次保留计数，终局锁定', () => {
   let run = runOf('razor-peace')
@@ -105,6 +181,7 @@ test('读取进行中的章节可继续交付，同时保留已经空手离开�
   assert.equal(canUse(run, 'witch', 'thorn'), 'open')
   assert.equal(canUse(run, 'tower', 'tower'), 'inProgress')
   const next = record(run, 'thorn-free_kiss')
+  assert.equal(next.source, 'imported')
   assert.equal(next.active, undefined)
   assert.equal(canUse(next, 'prisoner', 'cage'), 'used')
   assert.equal(canUse(next, 'tower', 'tower'), 'open')
@@ -147,7 +224,9 @@ test('同一交付结果的两条路线保留红字判断，存档不推断最�
   const run = projectState({ first_mound: 'den', beast_2_end: 'slay' })
   assert.equal(run.slots[0].red, true)
   assert.equal(run.slots[0].certain, false)
-  for (const key of ['fury_8', 'fury_9', 'fury_19']) assert.equal(memories.get(key).origin, '')
+  for (const key of ['fury_8', 'fury_19']) assert.equal(memories.get(key).origin, '')
+  assert.equal(memories.get('fury_9').origin, 'tower')
+  assert.equal(branches.find((branch) => branch.state === 'furyheart').cell, 'fury_8')
 })
 test('31 个交付值均有可用入口，规划覆盖所有遗漏且不重用同一周目的章节', () => {
   assert.equal(states.length, 31)
@@ -172,4 +251,14 @@ test('31 个交付值均有可用入口，规划覆盖所有遗漏且不重用�
   assert.ok(more[1].slots.some((s) => s.key === 'apotheosis'))
   assert.ok(suggest(blocked, ['den'], true).every((s) => s.red))
   assert.equal(suggest(blocked, ['den'], true)[0].state, 'den')
+})
+
+test('荒野入口按本轮交付、章节记录和存档标志区分已到达、未到达与未知', () => {
+  assert.equal(encountered(blankRun(), 'wild'), undefined)
+  assert.equal(encountered(startRun(), 'wild'), false)
+  assert.equal(encountered(projectState({ loops_finished: 1 }), 'wild'), undefined)
+  assert.equal(encountered(projectState({ wild_encountered: false }), 'wild'), false)
+  assert.equal(encountered(projectState({ wild_encountered: true }), 'wild'), true)
+  assert.equal(encountered(projectState({ first_mound: 'wildnerves' }), 'wild'), true)
+  assert.equal(encountered(record(startRun(), 'wild-joined', 'witch'), 'wild'), true)
 })

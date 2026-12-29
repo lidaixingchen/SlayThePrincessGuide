@@ -76,8 +76,8 @@ function razorPath({ track }: WalkContext): BladeState | undefined {
     if (track.id === 'ACH_RAZOR_PACIFISM' || track.id === 'ACH_RAZORHEART') return 'unarmed'
   }
   if (track?.kind === 'memory') {
-    if (['razor_13', 'razor_16', 'razor_17'].includes(track.id)) return 'armed'
-    if (['razor_14', 'razor_15', 'razor_18', 'razor_19'].includes(track.id)) return 'unarmed'
+    if (['razor_3', 'razor_13', 'razor_16', 'razor_17'].includes(track.id)) return 'armed'
+    if (['razor_9', 'razor_14', 'razor_15', 'razor_18', 'razor_19'].includes(track.id)) return 'unarmed'
   }
   return undefined
 }

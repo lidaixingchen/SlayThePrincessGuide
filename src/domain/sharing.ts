@@ -15,16 +15,24 @@ import {
 } from './catalog.ts'
 import type { Achievement, Language, Memory, Step, Tier, Variant } from './catalog.ts'
 import {
-  arcPath,
   facts,
   focusAt,
   fromGroup,
+  locateMapGoal,
   mapRoute,
+  originAt,
+  solutionInScope,
   vertices,
   visible,
   visibleFact,
 } from './navigation.ts'
-import type { Fact } from './navigation.ts'
+import type { Fact, MapRouteResult, MapStepLocation, Vertex } from './navigation.ts'
+import { positionIndex, stablePosition } from './map-positions.ts'
+import type { PositionId } from './map-positions.ts'
+import { actionFor } from './map-actions.ts'
+import type { MapAction } from './map-actions.ts'
+import { eventPoint, eventTarget, replayPoint } from './map-events.ts'
+import type { MapEvent } from './map-events.ts'
 
 type ShareKind = 'route' | 'memory' | 'achievement' | 'fact'
 type ReadingPage = 'map' | 'guide' | 'preview'
@@ -36,9 +44,14 @@ export interface Destination {
   lang: Language
   point?: number
   stepId?: string
+  action?: string
+}
+export interface MapPositionDestination extends Destination {
+  point: number
 }
 export interface SharedRoute {
   key: string
+  action?: string
   origin: string
   target: Memory | Achievement | Fact | null
   targetId: string
@@ -46,7 +59,18 @@ export interface SharedRoute {
 const KINDS: ShareKind[] = ['route', 'memory', 'achievement', 'fact']
 const FULL_SPOILER_TIER: Tier = 4
 const LEVELS: Tier[] = [1, 2, 3, FULL_SPOILER_TIER]
-const INTEGER: RegExp = /^(0|[1-9]\d*)$/
+const FACT_INDEX: RegExp = /^(0|[1-9]\d*)$/
+const MAP_POSITION_VERSION: string = '2'
+
+export function mapPositionDestination(
+  point: number,
+  preferred: string,
+  lang: Language,
+): MapPositionDestination | null {
+  const vertex: Vertex | undefined = vertices[point]
+  if (!vertex || !chapters.has(vertex.key)) return null
+  return { kind: 'route', id: vertex.key, origin: originAt(point, preferred), page: 'map', lang, point }
+}
 
 // 只序列化阅读位置。玩家的存档、搜索词、文件名与进度不会进入链接。
 export function shareURL(share: Destination, level: Tier = FULL_SPOILER_TIER): string {
@@ -55,7 +79,13 @@ export function shareURL(share: Destination, level: Tier = FULL_SPOILER_TIER): s
   const params: URLSearchParams = new URLSearchParams()
   params.set(share.kind, share.id)
   if (share.origin) params.set('via', share.origin)
-  if (share.point !== undefined) params.set('point', String(share.point))
+  if (share.point !== undefined) {
+    const position: PositionId | undefined = stablePosition(share.point)
+    if (position === undefined) return ''
+    params.set('point', position)
+    params.set('v', MAP_POSITION_VERSION)
+  }
+  if (share.action) params.set('action', share.action)
   if (share.stepId !== undefined) params.set('step', share.stepId)
   if (share.page !== 'preview') params.set('view', share.page)
   params.set('lang', share.lang)
@@ -63,13 +93,13 @@ export function shareURL(share: Destination, level: Tier = FULL_SPOILER_TIER): s
   return target.href
 }
 
-export function sharedRoute({ kind, id, origin }: Destination): SharedRoute | null {
+export function sharedRoute({ kind, id, origin, action }: Destination): SharedRoute | null {
   const target: Memory | Achievement | Fact | undefined =
     kind === 'memory'
       ? memories.get(id)
       : kind === 'achievement'
         ? achievements.get(id)
-        : kind === 'fact' && INTEGER.test(id)
+        : kind === 'fact' && FACT_INDEX.test(id)
           ? facts[Number(id)]
           : undefined
   const key: string | undefined =
@@ -81,21 +111,29 @@ export function sharedRoute({ kind, id, origin }: Destination): SharedRoute | nu
     ((fixed && origin !== fixed) || !variants[key]!.some((v: Variant): boolean => v.origin === origin))
   )
     return null
+  const entry: string = variant(key, fixed || origin).origin
+  if (action !== undefined && (kind !== 'memory' || !action || !actionFor(id, entry, action))) return null
   return {
     key,
-    origin: variant(key, fixed || origin).origin,
+    origin: entry,
+    ...(action && { action }),
     target: target ?? null,
     targetId: target ? id : '',
   }
 }
 
-export function sharedSteps({ key, origin, target, targetId }: SharedRoute): Step[] {
-  const part: Step[] = detailSteps(key, origin, targetId)
-  if (!target) return part
+export function sharedSteps(
+  { key, origin, target, targetId, action: selected }: SharedRoute,
+  level: Tier = FULL_SPOILER_TIER,
+): Step[] {
+  const part: Step[] = detailSteps(key, origin, targetId, selected)
+  if (!target || !solutionInScope(targetId, level, origin, selected)) return part
+  const action: MapAction | undefined = actionFor(targetId, origin, selected)
   const finish: Step = {
     id: 'goal-' + targetId,
+    ...(action && { title: action.title, action: action.id }),
     anchor: target.anchor,
-    text: 'body' in target ? target.body : target.goal,
+    text: action?.detail ?? ('body' in target ? target.body : target.goal),
   }
   if (key === START || key === BETWEEN) return [finish]
   return [...part, finish]
@@ -107,36 +145,45 @@ export function routeStepPoint(
   targetId: string,
   step: Step,
   index: number,
+  action: string | undefined = step.action,
 ): number {
-  const parent: string = variant(key, origin).origin
-  const source: string = parent && index < variant(parent).steps.length ? parent : key
-  return (
-    mapRoute(key, origin, undefined, targetId).nodes.find(
-      (id: number): boolean => vertices[id]!.n === step.anchor,
-    ) ?? focusAt(source, origin, step.anchor)
+  const path: MapRouteResult = mapRoute(key, origin, undefined, targetId, { action })
+  const located: MapStepLocation | undefined = path.steps.find(
+    (location: MapStepLocation): boolean => location.id === step.id,
   )
+  if (located) return located.point
+  if (targetId && step.id === 'goal-' + targetId) {
+    const operation: number | undefined = locateMapGoal(key, origin, targetId, action)
+    if (operation !== undefined) return operation
+  }
+  const parent: string = variant(key, origin).origin
+  const scene: string = step.scene ?? (parent && index < variant(parent).steps.length ? parent : key)
+  const preferred: string = scene === key ? origin : ''
+  const point: number = focusAt(scene, preferred, step.anchor)
+  return vertices[point]?.key === scene ? point : fromGroup(scene, preferred)
 }
 
 function pointOnRoute(route: SharedRoute, point: number): boolean {
-  if (!vertices[point]) return false
+  const vertex: Vertex | undefined = vertices[point]
+  if (!vertex) return false
   const { key, origin, target, targetId }: SharedRoute = route
-  if (
-    sharedSteps(route).some(
-      (step: Step, index: number): boolean => routeStepPoint(key, origin, targetId, step, index) === point,
-    )
-  )
-    return true
-  if (target)
-    return mapRoute(key, origin, focusAt(key, origin, target.anchor), targetId).nodes.includes(point)
+  if (!target) return vertex.key === key && originAt(point, origin) === origin
+  if ('body' in target)
+    return vertex.key === key && vertex.n === target.anchor && originAt(point, origin) === origin
+  if (route.action) {
+    const event: MapEvent | undefined = eventTarget(targetId, origin, FULL_SPOILER_TIER, route.action)
+    return point === eventPoint(event) || point === replayPoint(event, FULL_SPOILER_TIER)
+  }
+  const path: MapRouteResult = mapRoute(key, origin, undefined, targetId)
   return (
-    mapRoute(key, origin).nodes.includes(point) ||
-    (vertices[point]!.key === key && arcPath(fromGroup(key, origin), point).nodes.length > 0)
+    path.nodes.includes(point) || path.steps.some((step: MapStepLocation): boolean => step.point === point)
   )
 }
 
 function validPosition(link: Destination): boolean {
   const route: SharedRoute | null = sharedRoute(link)
   if (!route || (link.kind === 'route' && link.page === 'preview')) return false
+  if (link.action && link.page === 'map' && link.point === undefined) return false
   if (link.point !== undefined && (link.page !== 'map' || !pointOnRoute(route, link.point))) return false
   if (link.stepId === TURN_AWAY)
     return link.page === 'guide' && link.kind === 'route' && route.key === START
@@ -159,10 +206,14 @@ export function readShare(hash: string, preferred: Language = 'zh'): Destination
   const page: ReadingPage =
     view === 'map' || view === 'guide' ? view : kind === 'route' ? 'guide' : 'preview'
   const result: Destination = { kind, id, origin, page, lang }
+  if (params.getAll('action').length > 1) return null
+  if (params.has('action')) result.action = params.get('action')!
   const point: string | null = params.get('point')
   if (point !== null) {
-    if (!INTEGER.test(point)) return null
-    result.point = Number(point)
+    if (params.get('v') !== MAP_POSITION_VERSION) return null
+    const index: number | undefined = positionIndex(point)
+    if (index === undefined) return null
+    result.point = index
   }
   const step: string | null = params.get('step')
   if (step !== null) result.stepId = step
@@ -176,9 +227,12 @@ export function unlockTier(link: Destination): Tier {
   const steps: Step[] = link.stepId === undefined ? [] : sharedSteps(route)
   const position: number = steps.findIndex((step: Step): boolean => step.id === link.stepId)
   const point: number | undefined =
-    position < 0 ? link.point : routeStepPoint(key, origin, targetId, steps[position]!, position)
+    position < 0
+      ? link.point
+      : routeStepPoint(key, origin, targetId, steps[position]!, position, route.action)
   for (const tier of LEVELS) {
     if (!atTier(key, tier) || (point !== undefined && !visible(point, tier))) continue
+    if (route.action && !solutionInScope(targetId, tier, origin, route.action)) continue
     if (
       !target ||
       ('body' in target

@@ -81,7 +81,13 @@ test('塔楼普通攻略提供两种准备，深层交谈记忆使用持刀准�
   )
   const track = { kind: 'memory', id: 'fury_14' }
   expectSequence(plan('tower', towerCabinId, track), [blade, ...towerCabin])
-  expectSequence(plan('tower', 'goal-fury_14', track), [1888, 2020].map(pristine))
+  expectSequence(plan('tower', 'goal-fury_14', track), [
+    'fury_start:301',
+    'fury_start:371',
+    blade,
+    ...towerCabin,
+    ...[1888, 2020].map(pristine),
+  ])
 })
 
 test('对手徒手路线与拒战路线从桌边继续，各自进入对应菜单', () => {

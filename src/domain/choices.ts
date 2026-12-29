@@ -1,4 +1,6 @@
 import type { Pair, Step, Tier } from './catalog.ts'
+import { actionFor, actionLabels, visibleChoices } from './map-actions.ts'
+import type { MapAction } from './map-actions.ts'
 
 interface Consequence {
   result: Pair
@@ -14,6 +16,7 @@ export interface ChoiceSet {
   picks: Pair[]
   pickIds: string[]
   others: Alternative[]
+  groups?: readonly (readonly string[])[]
 }
 
 interface ChoiceRow {
@@ -53,6 +56,20 @@ export function indexChoices(catalog: ChoiceCatalog): ChoiceLookup {
   return function choiceFor(step: Step, key: string, origin: string): ChoiceSet | undefined {
     const id: string | undefined = step.id
     if (!id) return undefined
+    if (id.startsWith('goal-')) {
+      const action: MapAction | undefined = actionFor(id.slice('goal-'.length), origin, step.action)
+      if (action && action.mode !== 'replay') {
+        if (!action.steps.length) return
+        const groups: string[][] = action.steps.map(visibleChoices)
+        const pickIds: string[] = groups.flat()
+        return {
+          groups,
+          pickIds,
+          picks: pickIds.map((ref: string): Pair => catalog.options[ref]?.label ?? actionLabels[ref]!),
+          others: [],
+        }
+      }
+    }
     const exact: ChoiceSet | undefined = choices.get(signature(key, origin, id))
     return exact ?? (origin ? choices.get(signature(origin, '', id)) : undefined)
   }

@@ -40,6 +40,10 @@ def verify(game_scripts, catalog):
     def contents(path):
         return (game_scripts / path).read_text("utf-8-sig").splitlines()
 
+    verify_options(contents, catalog)
+
+
+def verify_options(contents, catalog):
     for code, item in catalog["options"].items():
         source, source_line = item["source"]
         locale, locale_line = item["translation"]

@@ -46,22 +46,24 @@ test('亡灵的幽灵入口拒绝敌对附身', () => {
 })
 
 test('在身份菜单先执行当前目标的实际选项，普通攻略仍可选择', () => {
-  for (const [id, option] of [
-    ['dragon_5', 'dragon:1067'],
-    ['dragon_6', 'dragon:1076'],
+  for (const [id, options] of [
+    ['dragon_5', ['dragon:1045', 'dragon:1067']],
+    ['dragon_6', ['dragon:1076']],
   ]) {
-    const step = detailSteps(chapter, origin, id).find((item) => item.id === 'dragon-reveal-identity')
-    assert.ok(step)
+    const step = { id: 'goal-' + id }
+    assert.ok(!detailSteps(chapter, origin, id).some((item) => item.id === 'dragon-reveal-identity'))
     const plan = walkMenu(lookup(step, chapter, origin), {
       key: chapter,
       origin,
       track: { kind: 'memory', id },
     })
     assert.deepEqual(
-      plan.groups.at(-1).options.map(({ label }) => label),
-      [original(option)],
+      plan.groups
+        .at(-1)
+        .options.slice(-options.length)
+        .map(({ label }) => label),
+      options.map(original),
     )
-    assert.equal(lookup({ id: 'goal-' + id }, chapter, origin), undefined)
   }
   const step = detailSteps(chapter, origin).find((item) => item.id === 'dragon-reveal-identity')
   const plan = walkMenu(lookup(step, chapter, origin), { key: chapter, origin, track: null })
@@ -101,4 +103,18 @@ test('幽灵交付和开膛掏心在初见时各引向正确的对话菜单', ()
     heart.groups.slice(1).map((group) => group.options.at(-1).label),
     ['spectre_encounter:45', 'spectre_encounter:75'].map(original),
   )
+})
+
+test('开场反复提问的星号在揭晓身份前完成', () => {
+  const id = 'ACH_DRAGON_LOOP'
+  const steps = detailSteps(chapter, origin, id)
+  assert.ok(!steps.some((step) => step.id === 'dragon-reveal-identity'))
+  const offer = lookup({ id: 'goal-' + id }, chapter, origin)
+  assert.deepEqual(offer.pickIds, ['dragon:192', 'dragon:240', 'dragon:608', 'dragon:360'])
+  const plan = walkMenu(offer, { key: chapter, origin, track: { kind: 'achievement', id } })
+  assert.equal(plan.groups[0].kind, 'sequence')
+  const last = plan.groups[0].options.at(-1)
+  assert.match(last.label[0], /总得做点什么/)
+  assert.match(last.when[0], /五次/)
+  assert.match(last.when[1], /five times/)
 })

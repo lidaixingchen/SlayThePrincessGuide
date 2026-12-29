@@ -4,6 +4,15 @@ export const messages = {
   shareRoute: ['分享整条路线', 'Share the full route'],
   shareStep: ['分享当前步骤', 'Share this step'],
   shareOutline: ['路线预览', 'Route preview'],
+  shareStepPreview: ['步骤预览', 'Step preview'],
+  shareStepHint: [
+    '正在预览另一条路线的步骤。关闭后继续跟随原路线。',
+    'This step belongs to another route. Close the preview to keep following your current route.',
+  ],
+  shareMapHint: [
+    '地图位置可能透露解法。可以单独查看这处标注。',
+    'This location may reveal a solution. You can view this point on its own.',
+  ],
   shareFollow: ['跟随这条路线', 'Follow this route'],
   sharePreviewHint: [
     '先看看这条路线。开始跟随后会打开你上次记录的位置。',

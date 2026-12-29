@@ -341,9 +341,31 @@
 }
 .target-list {
   display: flex;
-  gap: 8px;
+  gap: 10px 14px;
   flex-wrap: wrap;
   margin: 13px 0;
+  padding: 0;
+  list-style: none;
+}
+.target-list li {
+  min-width: 0;
+  max-width: 100%;
+}
+.target-list li > small {
+  display: block;
+  margin: 4px 0;
+  color: var(--muted);
+}
+.plan-target-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: stretch;
+}
+.plan-target-actions select {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13px;
 }
 .target-list button {
   padding: 6px 10px;

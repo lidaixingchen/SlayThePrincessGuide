@@ -43,8 +43,8 @@
         "translation": 299,
         "anchor": 0,
         "goal": [
-          "沿着小路前进，抵达小屋外。",
-          "Follow the path until you reach the cabin."
+          "在林间小路继续走向小屋，或转身后继续远离小屋。两条路都能解锁这格。",
+          "Continue toward the cabin, or turn around and keep walking away. Both paths unlock this memory."
         ],
         "target": "zch1",
         "origin": "",
@@ -303,8 +303,8 @@
         "translation": 351,
         "anchor": 24,
         "goal": [
-          "持刀下楼，动手前先问旁白是否确定她手无寸铁，再攻击。",
-          "Take the blade downstairs. Ask if she is really unarmed before attacking."
+          "带刀下楼，鼓起勇气后问「你确定她没有武器？」。然后选择送她上路。",
+          "Bring the blade downstairs, steel your nerves and ask whether she is really unarmed. Then choose to slay her."
         ],
         "target": "zch1",
         "origin": "",
@@ -323,8 +323,8 @@
         "translation": 355,
         "anchor": 37,
         "goal": [
-          "拿刀下楼后与她交谈，再把她锁起来。等她亲手扯断锁链。",
-          "Bring the blade, speak to her and lock her away. Wait for her to break the chain herself."
+          "带刀下楼，鼓起勇气后犹豫，拒绝放刀并攻击。交手后选择「逃跑，把她锁在地下室」。",
+          "Bring the blade downstairs, steel your nerves and hesitate. Refuse to drop it, attack, then flee and lock her in the basement."
         ],
         "target": "zch1",
         "origin": "",
@@ -343,8 +343,8 @@
         "translation": 359,
         "anchor": 131,
         "goal": [
-          "空手下楼，再上楼取刀。为自己留下退路，检查消失的公主留下的手臂。",
-          "Go down unarmed, return for the blade and leave an escape route. Inspect the arm the missing Princess left behind."
+          "空手下楼，再上楼拿刀。返回后选「结束这一切」，检查留下的手臂，让地下室门保持敞开。",
+          "Go downstairs unarmed and return upstairs to take the blade. Back downstairs, choose to finish it and investigate the arm with the door open."
         ],
         "target": "zch1",
         "origin": "",
@@ -398,8 +398,8 @@
         "translation": 367,
         "anchor": 294,
         "goal": [
-          "结束一次容器路线，见证森林和小屋在长终之寂中的变化。",
-          "Complete a vessel path. Watch the woods and cabin change in the Long Quiet."
+          "进入长终之寂，见到其中的树林。",
+          "Enter the Long Quiet and see its woods."
         ],
         "target": "ztlq",
         "origin": "",
@@ -418,8 +418,8 @@
         "translation": 371,
         "anchor": 294,
         "goal": [
-          "结束一次容器路线，见证森林和小屋在长终之寂中的变化。",
-          "Complete a vessel path. Watch the woods and cabin change in the Long Quiet."
+          "在长终之寂的林间小路选择「前往小屋」。选择后立即解锁记忆。",
+          "Choose “Proceed to the cabin” on the path in the Long Quiet. The memory unlocks immediately after that choice."
         ],
         "target": "ztlq",
         "origin": "",
@@ -677,8 +677,8 @@
         "translation": 411,
         "anchor": 304,
         "goal": [
-          "首位交付陌生人以外的容器。反驳千变之丘，跟随英雄回到小屋，坐在她身边。",
-          "Start with a vessel other than the Stranger. Refuse the Mound, follow the Hero to the cabin and sit with her."
+          "首个交付的容器选陌生人以外的形态。反驳千变之丘，跟随英雄之声回到小屋。室内画面出现时自动解锁。",
+          "Make your first delivery a vessel other than the Stranger. Reject the Shifting Mound and follow the Hero. The memory unlocks as you enter the cabin."
         ],
         "target": "zfinale",
         "origin": "",
@@ -697,8 +697,8 @@
         "translation": 415,
         "anchor": 304,
         "goal": [
-          "首位交付陌生人以外的容器。反驳千变之丘，跟随英雄回到小屋，坐在她身边。",
-          "Start with a vessel other than the Stranger. Refuse the Mound, follow the Hero to the cabin and sit with her."
+          "首位交付陌生人以外的容器。终局交锋中可以逐回合选「保持沉默」。回放结束后选择阻止世界消亡，跟随英雄进入小屋。下楼后和她一起坐下，持刀或空手都能解锁。",
+          "Deliver a vessel other than the Stranger first. You can remain silent each round. After the replays, choose to stop everything from dying and follow the Hero into the cabin. Go downstairs and sit with her, with or without the blade."
         ],
         "target": "zfinale",
         "origin": "",
@@ -1021,8 +1021,8 @@
         "translation": 463,
         "anchor": 211,
         "goal": [
-          "前往小屋，走下楼梯到地下室。",
-          "Approach the cabin and descend to the basement."
+          "穿过树林来到小屋外，听完旁白的提醒后选「前往小屋」。进入小屋时解锁。",
+          "Follow the path to the cabin. After the Narrator’s warning, choose “Proceed into the cabin” to unlock the memory as you enter."
         ],
         "target": "adversary",
         "origin": "",
@@ -1041,8 +1041,8 @@
         "translation": 467,
         "anchor": 211,
         "goal": [
-          "前往小屋，走下楼梯到地下室。",
-          "Approach the cabin and descend to the basement."
+          "在桌边选「走进地下室」。沿狭窄石阶走下时，听完公主和旁白的交谈便解锁。",
+          "At the table, choose “Enter the basement.” The memory unlocks on the narrow stone stairs, after the Princess and the Narrator speak."
         ],
         "target": "adversary",
         "origin": "",
@@ -1061,8 +1061,8 @@
         "translation": 471,
         "anchor": 211,
         "goal": [
-          "在对手章节继续前进，坚持下楼和她正面对峙。",
-          "Keep pushing into the Adversary's basement until you face her."
+          "持刀进攻，在刀卡在她手臂时继续用力。",
+          "Attack with the blade and keep pushing when it catches in her arm."
         ],
         "target": "adversary",
         "origin": "",
@@ -1081,8 +1081,8 @@
         "translation": 475,
         "anchor": 211,
         "goal": [
-          "在对手章节继续前进，坚持下楼和她正面对峙。",
-          "Keep pushing into the Adversary's basement until you face her."
+          "空手下楼，再选「上楼取回利刃」。在楼上提出留在这里，然后坚持留下或离开。等她把地下室的门撞裂时解锁。",
+          "Go downstairs unarmed and choose to go back for the blade. Suggest staying upstairs, then insist on staying or leaving. The memory unlocks when she starts breaking through the basement doors."
         ],
         "target": "adversary",
         "origin": "",
@@ -1101,8 +1101,8 @@
         "translation": 483,
         "anchor": 225,
         "goal": [
-          "拿刀后退回楼上，拒绝下去，让她追上来杀死持刀的你。",
-          "Retreat upstairs with the blade. Stay there until she catches and kills you armed."
+          "在对手的小屋先拿刀。下楼后趁还没受伤转身离开，选「拼命跑」躲回楼上。",
+          "Take the blade in the Adversary. Turn to leave before you are wounded, then run back upstairs."
         ],
         "target": "adversary",
         "origin": "",
@@ -1141,8 +1141,8 @@
         "translation": 487,
         "anchor": 217,
         "goal": [
-          "持刀战斗，刺中她后转身离开，目睹她复活。",
-          "Fight with the blade. After piercing her heart, turn away and watch her rise."
+          "持刀迎战并继续进攻。双方倒下后选择起身，目睹她复活。",
+          "Fight with the blade and keep attacking. After you both fall, choose to get up and witness her revival."
         ],
         "target": "adversary",
         "origin": "",
@@ -1181,8 +1181,8 @@
         "translation": 495,
         "anchor": 25,
         "goal": [
-          "坚持要解救她，选择不顾反对强行解开锁链。",
-          "Insist on freeing her and try to break her chains against her wishes."
+          "持刀提出尝试解救她，旁白反对时，再选择「解救公主」。",
+          "With the blade, offer to free her. When the Narrator objects, choose to free the Princess."
         ],
         "target": "adversary",
         "origin": "",
@@ -1261,8 +1261,8 @@
         "translation": 511,
         "anchor": 223,
         "goal": [
-          "徒手战斗，倒地后反复选择重新站起，坚持到战斗结束。",
-          "Fight barehanded and keep getting back up after each knockdown until the fight ends."
+          "徒手战斗，第一次倒地后选择站起来。",
+          "Fight barehanded and get up after the first knockdown."
         ],
         "target": "adversary",
         "origin": "",
@@ -1281,8 +1281,8 @@
         "translation": 515,
         "anchor": 25,
         "goal": [
-          "拒绝她想要的战斗，明确要求解救她。",
-          "Refuse the fight she wants and insist on freeing her."
+          "持刀提出尝试放公主自由。旁白阻拦时坚持一次，随后再选「放公主自由」。冲向她时，等她说完对你的反应便解锁。",
+          "With the blade, offer to free the Princess. Insist when the Narrator intervenes, then choose “Free the Princess” again. The memory unlocks as you rush toward her and she reacts."
         ],
         "target": "adversary",
         "origin": "",
@@ -1409,8 +1409,8 @@
         "translation": 535,
         "anchor": 219,
         "goal": [
-          "交付对手，集齐五个容器后选择反驳，看到她的回放。",
-          "Deliver the Adversary. After five deliveries challenge the Mound until the Adversary appears."
+          "交付对手。终局重现你们永无止境的战斗时解锁。",
+          "Deliver the Adversary. The memory unlocks when your endless fight replays in the confrontation."
         ],
         "target": "adversary",
         "origin": "",
@@ -1444,8 +1444,8 @@
         "translation": 1355,
         "anchor": 79,
         "goal": [
-          "继续进入小屋，走下塔楼的台阶。",
-          "Enter the cabin and descend the Tower's stairs."
+          "穿过树林来到小屋外，等旁白和崩坏的声音说完，再选「前往小屋」。进入小屋时解锁。",
+          "Follow the path to the cabin. After the Narrator and the Voice of the Broken finish speaking, choose “Proceed into the cabin” to unlock the memory as you enter."
         ],
         "target": "tower",
         "origin": "",
@@ -1464,8 +1464,8 @@
         "translation": 467,
         "anchor": 79,
         "goal": [
-          "继续进入小屋，走下塔楼的台阶。",
-          "Enter the cabin and descend the Tower's stairs."
+          "在桌边选「走进地下室」，再选「继续走下楼梯」。到达阶梯底部、进入神殿般的大厅时解锁。",
+          "Choose “Enter the basement,” then “Continue down the stairs.” The memory unlocks when you reach the temple-like room at the foot of the staircase."
         ],
         "target": "tower",
         "origin": "",
@@ -1484,8 +1484,8 @@
         "translation": 1359,
         "anchor": 376,
         "goal": [
-          "持刀反抗，违背她的命令站起并逼近。",
-          "Bring the blade, disobey her command, stand up and advance."
+          "拿回刀并站起，在她命令你自尽时选择进攻或抵抗。",
+          "Pick up the blade and stand. Attack or resist when she orders you to kill yourself."
         ],
         "target": "tower",
         "origin": "",
@@ -1524,8 +1524,8 @@
         "translation": 1367,
         "anchor": 365,
         "goal": [
-          "空手下楼，拒绝跪下。",
-          "Go down empty-handed and refuse to kneel."
+          "空手下楼，拒绝跪下与透露动机。两次抵抗后，拒绝帮她毁灭世界。",
+          "Go downstairs unarmed and refuse to kneel or reveal your purpose. After resisting twice, refuse to help her end the world."
         ],
         "target": "tower",
         "origin": "",
@@ -1701,8 +1701,8 @@
         "translation": 535,
         "anchor": 368,
         "goal": [
-          "交付塔楼后进入五容器终局，反驳并看她的回放。",
-          "After delivering the Tower, challenge the Mound and see her in the final confrontation."
+          "向塔楼宣誓效忠并交付她。终局重现誓言时解锁。",
+          "Pledge loyalty to the Tower and deliver her. The memory unlocks when your pledge replays."
         ],
         "target": "tower",
         "origin": "",
@@ -1736,8 +1736,8 @@
         "translation": 1283,
         "anchor": 107,
         "goal": [
-          "走进荒废的小屋，下楼靠近遗骨，等待幽灵现身。",
-          "Enter the deserted cabin, approach the bones downstairs and wait for the Spectre."
+          "在林中选「前往小屋」，到门外时再选一次「前往小屋」。走进小屋的过场会解锁这格。",
+          "Choose “Proceed to the cabin” in the woods, then “Proceed into the cabin” outside. The entrance scene unlocks the memory."
         ],
         "target": "spectre",
         "origin": "",
@@ -1997,8 +1997,8 @@
         "translation": 1519,
         "anchor": 259,
         "goal": [
-          "与幽灵探索你也曾死去的话题，让她检查你的心跳。",
-          "Explore the fact that you died too. Let the Spectre check your pulse."
+          "初见幽灵时先交谈，选「我也死过，但我没有像你这样飘来飘去」。她检查你的心跳时解锁。",
+          "Talk to the Spectre at your first encounter. Ask why you also died but are not floating around like her. The memory unlocks when she checks your heartbeat."
         ],
         "target": "spectre",
         "origin": "",
@@ -2101,8 +2101,8 @@
         "translation": 535,
         "anchor": 111,
         "goal": [
-          "交付幽灵后完成五个容器，选择反驳并观看她的回放。",
-          "Deliver the Spectre and challenge the Mound after five vessels. Watch her return."
+          "让幽灵附身，带她离开并交付她。终局重现附身时解锁。",
+          "Let the Spectre possess you, leave with her and deliver her. The memory unlocks when the possession replays."
         ],
         "target": "spectre",
         "origin": "",
@@ -2136,8 +2136,8 @@
         "translation": 1515,
         "anchor": 39,
         "goal": [
-          "前往小屋，走到地下室，与梦魇见面。",
-          "Enter the cabin and meet the Nightmare in the basement."
+          "在林中选「前往小屋」，到门外时再选一次「前往小屋」。走进小屋的过场会解锁这格。",
+          "Choose “Proceed to the cabin” in the woods, then “Proceed into the cabin” outside. The entrance scene unlocks the memory."
         ],
         "target": "nightmare",
         "origin": "",
@@ -2554,8 +2554,8 @@
         "translation": 535,
         "anchor": 122,
         "goal": [
-          "交付梦魇，完成五个容器并反驳千变之丘，看到她的回放。",
-          "Deliver the Nightmare and reach her turn in the final confrontation."
+          "与梦魇离开并交付她。终局轮到梦魇出场时解锁。",
+          "Leave with the Nightmare and deliver her. The memory unlocks when she appears in the confrontation."
         ],
         "target": "nightmare",
         "origin": "",
@@ -2589,8 +2589,8 @@
         "translation": 1215,
         "anchor": 23,
         "goal": [
-          "前往小屋，走入地下室。",
-          "Enter the cabin and head into the basement."
+          "在剃刀章走进小屋，来到放刀的桌子前。",
+          "Enter the Razor’s cabin and reach the blade on the table."
         ],
         "target": "razor",
         "origin": "",
@@ -2609,8 +2609,8 @@
         "translation": 467,
         "anchor": 23,
         "goal": [
-          "前往小屋，走入地下室。",
-          "Enter the cabin and head into the basement."
+          "进入剃刀章地下室，继续下楼看见公主。",
+          "Enter the Razor’s basement and continue downstairs to meet the Princess."
         ],
         "target": "razor",
         "origin": "",
@@ -2669,8 +2669,8 @@
         "translation": 1227,
         "anchor": 618,
         "goal": [
-          "要她把手给你看，靠近她检查另一只手。",
-          "Ask to see her hands, then approach to check the other one."
+          "第二章地下室选择「靠近公主」。也可以先让她把手给你看。",
+          "Choose to approach the Princess in the Chapter II basement. You can also ask to see her hands first."
         ],
         "target": "razor",
         "origin": "",
@@ -2689,8 +2689,8 @@
         "translation": 1231,
         "anchor": 91,
         "goal": [
-          "继续到第三章，穿过变化的树林，靠近镜子，再次见到她。",
-          "Reach Chapter III, cross the changed woods, approach the mirror and face her again."
+          "进入剃刀的第三章。两种开局都会出现变化后的树林。",
+          "Reach the Razor’s third chapter. The changed woods appear in both versions."
         ],
         "target": "razor",
         "origin": "",
@@ -2709,8 +2709,8 @@
         "translation": 1235,
         "anchor": 91,
         "goal": [
-          "继续到第三章，穿过变化的树林，靠近镜子，再次见到她。",
-          "Reach Chapter III, cross the changed woods, approach the mirror and face her again."
+          "第三章开场，受骗者之声打断旁白，直接把你带进小屋。转场时自动解锁；「无路可逃」和「军备竞赛」都可以获得。",
+          "At the start of Chapter III, the Voice of the Cheated interrupts the Narrator and takes you straight to the cabin. The memory unlocks automatically during the transition in both No Way Out and The Arms Race."
         ],
         "target": "razor",
         "origin": "",
@@ -2729,8 +2729,8 @@
         "translation": 1239,
         "anchor": 91,
         "goal": [
-          "继续到第三章，穿过变化的树林，靠近镜子，再次见到她。",
-          "Reach Chapter III, cross the changed woods, approach the mirror and face her again."
+          "在第三章靠近镜子，进入地下室后再见公主。",
+          "Approach the mirror in Chapter III, then enter the basement and meet the Princess again."
         ],
         "target": "razor",
         "origin": "",
@@ -2749,8 +2749,8 @@
         "translation": 1243,
         "anchor": 86,
         "goal": [
-          "第二章不拿刀，第三章徒手还击，尝试一拳打赢。",
-          "Leave the blade in Chapter II. Try punching her in the unarmed third chapter."
+          "第二章空手下楼，进入「无路可逃」。第三章逆反之声扔掉刀后，靠近那面镜子并把镜子擦干净。选择「很显然，和她战斗」，再选「也许我们能赢！」。击中公主后解锁。",
+          "Enter No Way Out by going downstairs unarmed in Chapter II. After the Contrarian throws away the blade in Chapter III, approach the mirror and wipe it clean. Choose “We're fighting her, obviously,” then “Maybe we'll win!” The memory unlocks after you land the punch."
         ],
         "target": "razor",
         "origin": "",
@@ -2769,8 +2769,8 @@
         "translation": 1247,
         "anchor": 91,
         "goal": [
-          "在死亡循环里选择调情或给她一个意味深长的眼神。两条路线都能触发。",
-          "Flirt or give her The Look during the death loop. Either version works."
+          "第三章的死亡循环中选择说情话，再夸她漂亮。等她脸红时解锁。「无路可逃」和「军备竞赛」都能获得。",
+          "Choose to flirt during the death loop and tell her she is gorgeous. The memory unlocks when she blushes in either version of Chapter III."
         ],
         "target": "razor",
         "origin": "",
@@ -2789,8 +2789,8 @@
         "translation": 1251,
         "anchor": 92,
         "goal": [
-          "一直尝试不同办法，直到第四章声音齐聚，见证她最后的形态。",
-          "Keep trying different approaches until Chapter IV. Gather the voices and watch her final form."
+          "继续死亡循环，直到进入第四章。持刀和空手都能解锁。",
+          "Continue through the death loop until Chapter IV. Either route unlocks the memory."
         ],
         "target": "razor",
         "origin": "",
@@ -2809,8 +2809,8 @@
         "translation": 1255,
         "anchor": 92,
         "goal": [
-          "一直尝试不同办法，直到第四章声音齐聚，见证她最后的形态。",
-          "Keep trying different approaches until Chapter IV. Gather the voices and watch her final form."
+          "进入第四章并再次来到地下室。公主化作刀刃组成的骨架时自动解锁；「空杯」和「相互保证毁灭」都可以获得。",
+          "Reach Chapter IV and return to the basement. The memory unlocks automatically as the Princess becomes a skeleton of blades, in both The Empty Cup and Mutual Assured Destruction."
         ],
         "target": "razor",
         "origin": "",
@@ -2981,8 +2981,8 @@
         "translation": 535,
         "anchor": 23,
         "goal": [
-          "交付剃刀的任一形态，集齐五个后反驳，等到她出现。",
-          "Deliver either Razor form and challenge the Mound after the fifth vessel until the Razor appears."
+          "交付完整的剃刀或她的心。两种形态在终局都能解锁这格记忆。",
+          "Deliver the Razor or her heart. Both replays unlock this memory in the confrontation."
         ],
         "target": "razor",
         "origin": "",
@@ -3016,8 +3016,8 @@
         "translation": 611,
         "anchor": 134,
         "goal": [
-          "前往破旧的小屋，进入地下室。",
-          "Enter the decrepit cabin and head downstairs."
+          "进入破旧的小屋。",
+          "Enter the decrepit cabin."
         ],
         "target": "beast",
         "origin": "",
@@ -3036,8 +3036,8 @@
         "translation": 467,
         "anchor": 134,
         "goal": [
-          "前往破旧的小屋，进入地下室。",
-          "Enter the decrepit cabin and head downstairs."
+          "进入野兽的小屋，再下到地下室。持刀、空手均可。",
+          "Enter the Beast’s cabin, then descend to the basement, with or without the blade."
         ],
         "target": "beast",
         "origin": "",
@@ -3185,8 +3185,8 @@
         "translation": 631,
         "anchor": 605,
         "goal": [
-          "先躲过第一击，再装死，引她靠近查看。",
-          "Dodge the first pounce, then play dead so she comes closer."
+          "等她扑来时选「装死」。同一条箭头上的「站着不动」不会解锁这项。",
+          "Choose “Play dead” as she pounces. “Stand still” on this arrow does not grant this reward."
         ],
         "target": "beast",
         "origin": "",
@@ -3349,8 +3349,8 @@
         "translation": 535,
         "anchor": 148,
         "goal": [
-          "交付野兽，集齐五个后持续反驳，观看回放。",
-          "Deliver the Beast, collect five vessels and challenge the Mound until her memory appears."
+          "说服野兽带你离开小屋，被吐出后交付她。终局重现这一幕时解锁。",
+          "Convince the Beast to leave with you and deliver her after she spits you out. The memory unlocks when that moment replays."
         ],
         "target": "beast",
         "origin": "",
@@ -3384,8 +3384,8 @@
         "translation": 463,
         "anchor": 132,
         "goal": [
-          "进入小屋，下到地下室，与女巫对峙。",
-          "Enter the cabin, descend to the basement and face the Witch."
+          "进入长满树根的小屋。",
+          "Enter the cabin filled with roots."
         ],
         "target": "witch",
         "origin": "",
@@ -3404,8 +3404,8 @@
         "translation": 467,
         "anchor": 132,
         "goal": [
-          "进入小屋，下到地下室，与女巫对峙。",
-          "Enter the cabin, descend to the basement and face the Witch."
+          "进入女巫的小屋，再下到地下室。持刀、空手均可。",
+          "Enter the Witch’s cabin, then descend to the basement, with or without the blade."
         ],
         "target": "witch",
         "origin": "",
@@ -3624,8 +3624,8 @@
         "translation": 1535,
         "anchor": 237,
         "goal": [
-          "让女巫先走，不在楼梯上动手。眼看她把你关在里面。",
-          "Let the Witch go first and refrain from stabbing her on the stairs. Watch her lock you in."
+          "带刀下楼，让女巫先上楼。连续两次拒绝从背后刺她，直到她把你锁在小屋里。",
+          "Bring the blade downstairs and let the Witch go first. Refuse twice to stab her in the back and let her lock you inside."
         ],
         "target": "witch",
         "origin": "",
@@ -3648,8 +3648,8 @@
         "translation": 1535,
         "anchor": 237,
         "goal": [
-          "让女巫先走，不在楼梯上动手。眼看她把你关在里面。",
-          "Let the Witch go first and refrain from stabbing her on the stairs. Watch her lock you in."
+          "带刀下楼，让女巫先上楼。连续两次拒绝从背后刺她，直到她把你锁在小屋里。",
+          "Bring the blade downstairs and let the Witch go first. Refuse twice to stab her in the back and let her lock you inside."
         ],
         "target": "witch",
         "origin": "",
@@ -3672,8 +3672,8 @@
         "translation": 1535,
         "anchor": 237,
         "goal": [
-          "让女巫先走，不在楼梯上动手。眼看她把你关在里面。",
-          "Let the Witch go first and refrain from stabbing her on the stairs. Watch her lock you in."
+          "带刀下楼，让女巫先上楼。连续两次拒绝从背后刺她，直到她把你锁在小屋里。",
+          "Bring the blade downstairs and let the Witch go first. Refuse twice to stab her in the back and let her lock you inside."
         ],
         "target": "witch",
         "origin": "",
@@ -3696,8 +3696,8 @@
         "translation": 1535,
         "anchor": 237,
         "goal": [
-          "让女巫先走，不在楼梯上动手。眼看她把你关在里面。",
-          "Let the Witch go first and refrain from stabbing her on the stairs. Watch her lock you in."
+          "带刀下楼，让女巫先上楼。连续两次拒绝从背后刺她，直到她把你锁在小屋里。",
+          "Bring the blade downstairs and let the Witch go first. Refuse twice to stab her in the back and let her lock you inside."
         ],
         "target": "witch",
         "origin": "",
@@ -3720,8 +3720,8 @@
         "translation": 1539,
         "anchor": 232,
         "goal": [
-          "抛下她、试图把她锁住，等小屋的根系将你们分开压死。",
-          "Abandon her and try to lock her in. Let the cabin crush you apart."
+          "先持刀与女巫正面对抗。小屋的根系挤压地下室时，选择放弃，等待死亡。",
+          "Start a fight with the Witch while armed. As the roots squeeze the basement, give up and wait for death."
         ],
         "target": "witch",
         "origin": "",
@@ -3784,8 +3784,8 @@
         "translation": 1455,
         "anchor": 236,
         "goal": [
-          "在楼梯上让你们一同摔落，交付女巫。五容器终局中反驳到她的回合。",
-          "Fall together down the stairs and deliver the Witch. Challenge the Mound until her turn."
+          "先上楼被女巫拖倒，或让她先走再刺向她，和她一起摔下楼梯。交付女巫后，终局重现这次坠落时解锁。",
+          "Go first and let the Witch pull you down, or let her go first and stab her so you both fall. Deliver her. The memory unlocks when the fall replays."
         ],
         "target": "witch",
         "origin": "",
@@ -3804,8 +3804,8 @@
         "translation": 1459,
         "anchor": 238,
         "goal": [
-          "让女巫先走且不刺她，任她锁住你。交付后在终局观看她的回放。",
-          "Let her go first and lock you in without stabbing her. Deliver her and watch the final replay."
+          "让女巫先走，任她把你锁在屋里，再交付女巫。终局重现她关门的场景时解锁。",
+          "Let the Witch go first and lock you inside, then deliver her. The memory unlocks when the door closes in her replay."
         ],
         "target": "witch",
         "origin": "",
@@ -3839,8 +3839,8 @@
         "translation": 463,
         "anchor": 6,
         "goal": [
-          "进入陌生人的小屋，来到三道楼梯前。",
-          "Enter the Stranger's cabin and reach the three staircases."
+          "在陌生人章走进小屋。",
+          "Enter the cabin in the Stranger."
         ],
         "target": "stranger",
         "origin": "",
@@ -3859,8 +3859,8 @@
         "translation": 467,
         "anchor": 6,
         "goal": [
-          "进入陌生人的小屋，来到三道楼梯前。",
-          "Enter the Stranger's cabin and reach the three staircases."
+          "在陌生人的小屋进入地下室，来到三道楼梯前。",
+          "Enter the Stranger’s basement and reach the three staircases."
         ],
         "target": "stranger",
         "origin": "",
@@ -3879,8 +3879,8 @@
         "translation": 1311,
         "anchor": 13,
         "goal": [
-          "任选楼梯，和不同的公主说话，继续选择直到她分裂成多个形态。",
-          "Take any staircase. Talk to different Princesses and keep choosing until they multiply."
+          "走下任意一条楼梯，见到第一位公主。",
+          "Descend any of the three staircases and reach the first Princess."
         ],
         "target": "stranger",
         "origin": "",
@@ -3899,8 +3899,8 @@
         "translation": 1315,
         "anchor": 13,
         "goal": [
-          "任选楼梯，和不同的公主说话，继续选择直到她分裂成多个形态。",
-          "Take any staircase. Talk to different Princesses and keep choosing until they multiply."
+          "走下任意一条楼梯，见到第一位公主。",
+          "Descend any of the three staircases and reach the first Princess."
         ],
         "target": "stranger",
         "origin": "",
@@ -4079,8 +4079,8 @@
         "translation": 535,
         "anchor": 2,
         "goal": [
-          "第一个成功交付别的容器，第二至第五位再交付陌生人。终局持续反驳直到她出场。",
-          "Deliver a different vessel first. Deliver the Stranger second to fifth, then challenge the Mound until she appears."
+          "先交付另一个容器，再将陌生人作为第二至第五个容器交付。终局轮到陌生人出场时解锁。",
+          "Deliver another vessel first, then deliver the Stranger second through fifth. The memory unlocks when she appears in the confrontation."
         ],
         "target": "stranger",
         "origin": "",
@@ -4114,8 +4114,8 @@
         "translation": 1175,
         "anchor": 36,
         "goal": [
-          "走进监狱，沿楼梯进入地下室。",
-          "Enter the prison and descend to the basement."
+          "在林间选择前往小屋。到达门外后再次选择「前往小屋」，踏进屋内时获得记忆。",
+          "Proceed to the cabin from the woods. At the entrance, choose to proceed into the cabin. The memory unlocks as you enter."
         ],
         "target": "prisoner",
         "origin": "",
@@ -4134,8 +4134,8 @@
         "translation": 467,
         "anchor": 36,
         "goal": [
-          "走进监狱，沿楼梯进入地下室。",
-          "Enter the prison and descend to the basement."
+          "进入小屋后，从桌上拿起利刃，再选择「走进地下室」。下楼时听完公主和众声的第一段对话即可获得记忆。",
+          "Inside the cabin, take the blade from the table, then choose to enter the basement. The memory unlocks after the first exchange on the stairs."
         ],
         "target": "prisoner",
         "origin": "",
@@ -4354,8 +4354,8 @@
         "translation": 1195,
         "anchor": 36,
         "goal": [
-          "在森林中质疑旁白。告诉他上次她杀了你是因为你想救她，等怀疑索要证据，再检查口袋。",
-          "Challenge the Narrator in the woods. Say she only killed you because you tried to help. When the Skeptic demands proof, check your pockets."
+          "在林间指出这一幕已经发生过，追问为什么还要听旁白的话。接着谈到公主，追问她怎么可能终结世界，再选「检查口袋」。从口袋里拿出证据信封时获得记忆。",
+          "In the woods, point out that this has already happened and ask why you should listen to the Narrator. Ask about the Princess and how she could end the world, then check your pockets. The memory unlocks when you take out the evidence envelope."
         ],
         "target": "prisoner",
         "origin": "",
@@ -4462,8 +4462,8 @@
         "translation": 535,
         "anchor": 36,
         "goal": [
-          "交付囚徒的任一形态，终局持续反驳直到她出场。",
-          "Deliver either Prisoner form and challenge the Mound until her turn."
+          "交付锁链中的囚徒或带走她的头颅。两种形态在终局都能解锁这格记忆。",
+          "Deliver the chained Prisoner or her head. Both replays unlock this memory in the confrontation."
         ],
         "target": "prisoner",
         "origin": "",
@@ -4497,8 +4497,8 @@
         "translation": 751,
         "anchor": 50,
         "goal": [
-          "进入小屋，走下楼梯。",
-          "Enter the cabin and walk down the stairs."
+          "在林间选择前往小屋。到达门外后再次选择「前往小屋」，踏进屋内时获得记忆。",
+          "Proceed to the cabin from the woods. At the entrance, choose to proceed into the cabin. The memory unlocks as you enter."
         ],
         "target": "damsel",
         "origin": "",
@@ -4517,8 +4517,8 @@
         "translation": 467,
         "anchor": 50,
         "goal": [
-          "进入小屋，走下楼梯。",
-          "Enter the cabin and walk down the stairs."
+          "进入小屋后，从桌边选择「走进地下室」。下楼时听完公主和众声的第一段对话即可获得记忆。",
+          "Inside the cabin, choose to enter the basement from the table menu. The memory unlocks after the first exchange on the stairs."
         ],
         "target": "damsel",
         "origin": "",
@@ -4746,8 +4746,8 @@
         "translation": 783,
         "anchor": 488,
         "goal": [
-          "持刀解救少女，追问她的愿望。她开始变化后选择杀死她，一次收齐三格。",
-          "Bring the blade, free the Damsel and question her wishes. Slay her after she starts to change. All three memories unlock together."
+          "在少女章拿刀下楼，先救出公主，再问她想做什么并追问她想要什么。进入继续追问的菜单后，选择认为情况不对并杀死她。已见过灰公主会锁住该选项。",
+          "In the Damsel, take the blade downstairs and free the Princess. Ask what she wants to do, then press her on what she wants. At the follow-up menu, say that something is wrong and slay her. Having met the Grey prevents the attack."
         ],
         "target": "damsel",
         "origin": "",
@@ -4769,8 +4769,8 @@
         "translation": 783,
         "anchor": 488,
         "goal": [
-          "持刀解救少女，追问她的愿望。她开始变化后选择杀死她，一次收齐三格。",
-          "Bring the blade, free the Damsel and question her wishes. Slay her after she starts to change. All three memories unlock together."
+          "在少女章拿刀下楼，先救出公主，再问她想做什么并追问她想要什么。进入继续追问的菜单后，选择认为情况不对并杀死她。已见过灰公主会锁住该选项。",
+          "In the Damsel, take the blade downstairs and free the Princess. Ask what she wants to do, then press her on what she wants. At the follow-up menu, say that something is wrong and slay her. Having met the Grey prevents the attack."
         ],
         "target": "damsel",
         "origin": "",
@@ -4792,8 +4792,8 @@
         "translation": 783,
         "anchor": 488,
         "goal": [
-          "持刀解救少女，追问她的愿望。她开始变化后选择杀死她，一次收齐三格。",
-          "Bring the blade, free the Damsel and question her wishes. Slay her after she starts to change. All three memories unlock together."
+          "在少女章拿刀下楼，先救出公主，再问她想做什么并追问她想要什么。进入继续追问的菜单后，选择认为情况不对并杀死她。已见过灰公主会锁住该选项。",
+          "In the Damsel, take the blade downstairs and free the Princess. Ask what she wants to do, then press her on what she wants. At the follow-up menu, say that something is wrong and slay her. Having met the Grey prevents the attack."
         ],
         "target": "damsel",
         "origin": "",
@@ -4899,8 +4899,8 @@
         "translation": 535,
         "anchor": 50,
         "goal": [
-          "交付少女，集齐五个后在交锋中见到她。",
-          "Deliver the Damsel. Find her in the confrontation after five deliveries."
+          "交付少女或解构后的少女。两种形态在终局都能解锁这格记忆。",
+          "Deliver the Damsel or the Deconstructed Damsel. Both replays unlock this memory in the confrontation."
         ],
         "target": "damsel",
         "origin": "",
@@ -4934,8 +4934,8 @@
         "translation": 707,
         "anchor": 228,
         "goal": [
-          "经对手来到针眼，穿过树林，进入小屋，沿隧道前进。",
-          "Reach the Eye of the Needle through the Adversary. Cross the woods, enter the cabin and head through the tunnel."
+          "进入针眼后，章节标题淡出，画面切到林间小路。此时自动解锁。",
+          "After you enter the Eye of the Needle, the chapter title fades into the woodland path and the memory unlocks automatically."
         ],
         "target": "needle",
         "origin": "",
@@ -4954,8 +4954,8 @@
         "translation": 711,
         "anchor": 228,
         "goal": [
-          "经对手来到针眼，穿过树林，进入小屋，沿隧道前进。",
-          "Reach the Eye of the Needle through the Adversary. Cross the woods, enter the cabin and head through the tunnel."
+          "在林间选「前往小屋」或「沉默地前往小屋」。刚到小屋外时解锁。",
+          "On the woodland path, choose to proceed to the cabin or proceed in silence. The memory unlocks when you reach the exterior."
         ],
         "target": "needle",
         "origin": "",
@@ -4974,8 +4974,8 @@
         "translation": 463,
         "anchor": 228,
         "goal": [
-          "经对手来到针眼，穿过树林，进入小屋，沿隧道前进。",
-          "Reach the Eye of the Needle through the Adversary. Cross the woods, enter the cabin and head through the tunnel."
+          "到达小屋外后，选「前往小屋」。跨过门槛、画面切到屋里时解锁。",
+          "Outside the cabin, choose “Proceed into the cabin.” The memory unlocks as you cross the threshold and the scene cuts inside."
         ],
         "target": "needle",
         "origin": "",
@@ -4994,8 +4994,8 @@
         "translation": 467,
         "anchor": 228,
         "goal": [
-          "经对手来到针眼，穿过树林，进入小屋，沿隧道前进。",
-          "Reach the Eye of the Needle through the Adversary. Cross the woods, enter the cabin and head through the tunnel."
+          "靠近镜子，擦净或砸碎它以打开通道，再选「继续爬向地下室的底部」。到达底部时解锁。",
+          "Approach the mirror and wipe or smash it to open the way. Choose “Continue to the basement landing.” The memory unlocks at the bottom."
         ],
         "target": "needle",
         "origin": "",
@@ -5058,8 +5058,8 @@
         "translation": 943,
         "anchor": 353,
         "goal": [
-          "激怒她后转身，诱使她追出隧道。",
-          "Provoke her and retreat to lead her through the tunnel."
+          "在针眼先取刀。下楼后说「别在这里。你要是想抓我，就来追我」引她追赶。",
+          "Take the blade in the Needle. Downstairs, say “Not down here. If you want me, you’ll have to come and get me” to lure her into pursuit."
         ],
         "target": "needle",
         "origin": "",
@@ -5078,8 +5078,8 @@
         "translation": 943,
         "anchor": 353,
         "goal": [
-          "激怒她后转身，诱使她追出隧道。",
-          "Provoke her and retreat to lead her through the tunnel."
+          "在针眼先取刀。下楼后说「别在这里。你要是想抓我，就来追我」引她追赶。",
+          "Take the blade in the Needle. Downstairs, say “Not down here. If you want me, you’ll have to come and get me” to lure her into pursuit."
         ],
         "target": "needle",
         "origin": "",
@@ -5098,8 +5098,8 @@
         "translation": 947,
         "anchor": 357,
         "goal": [
-          "带刀将她引到开阔地带。利用空间优势攻击，在屋外的战斗中取胜。",
-          "Lure her into the open with the blade. Use the extra space to attack and win outside."
+          "在对手章持刀闪避或诱敌，带被害者之声进入针眼。再次拿刀，引她到屋外，利用开阔地取胜。",
+          "Dodge or bait the Adversary with the blade to bring the Hunted to the Needle. Take the blade again, lure her outside and win in the open."
         ],
         "target": "needle",
         "origin": "",
@@ -5123,8 +5123,8 @@
         "translation": 947,
         "anchor": 357,
         "goal": [
-          "带刀将她引到开阔地带。利用空间优势攻击，在屋外的战斗中取胜。",
-          "Lure her into the open with the blade. Use the extra space to attack and win outside."
+          "在对手章持刀闪避或诱敌，带被害者之声进入针眼。再次拿刀，引她到屋外，利用开阔地取胜。",
+          "Dodge or bait the Adversary with the blade to bring the Hunted to the Needle. Take the blade again, lure her outside and win in the open."
         ],
         "target": "needle",
         "origin": "",
@@ -5148,8 +5148,8 @@
         "translation": 947,
         "anchor": 357,
         "goal": [
-          "带刀将她引到开阔地带。利用空间优势攻击，在屋外的战斗中取胜。",
-          "Lure her into the open with the blade. Use the extra space to attack and win outside."
+          "在对手章持刀闪避或诱敌，带被害者之声进入针眼。再次拿刀，引她到屋外，利用开阔地取胜。",
+          "Dodge or bait the Adversary with the blade to bring the Hunted to the Needle. Take the blade again, lure her outside and win in the open."
         ],
         "target": "needle",
         "origin": "",
@@ -5173,8 +5173,8 @@
         "translation": 947,
         "anchor": 357,
         "goal": [
-          "带刀将她引到开阔地带。利用空间优势攻击，在屋外的战斗中取胜。",
-          "Lure her into the open with the blade. Use the extra space to attack and win outside."
+          "在对手章持刀闪避或诱敌，带被害者之声进入针眼。再次拿刀，引她到屋外，利用开阔地取胜。",
+          "Dodge or bait the Adversary with the blade to bring the Hunted to the Needle. Take the blade again, lure her outside and win in the open."
         ],
         "target": "needle",
         "origin": "",
@@ -5198,8 +5198,8 @@
         "translation": 947,
         "anchor": 357,
         "goal": [
-          "带刀将她引到开阔地带。利用空间优势攻击，在屋外的战斗中取胜。",
-          "Lure her into the open with the blade. Use the extra space to attack and win outside."
+          "在对手章持刀闪避或诱敌，带被害者之声进入针眼。再次拿刀，引她到屋外，利用开阔地取胜。",
+          "Dodge or bait the Adversary with the blade to bring the Hunted to the Needle. Take the blade again, lure her outside and win in the open."
         ],
         "target": "needle",
         "origin": "",
@@ -5223,8 +5223,8 @@
         "translation": 951,
         "anchor": 361,
         "goal": [
-          "在对手尝试救她，带着怀疑进入针眼。引她出去后选择给予她自由。",
-          "Try to rescue the Adversary to bring the Skeptic. Lure her out and offer her freedom."
+          "试着解救对手，带怀疑之声进入针眼。空手下楼，让她追来，跑到门口后选择给予她自由。",
+          "Try to free the Adversary and enter the Eye of the Needle with the Skeptic. Go downstairs unarmed, run for the door when she pursues you, and offer her freedom."
         ],
         "target": "needle",
         "origin": "",
@@ -5243,8 +5243,8 @@
         "translation": 955,
         "anchor": 359,
         "goal": [
-          "带怀疑追逐，错失带刀引到开阔地的机会，让她在隧道里追上你。",
-          "Start a chase with the Skeptic, miss the armed ambush outside and let her catch you in the tunnel."
+          "带怀疑引她追到门口，选择死去。",
+          "With the Skeptic, lead her to the door and choose to die."
         ],
         "target": "needle",
         "origin": "",
@@ -5266,8 +5266,8 @@
         "translation": 955,
         "anchor": 359,
         "goal": [
-          "带怀疑追逐，错失带刀引到开阔地的机会，让她在隧道里追上你。",
-          "Start a chase with the Skeptic, miss the armed ambush outside and let her catch you in the tunnel."
+          "带怀疑引她追到门口，选择死去。",
+          "With the Skeptic, lead her to the door and choose to die."
         ],
         "target": "needle",
         "origin": "",
@@ -5289,8 +5289,8 @@
         "translation": 955,
         "anchor": 359,
         "goal": [
-          "带怀疑追逐，错失带刀引到开阔地的机会，让她在隧道里追上你。",
-          "Start a chase with the Skeptic, miss the armed ambush outside and let her catch you in the tunnel."
+          "带怀疑引她追到门口，选择死去。",
+          "With the Skeptic, lead her to the door and choose to die."
         ],
         "target": "needle",
         "origin": "",
@@ -5356,8 +5356,8 @@
         "translation": 535,
         "anchor": 362,
         "goal": [
-          "交付针眼，终局反驳至她的回合。",
-          "Deliver the Eye of the Needle and challenge the Mound until her turn."
+          "完成针眼的任一交付结局。终局轮到针眼出场时解锁。",
+          "Complete any Eye of the Needle delivery. The memory unlocks when she appears in the confrontation."
         ],
         "target": "needle",
         "origin": "",
@@ -5411,8 +5411,8 @@
         "translation": 467,
         "anchor": 227,
         "goal": [
-          "走进愤怒的小屋，继续下楼到她面前。",
-          "Enter the Fury's cabin and continue downstairs until you face her."
+          "在愤怒的小屋选「靠近那面镜子」并「把镜子擦干净」，随后选「继续走下楼梯」。无论由对手或塔楼进入，到达楼梯底部时都会解锁。",
+          "In the Fury’s cabin, approach the mirror and wipe it clean, then choose “Continue down the stairs.” The memory unlocks at the foot of the stairs from either entrance."
         ],
         "target": "fury",
         "origin": "",
@@ -5451,8 +5451,8 @@
         "translation": 967,
         "anchor": 227,
         "goal": [
-          "在对手拒战，进入愤怒。让她解构再重组你的身体，听完整段独白。",
-          "Refuse to fight the Adversary. In the Fury, endure the unraveling and reassembly until the monologue ends."
+          "走拒战路线，带冷淡的声音进入愤怒。让她终结你，再选「什么都不说」。继续听下去，等她再次发问、固执的声音回应时自动解锁。",
+          "Refuse the Adversary’s fight to bring the Voice of the Cold. Let the Fury end you, then say nothing. Keep listening as she takes you apart. The memory unlocks when she asks again and the Voice of the Stubborn answers."
         ],
         "target": "fury",
         "origin": "adversary",
@@ -5551,11 +5551,11 @@
         "translation": 987,
         "anchor": 347,
         "goal": [
-          "在对手章徒手坚持到底，带逆反进入愤怒后选择放弃。若从塔楼弑神进入，空手下楼。让她继续拆解，直到无话可说，交付只剩心脏的她。",
-          "After the barehanded fight with the Adversary, give up in the Fury with the Contrarian. If you arrived by slaying the Tower, go downstairs unarmed. Endure the unwinding until there is nothing left to say and deliver the heart."
+          "在塔楼弑神，从愤怒桌边空手下楼。解构结束后选择「什么话都说不出口」。",
+          "Slay the Tower and go downstairs unarmed in the Fury. After the unraveling, choose “There is nothing for you to say.”"
         ],
         "target": "fury",
-        "origin": "",
+        "origin": "tower",
         "together": [],
         "replay": false
       },
@@ -5591,8 +5591,8 @@
         "translation": 995,
         "anchor": 342,
         "goal": [
-          "徒手路线中选择再迈一步，继续向她靠近。",
-          "On the unarmed path, take another step and press closer."
+          "无视她并前进，连续两次选择「再迈一步」。",
+          "Ignore her and push forward, then choose “Take another step” twice."
         ],
         "target": "fury",
         "origin": "adversary",
@@ -5611,8 +5611,8 @@
         "translation": 999,
         "anchor": 507,
         "goal": [
-          "从塔楼弑神进入愤怒。在小屋重新拿刀，迎战后依次选择舍弃容器、再一次死去和再来一次。",
-          "Slay the Tower and take the blade again in the Fury’s cabin. Fight, leave the vessel, die again and choose to try once more."
+          "在愤怒重新拿刀迎战。依次选「舍弃这个容器」「再一次死去」和「再来一次」。",
+          "Take the blade again and fight the Fury. Choose to shed this vessel, die again, and then choose “And again”."
         ],
         "target": "fury",
         "origin": "tower",
@@ -5651,8 +5651,8 @@
         "translation": 1007,
         "anchor": 227,
         "goal": [
-          "从塔楼进入愤怒后持刀下楼。先交谈，在探究选项里两次要求她归还血肉。",
-          "Reach the Fury from the Tower and bring the blade downstairs. Talk to her and ask twice for your flesh back."
+          "在塔楼弑神后进入愤怒，在桌边重新拿刀。见到她后先问「你怎么变成这样了？」进入交谈，再连续两次要求她归还血肉。第二次开口时解锁。",
+          "Enter the Fury by slaying the Tower and take the blade again. Ask what happened to her, then twice ask for your insides back. The memory unlocks on the second request."
         ],
         "target": "fury",
         "origin": "tower",
@@ -5671,8 +5671,8 @@
         "translation": 1011,
         "anchor": 227,
         "goal": [
-          "停止抵抗，进入她反复拆解身体的段落。",
-          "Stop resisting and enter the sequence where she takes you apart repeatedly."
+          "从对手进入后，在第三回合放弃。若从塔楼进入，空手面对她并询问她的变化。",
+          "From the Adversary, give up after Round Three. From the Tower, face her unarmed and ask how she changed."
         ],
         "target": "fury",
         "origin": "",
@@ -5691,8 +5691,8 @@
         "translation": 1015,
         "anchor": 227,
         "goal": [
-          "由对手进入、带崩坏同行。放弃进攻，让她继续拆解。",
-          "Enter from the Adversary with the Broken. Give up the attack and endure the unraveling."
+          "在对手徒手倒地后选「死去」，带崩坏的声音进入愤怒。让她终结你，再选「什么都不说」。她反复追问你是否还在，等崩坏劝你接受痛苦时自动解锁。",
+          "After the first unarmed knockdown in the Adversary, choose to die to bring the Voice of the Broken. Let the Fury end you, then say nothing. After her repeated questions, the memory unlocks as the Broken urges you to accept the pain."
         ],
         "target": "fury",
         "origin": "adversary",
@@ -5711,8 +5711,8 @@
         "translation": 1019,
         "anchor": 227,
         "goal": [
-          "由对手进入，带冷淡或崩坏，走完原子与虚空的段落。",
-          "Enter from the Adversary with the Cold or Broken. Endure through the sequence of atoms and emptiness."
+          "从对手带冷淡或崩坏的声音进入愤怒。让她终结你，再选「什么都不说」。等身体被拉伸到比世界还长，记忆便会自动解锁。",
+          "Enter from the Adversary with the Voice of the Cold or the Broken. Let the Fury end you, then say nothing. The memory unlocks automatically as your body is stretched longer than the world."
         ],
         "target": "fury",
         "origin": "adversary",
@@ -5771,8 +5771,8 @@
         "translation": 535,
         "anchor": 227,
         "goal": [
-          "交付任一形态的愤怒，反驳到她的终局回放。",
-          "Deliver either Fury form and challenge the Mound until her final replay."
+          "交付愤怒或她的心。两种形态在终局都能解锁这格记忆。",
+          "Deliver the Fury or her heart. Both replays unlock this memory in the confrontation."
         ],
         "target": "fury",
         "origin": "",
@@ -5806,8 +5806,8 @@
         "translation": 539,
         "anchor": 371,
         "goal": [
-          "抵达成神，继续穿过树林，看见她升华。",
-          "Reach the Apotheosis and continue through the woods to witness her ascent."
+          "从塔楼进入成神。章节画面切到星空时自动解锁。塔楼拿过刀会带来逆反的声音，空手则带来偏执的声音。",
+          "Enter the Apotheosis from the Tower. The memory unlocks automatically as the chapter fades into the stars. Taking the blade in the Tower brings the Contrarian, while going unarmed brings the Paranoid."
         ],
         "target": "apotheosis",
         "origin": "",
@@ -5826,8 +5826,8 @@
         "translation": 543,
         "anchor": 371,
         "goal": [
-          "抵达成神，继续穿过树林，看见她升华。",
-          "Reach the Apotheosis and continue through the woods to witness her ascent."
+          "来到小屋外，选「前往小屋」。刚迈步，小屋便炸开。被冲击甩向树干时解锁。",
+          "Outside the cabin, choose “Proceed into the cabin.” It bursts apart as you step forward. The memory unlocks as you are thrown against a tree."
         ],
         "target": "apotheosis",
         "origin": "",
@@ -5926,8 +5926,8 @@
         "translation": 563,
         "anchor": 476,
         "goal": [
-          "带偏执反抗，在感受到她的痛苦时选择反击，让她分担。",
-          "Resist with the Paranoid. Fight back to make her feel your suffering too."
+          "带偏执进入成神。拿刀迎战，平息疑虑后再加把劲。刀消失后，感到她也在伤害你时选择反击。",
+          "Enter the Apotheosis with the Paranoid. Take the blade, assail her, still your doubts, and push harder. Once the blade vanishes and you feel her hurting you, fight back."
         ],
         "target": "apotheosis",
         "origin": "",
@@ -5986,8 +5986,8 @@
         "translation": 575,
         "anchor": 471,
         "goal": [
-          "带逆反冲向虚无，改选把刀掷向她的眼睛。",
-          "Charge into oblivion with the Contrarian and hurl the blade at her eye."
+          "带逆反冲向虚无，先剖开她神圣的心脏，再把刀掷向她的眼睛。",
+          "Charge into the void with the Contrarian. Carve out her divine heart, then throw the blade at her eye."
         ],
         "target": "apotheosis",
         "origin": "",
@@ -6006,8 +6006,8 @@
         "translation": 579,
         "anchor": 471,
         "goal": [
-          "带逆反冲向虚无，改选把刀掷向她的眼睛。",
-          "Charge into oblivion with the Contrarian and hurl the blade at her eye."
+          "带逆反冲向虚无，先剖开她神圣的心脏，再把刀掷向她的眼睛。",
+          "Charge into the void with the Contrarian. Carve out her divine heart, then throw the blade at her eye."
         ],
         "target": "apotheosis",
         "origin": "",
@@ -6190,8 +6190,8 @@
         "translation": 535,
         "anchor": 418,
         "goal": [
-          "交付成神，终局反驳至她的回合。",
-          "Deliver the Apotheosis and challenge the Mound until her turn."
+          "交付成神。反抗、束缚、崩解或放飞对应的终局回放都会解锁这格记忆。",
+          "Deliver the Apotheosis. Defiance, imprisonment, unraveling and flight all unlock this memory in their respective replays."
         ],
         "target": "apotheosis",
         "origin": "",
@@ -6225,8 +6225,8 @@
         "translation": 867,
         "anchor": 456,
         "goal": [
-          "附身后结束自己的生命，进入公主与龙的视角。",
-          "Slay yourself while possessed and awaken in the Princess and the Dragon."
+          "被幽灵附身后对自己动刀。切到公主体内的视角时，开场自动解锁这格。",
+          "Use the blade on yourself while possessed by the Spectre. The opening automatically unlocks the memory as the perspective shifts inside the Princess."
         ],
         "target": "dragon",
         "origin": "",
@@ -6265,8 +6265,8 @@
         "translation": 875,
         "anchor": 456,
         "goal": [
-          "探索对话，询问现在的形态，查看自己的身体。",
-          "Explore the conversation, ask about your new form and examine your body."
+          "在公主体内询问自己现在是否还是幽灵，或继续交谈，等到看见现在的身体。",
+          "Ask if you are still a ghost, or continue talking until you see your new body."
         ],
         "target": "dragon",
         "origin": "",
@@ -6305,8 +6305,8 @@
         "translation": 883,
         "anchor": 266,
         "goal": [
-          "对原来的身体表明身份，让熟悉的声音意识到你在公主体内。",
-          "Reveal your identity so the familiar voices realize you are inside the Princess."
+          "让原本的身体知道你在公主体内。可以直接说，也可以等公主说出你的身份。",
+          "Let your original body know you are inside the Princess. Speak up or let the Princess reveal your presence."
         ],
         "target": "dragon",
         "origin": "",
@@ -6325,8 +6325,8 @@
         "translation": 887,
         "anchor": 579,
         "goal": [
-          "见到原本的身体时，选「别让他们知道我在这儿！」，隐瞒自己的身份。",
-          "When your old body appears, ask her to keep your presence a secret."
+          "原本的身体出现后，选「别让他们知道我在这儿！」。这格会在你俩暂时隐瞒身份时解锁。",
+          "When your original body appears, choose “Don’t let them know I’m here!” The memory unlocks while your presence is still secret."
         ],
         "target": "dragon",
         "origin": "",
@@ -6365,8 +6365,8 @@
         "translation": 895,
         "anchor": 273,
         "goal": [
-          "先激怒幽灵再附身，遇见冷酷公主。回到身体后走向重新融合，让你们再度合一。",
-          "Provoke the Spectre before possession to meet the harsh Princess. After separating, follow the path to fusion and become one again."
+          "回到自己的身体后，让争斗发展到再次融合。冷酷与温柔两条路均可抵达。",
+          "After you return to your body, let the confrontation lead back to fusion. Both companion routes can reach it."
         ],
         "target": "dragon",
         "origin": "",
@@ -6385,8 +6385,8 @@
         "translation": 899,
         "anchor": 273,
         "goal": [
-          "先激怒幽灵再附身，遇见冷酷公主。回到身体后走向重新融合，让你们再度合一。",
-          "Provoke the Spectre before possession to meet the harsh Princess. After separating, follow the path to fusion and become one again."
+          "继续看完重新融合的过程。冷酷与温柔两条路均可抵达。",
+          "Continue through the fusion sequence. Both companion routes can reach it."
         ],
         "target": "dragon",
         "origin": "",
@@ -6589,8 +6589,8 @@
         "translation": 935,
         "anchor": 273,
         "goal": [
-          "在冷酷分支重新融合，交付合一的形态。",
-          "Fuse again on the harsh path and deliver the joined form."
+          "在冷酷或温柔分支重新融合，交付合一的形态。",
+          "Reunite with either the harsh or gentle Princess and deliver the fused vessel."
         ],
         "target": "dragon",
         "origin": "",
@@ -6609,8 +6609,8 @@
         "translation": 535,
         "anchor": 456,
         "goal": [
-          "交付公主与龙，终局反驳到她的回合。",
-          "Deliver the Princess and the Dragon and reach her turn in the confrontation."
+          "完成公主与龙的交付。分开和融合形态的终局回放都能解锁这格记忆。",
+          "Deliver the Princess and the Dragon. Both the separate and fused forms unlock this memory in the confrontation."
         ],
         "target": "dragon",
         "origin": "",
@@ -6664,8 +6664,8 @@
         "translation": 711,
         "anchor": 126,
         "goal": [
-          "到达亡灵章节，进入小屋，接近镜子和地下室。",
-          "Enter the Wraith's chapter. Go inside and approach the mirror and basement."
+          "在亡灵章的森林里选择「前往小屋」。来到小屋外就会解锁。",
+          "In the Wraith’s woods, choose “Proceed to the cabin.” The memory unlocks when you arrive outside."
         ],
         "target": "wraith",
         "origin": "",
@@ -6684,8 +6684,8 @@
         "translation": 463,
         "anchor": 126,
         "goal": [
-          "到达亡灵章节，进入小屋，接近镜子和地下室。",
-          "Enter the Wraith's chapter. Go inside and approach the mirror and basement."
+          "从森林前往小屋，到门口选择「进入小屋」。进屋时解锁。",
+          "Proceed to the cabin from the woods, then choose “Enter the cabin” at the door. It unlocks as you go inside."
         ],
         "target": "wraith",
         "origin": "",
@@ -6704,8 +6704,8 @@
         "translation": 467,
         "anchor": 126,
         "goal": [
-          "到达亡灵章节，进入小屋，接近镜子和地下室。",
-          "Enter the Wraith's chapter. Go inside and approach the mirror and basement."
+          "前往并进入小屋，选择「靠近那面镜子」，再选「把镜子擦干净」。擦完后解锁。",
+          "Proceed to the cabin and enter, then choose “Approach the mirror” and “Wipe the mirror clean.” The memory unlocks after you wipe it."
         ],
         "target": "wraith",
         "origin": "",
@@ -6784,8 +6784,8 @@
         "translation": 1475,
         "anchor": 278,
         "goal": [
-          "不把身体投向深渊，让亡灵控制你的身体走出去。",
-          "Resist the urge to jump. Let the Wraith walk outside in your body."
+          "附身前拒绝同意或选择挣扎。附身后选择离开小屋。",
+          "Withhold consent or struggle before possession, then choose to leave the cabin."
         ],
         "target": "wraith",
         "origin": "",
@@ -6848,8 +6848,8 @@
         "translation": 535,
         "anchor": 279,
         "goal": [
-          "交付亡灵，终局反驳至她的回合。",
-          "Deliver the Wraith and reach her turn in the confrontation."
+          "从梦魇或幽灵进入亡灵，随她离开或与她一同坠落，完成交付。终局轮到亡灵出场时解锁。",
+          "Reach the Wraith through the Nightmare or Spectre. Leave with her or fall together, then deliver her. The memory unlocks when she appears in the confrontation."
         ],
         "target": "wraith",
         "origin": "",
@@ -6903,8 +6903,8 @@
         "translation": 711,
         "anchor": 124,
         "goal": [
-          "在梦魇的面具下度过记忆，重回森林，向小屋继续前进。",
-          "Endure the memories beneath the mask, return to the woods and keep walking to the cabin."
+          "在澄明时分的森林里选择「前往小屋」。抵达小屋外时解锁。",
+          "In the Moment of Clarity’s woods, choose “Proceed to the cabin.” It unlocks when you arrive outside."
         ],
         "target": "clarity",
         "origin": "",
@@ -6923,8 +6923,8 @@
         "translation": 715,
         "anchor": 124,
         "goal": [
-          "进屋后接近镜子，接受自己必须拿刀。",
-          "Approach the mirror and accept that you must take the blade."
+          "前往小屋后选择「靠近那面镜子」。选完立即解锁这格。",
+          "Proceed to the cabin and choose “Approach the mirror.” This memory unlocks as you select it."
         ],
         "target": "clarity",
         "origin": "",
@@ -6943,8 +6943,8 @@
         "translation": 719,
         "anchor": 124,
         "goal": [
-          "进屋后接近镜子，接受自己必须拿刀。",
-          "Approach the mirror and accept that you must take the blade."
+          "前往小屋，靠近镜子，选择「继续」和「拿起利刃」。随后的回忆段会一次解锁六格，之后才会出现牵手选项。",
+          "Proceed to the cabin, approach the mirror, then choose “Proceed” and “Take the blade.” The ensuing sequence unlocks all six memories before the option to take her hand appears."
         ],
         "target": "clarity",
         "origin": "",
@@ -6963,8 +6963,8 @@
         "translation": 723,
         "anchor": 25,
         "goal": [
-          "拿刀下楼，听完沿途回忆，走到她身边，选择给予她自由。",
-          "Carry the blade down, hear the memories and reach her. Give her freedom."
+          "前往小屋，靠近镜子，选择「继续」和「拿起利刃」。随后的回忆段会一次解锁六格，之后才会出现牵手选项。",
+          "Proceed to the cabin, approach the mirror, then choose “Proceed” and “Take the blade.” The ensuing sequence unlocks all six memories before the option to take her hand appears."
         ],
         "target": "clarity",
         "origin": "",
@@ -6988,8 +6988,8 @@
         "translation": 727,
         "anchor": 25,
         "goal": [
-          "拿刀下楼，听完沿途回忆，走到她身边，选择给予她自由。",
-          "Carry the blade down, hear the memories and reach her. Give her freedom."
+          "前往小屋，靠近镜子，选择「继续」和「拿起利刃」。随后的回忆段会一次解锁六格，之后才会出现牵手选项。",
+          "Proceed to the cabin, approach the mirror, then choose “Proceed” and “Take the blade.” The ensuing sequence unlocks all six memories before the option to take her hand appears."
         ],
         "target": "clarity",
         "origin": "",
@@ -7013,8 +7013,8 @@
         "translation": 731,
         "anchor": 25,
         "goal": [
-          "拿刀下楼，听完沿途回忆，走到她身边，选择给予她自由。",
-          "Carry the blade down, hear the memories and reach her. Give her freedom."
+          "前往小屋，靠近镜子，选择「继续」和「拿起利刃」。随后的回忆段会一次解锁六格，之后才会出现牵手选项。",
+          "Proceed to the cabin, approach the mirror, then choose “Proceed” and “Take the blade.” The ensuing sequence unlocks all six memories before the option to take her hand appears."
         ],
         "target": "clarity",
         "origin": "",
@@ -7038,8 +7038,8 @@
         "translation": 735,
         "anchor": 25,
         "goal": [
-          "拿刀下楼，听完沿途回忆，走到她身边，选择给予她自由。",
-          "Carry the blade down, hear the memories and reach her. Give her freedom."
+          "前往小屋，靠近镜子，选择「继续」和「拿起利刃」。随后的回忆段会一次解锁六格，之后才会出现牵手选项。",
+          "Proceed to the cabin, approach the mirror, then choose “Proceed” and “Take the blade.” The ensuing sequence unlocks all six memories before the option to take her hand appears."
         ],
         "target": "clarity",
         "origin": "",
@@ -7063,8 +7063,8 @@
         "translation": 739,
         "anchor": 25,
         "goal": [
-          "拿刀下楼，听完沿途回忆，走到她身边，选择给予她自由。",
-          "Carry the blade down, hear the memories and reach her. Give her freedom."
+          "前往小屋，靠近镜子，选择「继续」和「拿起利刃」。随后的回忆段会一次解锁六格，之后才会出现牵手选项。",
+          "Proceed to the cabin, approach the mirror, then choose “Proceed” and “Take the blade.” The ensuing sequence unlocks all six memories before the option to take her hand appears."
         ],
         "target": "clarity",
         "origin": "",
@@ -7172,8 +7172,8 @@
         "translation": 535,
         "anchor": 188,
         "goal": [
-          "交付澄明时分，五容器终局持续反驳至她出场。",
-          "Deliver the Moment of Clarity and challenge the Mound until she appears."
+          "握住澄明时分的手并交付她。终局轮到她出场时解锁。",
+          "Take the Moment of Clarity’s hand and deliver her. The memory unlocks when she appears in the confrontation."
         ],
         "target": "clarity",
         "origin": "",
@@ -7207,8 +7207,8 @@
         "translation": 799,
         "anchor": 145,
         "goal": [
-          "从野兽进入巢穴，穿过树林，走向坍塌的洞口。",
-          "Enter the Den from the Beast and walk through the woods to the ruined entrance."
+          "在巢穴章的林间选择「前往小屋」或「沉默地前往小屋」。走到小屋外时即获得记忆。",
+          "In the Den’s woods, choose to proceed to the cabin, with or without speaking. The memory unlocks when you reach the outside of the cabin."
         ],
         "target": "den",
         "origin": "",
@@ -7227,8 +7227,8 @@
         "translation": 803,
         "anchor": 145,
         "goal": [
-          "从野兽进入巢穴，穿过树林，走向坍塌的洞口。",
-          "Enter the Den from the Beast and walk through the woods to the ruined entrance."
+          "走到坍塌的洞口，选择进入小屋。",
+          "Reach the ruined entrance and choose to enter the cabin."
         ],
         "target": "den",
         "origin": "",
@@ -7595,8 +7595,8 @@
         "translation": 535,
         "anchor": 159,
         "goal": [
-          "交付巢穴后反驳千变之丘，观看她的终局回放。",
-          "Deliver the Den and challenge the Mound until her replay."
+          "完成巢穴的任一交付结局。终局重现该结局时解锁。",
+          "Complete any Den delivery. The memory unlocks when your ending replays in the confrontation."
         ],
         "target": "den",
         "origin": "",
@@ -7842,8 +7842,8 @@
         "translation": 1419,
         "anchor": 181,
         "goal": [
-          "交付相连的荒野，五容器终局持续反驳到她出场。",
-          "Deliver the Networked Wild. Challenge the Mound until her turn."
+          "维持连接，交付相连的荒野。终局重现相连的场景时解锁。",
+          "Stay connected and deliver the Networked Wild. The memory unlocks when the joined scene replays."
         ],
         "target": "wild",
         "origin": "",
@@ -7862,8 +7862,8 @@
         "translation": 1423,
         "anchor": 179,
         "goal": [
-          "交付受伤的荒野，五容器终局持续反驳到她出场。",
-          "Deliver the Wounded Wild. Challenge the Mound until her turn."
+          "在荒野分离，随后解救或杀死她，交付受伤的荒野。终局重现分离的场景时解锁。",
+          "Separate, then free or slay her and deliver the Wounded Wild. The memory unlocks when the separated scene replays."
         ],
         "target": "wild",
         "origin": "",
@@ -7917,8 +7917,8 @@
         "translation": 711,
         "anchor": 241,
         "goal": [
-          "交刀给女巫后进入棘刺，前往小屋并走下楼梯。",
-          "Give the Witch the blade to reach the Thorn, then enter the cabin and descend."
+          "在棘刺章的林间选择「前往小屋」或「沉默地前往小屋」。走到小屋外时即获得记忆。",
+          "In the Thorn’s woods, choose to proceed to the cabin, with or without speaking. The memory unlocks when you reach the outside of the cabin."
         ],
         "target": "thorn",
         "origin": "",
@@ -7937,8 +7937,8 @@
         "translation": 463,
         "anchor": 241,
         "goal": [
-          "交刀给女巫后进入棘刺，前往小屋并走下楼梯。",
-          "Give the Witch the blade to reach the Thorn, then enter the cabin and descend."
+          "从林间前往小屋。到达门外后再次选择「前往小屋」，踏进屋内时获得记忆。",
+          "Proceed to the cabin from the woods. At the entrance, choose to proceed into the cabin. The memory unlocks as you enter."
         ],
         "target": "thorn",
         "origin": "",
@@ -8021,8 +8021,8 @@
         "translation": 1339,
         "anchor": 292,
         "goal": [
-          "拒绝和解，转身离开。荆棘封路后选「什么都不做」，让她吞下利刃。",
-          "Refuse reconciliation and turn away. When the thorns block your path, do nothing and let her swallow the blade."
+          "选择离开，等荆棘封住去路，随后选「什么都不做」。",
+          "Turn to leave, then do nothing when the thorns block the exit."
         ],
         "target": "thorn",
         "origin": "",
@@ -8312,8 +8312,8 @@
         "translation": 535,
         "anchor": 287,
         "goal": [
-          "交付棘刺后在五容器终局持续反驳到她的回合。",
-          "Deliver the Thorn and challenge the Mound until her turn."
+          "完成棘刺的任一交付结局。终局轮到棘刺出场时解锁。",
+          "Complete any Thorn delivery. The memory unlocks when she appears in the confrontation."
         ],
         "target": "thorn",
         "origin": "",
@@ -8367,8 +8367,8 @@
         "translation": 655,
         "anchor": 205,
         "goal": [
-          "在囚徒处留下头颅并结束虚假结局。进入牢笼，前往小屋，接近镜子。",
-          "Leave the Prisoner's head behind and end the false ending. In the Cage, approach the cabin and the mirror."
+          "在林间选择「前往小屋」或「沉默地前往小屋」。走到小屋外时即获得记忆。",
+          "In the woods, choose to proceed to the cabin, with or without speaking. The memory unlocks when you reach the outside of the cabin."
         ],
         "target": "cage",
         "origin": "",
@@ -8425,10 +8425,10 @@
         "grants": "cage.rpy:1355",
         "source": 389,
         "translation": 663,
-        "anchor": 431,
+        "anchor": 436,
         "goal": [
-          "把刀带进小屋，不割断锁链，继续对话到公主要求你交出工具。",
-          "Bring the blade inside. Leave the chains intact and talk until she asks for your implement."
+          "持刀进入地下室，等她先行动，要求她放你下来，再选“放下利刃”。等她说你已经交出了工具。",
+          "Bring the blade downstairs. Wait for her to move, ask her to let you down, then drop the blade. Wait for her to say you already gave it to her."
         ],
         "target": "cage",
         "origin": "",
@@ -8663,8 +8663,8 @@
         "translation": 699,
         "anchor": 430,
         "goal": [
-          "带刀进入，反复用刀割开束缚。割到最后再交出工具，走到杀死她的结局。",
-          "Bring the blade. Keep cutting yourself free, then hand over the implement and follow the slay ending."
+          "在囚徒章亲自结束虚假结局，带偏执之声进入牢笼。持刀下楼，先打招呼，再连续割断束缚，最后交出工具。",
+          "End the false ending yourself to bring the Paranoid. Keep the blade, say hello downstairs, cut yourself free in stages, then give her your implement."
         ],
         "target": "cage",
         "origin": "",
@@ -8683,8 +8683,8 @@
         "translation": 699,
         "anchor": 430,
         "goal": [
-          "带刀进入，反复用刀割开束缚。割到最后再交出工具，走到杀死她的结局。",
-          "Bring the blade. Keep cutting yourself free, then hand over the implement and follow the slay ending."
+          "在囚徒章亲自结束虚假结局，带偏执之声进入牢笼。持刀下楼，先打招呼，再连续割断束缚，最后交出工具。",
+          "End the false ending yourself to bring the Paranoid. Keep the blade, say hello downstairs, cut yourself free in stages, then give her your implement."
         ],
         "target": "cage",
         "origin": "",
@@ -8747,8 +8747,8 @@
         "translation": 535,
         "anchor": 432,
         "goal": [
-          "交付牢笼，在五容器交锋中反驳到她的回合。",
-          "Deliver the Cage and challenge the Mound until her turn."
+          "完成牢笼的任一交付结局。终局轮到牢笼出场时解锁。",
+          "Complete any Cage delivery. The memory unlocks when she appears in the confrontation."
         ],
         "target": "cage",
         "origin": "",
@@ -8782,8 +8782,8 @@
         "translation": 1031,
         "anchor": 248,
         "goal": [
-          "亲手杀死囚徒，经历虚假结局后自尽。走进腐朽的小屋，在地下室见到溺亡的她。",
-          "Kill the Prisoner yourself, then end the false ending by suicide. Enter the rotting cabin and find her drowned body."
+          "从囚徒进入溺亡的灰公主路线，在林间选择前往小屋。冒雨抵达小屋外时获得记忆。",
+          "Enter the Drowned Grey from the Prisoner and choose to proceed to the cabin. The memory unlocks when you reach the cabin in the rain."
         ],
         "target": "grey",
         "origin": "prisoner",
@@ -8802,8 +8802,8 @@
         "translation": 1035,
         "anchor": 53,
         "goal": [
-          "杀死少女后进入烧焦的灰公主，前往小屋，在地下室找到干尸。",
-          "Kill the Damsel to reach the Burned Grey. Enter the cabin and find the mummified body."
+          "从少女进入烧焦的灰公主路线，在林间选择前往小屋。抵达小屋外时获得记忆。",
+          "Enter the Burned Grey from the Damsel and choose to proceed to the cabin. The memory unlocks when you reach the cabin exterior."
         ],
         "target": "grey",
         "origin": "damsel",
@@ -8822,8 +8822,8 @@
         "translation": 1039,
         "anchor": 248,
         "goal": [
-          "亲手杀死囚徒，经历虚假结局后自尽。走进腐朽的小屋，在地下室见到溺亡的她。",
-          "Kill the Prisoner yourself, then end the false ending by suicide. Enter the rotting cabin and find her drowned body."
+          "从囚徒进入溺亡的灰公主路线。前往小屋，抵达门外后选择进屋。踏进腐朽的小屋时获得记忆。",
+          "Enter the Drowned Grey from the Prisoner. Proceed to the cabin and choose to go inside once you reach the door. The memory unlocks as you enter the decaying cabin."
         ],
         "target": "grey",
         "origin": "prisoner",
@@ -8842,8 +8842,8 @@
         "translation": 1043,
         "anchor": 53,
         "goal": [
-          "杀死少女后进入烧焦的灰公主，前往小屋，在地下室找到干尸。",
-          "Kill the Damsel to reach the Burned Grey. Enter the cabin and find the mummified body."
+          "从少女进入烧焦的灰公主路线。前往小屋，抵达门外后选择进屋。踏进屋内时获得记忆。",
+          "Enter the Burned Grey from the Damsel. Proceed to the cabin and choose to go inside once you reach the door. The memory unlocks as you enter."
         ],
         "target": "grey",
         "origin": "damsel",
@@ -8862,8 +8862,8 @@
         "translation": 1047,
         "anchor": 248,
         "goal": [
-          "亲手杀死囚徒，经历虚假结局后自尽。走进腐朽的小屋，在地下室见到溺亡的她。",
-          "Kill the Prisoner yourself, then end the false ending by suicide. Enter the rotting cabin and find her drowned body."
+          "在溺亡的灰公主路线进屋后，靠近镜子并把它擦干净。走进地下室，再选「继续下楼」。走到楼梯底端时获得记忆。",
+          "In the Drowned Grey, go inside, approach the mirror and wipe it clean. Enter the basement and choose to proceed down the stairs. The memory unlocks at the bottom of the stairs."
         ],
         "target": "grey",
         "origin": "prisoner",
@@ -8882,8 +8882,8 @@
         "translation": 1507,
         "anchor": 53,
         "goal": [
-          "杀死少女后进入烧焦的灰公主，前往小屋，在地下室找到干尸。",
-          "Kill the Damsel to reach the Burned Grey. Enter the cabin and find the mummified body."
+          "在烧焦的灰公主路线进屋后，靠近镜子并把它擦干净。走进地下室，再选「继续下楼」。走到楼梯底端时获得记忆。",
+          "In the Burned Grey, go inside, approach the mirror and wipe it clean. Enter the basement and choose to proceed down the stairs. The memory unlocks at the bottom of the stairs."
         ],
         "target": "grey",
         "origin": "damsel",
@@ -9184,8 +9184,8 @@
         "translation": 1079,
         "anchor": 187,
         "goal": [
-          "交付烧焦的灰公主，五容器终局持续反驳直到她出场。",
-          "Deliver the Burned Grey. Challenge the Mound until she appears."
+          "从少女进入灰公主，交付烧焦的灰公主。终局重现火焚时解锁。",
+          "Reach the Grey through the Damsel and deliver the Burned Grey. The memory unlocks when the fire replays."
         ],
         "target": "grey",
         "origin": "damsel",
@@ -9204,8 +9204,8 @@
         "translation": 1083,
         "anchor": 250,
         "goal": [
-          "交付溺亡的灰公主，五容器终局持续反驳直到她出场。",
-          "Deliver the Drowned Grey. Challenge the Mound until she appears."
+          "从囚徒进入灰公主，交付溺亡的灰公主。终局重现水淹时解锁。",
+          "Reach the Grey through the Prisoner and deliver the Drowned Grey. The memory unlocks when the drowning replays."
         ],
         "target": "grey",
         "origin": "prisoner",
@@ -9259,8 +9259,8 @@
         "translation": 1091,
         "anchor": 61,
         "goal": [
-          "在少女章节说服她留下，在新家中醒来，上楼赴宴。",
-          "Persuade the Damsel to stay. Wake in the new home and go upstairs for dinner."
+          "在地下室选择「靠近那面镜子」，然后「伸出手」。等选项出现后选择「走上楼梯」，来到楼上时获得记忆。",
+          "Downstairs, approach the mirror and choose to reach forward. When the option appears, choose to proceed up the stairs. The memory unlocks as you arrive upstairs."
         ],
         "target": "happy",
         "origin": "",
@@ -9279,8 +9279,8 @@
         "translation": 1095,
         "anchor": 457,
         "goal": [
-          "少女变化三次后再提出留下，带怀疑进入。探索墙上的影子，叫出坠入情网之声。",
-          "Ask the Damsel to stay after her third change. With the Skeptic, investigate the shadow and call out the Smitten."
+          "解救少女后追问她的愿望到第三次简化，在地下室提议留下，让怀疑之声同行。上楼见到少女后试着站起来，指出影子拉住了你。追问少女提到的「他」是谁，等怀疑认出影子，再直接向坠入情网之声发问。",
+          "Free the Damsel and press her until the third simplification. Suggest staying downstairs to bring the Skeptic. Upstairs, try to stand, point out the shadow holding you, and ask who she means by “he.” After the Skeptic identifies him, address the Smitten directly."
         ],
         "target": "happy",
         "origin": "",
@@ -9299,8 +9299,8 @@
         "translation": 1099,
         "anchor": 485,
         "goal": [
-          "坐下来谈晚餐，试吃她准备的食物。",
-          "Sit down, ask about dinner and taste the food."
+          "在火把厅问「接下来要做什么？」或提起她在楼梯上说过的晚餐，就会获得这格记忆。",
+          "In the torchlit room, ask what you are supposed to do next or bring up the dinner she mentioned on the stairs. Either question grants this memory."
         ],
         "target": "happy",
         "origin": "",
@@ -9399,8 +9399,8 @@
         "translation": 1119,
         "anchor": 74,
         "goal": [
-          "熄灯后选择一起离开，在楼梯口向她伸手。",
-          "After the last flame goes out, choose to leave together and offer a hand at the stairs."
+          "让最后一支火把熄灭，选择和她一起离开。在楼梯边主动伸手，邀请她牵手。",
+          "Let the last torch go out and choose to leave with her. At the stairs, offer her your hand."
         ],
         "target": "happy",
         "origin": "",
@@ -9439,8 +9439,8 @@
         "translation": 1127,
         "anchor": 74,
         "goal": [
-          "离开时不牵手。若此前已经谈过跳舞，仍能在星空下共舞。",
-          "Leave without taking her hand. If you discussed dancing earlier, you can still dance under the stars."
+          "让最后一支火把熄灭，选择和她一起离开。在楼梯边直接选择离开，继续看完下楼画面。",
+          "Let the last torch go out and choose to leave with her. At the stairs, choose to leave, then continue through the stairway scene."
         ],
         "target": "happy",
         "origin": "",
@@ -9628,8 +9628,8 @@
         "translation": 1139,
         "anchor": 75,
         "goal": [
-          "未共舞时完成交付，在终局反驳到她的回合，看坐姿回放。",
-          "Deliver her without dancing and challenge the Mound until the seated replay."
+          "守住最后的火炬、直接离开或熄灯后刺杀，避开共舞并完成交付。终局看到她坐着时解锁。",
+          "Tend the last torch, leave, or slay her after the lights go out. Deliver Happily Ever After without dancing. The memory unlocks when she appears seated."
         ],
         "target": "happy",
         "origin": "",
@@ -9648,8 +9648,8 @@
         "translation": 1143,
         "anchor": 559,
         "goal": [
-          "在星空下共舞后完成交付，在终局反驳到她出场。",
-          "Dance beneath the stars, deliver her and challenge the Mound until she appears."
+          "在星空下与她共舞，再完成交付。终局重现共舞时解锁。",
+          "Dance with her under the stars and deliver Happily Ever After. The memory unlocks when the dance replays."
         ],
         "target": "happy",
         "origin": "",

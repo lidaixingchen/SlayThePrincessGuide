@@ -617,5 +617,50 @@
         ]
       }
     ]
+  },
+  {
+    "cells": [
+      "needle_9",
+      "needle_10",
+      "needle_11",
+      "needle_12",
+      "needle_13"
+    ],
+    "steps": [
+      {
+        "id": "needle-evade-with-blade",
+        "title": [
+          "持刀闪避反击",
+          "Dodge and counter with the blade"
+        ],
+        "scene": "adversary",
+        "anchor": 331,
+        "text": [
+          "在对手章拿刀下楼，一言不发转身离开。她追来时向侧面闪避并反击。若本轮已到过愤怒，转身离开会受限，改在持刀交战时选择诱敌制胜。",
+          "Take the blade downstairs in the Adversary. Turn away in silence, then dodge and counter. If a previous visit to the Fury blocks leaving, attack and bait an opening instead."
+        ],
+        "saveBefore": [
+          "进入地下室后，在提出解救或开始交战前存档。",
+          "Once downstairs, save before offering rescue or starting the fight."
+        ]
+      },
+      {
+        "id": "needle-arrive-with-hunted",
+        "title": [
+          "被害者之声加入",
+          "The Hunted joins"
+        ],
+        "scene": "needle",
+        "anchor": 228,
+        "text": [
+          "在针眼章重新拿刀，引她追到屋外。",
+          "Take the blade again in the Needle and lure her outside."
+        ],
+        "saveBefore": [
+          "在针眼章小屋里，拿刀或下楼前存档。",
+          "In the Eye of the Needle’s cabin, save before taking the blade or going downstairs."
+        ]
+      }
+    ]
   }
 ]

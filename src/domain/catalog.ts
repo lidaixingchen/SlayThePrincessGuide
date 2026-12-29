@@ -2,9 +2,13 @@ import galleryData from '../data/gallery.json' with { type: 'json' }
 import achievementData from '../data/achievements.json' with { type: 'json' }
 import routeData from '../data/routes.json' with { type: 'json' }
 import approachData from '../data/approaches.json' with { type: 'json' }
+import entryMenus from '../data/map-entry-menus.json' with { type: 'json' }
 import outcomeData from '../data/outcomes.json' with { type: 'json' }
 import sources from '../data/scripts.json' with { type: 'json' }
+import pathRules from '../data/map-path-rules.json' with { type: 'json' }
 import { walkLabels } from '../i18n/walk.ts'
+import { actionFor } from './map-actions.ts'
+import type { MapAction } from './map-actions.ts'
 
 export type Language = 'zh' | 'en'
 export type Pair = readonly [string, string]
@@ -17,6 +21,7 @@ export interface Progress {
 }
 export interface Step {
   id?: string
+  action?: string
   title?: Pair
   scene?: string
   saveBefore?: Pair
@@ -167,22 +172,35 @@ function toCabin(key: string, next?: Step): Step[] {
   }
   return [...section.steps.slice(0, -1), arrive]
 }
-export function detailSteps(key: string, origin: string = '', id: string = ''): Step[] {
+const goalCutoffs: Map<string, string> = new Map(
+  pathRules.goals.flatMap(({ ids, stopBefore }): [string, string][] =>
+    stopBefore ? ids.map((id: string): [string, string] => [id, stopBefore]) : [],
+  ),
+)
+
+export function detailSteps(key: string, origin: string = '', id: string = '', selected?: string): Step[] {
   const part: Variant = variant(key, origin)
+  const action: MapAction | undefined = actionFor(id, part.origin, selected)
   if (part.cabinGoals?.includes(id)) return toCabin(key)
-  const steps: Step[] = part.forestGoals?.includes(id)
-    ? part.steps.slice(0, -1)
-    : entrySteps(key, origin, id)
-  return part.origin ? [...toCabin(part.origin, steps[0]), ...steps] : steps
+  const steps: Step[] = action?.entryStep
+    ? approaches.find((path: Approach): boolean => path.steps[0]?.id === action.entryStep)!.steps
+    : part.forestGoals?.includes(id)
+      ? part.steps.slice(0, -1)
+      : entrySteps(key, origin, id)
+  const route: Step[] = part.origin ? [...toCabin(part.origin, steps[0]), ...steps] : steps
+  if (action?.fromEntry || action?.mode === 'replay') {
+    const enter: number = route.findIndex((step: Step): boolean => step.scene === key)
+    if (enter >= 0) return route.slice(0, enter)
+  }
+  const stop: string | undefined = goalCutoffs.get(id)
+  const end: number = stop ? route.findIndex((step: Step): boolean => step.id === stop) : -1
+  return end < 0 ? route : route.slice(0, end)
 }
-export function relatedAwards(id: string): Achievement[] {
-  const mem: Memory = cell(id)
-  return awards.filter(
-    (a: Achievement): boolean =>
-      a.cell === id ||
-      mem.together.includes(a.cell) ||
-      (a.cell !== '' && cell(a.cell).goal[0] === mem.goal[0] && a.key === chapterKey(id)),
-  )
+const examples: Readonly<Record<string, readonly string[]>> = entryMenus
+export function entryExample(key: string, origin: string, action: MapAction): readonly string[] {
+  if (!action.fromEntry && action.mode !== 'replay') return []
+  const entry: Step | undefined = detailSteps(key, origin, action.items[0]!, action.id).at(-1)
+  return entry?.id ? (examples[entry.id] ?? []) : []
 }
 export function visibleMemory(mem: Memory, level: Tier): boolean {
   if (chapterKey(mem.id) === 'razor' && Number(mem.id.split('_')[1]) >= RAZOR_III && level < 3) return false

@@ -105,7 +105,10 @@
           "在选择三道楼梯前存档。想看普通终局交锋里的陌生人，先交付其他容器。",
           "Save before choosing a staircase. Deliver another vessel first to see the Stranger in the final confrontation."
         ]
-      }
+      },
+      "forestGoals": [
+        "zch1_14"
+      ]
     }
   ],
   "adversary": [
@@ -166,7 +169,10 @@
           "进屋拿刀前存档。空手、武装和拒战会导向不同的交锋。",
           "Save before taking the blade. Fighting armed, fighting barehanded and refusing to fight lead to different encounters."
         ]
-      }
+      },
+      "forestGoals": [
+        "zch1_13"
+      ]
     }
   ],
   "tower": [
@@ -223,7 +229,10 @@
           "在下楼前存档，保留持刀和空手两条路径。",
           "Save before going downstairs so you can return with or without the blade."
         ]
-      }
+      },
+      "forestGoals": [
+        "zch1_5"
+      ]
     }
   ],
   "spectre": [
@@ -293,7 +302,10 @@
           "接触幽灵前存档。抓她或刺向她会影响下一章同伴的态度。",
           "Save before touching the Spectre. Grabbing or stabbing at her affects your companion in the next chapter."
         ]
-      }
+      },
+      "forestGoals": [
+        "zch1_9"
+      ]
     }
   ],
   "nightmare": [
@@ -357,7 +369,10 @@
           "在地下室见面前存档，保留楼下和楼上动手的机会。",
           "Save before the encounter to keep both the upstairs and downstairs attacks available."
         ]
-      }
+      },
+      "forestGoals": [
+        "zch1_7"
+      ]
     }
   ],
   "razor": [
@@ -414,7 +429,13 @@
           "第二章拿刀前存档。持刀通向军备竞赛，空手通向无路可逃。",
           "Save at the Chapter II blade. Taking it leads to Arms Race. Leaving it leads to No Way Out."
         ]
-      }
+      },
+      "cabinGoals": [
+        "razor_1"
+      ],
+      "forestGoals": [
+        "zch1_10"
+      ]
     }
   ],
   "beast": [
@@ -484,7 +505,10 @@
           "在林中及第一次躲避前各存档。尝试反击会改变巢穴的选项。",
           "Save in the woods and before the first dodge. Trying to fight back changes options in the Den."
         ]
-      }
+      },
+      "forestGoals": [
+        "zch1_12"
+      ]
     }
   ],
   "witch": [
@@ -554,7 +578,10 @@
           "进屋后拿刀前存档，保留递刀、直接战斗和安排上下楼顺序的选择。",
           "Save before taking the blade to try handing it over, fighting or choosing who goes first."
         ]
-      }
+      },
+      "forestGoals": [
+        "zch1_11"
+      ]
     }
   ],
   "prisoner": [
@@ -626,6 +653,7 @@
         ]
       },
       "forestGoals": [
+        "zch1_8",
         "prisoner_12"
       ]
     }
@@ -705,7 +733,10 @@
           "在解救前存档，解救后、询问愿望前再存一份。",
           "Save before freeing her and again before asking what she wants."
         ]
-      }
+      },
+      "forestGoals": [
+        "zch1_6"
+      ]
     }
   ],
   "needle": [
@@ -1052,8 +1083,8 @@
           "scene": "nightmare",
           "anchor": 29,
           "text": [
-            "在虚空里结束自己的生命。",
-            "End your life in the void."
+            "在虚空中先选「从她身上取下利刃」，再选「自杀」。",
+            "In the void, choose “Take the blade from her body” and then “Slay yourself.”"
           ]
         },
         {
@@ -1259,8 +1290,8 @@
           "scene": "beast",
           "anchor": 138,
           "text": [
-            "在野兽章节站着不动，或拖延到她把你吞下。",
-            "Stand still in the Beast or stall until she swallows you."
+            "在野兽章节把刀留在桌上，空手下楼。站着不动，等她把你吞下。",
+            "Leave the blade on the table in the Beast. Go downstairs unarmed and stand still until she swallows you."
           ]
         },
         {
@@ -1272,8 +1303,8 @@
           "scene": "beast",
           "anchor": 168,
           "text": [
-            "在腹中被消化，或用刀挖向她的心脏，和她一同死去。",
-            "Let her digest you or dig for her heart with the blade and die together."
+            "在她腹中直接选择等待死亡，让她把你消化。",
+            "Once inside her, choose to wait for death and let her digest you."
           ]
         },
         {
@@ -1479,8 +1510,8 @@
           "scene": "prisoner",
           "anchor": 427,
           "text": [
-            "开门，听完奖励后问怀疑之声有什么建议，再接受虚假结局。等怀疑之声打断它，探究是否还有别的办法，再交给他利刃，可带崩坏之声进入牢笼。也可以直接拒绝他的提议，带受骗之声。两种声音都允许在下一章丢刀。",
-            "Open the door, ask what the Skeptic suggests after hearing about the reward, then accept the false ending. When he interrupts it, ask if there is another way and give him the blade to bring the Broken to the Cage. Or refuse his proposal to bring the Cheated. Either voice lets you discard the blade in the next chapter."
+            "开门，听完奖励后问怀疑之声有什么建议，再接受虚假结局。等他打断结局后存档。要割断锁链并交出工具，选“自杀”带上偏执之声。要在林中丢刀，先问还有没有别的办法再交刀给怀疑，带上崩坏之声，或直接拒绝他的提议，带上受骗之声。",
+            "Open the door, ask the Skeptic for advice and accept the reward. Save when he interrupts the false ending. To cut yourself free and hand over the implement, choose “Slay yourself” to bring the Paranoid. To discard the blade in the woods, ask about another way and hand it to the Skeptic for the Broken, or refuse his proposal for the Cheated."
           ],
           "saveBefore": [
             "接受虚假结局后，等怀疑之声打断它，再在决定怎么做之前另存一份。",

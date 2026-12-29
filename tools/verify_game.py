@@ -6,6 +6,7 @@ import os
 import re
 from pathlib import Path
 
+from choices_verify import verify_options
 from extract_game import GameArchive, ROOT
 
 CATALOG = ROOT / "src" / "data"
@@ -103,6 +104,7 @@ def main():
                     sourced_memories.add((f"{key}_{number}", name, str(pos)))
                 for code in ACHIEVEMENT.findall(line):
                     sourced_achievements.add((code, name, str(pos)))
+    verify_options(script, read("choices"))
     archive.archive.close()
     granted = {item[0] for item in sourced_achievements}
     for code, name, pos in sorted(sourced_memories - visited):
