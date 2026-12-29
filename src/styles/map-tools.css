@@ -1,0 +1,212 @@
+.map-top {
+  --surface: color-mix(in srgb, var(--soft) 96%, transparent);
+  --map-button-size: var(--tool);
+  position: absolute;
+  inset: var(--map-top-space) calc(var(--map-side-inset) + var(--map-right-space)) auto
+    var(--map-left-space);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  pointer-events: none;
+  container-type: inline-size;
+}
+.map-controls,
+.map-control-group,
+.map-tracking-actions {
+  display: flex;
+  align-items: center;
+}
+.map-controls {
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+.map-control-group,
+.map-more-actions {
+  pointer-events: auto;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+  box-shadow: 0 2px 6px #281b110c;
+}
+.map-control-group.tools {
+  gap: 0;
+  --tool: var(--map-button-size);
+}
+.map-controls button,
+.map-more summary,
+.map-tracking button {
+  gap: 6px;
+  min-height: var(--map-button-size);
+}
+.map-home,
+.map-clear-selection,
+.map-branches button,
+.map-more summary {
+  min-width: var(--map-button-size);
+  padding-inline: 9px;
+}
+.map-home,
+.map-clear-selection,
+.map-branches,
+.map-more,
+.pinned-goal,
+.map-tracking button {
+  font: 14px/1.2 var(--sans);
+}
+.map-branches button + button {
+  border-inline-start: 1px solid var(--line);
+}
+.map-clear-selection .icon {
+  flex: none;
+}
+.map-more {
+  position: relative;
+  display: block;
+  margin-inline-start: auto;
+}
+.map-more summary {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  list-style: none;
+}
+.map-more summary::-webkit-details-marker {
+  display: none;
+}
+.map-more[open] summary,
+.map-more summary:hover {
+  background: var(--washed);
+  color: var(--red);
+}
+.map-more-actions {
+  position: absolute;
+  inset: calc(100% + 5px) 0 auto auto;
+  z-index: 1;
+  display: grid;
+  width: max-content;
+  max-width: min(240px, 75vw, 100cqi);
+  padding: 4px;
+  background: var(--soft);
+  box-shadow: 0 5px 18px var(--shadow);
+}
+.map-more-actions button {
+  justify-content: flex-start;
+  padding: 7px 10px;
+  text-align: start;
+}
+.map-tracking {
+  width: max-content;
+  max-width: 100%;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.map-tracking .map-tracking-copy {
+  text-align: start;
+  justify-content: start;
+  display: grid;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 9px 6px 11px;
+  border-inline-start: 2px solid var(--red);
+  font: 14px/1.2 var(--sans);
+}
+.map-tracking-copy strong {
+  display: flex;
+  align-items: center;
+  color: var(--red);
+  overflow-wrap: anywhere;
+}
+.map-tracking-copy .icon {
+  vertical-align: -0.2em;
+  margin-inline-end: 5px;
+}
+.map-tracking-copy small {
+  color: var(--muted);
+  margin-inline-start: 20px;
+  font-size: 12px;
+}
+.pinned-goal {
+  min-width: 0;
+}
+.pinned-goal button {
+  max-width: 100%;
+  gap: 5px;
+  min-height: var(--map-button-size);
+  padding-inline: 9px;
+}
+.pinned-action {
+  color: var(--red);
+  max-width: 22em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-tracking .map-resume {
+  padding: 6px 9px;
+  text-align: start;
+}
+.map-tracking-copy + .map-resume,
+.pinned-goal + .map-resume {
+  border-inline-start: 1px solid var(--line);
+}
+.map-tracking-actions {
+  display: none;
+}
+.map-tracking-actions > button {
+  border-inline-start: 1px solid var(--line);
+  padding-inline: 9px;
+}
+@container (min-width: 720px) {
+  .map-more {
+    display: none;
+  }
+  .map-tracking-actions {
+    display: flex;
+    margin-inline-start: -8px;
+  }
+}
+@container (max-width: 560px) {
+  .map-branches span,
+  .pinned-goal:has(+ .map-tracking-copy) span {
+    display: none;
+  }
+  .map-tracking {
+    gap: 0;
+    flex-wrap: nowrap;
+  }
+  .map-tracking .map-tracking-copy {
+    font-size: 13px;
+  }
+  .map-tracking .map-resume {
+    align-self: stretch;
+    font-size: 12px;
+    flex: none;
+  }
+  .map-tracking-copy + .map-resume {
+    max-width: 48%;
+  }
+}
+@container (max-width: 370px) {
+  .map-controls {
+    gap: 4px;
+    --map-button-size: 34px;
+  }
+  .map-home,
+  .map-clear-selection {
+    padding-inline: 6px;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .map-top {
+    --map-button-size: 30px;
+    gap: 3px;
+  }
+  .map-tracking .map-tracking-copy {
+    padding-block: 3px;
+  }
+}

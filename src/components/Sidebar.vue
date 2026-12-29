@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch, nextTick } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
-import { chapterTier, totals, ALL } from '../domain/catalog.ts'
+import { atTier, chapterTier, variants, ALL } from '../domain/catalog.ts'
 import type { Chapter, Tier } from '../domain/catalog.ts'
-import { search } from '../domain/navigation.ts'
+import { searchGuide } from '../domain/search.ts'
+import { fromGroup } from '../domain/navigation.ts'
 import type { Hit } from '../domain/navigation.ts'
+import { searchText } from '../i18n/search.ts'
+import { readablePoint } from '../map/access.ts'
 import {
   mobile,
   ui,
@@ -12,7 +15,6 @@ import {
   bi,
   prefs,
   view,
-  progress,
   localName,
   showGroup,
   visibleGroups,
@@ -26,13 +28,24 @@ import {
   dismiss,
   tally,
   revealedCells,
+  inspect,
+  currentTrail,
 } from '../state.ts'
 import Glyph from './Glyph.vue'
 import { pictures } from '../media.ts'
 import ToolButton from './ToolButton.vue'
 const query: Ref<HTMLInputElement | null> = ref(null)
 const searching: ComputedRef<boolean> = computed((): boolean => !!ui.search.trim())
-const list: ComputedRef<Hit[]> = computed((): Hit[] => search(ui.search, prefs.level))
+const list: ComputedRef<Hit[]> = computed((): Hit[] =>
+  searchGuide(ui.search, {
+    level: prefs.level,
+    mode: prefs.reading.mode,
+    key: view.key,
+    origin: view.origin,
+    route: currentTrail.value,
+    readablePoint,
+  }),
+)
 const picked: Ref<number> = ref(0)
 const open: Ref<Tier[]> = ref([1, 2, 3, 4])
 const index: Ref<HTMLElement | null> = ref(null)
@@ -47,6 +60,35 @@ const sections = (id: Tier): Chapter[] =>
 const openTiers: ComputedRef<Tier[]> = computed((): Tier[] =>
   tiers.filter((n: Tier): boolean => n <= prefs.level),
 )
+interface GalleryProgress {
+  confirmed: number
+  total: number
+}
+const galleryProgress: ComputedRef<GalleryProgress> = computed(
+  (): GalleryProgress =>
+    visibleGroups.value.reduce(
+      (progress: GalleryProgress, group: Chapter): GalleryProgress => ({
+        confirmed: progress.confirmed + tally(group),
+        total: progress.total + revealedCells(group).length,
+      }),
+      { confirmed: 0, total: 0 },
+    ),
+)
+
+function sourceFor(row: Hit): string {
+  const origin: string | undefined = row.origin
+  return origin && variants[row.key]!.length > 1 && atTier(origin, prefs.level)
+    ? `${t('sourceRoute')} ${localName(origin)}`
+    : ''
+}
+function openHit(hit: Hit): void {
+  if (hit.point === undefined) fromHit(hit)
+  else inspect(hit.point, { origin: hit.origin })
+}
+function openChapter(key: string): void {
+  if (view.page === 'map' && view.track) inspect(fromGroup(key, key === view.key ? view.origin : ''))
+  else showGroup(key)
+}
 function toggle(i: Tier): void {
   open.value = open.value.includes(i)
     ? open.value.filter((v: Tier): boolean => i !== v)
@@ -66,7 +108,7 @@ function select(delta: number): void {
 }
 function go(): void {
   const hit: Hit | undefined = list.value[picked.value]
-  if (hit) fromHit(hit)
+  if (hit) openHit(hit)
 }
 function leaveSearch(): void {
   ui.search = ''
@@ -89,14 +131,11 @@ function align(): void {
   if (rect.top < bound.top || rect.bottom > bound.bottom)
     box.scrollTop += rect.top - bound.top - (box.clientHeight - rect.height) / 2
 }
-watch(
-  (): string => ui.search,
-  (): void => {
-    picked.value = 0
-    if (index.value) index.value.scrollTop = 0
-    if (!searching.value) void nextTick(align)
-  },
-)
+watch(list, (): void => {
+  picked.value = 0
+  if (index.value) index.value.scrollTop = 0
+  if (!searching.value) void nextTick(align)
+})
 watch(
   active,
   (): void => {
@@ -129,9 +168,9 @@ defineExpose({ focusField })
         <input
           ref="query"
           v-model="ui.search"
-          :placeholder="t('search')"
+          :placeholder="prefs.reading.mode === 'full' ? bi(searchText.guide) : t('search')"
           :aria-label="t('openSearch')"
-          :title="t('searchTip')"
+          :title="prefs.reading.mode === 'full' ? bi(searchText.guideTip) : t('searchTip')"
           autocomplete="off"
           spellcheck="false"
           @keydown.down.prevent="select(1)"
@@ -156,14 +195,17 @@ defineExpose({ focusField })
           :key="row.kind + row.id"
           class="match"
           :class="{ selected: i === picked }"
-          @click="fromHit(row)"
+          :data-search-kind="row.kind"
+          :data-search-point="row.point"
+          @click="openHit(row)"
           @pointermove="picked = i"
         >
-          <small
-            >{{ t(row.kind) }}<span v-if="row.kind !== 'chapter'"> · {{ localName(row.key) }}</span></small
-          >
+          <small>
+            {{ t(row.kind) }}{{ row.kind === 'chapter' ? '' : ' · ' + localName(row.key) }}
+            {{ sourceFor(row) ? ' · ' + sourceFor(row) : '' }}
+          </small>
           <span>{{ bi(row.label) }}</span>
-          <small v-if="row.sub && prefs.reading.mode === 'full'">{{ bi(row.sub) }}</small>
+          <small v-if="row.sub">{{ bi(row.sub) }}</small>
         </button>
       </template>
       <template v-else>
@@ -183,7 +225,7 @@ defineExpose({ focusField })
               :class="{ active: groupMatches(g.key) }"
               :data-chapter="g.key"
               :aria-current="groupMatches(g.key) ? 'location' : undefined"
-              @click="showGroup(g.key)"
+              @click="openChapter(g.key)"
             >
               <Glyph :name="groupMatches(g.key) ? 'star' : 'diamond'" :size="14" />
               <span>{{ bi(g.title) }}</span>
@@ -200,8 +242,8 @@ defineExpose({ focusField })
     <div class="side-bottom">
       <button class="progress-launch" @click="openModal('progress')">
         <span><Glyph name="archive" :size="16" />{{ t('progress') }}</span
-        ><span>{{ progress.images.length }} <em>/</em> {{ totals.images }}</span>
-        <i><i :style="{ width: (progress.images.length / totals.images) * 100 + '%' }" /></i>
+        ><span>{{ galleryProgress.confirmed }} <em>/</em> {{ galleryProgress.total }}</span>
+        <i><i :style="{ width: (galleryProgress.confirmed / galleryProgress.total) * 100 + '%' }" /></i>
       </button>
       <div class="side-links">
         <button :aria-label="t('archive')" :title="t('archive')" @click="openModal('progress')">

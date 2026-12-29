@@ -11,7 +11,6 @@ export const releaseFiles = [
     ...fontFiles,
     'seal.svg',
     'paper.svg',
-    'cabin-caption.webp',
     'guide.excalidraw',
     'guide.en.excalidraw',
     ...sectionFiles,

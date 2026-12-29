@@ -1,0 +1,294 @@
+.inspector {
+  font-family: var(--menu);
+  font-size: var(--reading-size);
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+
+.inspector .inspector-head {
+  min-height: 0;
+}
+
+.inspector .inspector-head h2 {
+  font-size: 1.48em;
+  line-height: 1.14;
+}
+
+.inspector .inspector-head::after {
+  content: '';
+  display: block;
+  clear: both;
+}
+
+.inspector .focus-name {
+  margin: 0.56em 0 0;
+  padding: 0.56em 0 0;
+  border-block-end: 0;
+  font-size: 1em;
+}
+
+.inspector .map-focus-target {
+  margin-block: 0.3em 0;
+}
+
+.map-scene-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3em 1em;
+  margin-top: 0.4em;
+}
+.map-scene-controls .small-link,
+.map-item-action {
+  text-align: start;
+  white-space: normal;
+}
+
+.map-target-clue {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55em;
+  margin-block: 0.65em;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.map-target-clue > .icon {
+  flex: none;
+  align-self: start;
+  margin-block-start: 0.16em;
+}
+.inspector .map-next-location {
+  margin-block-start: 0.8em;
+}
+
+.map-exit-voice > .map-notes > .map-note-topics > .map-note-topic > h3 {
+  display: none;
+}
+
+.inspector .map-inspector-block {
+  margin-block: 0.95em 0;
+  padding-block-start: 0.78em;
+  border-block-start: 1px solid var(--line);
+}
+
+.inspector .map-inspector-block > h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55em;
+  margin: 0 0 0.55em;
+  font-size: 1.02em;
+  font-weight: 650;
+}
+
+.map-inspector-block h3 small,
+.map-inspector-subhead,
+.map-item-status {
+  color: var(--muted);
+  font-size: 0.82em;
+}
+
+.map-inspector-block > p {
+  margin-block: 0.35em;
+}
+
+.map-inspector-subhead {
+  margin-block: 0.7em 0.34em;
+  font-weight: 600;
+}
+
+.map-inspector-block [data-entry-state='blocked'],
+.map-inspector-block [data-entry-state='conflict'],
+[data-map-item-condition='conflict'] > .map-item-status {
+  color: var(--red);
+}
+
+.inspector .map-save-hint {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.65em;
+  margin-block: 0.65em;
+  font-size: 0.89em;
+}
+
+.map-save-hint strong {
+  display: block;
+  margin-block-end: 0.15em;
+}
+
+.map-exits {
+  display: grid;
+  gap: 0.38em;
+}
+
+.map-exit-card {
+  padding: 0.57em 0.67em;
+  border-inline-start: 2px solid var(--line);
+  background: var(--washed);
+}
+
+.map-exit-card[data-recommended='true'] {
+  border-inline-start-color: var(--red);
+}
+
+.map-exit-card h4 {
+  margin: 0;
+  font-size: 0.96em;
+}
+
+.map-exit-card p {
+  margin-block: 0.24em;
+  font-size: 0.88em;
+}
+
+.map-exit-destination {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+}
+
+.map-exit-destination .icon {
+  flex: none;
+  align-self: center;
+}
+
+.map-conditions {
+  margin-block: 0.35em;
+  padding-inline-start: 1.22em;
+  font-size: 0.85em;
+}
+
+.map-conditions li + li {
+  margin-block-start: 0.24em;
+}
+
+.map-conditions small {
+  display: block;
+  color: var(--muted);
+}
+
+.map-disclosure {
+  margin-block: 0.4em;
+}
+
+.map-disclosure > summary {
+  padding-block: 0.5em;
+  color: var(--red);
+  cursor: pointer;
+  font-size: 0.88em;
+}
+
+.map-items,
+.map-step-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.map-item-row {
+  padding: 0.34em 0.2em;
+  border-block-end: 1px solid var(--line);
+}
+
+.map-item-current {
+  padding-inline: 0.44em;
+  border-inline-start: 2px solid var(--red);
+  background: var(--washed);
+}
+
+.map-item-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.36em;
+}
+
+.map-item-main:has(.map-item-link:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.map-item-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.44em;
+  align-items: center;
+  min-height: 2.55em;
+  text-align: start;
+  font-size: 0.92em;
+}
+
+.map-item-link > span {
+  min-width: 0;
+}
+
+.map-item-link small {
+  display: block;
+  color: var(--red);
+}
+
+.map-item-status {
+  margin: 0.15em 0.1em;
+}
+
+.map-item-main .mark {
+  min-height: 2.55em;
+  min-width: 2.5em;
+  justify-content: center;
+}
+
+.map-step-list button {
+  display: block;
+  inline-size: 100%;
+  padding: 0.45em 0.58em;
+  border-block-end: 1px solid var(--line);
+  text-align: start;
+  white-space: normal;
+  font-size: 0.88em;
+  line-height: 1.4;
+}
+
+.map-step-list button[aria-current='step'] {
+  background: var(--washed);
+  border-inline-start: 2px solid var(--red);
+}
+
+.map-step-list small {
+  display: inline-block;
+  margin-inline: 0.42em 0;
+  color: var(--muted);
+  font-size: 0.86em;
+}
+
+.map-step-list button[aria-current='step'] small:first-of-type {
+  color: var(--red);
+}
+
+.map-step-actions {
+  display: flex;
+  align-items: start;
+  gap: 0.3em 0.6em;
+  flex-wrap: wrap;
+  margin-block: 0.5em;
+}
+
+.inspector :is(.small-link, .map-step-actions .action) {
+  white-space: normal;
+  max-inline-size: 100%;
+  min-block-size: 2.2em;
+  text-align: start;
+}
+
+@media (max-width: 820px) {
+  .inspector .inspector-head img {
+    max-inline-size: 3.4em;
+    max-block-size: 3.4em;
+  }
+
+  .map-item-main .mark,
+  .map-item-link,
+  .map-step-list button,
+  .inspector .small-link {
+    min-block-size: 2.75em;
+  }
+}

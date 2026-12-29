@@ -1,0 +1,534 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { nextTick } from 'vue'
+import { search, vertices } from '../src/domain/navigation.ts'
+
+const saved = new Map()
+const frames = []
+let persistOriginalWindow
+globalThis.window = Object.assign(new EventTarget(), {
+  setTimeout,
+  clearTimeout,
+  innerWidth: 1280,
+  addEventListener(type, listener, options) {
+    if (type === 'pagehide') persistOriginalWindow ??= listener
+    EventTarget.prototype.addEventListener.call(this, type, listener, options)
+  },
+})
+globalThis.document = {
+  documentElement: { dataset: {} },
+  createElement: () => ({}),
+  querySelector: () => null,
+}
+globalThis.history = {
+  state: null,
+  pushState(value) {
+    this.state = value
+    frames.push(value)
+  },
+  replaceState(value) {
+    this.state = value
+    frames[frames.length - 1] = value
+  },
+}
+Object.defineProperty(globalThis, 'localStorage', {
+  value: {
+    getItem: (key) => saved.get(key) ?? null,
+    setItem: (key, value) => saved.set(key, value),
+  },
+})
+const state = await import('../src/state.ts')
+const { view, prefs, ui, steps, trace, inspect, page, moveToStep, home } = state
+const walk = await import('../src/walk.ts')
+const thorn = { kind: 'memory', id: 'thorn_15' }
+
+test('查看分岔、跨章搜索和起点都保留原追踪，选中回应女巫后仅预览攻略第六步', async () => {
+  prefs.reading.mode = 'full'
+  state.level(4)
+  view.galleryQuery = '棘刺'
+  view.planTab = 'collection'
+  trace(thorn)
+  assert.equal(view.focus, 934)
+  const context = walk.captureWalkContext()
+  walk.openCompanion()
+  inspect(511)
+  assert.equal(view.track?.id, thorn.id)
+  inspect(513)
+  assert.equal(view.focus, 513)
+  assert.ok(!state.currentTrail.value.nodes.includes(513))
+  assert.equal(view.track?.id, thorn.id)
+  state.fromHit(search('荒野', 4)[0])
+  assert.equal(vertices[view.focus].key, 'wild')
+  assert.equal(view.key, 'thorn')
+  assert.equal(view.origin, 'witch')
+  home()
+  assert.equal(view.galleryQuery, '棘刺')
+  assert.equal(view.planTab, 'collection')
+  assert.equal(view.track?.id, thorn.id)
+  moveToStep(steps.value[5], 5)
+  assert.equal(view.focus, 405)
+  assert.equal(state.mapStepId.value, 'thorn-answer-witch')
+  page('guide')
+  assert.equal(view.walkReading.previewId, 'thorn-answer-witch')
+  assert.deepEqual(walk.getWalkProgress(context, steps.value), { index: 0, complete: [] })
+  assert.deepEqual(walk.companionSession.value.context, context)
+  await nextTick()
+})
+
+test('分享位置只增加一条历史，跟随路线和收集独立保留，刷新按图元标识恢复', async () => {
+  trace(thorn)
+  const context = walk.captureWalkContext()
+  walk.updateWalkProgress(context, steps.value, { type: 'go', index: 5 })
+  const before = frames.length
+  state.openSharedView({ kind: 'route', id: 'ztlq', page: 'map', origin: '', point: 915, lang: 'en' })
+  assert.equal(frames.length, before + 1)
+  assert.equal(view.focus, 915)
+  assert.equal(view.track.id, 'thorn_15')
+  assert.equal(prefs.lang, 'en')
+  assert.equal(walk.getWalkProgress(context, steps.value).index, 5)
+  assert.equal(history.state.frame.position, vertices[915].id)
+  assert.equal('focus' in history.state.frame, false)
+  window.dispatchEvent(new Event('pagehide'))
+  const reloaded = await import('../src/state.ts?stored')
+  assert.equal(reloaded.view.focus, 915)
+  assert.equal(reloaded.view.track.id, 'thorn_15')
+  assert.deepEqual(state.progress.value.images, [])
+})
+
+test('从筛选后的成就经关联记忆返回，原查询与追踪保留，确认只改变指定条目', async () => {
+  prefs.lang = 'zh'
+  page('achievements')
+  view.awardFilter = 'missing'
+  view.awardQuery = '真爱'
+  const award = { kind: 'achievement', id: 'ACH_THORN_KISS' }
+  const { previewAlbumEntry } = await import('../src/album.ts')
+  previewAlbumEntry(award, { filter: 'missing', ids: [award.id] })
+  state.preview(thorn)
+  state.closeOverlay()
+  assert.equal(ui.preview?.id, award.id)
+  trace(ui.preview)
+  assert.equal(view.focus, 934)
+  state.mark('images', thorn.id)
+  assert.deepEqual(state.progress.value.images, ['thorn_15'])
+  assert.deepEqual(state.progress.value.badges, [])
+  assert.deepEqual(state.progress.value.vessels, [])
+  assert.equal(state.run.value.source, 'unrecorded')
+  state.returnToSource()
+  assert.equal(view.page, 'achievements')
+  assert.equal(view.awardQuery, '真爱')
+  assert.equal(view.awardFilter, 'missing')
+  assert.equal(view.track.id, award.id)
+  state.undoMark()
+  assert.deepEqual(state.progress.value.images, [])
+  await nextTick()
+})
+
+test('回到跟随位置恢复镜头，小窗推进后改为定位最新步骤', async () => {
+  const tracking = await import('../src/map/tracking.ts')
+  trace(thorn)
+  const context = walk.captureWalkContext()
+  walk.updateWalkProgress(context, steps.value, { type: 'go', index: 5 })
+  tracking.resumeRoute()
+  assert.equal(view.focus, 405)
+  const remembered = { x: 1200, y: 2300, scale: 0.66 }
+  view.camera = remembered
+  tracking.locateTarget()
+  assert.equal(view.focus, 934)
+  const previous = tracking.beforeBranch.value
+  assert.equal(previous.point, 511)
+  tracking.visitBranch(previous)
+  assert.equal(view.focus, 511)
+  assert.equal(tracking.exits.value.find((e) => e.option === 512).returnsToTarget, 'no')
+  tracking.previewExit(tracking.exits.value.find((e) => e.option === 512))
+  assert.equal(view.focus, 512)
+  assert.equal(view.track.id, 'thorn_15')
+  tracking.resumeRoute()
+  assert.deepEqual(view.camera, remembered)
+  assert.equal(view.focus, 405)
+  inspect(513)
+  walk.updateWalkProgress(context, steps.value, { type: 'finish', index: 5 })
+  tracking.resumeRoute()
+  assert.equal(view.focus, 403)
+  assert.equal(state.mapStepId.value, 'thorn-enter-thorn')
+  assert.equal(walk.getWalkProgress(context, steps.value).index, 6)
+  moveToStep(steps.value[1], 1)
+  tracking.continueFromMap()
+  assert.deepEqual(walk.getWalkProgress(context, steps.value), { index: 1, complete: [5] })
+})
+
+test('降低范围后保留可见记忆，位置回到当前章节最后一个可见选择', () => {
+  state.level(4)
+  trace({ kind: 'memory', id: 'nightmare_11' })
+  assert.equal(view.focus, 206)
+  state.level(2)
+  assert.equal(view.track?.id, 'nightmare_11')
+  assert.equal(view.focus, 205)
+  assert.ok(!state.currentTrail.value.nodes.includes(206))
+  trace({ kind: 'memory', id: 'nightmare_12' })
+  assert.equal(view.focus, 205)
+  assert.ok(!state.currentTrail.value.nodes.includes(206))
+  state.level(4)
+})
+
+test('星标按可见成就计数，亲吻与故事节点共享查询，退出后清除临时揭示', async () => {
+  const { here } = await import('../src/map/collection.ts')
+  const map = await import('../src/map/access.ts')
+  state.level(4)
+  trace(thorn)
+  assert.deepEqual(map.starProgress.value.get(555), { collected: 0, total: 2 })
+  state.mark('badges', 'ACH_MIRROR_BREAK')
+  assert.deepEqual(map.starProgress.value.get(555), { collected: 1, total: 2 })
+  state.mark('badges', 'ACH_MIRROR5')
+  assert.deepEqual(map.starProgress.value.get(555), { collected: 2, total: 2 })
+  assert.deepEqual(
+    here.value
+      .filter((e) => e.status === 'satisfied')
+      .map((e) => e.item.id)
+      .sort(),
+    ['ACH_THORN_KISS', 'thorn_15', 'thorn_16'],
+  )
+  map.openStar(683)
+  assert.equal(ui.preview.id, 'ACH_THORN_KISS')
+  state.closeOverlay()
+  assert.equal(view.track.id, 'thorn_15')
+  map.openStar(555)
+  assert.equal(view.focus, 555)
+  prefs.reading.mode = 'collect'
+  assert.equal(map.starProgress.value.has(683), false)
+  assert.equal(
+    here.value.some((entry) => entry.item.id === 'thorn_16'),
+    false,
+  )
+  state.level(2)
+  assert.equal(map.starProgress.value.has(555), false)
+  assert.equal(map.starProgress.value.has(706), false)
+  prefs.reading.mode = 'full'
+  state.level(4)
+})
+
+test('全局清单直达缺项与片尾列表，集齐一格后只提示手动核对成就', async () => {
+  const { memories } = await import('../src/domain/catalog.ts')
+  page('achievements')
+  state.progress.value.images = [...memories.keys()].slice(1)
+  const gallery = { kind: 'achievement', id: 'ACH_GALLERY_FIXED' }
+  trace(gallery)
+  assert.equal(view.page, 'gallery')
+  assert.equal(view.memoryFilter, 'missing')
+  assert.equal(view.gallery, '*')
+  assert.equal(view.track.id, gallery.id)
+  assert.equal(state.currentTrail.value.nodes.length, 0)
+  state.mark('images', [...memories.keys()][0])
+  assert.equal(state.progress.value.images.length, 439)
+  assert.equal(state.progress.value.badges.includes(gallery.id), false)
+  const lastCell = state.ui.changes[0]
+  state.mark('badges', gallery.id)
+  state.undoMark(lastCell)
+  assert.equal(state.progress.value.images.length, 438)
+  assert.equal(state.progress.value.badges.includes(gallery.id), true)
+  assert.equal(state.ui.changes[0].id, gallery.id)
+  state.returnToSource()
+  assert.equal(view.page, 'achievements')
+  trace({ kind: 'achievement', id: 'ACH_CREDITS' })
+  assert.equal(view.page, 'achievements')
+  assert.equal(view.focus, -1)
+})
+
+test('直接地图定位保留筛选来源和指定入口，返回后优先还原查看的格子', async () => {
+  const { previewAlbumEntry } = await import('../src/album.ts')
+  const tracking = await import('../src/map/tracking.ts')
+  state.closeTrace()
+  page('gallery')
+  view.gallery = 'wild'
+  view.galleryQuery = '荒野'
+  previewAlbumEntry({ kind: 'memory', id: 'wild_1' }, { filter: 'missing', ids: ['wild_1', 'wild_2'] })
+  const point = (await import('../src/domain/navigation.ts')).fromGroup('wild', 'witch')
+  const before = frames.length
+  inspect(point, { origin: 'witch' })
+  assert.equal(frames.length, before + 1)
+  assert.equal(view.source.id, 'wild_1')
+  assert.equal(view.origin, 'witch')
+  assert.equal(view.track, null)
+  assert.equal(tracking.focusOrigin.value, 'witch')
+  state.returnToSource()
+  assert.equal(view.page, 'gallery')
+  assert.equal(view.galleryQuery, '荒野')
+  trace(thorn)
+  inspect(point, { origin: 'beast' })
+  assert.equal(tracking.focusOrigin.value, 'beast')
+  assert.equal(view.origin, 'witch')
+  assert.equal(view.track.id, thorn.id)
+})
+
+test('收集模式隐藏解法旁注与悬停，章节入口仍能打开', async () => {
+  const map = await import('../src/map/access.ts')
+  state.closeTrace()
+  prefs.reading.mode = 'collect'
+  assert.equal(map.readablePoint(765), true)
+  assert.equal(map.starProgress.value.has(765), false)
+  assert.equal(map.readablePoint(935), false)
+  prefs.reading.mode = 'full'
+  assert.equal(map.readablePoint(935), true)
+})
+
+test('从分步攻略查看另一处后切回原页，选择具体步骤才打开地图预览', () => {
+  state.showGroup('zch1', 'guide')
+  view.scroll = 230
+  moveToStep(steps.value[2], 2)
+  page('guide')
+  assert.equal(view.walkReading?.previewId, undefined)
+  assert.equal(view.scroll, 230)
+  moveToStep(steps.value[2], 2)
+  page('guide', steps.value[2].id)
+  assert.equal(view.walkReading.previewId, steps.value[2].id)
+})
+
+test('独立浏览的分岔往返保留原终点和顺序，出口预览也可返回', async () => {
+  const tracking = await import('../src/map/tracking.ts')
+  state.level(4)
+  state.closeTrace()
+  inspect(934)
+  const last = tracking.beforeBranch.value
+  assert.equal(last.point, 511)
+  tracking.visitBranch(last)
+  assert.equal(state.routePlan.value.target, 934)
+  const earlier = tracking.beforeBranch.value
+  tracking.visitBranch(earlier)
+  assert.equal(tracking.afterBranch.value.point, 511)
+  tracking.visitBranch(tracking.afterBranch.value)
+  tracking.previewExit(tracking.exits.value.find((exit) => exit.option === 512))
+  assert.equal(tracking.beforeBranch.value.point, 511)
+  assert.equal(state.routePlan.value.target, 934)
+  assert.equal(view.track, null)
+})
+
+test('明确冲突的终局条件标出读档原因，保留通用走法的两个出口', async () => {
+  const tracking = await import('../src/map/tracking.ts')
+  const saved = state.run.value
+  state.run.value = { ...saved, source: 'started', cruel: 2 }
+  trace({ kind: 'achievement', id: 'ACH_END_SLAY' })
+  inspect(546)
+  assert.equal(state.routePlan.value.issue, 'conflict')
+  assert.deepEqual(
+    tracking.exits.value.map((x) => x.option),
+    [548, 549],
+  )
+  assert.equal(tracking.exits.value[0].conditions[0].recorded, 'conflict')
+  assert.equal(tracking.exits.value[1].conditions[0].recorded, 'satisfied')
+  state.run.value = saved
+})
+
+test('收紧范围时保留六格梦魇记忆及其跟随进度，按实际操作位置隐藏末步、图片、解法和深层搜索', async () => {
+  const { albumEntryReadable } = await import('../src/album.ts')
+  for (let i = 11; i <= 16; i++) {
+    const id = 'nightmare_' + i
+    state.level(4)
+    trace({ kind: 'memory', id })
+    const context = walk.captureWalkContext()
+    const last = steps.value.length - 1
+    walk.updateWalkProgress(context, steps.value, { type: 'go', index: last })
+    const finish = steps.value[last]
+    state.level(2)
+    assert.equal(view.focus, 205)
+    assert.equal(state.routePlan.value.status, 'partial')
+    assert.equal(state.routePlan.value.issue, 'range')
+    assert.equal(steps.value.length, last)
+    assert.ok(!state.routePlan.value.steps.some((step) => step.id === finish.id))
+    assert.ok(!search(finish.text[0], 2).some((hit) => hit.id === id))
+    assert.equal(albumEntryReadable('memory', id, true), false)
+    assert.equal(state.targetVisible(view.track), true)
+    state.level(4)
+    assert.equal(walk.getWalkProgress(context, steps.value).index, last)
+  }
+})
+
+test('伴随窗口固定路线后，按当前范围重算可见步骤', () => {
+  state.level(4)
+  trace({ kind: 'memory', id: 'nightmare_11' })
+  walk.openCompanion()
+  const session = walk.companionSession.value
+  assert.equal(session.steps.at(-1).id, 'goal-nightmare_11')
+  trace(thorn)
+  state.level(2)
+  assert.ok(!session.steps.some((s) => s.id === 'goal-nightmare_11'))
+  state.level(4)
+  assert.equal(session.steps.at(-1).id, 'goal-nightmare_11')
+})
+test('规划列表回到原来源和收集模式，空列表聚焦原页签', async () => {
+  const { captureSource, applySource, focusSource } = await import('../src/list-return.ts')
+  const plan = { ...view, page: 'plan', planTab: 'plans', collect: true, planOrigins: { wild_1: 'witch' } }
+  const source = captureSource(plan, null, 'wild_1', ['wild_1'])
+  const next = { ...plan, planTab: 'collection', collect: false, planOrigins: { wild_1: 'beast' } }
+  applySource(next, source)
+  assert.equal(next.planTab, 'plans')
+  assert.equal(next.collect, true)
+  assert.equal(next.planOrigins.wild_1, 'witch')
+  let focused
+  const bounds = () => ({ top: 0, bottom: 10 })
+  const container = {
+    querySelectorAll: () => [],
+    querySelector: (s) => ({
+      focus() {
+        focused = s
+      },
+      closest: () => null,
+      getBoundingClientRect: bounds,
+    }),
+    getBoundingClientRect: bounds,
+  }
+  focusSource(container, source)
+  assert.match(focused, /data-plan-tab.+(plans|aria-pressed)/)
+})
+test('事件核对读取到达分岔当时的刀和声音，首个容器只采纳已知顺序', async () => {
+  const map = await import('../src/map/collection.ts')
+  const run = state.run.value
+  state.level(4)
+  trace({ kind: 'memory', id: 'den_3' })
+  assert.equal(map.here.value.find((entry) => entry.item.id === 'den_3').status, 'satisfied')
+  const first = { key: 'stranger', origin: 'stranger', certain: true }
+  state.run.value = { ...run, source: 'started', slots: [first], unresolvedSlots: 0 }
+  assert.equal(map.collectionQuery().firstVessel, 'stranger')
+  state.run.value.unresolvedSlots = 1
+  assert.equal(map.collectionQuery().firstVessel, undefined)
+  state.run.value = run
+})
+
+test('上一个分岔按同一阅读模式过滤可用出口和隐藏的去向', async () => {
+  const tracking = await import('../src/map/tracking.ts')
+  state.closeTrace()
+  state.level(4)
+  prefs.reading.mode = 'first'
+  inspect(765)
+  const previous = tracking.beforeBranch.value
+  assert.notEqual(previous?.point, 185)
+  if (previous) {
+    tracking.visitBranch(previous)
+    assert.ok(tracking.exits.value.length >= 2)
+  }
+  inspect(185)
+  assert.deepEqual(
+    tracking.exits.value.map((x) => x.option),
+    [190],
+  )
+  prefs.reading.mode = 'full'
+  assert.deepEqual(tracking.exits.value.map((x) => x.option).sort(), [189, 190])
+})
+
+test('清除地图路线后保留镜头和章节，经历史、刷新及页签恢复选择状态', async () => {
+  const tracking = await import('../src/map/tracking.ts')
+  state.showGroup('witch', 'map')
+  moveToStep(steps.value[0], 0)
+  view.inspect = false
+  const camera = { x: 260, y: 180, scale: 1.25 }
+  view.camera = camera
+  const source = { key: view.key, origin: view.origin }
+  assert.ok(state.currentTrail.value.nodes.length > 0)
+  assert.ok(tracking.followingPoint.value !== undefined)
+
+  state.clearMapSelection()
+  const selectedFrame = frames.at(-2)
+  const clearedFrame = frames.at(-1)
+  assert.equal(state.hasMapSelection.value, false)
+  assert.equal(view.focus, -1)
+  assert.equal(view.inspect, false)
+  assert.equal(state.mapStepId.value, undefined)
+  assert.equal(tracking.followingPoint.value, undefined)
+  assert.equal(tracking.nextPoint.value, undefined)
+  assert.equal(tracking.beforeBranch.value, undefined)
+  assert.equal(tracking.afterBranch.value, undefined)
+  assert.deepEqual(state.currentTrail.value, { nodes: [], arrows: [] })
+  assert.deepEqual(view.camera, camera)
+  assert.deepEqual({ key: view.key, origin: view.origin }, source)
+  state.clearMapSelection()
+  assert.equal(frames.at(-1), clearedFrame)
+
+  window.dispatchEvent(Object.assign(new Event('popstate'), { state: selectedFrame }))
+  assert.equal(state.hasMapSelection.value, true)
+  assert.ok(state.currentTrail.value.nodes.length > 0)
+  window.dispatchEvent(Object.assign(new Event('popstate'), { state: clearedFrame }))
+  assert.equal(state.hasMapSelection.value, false)
+  assert.deepEqual(view.camera, camera)
+  page('guide')
+  state.clearMapSelection({ ...camera, scale: 1 })
+  assert.equal(view.key, source.key)
+  page('map')
+  assert.equal(state.hasMapSelection.value, false)
+  assert.deepEqual(view.camera, camera)
+
+  persistOriginalWindow(new Event('pagehide'))
+  const reloaded = await import('../src/state.ts?clear-map-selection')
+  assert.equal(reloaded.hasMapSelection.value, false)
+  assert.deepEqual(reloaded.view.camera, camera)
+  inspect(511)
+  assert.equal(state.hasMapSelection.value, true)
+  assert.equal(view.focus, 511)
+})
+
+test('地图空白交互保留主动追踪，明确结束时保留进度与显示镜头', () => {
+  trace(thorn)
+  const context = walk.captureWalkContext()
+  const route = steps.value
+  walk.updateWalkProgress(context, route, { type: 'go', index: 1 })
+  const progress = walk.getWalkProgress(context, route)
+  const collection = { ...state.progress.value }
+  const run = { ...state.run.value }
+  const displayedCamera = { x: 340, y: 210, scale: 0.82 }
+
+  state.dismissMapSelection(displayedCamera)
+  assert.equal(view.inspect, false)
+  assert.equal(view.track.id, thorn.id)
+  assert.ok(state.currentTrail.value.nodes.length > 0)
+  state.clearMapSelection(displayedCamera)
+  assert.equal(view.track, null)
+  assert.equal(state.hasMapSelection.value, false)
+  assert.deepEqual(view.camera, displayedCamera)
+  assert.deepEqual(walk.getWalkProgress(context, route), progress)
+  assert.deepEqual(state.progress.value, collection)
+  assert.deepEqual(state.run.value, run)
+})
+
+test('切换愤怒入口时沿用收集目标并匹配新入口的场景操作', async () => {
+  const { currentRouteDestination } = await import('../src/links.ts')
+  const { shareURL, readShare } = await import('../src/domain/sharing.ts')
+  state.level(4)
+  trace({ kind: 'memory', id: 'fury_15', origin: 'adversary', action: 'fury-give-up-with-contrarian' })
+  trace({ ...view.track, origin: 'tower' })
+  assert.equal(view.focus, 442)
+  assert.equal(view.track.id, 'fury_15')
+  assert.equal(view.origin, 'tower')
+  assert.equal(state.focusedAction.value.action.id, 'fury-unwind-after-tower-unarmed')
+  assert.equal(state.routePlan.value.action, state.focusedAction.value.action.id)
+  assert.ok(readShare(new URL(shareURL(currentRouteDestination())).hash))
+  trace({ kind: 'memory', id: 'fury_20', origin: 'adversary', action: 'fury-heart-replay' })
+  trace({ ...view.track, origin: 'tower' })
+  assert.equal(view.track.action, 'fury-heart-replay')
+})
+test('在同一图元预览另一走法时保留原路线，分享仅指向当前查看的位置和原路线', async () => {
+  const { currentRouteDestination, currentMapDestination } = await import('../src/links.ts')
+  prefs.reading.mode = 'full'
+  const id = 'razor_10'
+  trace({ kind: 'memory', id, action: 'razor-make-her-blush' })
+  assert.equal(state.mapStepId.value, 'goal-' + id)
+  state.inspectAction(id, '', 'razor-flirt-armed')
+  assert.equal(currentMapDestination().action, 'razor-flirt-armed')
+  assert.equal(currentRouteDestination().action, 'razor-make-her-blush')
+  assert.equal(state.mapStepId.value, undefined)
+  assert.equal(view.focus, 150)
+  assert.ok(state.routePlan.value.nodes.includes(144))
+})
+test('从独立操作位置回看分岔和出口，按该操作的必经点重算路线', async () => {
+  const tracking = await import('../src/map/tracking.ts')
+  state.closeTrace()
+  state.inspectAction('razor_10', '', 'razor-flirt-armed')
+  const path = state.routePlan.value
+  assert.ok(path.nodes.includes(145))
+  tracking.visitBranch(tracking.beforeBranch.value)
+  assert.equal(view.mapReading.scene?.action, 'razor-flirt-armed')
+  assert.deepEqual(state.routePlan.value.nodes, path.nodes)
+  assert.equal(state.focusedAction.value, undefined)
+  tracking.previewExit(tracking.exits.value.find((exit) => exit.recommended))
+  assert.equal(view.mapReading.scene?.action, 'razor-flirt-armed')
+  assert.deepEqual(state.routePlan.value.nodes, path.nodes)
+  inspect(150)
+  assert.equal(view.mapReading.scene, undefined)
+  assert.equal(state.focusedAction.value, undefined)
+})
