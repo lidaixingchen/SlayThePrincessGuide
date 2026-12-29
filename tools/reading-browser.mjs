@@ -113,6 +113,7 @@ try {
       if (await p.locator('.shade').isVisible()) await p.keyboard.press('Escape')
     }
     await p.goto(url + '#route=thorn&via=witch&view=guide&lang=' + lang)
+    await btn(p, '[data-shared-follow]')
     await p.locator('.walk-route').waitFor()
     await p.locator('.walk-choice-list').waitFor()
     assert.deepEqual(sections(p), [INK_FILE, choiceFile('witch')])
@@ -175,10 +176,13 @@ try {
   const nextStep = () => razor.locator('.walk-nav button').last().click()
   await nextStep()
   await nextStep()
-  await btn(razor, '.walk-alternatives summary')
-  assert.equal(await razor.locator('.walk-alternatives button').count(), 0)
+  await razor.locator('.walk-menu-group').first().waitFor()
+  assert.match(await razor.locator('.walk-current').innerText(), /持刀下楼/)
+  assert.match(await razor.locator('.walk-current').innerText(), /空手下楼/)
+  assert.equal(await razor.locator('.walk-reveal-results').count(), 0)
   assert.doesNotMatch(await razor.locator('.walk-current').innerText(), /军备竞赛|无路可逃/)
   await razor.goto(url + '#memory=razor_3&view=guide&lang=zh')
+  await btn(razor, '[data-shared-follow]')
   await razor.locator('.tracking-banner').waitFor()
   await nextStep()
   await nextStep()
@@ -205,6 +209,7 @@ try {
   for (const [key] of chapters) {
     const via = variants[key][0].origin
     await all.goto(url + '#route=' + key + '&via=' + via + '&view=guide&lang=en')
+    await btn(all, '[data-shared-follow]')
     await all.locator('.chapter-hero h1').waitFor()
     await all.waitForFunction(
       (expected) => document.querySelector('.chapter-hero h1')?.textContent === expected,

@@ -15,7 +15,7 @@ import {
   openReference,
 } from '../state.ts'
 import { saveDrawing } from '../download.ts'
-import { followProtected, pendingLink } from '../links.ts'
+import { followProtected, followRoute, pendingLink } from '../links.ts'
 import { unlockTier } from '../domain/sharing.ts'
 import { facts, visibleFact } from '../domain/navigation.ts'
 import type { Fact } from '../domain/navigation.ts'
@@ -23,12 +23,22 @@ import type { Label } from '../i18n/messages.ts'
 import ProgressPanel from './ProgressPanel.vue'
 import PicturePanel from './PicturePanel.vue'
 import ReadingPanel from './ReadingPanel.vue'
+import SharedPreview from './SharedPreview.vue'
 import { readText as read } from '../i18n/reading.ts'
 import site from '../data/site.json' with { type: 'json' }
 import Preview from './Preview.vue'
 import Glyph from './Glyph.vue'
 import ToolButton from './ToolButton.vue'
 const modal: Ref<HTMLDialogElement | null> = ref(null)
+const temporary: Ref<boolean> = ref(false)
+const outline: ComputedRef<boolean> = computed(
+  (): boolean =>
+    !!pendingLink.value &&
+    pendingLink.value.page === 'guide' &&
+    !pendingLink.value.stepId &&
+    unlockTier(pendingLink.value) <= prefs.level,
+)
+const sharedHeading: Ref<HTMLElement | null> = ref(null)
 const downloading: Ref<boolean> = ref(false)
 const downloadFailed: Ref<boolean> = ref(false)
 async function exportDrawing(): Promise<void> {
@@ -48,7 +58,11 @@ const refs: ComputedRef<Fact[]> = computed((): Fact[] =>
 const title: ComputedRef<Label> = computed(
   (): Label =>
     ui.modal === 'shared'
-      ? 'sharedTitle'
+      ? outline.value
+        ? 'shareOutline'
+        : temporary.value
+          ? 'shareOnceTitle'
+          : 'sharedTitle'
       : ui.modal === 'art'
         ? 'artTitle'
         : ui.modal === 'progress'
@@ -79,6 +93,16 @@ watch(
     if (scroller) scroller.scrollTop = 0
   },
 )
+watch([pendingLink, (): typeof ui.modal => ui.modal], (): void => {
+  temporary.value = false
+})
+watch(
+  temporary,
+  (open: boolean): void => {
+    if (open) sharedHeading.value?.focus()
+  },
+  { flush: 'post' },
+)
 onMounted((): void => modal.value?.showModal())
 </script>
 <template>
@@ -93,11 +117,16 @@ onMounted((): void => modal.value?.showModal())
     <Preview v-if="ui.modal === 'preview' && ui.preview" />
     <template v-else>
       <header class="dialog-heading">
-        <h2 id="dialog-title">
+        <h2 id="dialog-title" ref="sharedHeading" :tabindex="temporary ? -1 : undefined">
           {{ ui.modal === 'reading' ? bi(read.reading) : ui.modal === 'art' ? bi(read.tools) : t(title) }}
         </h2>
         <div class="tools">
-          <button class="language-link" :aria-label="t('language')" @click="changeLanguage">
+          <button
+            v-if="!temporary"
+            class="language-link"
+            :aria-label="t('language')"
+            @click="changeLanguage"
+          >
             {{ prefs.lang === 'zh' ? 'EN' : '中' }}</button
           ><ToolButton :label="t('close')" icon="close" @click="closeOverlay" />
         </div>
@@ -105,11 +134,28 @@ onMounted((): void => modal.value?.showModal())
       <ProgressPanel v-if="ui.modal === 'progress'" />
       <ReadingPanel v-if="ui.modal === 'reading'" />
       <PicturePanel v-if="ui.modal === 'art'" />
-      <div v-if="ui.modal === 'shared' && pendingLink" class="reader-body scrollable">
+      <SharedPreview
+        v-if="ui.modal === 'shared' && pendingLink && (temporary || outline)"
+        :link="pendingLink"
+        :outline="outline"
+      >
+        <div v-if="outline" class="row-opts">
+          <button type="button" class="action ink" data-shared-follow autofocus @click="followRoute">
+            {{ t('shareFollow') }}
+          </button>
+          <button type="button" class="small-link" @click="closeOverlay">{{ t('cancel') }}</button>
+        </div>
+      </SharedPreview>
+      <div v-else-if="ui.modal === 'shared' && pendingLink" class="reader-body scrollable">
         <p>{{ t('shareRange') }} · {{ t(levelLabels[unlockTier(pendingLink)]) }}</p>
         <div class="row-opts">
-          <button class="action ink" data-shared @click="followProtected">{{ t('shareReveal') }}</button>
-          <button class="small-link" @click="closeOverlay">{{ t('cancel') }}</button>
+          <button class="action ink" type="button" data-shared-once autofocus @click="temporary = true">
+            {{ t('shareOnce') }}
+          </button>
+          <button class="action" type="button" data-shared @click="followProtected">
+            {{ t('shareReveal') }}
+          </button>
+          <button class="small-link" type="button" @click="closeOverlay">{{ t('cancel') }}</button>
         </div>
       </div>
       <div v-if="ui.modal === 'help'" class="reader-body scrollable">

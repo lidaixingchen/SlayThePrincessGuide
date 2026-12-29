@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { deflateSync } from 'node:zlib'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { readFileData, merge, exportNotes } from '../src/domain/import.ts'
+import { readFileData, merge, exportNotes, progressDifference } from '../src/domain/import.ts'
 import { readFields } from '../src/domain/renpy.ts'
 import { blankRun, record, projectState, suggest, buildItinerary } from '../src/domain/planner.ts'
 import { blankProgress } from '../src/domain/catalog.ts'
@@ -54,7 +54,12 @@ test('同名时间戳、假值和普通剧情文本不会解锁记忆，引用�
 test('本地攻略进度可导出、恢复周目和合并，重复合并幂等', async () => {
   const run = record(blankRun(), 'stranger-merge')
   const progress = { ...blankProgress(), images: ['den_7'], badges: ['ACH_DEN_LION'] }
-  const steps = { [walkContextKey({ key: 'witch', origin: '', track: null })]: { index: 1, complete: [0] } }
+  const steps = {
+    [walkContextKey({ key: 'witch', origin: '', track: null })]: {
+      stepId: 'witch-choice',
+      complete: ['witch-cabin'],
+    },
+  }
   const parsed = await readFileData(Buffer.from(exportNotes(progress, run, steps)))
   assert.deepEqual(parsed.steps, steps)
   assert.deepEqual(parsed.run, run)
@@ -120,4 +125,17 @@ test('本机 Ren’Py 存档只读兼容性', { skip: !folder }, async () => {
     total += parsed.run.slots.length
   }
   console.log('可读存档数、历次交付记录数、进行中的章节数', slots.length, total, active)
+})
+
+test('撤销导入只移除本次新增的收集项，保留导入后手动确认或取消的收集', () => {
+  const before = { ...blankProgress(), images: ['zch1_1'] }
+  const imported = { ...blankProgress(), images: ['zch1_3'], badges: ['ACH_RAZOR'] }
+  const after = merge(before, imported)
+  const added = progressDifference(after, before)
+  const live = { ...after, images: ['zch1_3', 'zch1_2'], badges: ['ACH_RAZOR', 'ACH_WINDOW'] }
+  assert.deepEqual(progressDifference(live, added), {
+    images: ['zch1_2'],
+    badges: ['ACH_WINDOW'],
+    vessels: [],
+  })
 })

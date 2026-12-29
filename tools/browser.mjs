@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { access, mkdir, readdir, readFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import { memories, chapters } from '../src/domain/catalog.ts'
-import { displayFile, onlineFolder } from './media.mjs'
+import { displayFile } from './media.mjs'
+import { workerFile } from './pwa-assets.mjs'
 
 const options = [
   process.env.GUIDE_BROWSER,
@@ -26,7 +28,7 @@ for (const exe of options.filter(Boolean)) {
 if (!executablePath) throw Error('请将 GUIDE_BROWSER 设为 Edge 或 Chrome 可执行文件。')
 const entry = process.argv[2] || 'dist/index.html'
 const address = pathToFileURL(resolve(entry)).href
-const web = entry.includes(onlineFolder)
+const web = existsSync(join(dirname(resolve(entry)), workerFile))
 const browser = await chromium.launch({
   executablePath,
   headless: true,
@@ -330,7 +332,7 @@ async function story() {
   await close(p)
   await lookup('ACH_FURY_FREE')
   await button(p, '.dialog-actions button.action')
-  assert.match(await p.locator('.walk-route').innerText(), /拒绝战斗/)
+  assert.match(await p.locator('.walk-route').innerText(), /拒绝与对手交战/)
   await by(p, '剧透范围').click()
   await by(p, '仅第一章').click()
   await tab(p, 'gallery')
@@ -400,7 +402,7 @@ async function plan() {
 async function imports() {
   const p = await open()
   await tab(p, 'guide')
-  await p.locator('.walk-controls input[type=checkbox]').check()
+  await p.locator('[data-walk-finish]').click()
   await tab(p, 'gallery')
   await button(p, '[data-mark=zch1_1]')
   await button(p, '.progress-launch')
@@ -409,10 +411,12 @@ async function imports() {
   const download = await promise
   const bytes = await readFile(await download.path())
   assert.deepEqual(JSON.parse(bytes).progress.images, ['zch1_1'])
-  assert.deepEqual(Object.values(JSON.parse(bytes).steps), [{ index: 0, complete: [0] }])
+  assert.deepEqual(Object.values(JSON.parse(bytes).steps), [
+    { stepId: 'zch1-cabin-blade', complete: ['zch1-forest-path'] },
+  ])
   await close(p)
   await tab(p, 'guide')
-  await p.locator('.walk-controls input[type=checkbox]').uncheck()
+  await p.locator('[data-walk-undo]').click()
   await tab(p, 'gallery')
   await button(p, '[data-mark=zch1_1]')
   await button(p, '.progress-launch')
@@ -428,7 +432,7 @@ async function imports() {
   assert.match(await p.locator('.score-sheet strong').first().innerText(), /^0 /)
   await close(p)
   await tab(p, 'guide')
-  assert.equal(await p.locator('.walk-controls input[type=checkbox]').isChecked(), false)
+  assert.equal(await p.locator('.walk-stage-done').count(), 0)
   await button(p, '.progress-launch')
   const synthetic = JSON.parse(bytes)
   synthetic.run.active = { key: 'dragon', origin: 'spectre', state: 'dragonhand' }
@@ -440,7 +444,7 @@ async function imports() {
   await button(p, '[data-import-run]')
   await close(p)
   await tab(p, 'guide')
-  assert.equal(await p.locator('.walk-controls input[type=checkbox]').isChecked(), true)
+  assert.equal(await p.locator('.walk-stage-done').count(), 1)
   await tab(p, 'plan')
   await p.locator('[data-active-route]').waitFor()
   assert.equal(await p.locator('[data-pick=origin]').inputValue(), 'spectre')
@@ -502,6 +506,7 @@ async function sharing() {
   assert.equal(route.protocol, 'https:')
   const second = await open()
   await second.goto(address + route.hash)
+  await button(second, '[data-shared-follow]')
   await second.locator('.walk-route').waitFor()
   assert.match(await second.locator('.walk-route').innerText(), /囚徒/)
   await tab(p, 'gallery')
@@ -585,7 +590,7 @@ async function artwork() {
     )
     await close(p)
     await button(p, '[data-artwork]')
-    await p.locator('[data-art-folder]').setInputFiles(resolve('public/game'))
+    await p.locator('[data-art-folder]').setInputFiles(resolve(process.env.STP_ART_ROOT ?? 'public/game'))
     await p.locator('[data-unload]').waitFor()
     assert.match(await p.locator('[data-count]').innerText(), /907 \/ 907/)
     await button(p, '.language-link')

@@ -1,22 +1,35 @@
 <script setup lang="ts">
-import { ref, onUnmounted, nextTick } from 'vue'
-import type { Ref } from 'vue'
+import { computed, ref, onUnmounted, nextTick } from 'vue'
+import type { ComputedRef, Ref } from 'vue'
 import { currentLink } from '../links.ts'
 import { t } from '../state.ts'
 import type { Target } from '../state.ts'
+import type { Label } from '../i18n/messages.ts'
 import Glyph from './Glyph.vue'
 import ToolButton from './ToolButton.vue'
 
-const props: Readonly<{ item?: Target }> = defineProps<{ item?: Target }>()
+interface Props {
+  item?: Target
+  stepId?: string
+  routeOnly?: boolean
+}
+const props: Readonly<Props> = defineProps<Props>()
 const copied: Ref<boolean> = ref(false)
 const needsManual: Ref<boolean> = ref(false)
 const manual: Ref<HTMLDialogElement | null> = ref(null)
 const field: Ref<HTMLInputElement | null> = ref(null)
 const link: Ref<string> = ref('')
+const href: ComputedRef<string> = computed((): string =>
+  currentLink(props.item, props.stepId, props.routeOnly),
+)
+const label: ComputedRef<Label> = computed(
+  (): Label => (props.stepId !== undefined ? 'shareStep' : props.routeOnly ? 'shareRoute' : 'copyLink'),
+)
 const FEEDBACK_MS: number = 2000
 let timer: number | undefined
 async function share(): Promise<void> {
-  link.value = currentLink(props.item)
+  link.value = href.value
+  if (!link.value) return
   try {
     await navigator.clipboard.writeText(link.value)
     copied.value = true
@@ -36,14 +49,16 @@ onUnmounted((): void => window.clearTimeout(timer))
 <template>
   <span class="share-control">
     <button
-      class="tool"
+      :class="label === 'copyLink' ? 'tool' : 'action'"
       type="button"
       data-share
-      :title="t('copyLink')"
-      :aria-label="t('copyLink')"
+      :disabled="!href"
+      :title="t(label)"
+      :aria-label="t(label)"
       @click="share"
     >
       <Glyph :name="copied ? 'check' : 'link'" :size="18" />
+      <template v-if="label !== 'copyLink'">{{ t(label) }}</template>
     </button>
     <span v-if="copied" class="share-message" role="status">{{ t('shareCopied') }}</span>
     <dialog

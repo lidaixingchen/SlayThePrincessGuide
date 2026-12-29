@@ -436,7 +436,7 @@
   .workspace .quick-find {
     display: none;
   }
-  .workspace:has(.paper-scroll.fold-brand) .quick-find {
+  .workspace:has(.paper-scroll.fold-brand:not(.book-guide)) .quick-find {
     position: absolute;
     bottom: calc(16px + env(safe-area-inset-bottom));
     right: 16px;

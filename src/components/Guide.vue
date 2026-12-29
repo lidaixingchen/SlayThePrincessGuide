@@ -23,7 +23,6 @@ import {
   bi,
   other,
   t,
-  localName,
   view,
   prefs,
   steps,
@@ -44,6 +43,7 @@ import { reading } from '../reading.ts'
 import { captureWalkContext, locateWalkStep, openCompanion } from '../walk.ts'
 import CheckMark from './CheckMark.vue'
 import Glyph from './Glyph.vue'
+import WalkEntry from './WalkEntry.vue'
 import WalkSequence from './WalkSequence.vue'
 import ChapterMark from './ChapterMark.vue'
 
@@ -156,22 +156,8 @@ function references(): void {
           </button>
         </div>
       </div>
-      <div v-if="activeVariant.origin" class="origin-row">
-        <span>{{ t('from') }}</span>
-        <button
-          v-for="v in variants[view.key]"
-          :key="v.origin"
-          :aria-pressed="view.origin === v.origin"
-          @click="
-            variants[view.key]!.length > 1
-              ? showGroup(view.key, 'guide', v.origin)
-              : showGroup(v.origin, 'guide')
-          "
-        >
-          {{ localName(v.origin) }}<Glyph v-if="variants[view.key]!.length === 1" name="right" :size="13" />
-        </button>
-      </div>
-      <WalkSequence :context="context" :steps="steps" @locate="stepOnMap" />
+      <WalkEntry v-if="activeVariant.origin" :key="walkContextKey(context)" />
+      <WalkSequence :key="walkContextKey(context)" :context="context" :steps="steps" @locate="stepOnMap" />
       <button
         v-if="reading.mode !== 'full'"
         class="small-link walk-reveal-guide"

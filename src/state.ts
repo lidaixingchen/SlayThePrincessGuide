@@ -52,6 +52,8 @@ import { messages } from './i18n/messages.ts'
 import type { Label } from './i18n/messages.ts'
 import { newReading } from './domain/reading.ts'
 import type { Reading } from './domain/reading.ts'
+import { routeStepPoint } from './domain/sharing.ts'
+import { walkContextKey } from './domain/walk-progress.ts'
 
 export type Page = 'map' | 'guide' | 'gallery' | 'achievements' | 'plan'
 export type Filter = 'displayAll' | 'available' | 'missing'
@@ -63,7 +65,13 @@ export interface Camera {
   y: number
   scale: number
 }
+export interface WalkReading {
+  previewId?: string
+  leaving?: boolean
+  back?: { id: string; top: number; leaving: boolean }
+}
 export interface View {
+  walkReading?: WalkReading
   page: Page
   key: string
   origin: string
@@ -217,7 +225,11 @@ export const steps: ComputedRef<Step[]> = computed((): Step[] => {
   const part: Step[] = detailSteps(view.key, view.origin, view.track?.id)
   if (!view.track) return part
   const detail: Memory | Achievement | Fact = goal(view.track)
-  const finish: Step = { anchor: detail.anchor, text: 'body' in detail ? detail.body : detail.goal }
+  const finish: Step = {
+    id: 'goal-' + view.track.id,
+    anchor: detail.anchor,
+    text: 'body' in detail ? detail.body : detail.goal,
+  }
   if (view.key === START || view.key === BETWEEN) return [finish]
   return [...part, finish]
 })
@@ -249,7 +261,14 @@ export function flash(label: Label): void {
 }
 function persist(): void {
   try {
-    const payload: UserData = { view, preferences: prefs, progress: progress.value, run: run.value }
+    const lastView: View = { ...view, walkReading: undefined }
+    if (view.walkReading?.previewId) lastView.scroll = view.walkReading.back?.top ?? 0
+    const payload: UserData = {
+      view: lastView,
+      preferences: prefs,
+      progress: progress.value,
+      run: run.value,
+    }
     localStorage.setItem(STORE_KEY, JSON.stringify(payload))
   } catch {
     ui.error = true
@@ -327,6 +346,7 @@ function travel(change: () => void): void {
   savePosition(false)
   dismiss()
   view.scroll = 0
+  view.walkReading = undefined
   change()
   timeline.splice(pointer.value + 1)
   timeline.push(copyView())
@@ -349,6 +369,7 @@ function moveFrame(target: number): void {
   dismiss()
   ui.pendingFocus = false
   pointer.value = target
+  view.walkReading = undefined
   Object.assign(view, structuralCopy(timeline[pointer.value]!))
   guardLevel()
   restoreScroll()
@@ -403,8 +424,18 @@ export function page(p: Page): void {
     dismiss()
     return
   }
+  const previous: View | undefined = timeline[pointer.value - 1]
+  const savedGuide: View | undefined =
+    view.page === 'map' &&
+    p === 'guide' &&
+    previous?.page === 'guide' &&
+    walkContextKey(previous) === walkContextKey(view)
+      ? previous
+      : undefined
   travel((): void => {
     view.page = p
+    view.scroll = savedGuide?.scroll ?? 0
+    view.walkReading = savedGuide?.walkReading
     if (p === 'map' && view.focus < 0 && view.key !== START) centerAt(fromGroup(view.key, view.origin))
   })
 }
@@ -477,13 +508,7 @@ export function inspect(id: number, retain: boolean = false): void {
   })
 }
 export function moveToStep(step: Step, index: number): void {
-  const parent: string = activeVariant.value.origin
-  const key: string = parent && index < variant(parent).steps.length ? parent : view.key
-  const route: Route = mapRoute(view.key, view.origin, undefined, view.track?.id)
-  const dest: number =
-    route.nodes.find((id: number): boolean => vertices[id]!.n === step.anchor) ??
-    focusAt(key, view.origin, step.anchor)
-  inspect(dest, true)
+  inspect(routeStepPoint(view.key, view.origin, view.track?.id ?? '', step, index), true)
 }
 export function closeTrace(): void {
   view.inspect = false

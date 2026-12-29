@@ -1852,8 +1852,8 @@
       "Abandon her in a thorny prison."
     ],
     "goal": [
-      "转身离开棘刺，选择将她独自锁在荆棘丛中。",
-      "Turn away from the Thorn and choose to lock her in the briars alone."
+      "拒绝和解并转身离开。荆棘封住去路后，选择什么都不做。",
+      "Refuse reconciliation and turn away. When the thorns block your path, do nothing."
     ],
     "cell": "thorn_7",
     "grants": "witch_2_start.rpy:1344",
@@ -2012,8 +2012,8 @@
       "Bring the Rewound Fury to Her."
     ],
     "goal": [
-      "在对手章徒手坚持到底，带逆反进入愤怒后选择放弃。也可从塔楼弑神进入，停止反击。让她继续拆解，直到无话可说，交付只剩心脏的她。",
-      "Rise repeatedly in the barehanded fight with the Adversary, then give up in the Fury with the Contrarian. Alternatively, slay the Tower and stop fighting the Fury. Endure the unwinding until there is nothing left to say and deliver the heart."
+      "在对手章徒手坚持到底，带逆反进入愤怒后选择放弃。若从塔楼弑神进入，空手下楼。让她继续拆解，直到无话可说，交付只剩心脏的她。",
+      "After the barehanded fight with the Adversary, give up in the Fury with the Contrarian. If you arrived by slaying the Tower, go downstairs unarmed. Endure the unwinding until there is nothing left to say and deliver the heart."
     ],
     "cell": "fury_19",
     "grants": "restart_staging.rpy:166, mirror.rpy:1414",
@@ -2112,8 +2112,8 @@
       "Exert your will at the edge of a steely cage. Even if it hurts you."
     ],
     "goal": [
-      "破局后抓住锁链，在迈向自由之前松手，把她丢下。",
-      "After breaking the pattern, take the chain and drop her just before freedom."
+      "丢刀破局，带她走到门口。抓住锁链后先探究自由意志，再选「抛下她」。",
+      "Discard the blade, break the cycle and carry her to the door. Take the chain, explore the question of free will and then drop her."
     ],
     "cell": "cage_15",
     "grants": "cage.rpy:2363",
@@ -2132,8 +2132,8 @@
       "The walls of your cage were always your own creation."
     ],
     "goal": [
-      "牵住锁链，选择迈向自由，带她出去。",
-      "Hold the chain and step into freedom together."
+      "在森林中丢掉刀，打破循环。把她从牢笼里捧出来，抓住锁链，和她一起走向自由。",
+      "Discard the blade in the woods and break the cycle. Lift her out of the cage, take the chain and step into freedom together."
     ],
     "cell": "cage_14",
     "grants": "cage.rpy:2274",
@@ -2612,8 +2612,8 @@
       "Find the means to triumph over an angel scorned."
     ],
     "goal": [
-      "从塔楼弑神进入，继续对抗她，一次又一次攻击，选「结束这一切」。",
-      "Enter by slaying the Tower. Fight back again and again, then choose to end this."
+      "从塔楼弑神进入愤怒。在小屋重新拿刀，迎战并反复重来，最后选「终结这一切」。",
+      "Slay the Tower. Take the blade again in the Fury’s cabin. Fight her and keep starting over until you can end it."
     ],
     "cell": "fury_13",
     "grants": "fury_pristine.rpy:2516",

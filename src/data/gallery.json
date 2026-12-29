@@ -5531,8 +5531,8 @@
         "translation": 983,
         "anchor": 347,
         "goal": [
-          "在对手章徒手坚持到底，带逆反进入愤怒后选择放弃。也可从塔楼弑神进入，停止反击。让她继续拆解，直到无话可说，交付只剩心脏的她。",
-          "Rise repeatedly in the barehanded fight with the Adversary, then give up in the Fury with the Contrarian. Alternatively, slay the Tower and stop fighting the Fury. Endure the unwinding until there is nothing left to say and deliver the heart."
+          "在对手章徒手坚持到底，带逆反进入愤怒后选择放弃。若从塔楼弑神进入，空手下楼。让她继续拆解，直到无话可说，交付只剩心脏的她。",
+          "After the barehanded fight with the Adversary, give up in the Fury with the Contrarian. If you arrived by slaying the Tower, go downstairs unarmed. Endure the unwinding until there is nothing left to say and deliver the heart."
         ],
         "target": "fury",
         "origin": "",
@@ -5551,8 +5551,8 @@
         "translation": 987,
         "anchor": 347,
         "goal": [
-          "在对手章徒手坚持到底，带逆反进入愤怒后选择放弃。也可从塔楼弑神进入，停止反击。让她继续拆解，直到无话可说，交付只剩心脏的她。",
-          "Rise repeatedly in the barehanded fight with the Adversary, then give up in the Fury with the Contrarian. Alternatively, slay the Tower and stop fighting the Fury. Endure the unwinding until there is nothing left to say and deliver the heart."
+          "在对手章徒手坚持到底，带逆反进入愤怒后选择放弃。若从塔楼弑神进入，空手下楼。让她继续拆解，直到无话可说，交付只剩心脏的她。",
+          "After the barehanded fight with the Adversary, give up in the Fury with the Contrarian. If you arrived by slaying the Tower, go downstairs unarmed. Endure the unwinding until there is nothing left to say and deliver the heart."
         ],
         "target": "fury",
         "origin": "",
@@ -5611,8 +5611,8 @@
         "translation": 999,
         "anchor": 507,
         "goal": [
-          "从塔楼弑神进入，继续对抗她，一次又一次攻击，选「结束这一切」。",
-          "Enter by slaying the Tower. Fight back again and again, then choose to end this."
+          "从塔楼弑神进入愤怒。在小屋重新拿刀，迎战后依次选择舍弃容器、再一次死去和再来一次。",
+          "Slay the Tower and take the blade again in the Fury’s cabin. Fight, leave the vessel, die again and choose to try once more."
         ],
         "target": "fury",
         "origin": "tower",
@@ -5631,8 +5631,8 @@
         "translation": 1003,
         "anchor": 507,
         "goal": [
-          "从塔楼弑神进入，继续对抗她，一次又一次攻击，选「结束这一切」。",
-          "Enter by slaying the Tower. Fight back again and again, then choose to end this."
+          "从塔楼弑神进入愤怒。在小屋重新拿刀，迎战并反复重来，最后选「终结这一切」。",
+          "Slay the Tower. Take the blade again in the Fury’s cabin. Fight her and keep starting over until you can end it."
         ],
         "target": "fury",
         "origin": "tower",
@@ -5651,8 +5651,8 @@
         "translation": 1007,
         "anchor": 227,
         "goal": [
-          "从塔楼弑神进入，在她反击前与她交谈，尝试反抗。",
-          "Enter by slaying the Tower. Speak with her and resist before she retaliates."
+          "从塔楼进入愤怒后持刀下楼。先交谈，在探究选项里两次要求她归还血肉。",
+          "Reach the Fury from the Tower and bring the blade downstairs. Talk to her and ask twice for your flesh back."
         ],
         "target": "fury",
         "origin": "tower",
@@ -5751,8 +5751,8 @@
         "translation": 1571,
         "anchor": 346,
         "goal": [
-          "在对手章徒手坚持到底，带逆反进入愤怒后选择放弃。也可从塔楼弑神进入，停止反击。让她继续拆解，直到无话可说，交付只剩心脏的她。",
-          "Rise repeatedly in the barehanded fight with the Adversary, then give up in the Fury with the Contrarian. Alternatively, slay the Tower and stop fighting the Fury. Endure the unwinding until there is nothing left to say and deliver the heart."
+          "在对手章徒手坚持到底，带逆反进入愤怒后选择放弃。若从塔楼弑神进入，空手下楼。让她继续拆解，直到无话可说，交付只剩心脏的她。",
+          "After the barehanded fight with the Adversary, give up in the Fury with the Contrarian. If you arrived by slaying the Tower, go downstairs unarmed. Endure the unwinding until there is nothing left to say and deliver the heart."
         ],
         "target": "fury",
         "origin": "",
@@ -6325,8 +6325,8 @@
         "translation": 887,
         "anchor": 579,
         "goal": [
-          "在原本的身体面前保持沉默，隐瞒身份。",
-          "Stay silent in front of your old body and keep your identity hidden."
+          "见到原本的身体时，选「别让他们知道我在这儿！」，隐瞒自己的身份。",
+          "When your old body appears, ask her to keep your presence a secret."
         ],
         "target": "dragon",
         "origin": "",
@@ -8021,8 +8021,8 @@
         "translation": 1339,
         "anchor": 292,
         "goal": [
-          "拒绝和解、转身离开。在荆棘封路后冲向刀，让她把刀吞下。",
-          "Refuse reconciliation and try to leave. When the thorns block you, rush for the blade and let her swallow it."
+          "拒绝和解，转身离开。荆棘封路后选「什么都不做」，让她吞下利刃。",
+          "Refuse reconciliation and turn away. When the thorns block your path, do nothing and let her swallow the blade."
         ],
         "target": "thorn",
         "origin": "",
@@ -8623,8 +8623,8 @@
         "translation": 691,
         "anchor": 441,
         "goal": [
-          "牵住锁链，选择迈向自由，带她出去。",
-          "Hold the chain and step into freedom together."
+          "在森林中丢掉刀，打破循环。把她从牢笼里捧出来，抓住锁链，和她一起走向自由。",
+          "Discard the blade in the woods and break the cycle. Lift her out of the cage, take the chain and step into freedom together."
         ],
         "target": "cage",
         "origin": "",
@@ -8643,8 +8643,8 @@
         "translation": 695,
         "anchor": 443,
         "goal": [
-          "破局后抓住锁链，在迈向自由之前松手，把她丢下。",
-          "After breaking the pattern, take the chain and drop her just before freedom."
+          "丢刀破局，带她走到门口。抓住锁链后先探究自由意志，再选「抛下她」。",
+          "Discard the blade, break the cycle and carry her to the door. Take the chain, explore the question of free will and then drop her."
         ],
         "target": "cage",
         "origin": "",

@@ -1,5 +1,5 @@
 import { variant } from './catalog.ts'
-import type { Variant } from './catalog.ts'
+import type { Step, Variant } from './catalog.ts'
 import type { Target } from '../state.ts'
 
 export interface WalkSource {
@@ -13,7 +13,14 @@ export interface WalkProgress {
   index: number
   complete: number[]
 }
-export type WalkCommand = { type: 'go' | 'check'; index: number }
+export type WalkCommand = { type: 'go' | 'check' | 'finish' | 'reopen'; index: number }
+
+export interface WalkNote {
+  stepId: string | null
+  complete: string[]
+}
+
+export type WalkNotes = Record<string, WalkNote>
 
 export function walkContextKey({ key, origin, track }: WalkContext): string {
   return JSON.stringify([key, origin, track?.kind, track?.id])
@@ -28,78 +35,115 @@ export function walkSource(context: WalkContext, index: number): WalkSource {
   return { key, origin }
 }
 
-export function emptyWalkProgress(): WalkProgress {
-  return { index: 0, complete: [] }
+function isStepId(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0
 }
 
-function containsStep(index: number, total: number): boolean {
-  return Number.isInteger(index) && index >= 0 && index < total
-}
-
-export type WalkNotes = Record<string, WalkProgress>
-
-export function parseWalkNotes(value: WalkNotes): WalkNotes {
+export function parseWalkNotes(value: unknown): WalkNotes {
   if (!value || Array.isArray(value) || typeof value !== 'object') throw new Error('steps')
-  for (const note of Object.values(value)) {
+  const notes: WalkNotes = value as WalkNotes
+  for (const note of Object.values(notes)) {
     if (
-      !Number.isInteger(note.index) ||
-      note.index < 0 ||
+      !note ||
+      (note.stepId !== null && !isStepId(note.stepId)) ||
       !Array.isArray(note.complete) ||
-      !note.complete.every((step: number): boolean => Number.isInteger(step) && step >= 0)
+      !note.complete.every(isStepId)
     )
       throw new Error('steps')
   }
-  return value
+  return notes
 }
 
-export function readWalkProgress(note: WalkProgress | undefined, total: number): WalkProgress {
-  if (!note || !total) return emptyWalkProgress()
-  return {
-    index: Math.min(note.index, total - 1),
-    complete: [...new Set(note.complete.filter((index: number): boolean => containsStep(index, total)))],
-  }
+export function readWalkProgress(note: WalkNote | undefined, steps: readonly Step[]): WalkProgress {
+  const index: number = note?.stepId ? steps.findIndex((step: Step): boolean => step.id === note.stepId) : 0
+  const complete: number[] = []
+  steps.forEach((step: Step, index: number): void => {
+    if (step.id && note?.complete.includes(step.id)) complete.push(index)
+  })
+  return { index: Math.max(index, 0), complete }
 }
 
 export function mergeWalkNotes(local: WalkNotes, fresh: WalkNotes): WalkNotes {
   const merged: WalkNotes = { ...fresh, ...local }
   for (const [key, own] of Object.entries(local)) {
-    const incoming: WalkProgress | undefined = fresh[key]
+    const incoming: WalkNote | undefined = fresh[key]
     if (incoming)
       merged[key] = {
-        index: own.index,
-        complete: [...new Set([...own.complete, ...incoming.complete])].sort(
-          (a: number, b: number): number => a - b,
-        ),
+        stepId: own.stepId,
+        complete: [...new Set([...own.complete, ...incoming.complete])].sort(),
       }
   }
   return merged
 }
 
-// 撤销仅移除导入带来的勾选，保留伴随窗口在此期间改变的位置和其他步骤。
-export function undoWalkMerge(before: WalkNotes, imported: WalkNotes, current: WalkNotes): WalkNotes {
-  const restored: WalkNotes = { ...current }
-  for (const [key, added] of Object.entries(imported)) {
-    const live: WalkProgress | undefined = current[key]
-    if (!live) continue
-    const previous: WalkProgress | undefined = before[key]
-    const remaining: number[] = live.complete.filter(
-      (index: number): boolean => !added.complete.includes(index) || !!previous?.complete.includes(index),
+interface WalkImportChange {
+  stepId?: string | null
+  complete: string[]
+}
+export type WalkImportChanges = Record<string, WalkImportChange>
+
+export function walkImportChanges(local: WalkNotes, imported: WalkNotes): WalkImportChanges {
+  const changes: WalkImportChanges = {}
+  for (const [key, incoming] of Object.entries(imported)) {
+    const previous: WalkNote | undefined = local[key]
+    changes[key] = {
+      ...(previous ? {} : { stepId: incoming.stepId }),
+      complete: incoming.complete.filter((id: string): boolean => !previous?.complete.includes(id)),
+    }
+  }
+  return changes
+}
+
+// 每次变动都让出玩家接手的记录，即使后来又回到导入时的值。
+export function trackWalkImportChanges(
+  changes: WalkImportChanges,
+  before: WalkNotes,
+  after: WalkNotes,
+): void {
+  for (const [key, imported] of Object.entries(changes)) {
+    const old: WalkNote | undefined = before[key]
+    const live: WalkNote | undefined = after[key]
+    if (old?.stepId === imported.stepId && old?.stepId !== live?.stepId) delete imported.stepId
+    imported.complete = imported.complete.filter(
+      (id: string): boolean => !old?.complete.includes(id) || !!live?.complete.includes(id),
     )
-    if (!previous && added.index === live.index && !remaining.length) delete restored[key]
-    else restored[key] = { index: live.index, complete: remaining }
+  }
+}
+
+export function undoWalkMerge(changes: WalkImportChanges, current: WalkNotes): WalkNotes {
+  const restored: WalkNotes = { ...current }
+  for (const [key, added] of Object.entries(changes)) {
+    const live: WalkNote | undefined = current[key]
+    if (!live) continue
+    const remaining: string[] = live.complete.filter((id: string): boolean => !added.complete.includes(id))
+    const resetPosition: boolean = added.stepId !== undefined && live.stepId === added.stepId
+    if (resetPosition && !remaining.length) delete restored[key]
+    else if (resetPosition || remaining.length !== live.complete.length)
+      restored[key] = { stepId: resetPosition ? null : live.stepId, complete: remaining }
   }
   return restored
 }
 
 export function changeWalkProgress(
-  progress: WalkProgress,
-  total: number,
+  note: WalkNote | undefined,
+  steps: readonly Step[],
   { type, index }: WalkCommand,
-): WalkProgress {
-  if (!containsStep(index, total)) return progress
-  if (type === 'go') return { ...progress, index }
-  const complete: number[] = progress.complete.includes(index)
-    ? progress.complete.filter((step: number): boolean => step !== index)
-    : [...progress.complete, index].sort((a: number, b: number): number => a - b)
-  return { ...progress, complete }
+): WalkNote | undefined {
+  const id: string | undefined = steps[index]?.id
+  if (!id) return note
+  const position: string | null = note ? note.stepId : (steps[0]?.id ?? null)
+  const complete: string[] = note?.complete ?? []
+  if (type === 'go') return note?.stepId === id ? note : { stepId: id, complete }
+  const done: boolean = complete.includes(id)
+  if (type === 'reopen' || (type === 'check' && done))
+    return done
+      ? { stepId: position, complete: complete.filter((stepId: string): boolean => stepId !== id) }
+      : note
+  if (type === 'check') return { stepId: position, complete: [...complete, id].sort() }
+  const next: Step | undefined = steps
+    .slice(index + 1)
+    .find((step: Step): boolean => !!step.id && !complete.includes(step.id))
+  const nextId: string = next?.id ?? steps.at(-1)?.id ?? id
+  if (done && note?.stepId === nextId) return note
+  return { stepId: nextId, complete: done ? complete : [...complete, id].sort() }
 }

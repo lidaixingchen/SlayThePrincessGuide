@@ -37,11 +37,18 @@ export function merge(old: Progress, fresh: Progress): Progress {
   })
   return progress
 }
+export function progressDifference(current: Progress, removed: Progress): Progress {
+  const progress: Progress = blankProgress()
+  for (const kind of progressKinds) {
+    progress[kind] = current[kind].filter((id: string): boolean => !removed[kind].includes(id))
+  }
+  return progress
+}
 export const exportNotes = (progress: Progress, run: Run, steps: WalkNotes): string =>
   JSON.stringify({ edition: EDITION, progress, run, steps }, null, 2)
 const validOrigin = (value: string): boolean => roots.some((g: Chapter): boolean => g.key === value)
 function restore(bytes: Uint8Array): Loaded {
-  const obj: { edition: string; progress: Progress; run: Run; steps: WalkNotes } = JSON.parse(
+  const obj: { edition: string; progress: Progress; run: Run; steps: unknown } = JSON.parse(
     new TextDecoder().decode(bytes),
   )
   if (obj.edition !== EDITION) throw new Error('format')
