@@ -151,8 +151,10 @@ async function gallery() {
   await button(p, '[data-award=ACH_THORN_KISS]')
   await check(p, 'dialog [data-mark=ACH_THORN_KISS]')
   assert.ok((await p.locator('.goal-text').innerText()).includes('Witch'))
-  await button(p, 'dialog .small-link:has-text("Related memories")')
+  await button(p, 'dialog [data-event-relation=together] [data-linked-memory=thorn_15]')
   assert.match(await title(p), /Thorn/)
+  await p.keyboard.press('Escape')
+  assert.match(await title(p), /True Love/)
   await close(p)
   await p.close()
   console.log('✓ 画廊、成就、原图缩放、跨语言追踪、筛选与刷新')
@@ -259,9 +261,13 @@ async function historyNavigation() {
 }
 async function resources() {
   const p = await open()
+  const drawing = JSON.parse(await readFile('public/guide.excalidraw', 'utf8'))
+  const captions = (scene) => scene.elements.filter((el) => el.type === 'text' && !el.isDeleted)
+  const expected = captions(drawing).map((el) => el.id)
+  const departure = captions(drawing).find((el) => el.text === '离开').id
   const graphics = JSON.parse(await readFile('tools/art.json', 'utf8'))
   const artPath = (name) => (web ? 'images/' + displayFile(name) : 'game/' + name)
-  const assets = [...Object.keys(graphics).map(artPath), 'cabin-caption.webp', 'seal.svg', 'paper.svg']
+  const assets = [...Object.keys(graphics).map(artPath), 'seal.svg', 'paper.svg']
   for (const id of memories.keys())
     assets.push(artPath('full/' + id + '.jpg'), artPath('thumb/' + id + '.png'))
   const failures = await p.evaluate(async (items) => {
@@ -303,9 +309,9 @@ async function resources() {
     const download = p.waitForEvent('download')
     await button(p, 'dialog [data-download]')
     const scene = JSON.parse(await readFile(await (await download).path(), 'utf8'))
-    const text = scene.elements.filter((el) => el.type === 'text')
-    assert.equal(text.length, 1051)
-    assert.equal(text[0].text, language === 'zh' ? '离开' : 'Leave')
+    const text = captions(scene)
+    assert.deepEqual(text.map((el) => el.id).sort(), [...expected].sort())
+    assert.equal(text.find((el) => el.id === departure).text, language === 'zh' ? '离开' : 'Leave')
     assert.ok(text.every((t) => t.text.trim() && t.fontSize > 0))
     await close(p)
   }
@@ -353,7 +359,7 @@ async function plan() {
   assert.equal(await p.locator('.schedule button').count(), 31)
   await button(p, '[data-collection-plan]')
   assert.equal(await p.locator('[data-goal]').count(), 570)
-  await button(p, '[data-stage=thisRun] [data-goals=thorn] summary')
+  await button(p, '[data-stage=unknown] [data-goals=thorn] summary')
   await button(p, '[data-goal=ACH_THORN_KISS]')
   await button(p, 'dialog [data-mark=ACH_THORN_KISS]')
   await close(p)
@@ -362,6 +368,11 @@ async function plan() {
   assert.equal(await p.locator('.vessel-line').count(), 31)
   await button(p, '[data-mark=razor]')
   await button(p, '[data-plan-tab=currentRun]')
+  await p.locator('[data-run-status=unrecorded]').waitFor()
+  assert.equal(await p.locator('[data-deliver]').isDisabled(), true)
+  await by(p, '新周目').click()
+  await by(p, '确认另起周目').click()
+  await p.locator('[data-run-status=started]').waitFor()
   await p.locator('[data-pick=origin]').selectOption('damsel')
   await p.locator('[data-pick=chapter]').selectOption('happy')
   assert.equal(await p.locator('[data-return]').isDisabled(), true)
@@ -435,6 +446,7 @@ async function imports() {
   assert.equal(await p.locator('.walk-stage-done').count(), 0)
   await button(p, '.progress-launch')
   const synthetic = JSON.parse(bytes)
+  synthetic.run.source = 'imported'
   synthetic.run.active = { key: 'dragon', origin: 'spectre', state: 'dragonhand' }
   await input.setInputFiles({
     name: 'route.json',

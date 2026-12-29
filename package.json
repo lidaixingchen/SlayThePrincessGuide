@@ -11,13 +11,15 @@
   "scripts": {
     "dev": "node tools/drawing.mjs && vite",
     "assets": "node tools/assets.mjs",
-    "verify:game": "node tools/assets.mjs --verify",
+    "verify:game": "node tools/assets.mjs --verify && pnpm run verify:routes",
+    "verify:map": "node tools/map-events-catalog.mjs && node tools/map-report.mjs",
+    "verify:routes": "pnpm run verify:map && node tools/assets.mjs --routes",
     "format": "prettier --write \"src/**/*.{vue,ts,css}\" \"tests/*.mjs\" \"tools/*.mjs\" vite.config.mjs package.json tsconfig.json",
     "format:check": "prettier --check \"src/**/*.{vue,ts,css}\" \"tests/*.mjs\" \"tools/*.mjs\" vite.config.mjs package.json tsconfig.json",
     "typecheck": "vue-tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "build": "pnpm run build:offline",
-    "test:browser": "node tools/browser.mjs",
+    "test:browser": "node tools/browser.mjs && node tools/trace-browser.mjs dist/index.html",
     "assets:web": "node tools/previews.mjs",
     "build:web": "pnpm run typecheck && node tools/drawing.mjs && vite build --mode web && node tools/offline.mjs web",
     "build:offline": "pnpm run typecheck && node tools/drawing.mjs && vite build --mode offline && node tools/offline.mjs offline",
@@ -27,7 +29,8 @@
     "test:gallery": "node tools/album-browser.mjs web-dist/index.html",
     "test:walk": "node tools/walk-browser.mjs web-dist/index.html",
     "test:pwa": "node tools/pwa-browser.mjs",
-    "test:experience": "pnpm run test:reading && pnpm run test:walk && pnpm run test:gallery && pnpm run test:pwa"
+    "test:map": "node tools/trace-browser.mjs web-dist/index.html",
+    "test:experience": "pnpm run test:reading && pnpm run test:walk && pnpm run test:gallery && pnpm run test:map && pnpm run test:pwa"
   },
   "prettier": {
     "printWidth": 108,

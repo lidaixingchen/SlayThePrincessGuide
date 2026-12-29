@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
-import { cell, chapterKey, chapters } from '../src/domain/catalog.ts'
+import { cell, chapterKey, chapters, memories } from '../src/domain/catalog.ts'
 
 const browserPath = [
   process.env.GUIDE_BROWSER,
@@ -129,6 +129,8 @@ async function guarded() {
     assert.match(await item(page, 'zch1_1').getAttribute('aria-label'), /1-1$/)
     await search(page, '等旁白说完开场白')
     assert.equal(await item(page, 'zch1_1').count(), 0)
+    await search(page, '林间小路')
+    assert.equal(await item(page, 'zch1_1').count(), 0)
     await search(page, '')
     await item(page, 'zch1_1').click()
     const dialog = page.locator('dialog')
@@ -195,6 +197,103 @@ async function mobile() {
   console.log(`✓ 英文暗色 320/390 像素布局，390 像素首图 y=${Math.round(first.y)}`)
 }
 
+async function relatedCollection() {
+  const page = await open()
+  await tab(page, 'achievements')
+  await chapter(page, 'thorn')
+  await status(page, 'missing')
+  await search(page, '真爱之吻')
+  const award = page.locator('[data-award=ACH_THORN_KISS]')
+  const dialog = page.locator('dialog')
+  await award.click()
+  const sameTrigger = dialog.locator('[data-event-relation=together]')
+  assert.deepEqual(
+    await sameTrigger
+      .locator('[data-linked-memory]')
+      .evaluateAll((nodes) => nodes.map((node) => node.dataset.linkedMemory).sort()),
+    ['thorn_15', 'thorn_16'],
+  )
+  await sameTrigger.locator('[data-linked-memory=thorn_15]').click()
+  await titleIsMemory(page, 'thorn_15')
+  assert.equal(await dialog.locator('[data-related-item=thorn_15]').count(), 0)
+  await page.keyboard.press('Escape')
+  await title(page, /真爱之吻/)
+  await dialog.locator('.dialog-actions .ink').click()
+  await page.locator('.map-tracking-copy').waitFor()
+  assert.match(await page.locator('.map-tracking-copy').innerText(), /真爱之吻/)
+  await page.locator('.inspector [data-linked-memory=thorn_15]').first().click()
+  await dialog.locator('[data-mark=thorn_15]').click()
+  assert.equal(await dialog.locator('[data-mark=thorn_15]').getAttribute('aria-checked'), 'true')
+  assert.equal(await dialog.locator('.dialog-actions .ink').innerText(), '切换追踪')
+  await dialog.locator('[data-return-source]').click()
+  assert.equal(await page.locator('.paper-search input').inputValue(), '真爱之吻')
+  assert.equal(await page.locator('[data-filter=missing]').getAttribute('aria-pressed'), 'true')
+  assert.equal(await award.evaluate((item) => document.activeElement === item), true)
+  assert.equal(await mark(page, 'ACH_THORN_KISS').getAttribute('aria-checked'), 'false')
+  await page.locator('[data-album-undo]').click()
+  await tab(page, 'gallery')
+  await chapter(page, 'thorn')
+  assert.equal(await mark(page, 'thorn_15').getAttribute('aria-checked'), 'false')
+  assert.equal(await mark(page, 'thorn_16').getAttribute('aria-checked'), 'false')
+  await page.close()
+  console.log('✓ 按同次触发反查、保留追踪、恢复筛选焦点和撤销单格')
+}
+
+async function creditChecklist() {
+  const page = await open()
+  await tab(page, 'achievements')
+  const award = page.locator('[data-award=ACH_CREDITS]')
+  await award.click()
+  await page.locator('dialog .dialog-actions .ink').click()
+  const list = page.locator('[data-album-checklist=endings]')
+  await list.waitFor()
+  assert.equal(await list.locator('[data-award=ACH_GOOD]').count(), 0)
+  await list.locator('[data-award=ACH_END_SLAY]').click()
+  const alternative = page.locator('dialog [data-event-relation=exclusive]')
+  assert.match(await alternative.innerText(), /当前条件冲突|条件待核对/)
+  assert.equal(await alternative.locator('[data-related-item=ACH_END_SLAY_ALT]').count(), 1)
+  await close(page)
+  await list.locator('[data-return-source]').click()
+  assert.equal(await award.evaluate((item) => document.activeElement === item), true)
+  await page.close()
+  console.log('✓ 正常片尾清单、互斥条件和原成就焦点')
+}
+
+async function galleryChecklist() {
+  const page = await open()
+  const lastCell = 'thorn_15'
+  const knownImages = [...memories.keys()].filter((id) => id !== lastCell)
+  const storageKey = 'princess-guide.journal'
+  await page.waitForFunction((key) => localStorage.getItem(key), storageKey)
+  const entry = JSON.parse(await page.evaluate((key) => localStorage.getItem(key), storageKey))
+  entry.progress.images = knownImages
+  await page.addInitScript(({ key, json }) => localStorage.setItem(key, json), {
+    key: storageKey,
+    json: JSON.stringify(entry),
+  })
+  await page.reload()
+  await tab(page, 'achievements')
+  await page.locator('[data-award=ACH_GALLERY_FIXED]').click()
+  await page.locator('dialog .dialog-actions .ink').click()
+  const list = page.locator('[data-album-checklist=gallery]')
+  const counter = list.locator('.album-checklist-summary strong')
+  await list.waitFor()
+  assert.equal(await counter.innerText(), `${knownImages.length} / ${memories.size}`)
+  assert.equal(await page.locator('[data-memory]').count(), 1)
+  await mark(page, lastCell).click()
+  assert.equal(await counter.innerText(), `${memories.size} / ${memories.size}`)
+  const galleryAward = list.locator('[data-mark=ACH_GALLERY_FIXED]')
+  assert.equal(await galleryAward.getAttribute('aria-checked'), 'false')
+  await galleryAward.click()
+  assert.equal(await galleryAward.getAttribute('aria-checked'), 'true')
+  await page.locator('[data-album-undo]').click()
+  assert.equal(await counter.innerText(), `${knownImages.length} / ${memories.size}`)
+  assert.equal(await galleryAward.getAttribute('aria-checked'), 'true')
+  await item(page, lastCell).waitFor()
+  await page.close()
+  console.log('✓ 记忆缺项清单显示实际格数，集齐后单独确认成就')
+}
+
 async function assertMobileWidth(page) {
   const overflow = await page
     .locator('.album-page, .catalog-filters, .section-title, dialog, .preview-heading, .detail-scroll')
@@ -207,6 +306,9 @@ async function assertMobileWidth(page) {
 try {
   await previewOrder()
   await guarded()
+  await relatedCollection()
+  await creditChecklist()
+  await galleryChecklist()
   await mobile()
   assert.deepEqual(errors, [])
 } finally {
