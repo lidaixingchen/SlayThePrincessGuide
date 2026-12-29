@@ -1,0 +1,2950 @@
+{
+  "stepPoints": {
+    "fury-enter-from-adversary": [
+      "fA3rsvwk47qPTzZDXfcYP"
+    ],
+    "fury-keep-attacking-tower": [
+      "y3RdmLmdexGC-zae7h9ET"
+    ],
+    "den-dodge-or-counter": [
+      "QBw_aP7iueodG4LaNlvlH",
+      "-HiwmjQm-WIQJCoUivE_h"
+    ],
+    "wild-fight-or-abandon-witch": [
+      "SLOUxzhHI5bYoQE-uvk6t",
+      "1C3dWM-okeaJvfaHcdkHC"
+    ],
+    "wild-choose-connection-witch": [
+      "Ahrgdr8gEdyomvWzlHQHR"
+    ],
+    "happy-suggest-staying": [
+      "CV6s8oVLMWfxV5B_dPjRY",
+      "WLXm6aMbUIgxoM2MZJaIM"
+    ],
+    "thorn-offer-witch-blade": [
+      "rb6TJHyGI-NtX_zecPLoD",
+      "zvKV8d6fq9pto7lZdfxRe"
+    ],
+    "thorn-answer-witch": [
+      "4kD7FY-Cc4pnElbS7CH4N",
+      "CZbytUL6jT54nOC4x8UR1"
+    ],
+    "ztlq-reach-fifth-mirror": [
+      "jEereQzksX5KSMlyjdQpA"
+    ],
+    "zfinale-speak-at-final-mirror": [
+      "jEereQzksX5KSMlyjdQpA"
+    ],
+    "dragon-use-blade-after-confronting": [
+      "EZt4RVWM7twBOgg3pPrkq",
+      "aJr1DMJoVx3iUTSfZr4Z3"
+    ],
+    "dragon-use-blade-after-kindness": [
+      "EZt4RVWM7twBOgg3pPrkq",
+      "aJr1DMJoVx3iUTSfZr4Z3"
+    ],
+    "needle-rescue-or-dodge": [
+      "AJjOPlWf-VM19Ckb8dh9p",
+      "PETp8xGjuS7RR-SG9H-7g",
+      "-2H7UA3W8AhZsb3Tpwf5o"
+    ],
+    "needle-evade-with-blade": [
+      "PETp8xGjuS7RR-SG9H-7g",
+      "-2H7UA3W8AhZsb3Tpwf5o"
+    ],
+    "fury-hide-motive-and-rise": [
+      "SK7GiXrMpLC6DoRmBd_LI"
+    ],
+    "wild-inside-beast": [
+      "n1ZIJY8lYENZNFz_c38hX"
+    ],
+    "prisoner-offer-rescue": [
+      "SgpRb5UA31_DoCTLQfJXr"
+    ]
+  },
+  "corridorPoints": {
+    "fury/tower": [
+      "UMt8wNP7WkduUnMtDgDIp"
+    ]
+  },
+  "anchorPoints": {
+    "tower/411": "y3RdmLmdexGC-zae7h9ET"
+  },
+  "semanticLinks": [
+    [
+      "OuBBVIebRnRB1y9r73wWs",
+      "lv4GLVLhnSLnDdxUFVeOL"
+    ],
+    [
+      "EMeLUMUaGjaZ_Plngs3-J",
+      "Kw5gKC1xl0WMPi2-q3TF3"
+    ],
+    [
+      "uplAi_6BnFyDIHyGt-ubi",
+      "0qzYdAK39oTaoJSc4os57"
+    ],
+    [
+      "e5uc_NsQ0toxKWlypxGJ8",
+      "mSxkFPPSU9ScEgGyM8Cqk"
+    ]
+  ],
+  "repeatPoints": [
+    "WOHqJw1sd-8NGrd_Q5Tae"
+  ],
+  "saveHints": {
+    "DN9xZ5iI0wj0MOTE9U2yA": [
+      "先在女巫的小屋桌边存档，再决定拿刀。交刀需要持刀。",
+      "Save at the Witch’s table before deciding whether to take the blade. You need the blade to hand it over."
+    ],
+    "moMVmpsNTNeo7HGIfr0LT": [
+      "先在巢穴的桌边存档。进入巢穴后需要重新拿刀。",
+      "Save at the Den’s table. You must take the blade again after entering the Den."
+    ],
+    "nMGiGKx_3MZjQ54beZVGD": [
+      "回答为什么交刀前存档。回答决定哪一个声音与你同行。",
+      "Save before answering why you offered the blade. Your answer determines which voice joins you."
+    ],
+    "Bj_poMatGH7pLcjMbSU0t": [
+      "倒地后先存档。两次都站起来会带来逆反之声，选择死去会带来崩坏之声。",
+      "Save after falling. Rise twice for the Contrarian, or choose to die for the Broken."
+    ],
+    "MkvRTIEGJxGCPsULoRbU4": [
+      "在她命令你丢刀时存档。要弑神，握紧刀并一直反抗。",
+      "Save when she orders you to drop the blade. To slay her, grip it tighter and keep resisting."
+    ],
+    "jEereQzksX5KSMlyjdQpA": [
+      "在第五面镜子前问完「你是我吗？」后存档。接下来可以直接打碎镜子，或继续提问直到最后一块碎片。",
+      "At the fifth mirror, save after asking “Are you me?” Then either break the mirror immediately or keep asking questions until one shard remains."
+    ]
+  },
+  "menuPoints": {
+    "beast_2:345": "kl3x2yK3RX4H7dYSl1W27",
+    "beast_2:540": "zHJ9laV-glwphsyM70pO_",
+    "den_pristine:478": "sAGeSr7ejftVpvjkYep0n",
+    "witch_2_start:651": "coP1Slr3gRfLPnakGiHbi",
+    "witch_2_start:670": "VUch97E76GlA34eD3FHHI",
+    "witch_2_start:779": "oLUwE22Y1BlRgmDEomoHZ",
+    "witch_2_start:876": "XysPB1NpRwL64ZI9hpt7K",
+    "witch_2_start:879": "1KVxaopWo-BTy1htI7cOm"
+  },
+  "goals": [
+    {
+      "ids": [
+        "beast_6",
+        "beast_7",
+        "beast_8"
+      ],
+      "point": "DeWCiSReR63Vn7jDSpFsc",
+      "through": [
+        "-HiwmjQm-WIQJCoUivE_h"
+      ],
+      "ref": "beast_1_encounter:777,1208-1211"
+    },
+    {
+      "ids": [
+        "beast_13",
+        "ACH_BEAST_FIGHT"
+      ],
+      "point": "-HiwmjQm-WIQJCoUivE_h",
+      "ref": "beast_1_encounter:777,960,979"
+    },
+    {
+      "ids": [
+        "den_3"
+      ],
+      "point": "BaW6qDwTOjTLXwCjEYeKY",
+      "ref": "beast_2:540,591-620"
+    },
+    {
+      "ids": [
+        "den_4",
+        "den_5",
+        "den_6",
+        "den_7",
+        "den_16",
+        "den_17"
+      ],
+      "menuEnd": "beast_2:540",
+      "ref": "beast_2:345-349,540,558"
+    },
+    {
+      "ids": [
+        "den_8",
+        "ACH_DEN_COUP"
+      ],
+      "point": "oRiGZMwko2cp5VgP9RHbi",
+      "menuEnd": "den_pristine:503",
+      "ref": "beast_2:345-349; den_pristine:478,503,599"
+    },
+    {
+      "ids": [
+        "ACH_BEAST_FLIGHT"
+      ],
+      "point": "DJAkfREi9dbamLHsmQkDg",
+      "ref": "beast_2:543-544,745"
+    },
+    {
+      "ids": [
+        "ACH_DEN_LION"
+      ],
+      "point": "RtzgiMhMwSFZAmVyZX2Mr",
+      "ref": "den_pristine:857,958"
+    },
+    {
+      "ids": [
+        "ACH_DEN_STRIKE"
+      ],
+      "point": "zE3_bao5OWZ1y44yjgMln",
+      "menuEnd": "beast_2:540",
+      "ref": "den_pristine:199"
+    },
+    {
+      "ids": [
+        "ACH_DEN_EAT"
+      ],
+      "point": "AJAYirWaqnA-OD_MZ4Xrt",
+      "menuEnd": "beast_2:540",
+      "ref": "den_pristine:413"
+    },
+    {
+      "ids": [
+        "den_10",
+        "den_11",
+        "ACH_DEN_STARVE"
+      ],
+      "point": "pdhYSWbhnsg493tuEMYWz",
+      "ref": "den_pristine:1077-1081,1151,1266,1323,1378",
+      "through": [
+        "4l9vjD_Qv8Vdft5SOtGpf"
+      ]
+    },
+    {
+      "ids": [
+        "witch_4",
+        "witch_5",
+        "witch_6",
+        "witch_7"
+      ],
+      "point": "1C3dWM-okeaJvfaHcdkHC",
+      "ref": "witch_1_encounter:625,800-803"
+    },
+    {
+      "ids": [
+        "tower_8",
+        "tower_9",
+        "tower_10",
+        "ACH_TOWER_SLAY"
+      ],
+      "point": "y3RdmLmdexGC-zae7h9ET",
+      "ref": "tower_1_convo:1032,1038-1040"
+    },
+    {
+      "ids": [
+        "spectre_11",
+        "spectre_12",
+        "ACH_SPECTRE_EXORCIST"
+      ],
+      "point": "EMeLUMUaGjaZ_Plngs3-J",
+      "ref": "spectre_encounter:1371; dragon:80-82",
+      "stopBefore": "dragon-reveal-identity"
+    },
+    {
+      "ids": [
+        "damsel_16"
+      ],
+      "point": "CV6s8oVLMWfxV5B_dPjRY",
+      "stopBefore": "happy-enter-happily-ever-after",
+      "ref": "damsel_1_encounter:1488-1489"
+    },
+    {
+      "ids": [
+        "ACH_DAMSEL_DEREALIZE"
+      ],
+      "point": "V8EtUF32DukbbCqv9Ekf-",
+      "ref": "damsel_1_encounter:1620-1624"
+    },
+    {
+      "ids": [
+        "apotheosis_3"
+      ],
+      "point": "RLzA3Q2-anjFPTe7cCTSL",
+      "ref": "apotheosis_pristine:119,138"
+    },
+    {
+      "ids": [
+        "thorn_5",
+        "thorn_6",
+        "ACH_THORN_TRAP"
+      ],
+      "point": "1KVxaopWo-BTy1htI7cOm",
+      "menuEnd": "witch_2_start:879",
+      "ref": "witch_2_start:879,926"
+    },
+    {
+      "ids": [
+        "thorn_7"
+      ],
+      "point": "QSuj1v9hr_vgOAafjixki",
+      "ref": "witch_2_start:870,1499,1586,1623"
+    },
+    {
+      "ids": [
+        "thorn_8",
+        "thorn_9",
+        "thorn_10",
+        "thorn_11",
+        "thorn_12",
+        "thorn_13",
+        "thorn_14",
+        "ACH_THORN_LEAF"
+      ],
+      "point": "_-IE5nsVFA_ogLSYIHt88",
+      "menuEnd": "witch_2_start:1245",
+      "ref": "witch_2_start:876,1063,1189,1245-1246"
+    },
+    {
+      "ids": [
+        "thorn_15",
+        "thorn_16",
+        "ACH_THORN_KISS"
+      ],
+      "point": "s_Znwq_NqWIQ2rQNTEEXG",
+      "ref": "witch_1_encounter:430-431,444-445; witch_2_start:1080,1129"
+    },
+    {
+      "ids": [
+        "witch_11",
+        "ACH_WITCH_BETRAY"
+      ],
+      "point": "CEXXwBBwCycr_949J-hhH",
+      "ref": "witch_1_encounter:1190,1203-1206"
+    },
+    {
+      "ids": [
+        "witch_12",
+        "witch_13",
+        "witch_14",
+        "witch_15",
+        "ACH_WITCH_FOOL"
+      ],
+      "point": "eyTrIN_-f9KrqmbkadHZi",
+      "ref": "witch_1_start:459; witch_1_encounter:1093,1109,1159,1171,1183-1188",
+      "through": [
+        "6cRxUeQ9DksiFA8wF9AVQ",
+        "s137rOfTHv6OvZzmWY5-D",
+        "dD-TqcOZ9EKAG-8rgOJD2"
+      ]
+    },
+    {
+      "ids": [
+        "ACH_WITCH_ATTACK"
+      ],
+      "point": "1C3dWM-okeaJvfaHcdkHC",
+      "ref": "witch_1_encounter:625,800"
+    },
+    {
+      "ids": [
+        "beast_9",
+        "ACH_BEAST_DUSTIN"
+      ],
+      "point": "H4CETQplI3jTtKj0cI7Di",
+      "through": [
+        "yfO50kea30Jt6dE9kg3Ld"
+      ],
+      "ref": "beast_1_encounter:780,865,904,1040-1065"
+    },
+    {
+      "ids": [
+        "ACH_THORN_ABANDON"
+      ],
+      "point": "3OuI9n_RsMLgcziynp771",
+      "ref": "witch_2_start:870,1344"
+    },
+    {
+      "ids": [
+        "tower_4"
+      ],
+      "through": [
+        "Pl4pKQYLtIo4oF6hnFnp2",
+        "AFBySCrbs-JSOx6eTcou6"
+      ],
+      "ref": "tower_1_convo:640-643,669,732-737,835-841"
+    },
+    {
+      "ids": [
+        "dragon_2"
+      ],
+      "point": "EMeLUMUaGjaZ_Plngs3-J",
+      "ref": "dragon:247,323,333",
+      "stopBefore": "dragon-reveal-identity"
+    },
+    {
+      "ids": [
+        "dragon_4"
+      ],
+      "point": "WZ-I6tLESf2a1-Ywr1j_9",
+      "ref": "dragon:1006,1015",
+      "stopBefore": "dragon-reveal-identity"
+    },
+    {
+      "ids": [
+        "dragon_8",
+        "dragon_9",
+        "dragon_19",
+        "ACH_DRAGON_FUSE_HEART",
+        "ACH_DRAGON_FUSE"
+      ],
+      "ref": "dragon:1625,1688-1691,1735,1788; restart_staging:158",
+      "through": [
+        "_bfHj4EqqbwS1vMQRbOx0"
+      ]
+    },
+    {
+      "ids": [
+        "dragon_14"
+      ],
+      "point": "7Nv8nrjRX33Okz78yYz5_",
+      "ref": "dragon:2089,2110-2113",
+      "through": [
+        "iD6W-61Ylw3g89wueL2GU"
+      ]
+    },
+    {
+      "ids": [
+        "dragon_15"
+      ],
+      "point": "7Nv8nrjRX33Okz78yYz5_",
+      "ref": "dragon:2089,2110-2128,2520,2616",
+      "through": [
+        "VE9Q1ewvIPorzKpjOIwlj"
+      ]
+    },
+    {
+      "ids": [
+        "wraith_8"
+      ],
+      "point": "ItNT2b-Flr6ulhUuJ4DX1",
+      "ref": "wraith_start:851-867,1060,1069,1087-1088"
+    },
+    {
+      "ids": [
+        "fury_11"
+      ],
+      "through": [
+        "sRxfFr01A9sje1m7pTw-0",
+        "tjKzn4iLhz0qGocUa5QjX"
+      ],
+      "ref": "fury_pristine:1466,1549,1626,1657"
+    },
+    {
+      "ids": [
+        "needle_5",
+        "needle_6"
+      ],
+      "through": [
+        "n_o8MSRe5WxoB92ppH7dx"
+      ],
+      "ref": "adversary_2_start:354-357,749,800-801"
+    },
+    {
+      "ids": [
+        "adversary_6"
+      ],
+      "through": [
+        "QRJ-ps53BYWGJrM16S1aw",
+        "C_v6eMnlAnBGRm2lulmfp"
+      ],
+      "ref": "adversary_1_shared:1195,2023-2052,1370,1404-1405"
+    },
+    {
+      "ids": [
+        "damsel_3",
+        "damsel_4"
+      ],
+      "point": "IUQCegC97G81vPNzwDUYT",
+      "ref": "damsel_1_encounter:434,441"
+    },
+    {
+      "ids": [
+        "damsel_8"
+      ],
+      "point": "HC9B2wgcnGpheWnpQ08Hj",
+      "ref": "damsel_1_encounter:524"
+    },
+    {
+      "ids": [
+        "damsel_9"
+      ],
+      "point": "WOHqJw1sd-8NGrd_Q5Tae",
+      "ref": "damsel_1_encounter:533"
+    },
+    {
+      "ids": [
+        "damsel_10"
+      ],
+      "point": "LGnMLjAzK0lNE_m2J1W8a",
+      "ref": "damsel_1_encounter:542"
+    },
+    {
+      "ids": [
+        "damsel_12"
+      ],
+      "point": "KjN4rxSPBeQOf9QXG3xRD",
+      "ref": "damsel_1_encounter:240"
+    },
+    {
+      "ids": [
+        "prisoner_3",
+        "prisoner_4",
+        "prisoner_5",
+        "prisoner_6"
+      ],
+      "point": "D_P1W7JwwcI_QpRntBHGa",
+      "ref": "prisoner_1_encounter:864,865,866,867"
+    },
+    {
+      "ids": [
+        "prisoner_7"
+      ],
+      "point": "2XexOeJSuqIeKzGk1S50t",
+      "ref": "prisoner_1_encounter:1014,1055"
+    },
+    {
+      "ids": [
+        "prisoner_9",
+        "prisoner_10"
+      ],
+      "point": "3GThSAXDikqW7BjfKey6l",
+      "ref": "prisoner_1_encounter:1296,1297"
+    },
+    {
+      "ids": [
+        "happy_1"
+      ],
+      "point": "gGVS_6ebeEwAGPZxsCBj-",
+      "ref": "happily_ever_after:34"
+    },
+    {
+      "ids": [
+        "happy_7"
+      ],
+      "point": "MKXo1l7z-xZFLqBKDiyAf",
+      "ref": "happily_ever_after:1639"
+    },
+    {
+      "ids": [
+        "happy_10"
+      ],
+      "point": "p43Fg975kA5T1aQA7kLB7",
+      "ref": "happily_ever_after:2113"
+    },
+    {
+      "ids": [
+        "cage_1"
+      ],
+      "point": "NWqWAC_F4g_3_9XtZBDjO",
+      "ref": "cage:61"
+    },
+    {
+      "ids": [
+        "cage_3"
+      ],
+      "point": "peGIeZkAGSfavebRsoGwH",
+      "ref": "cage:511"
+    },
+    {
+      "ids": [
+        "cage_4"
+      ],
+      "point": "t5GcROvApm-icizwE2G9q",
+      "ref": "cage:687"
+    },
+    {
+      "ids": [
+        "cage_6"
+      ],
+      "point": "0fM_ydYny-IkvqRovNUTk",
+      "ref": "cage:1525"
+    },
+    {
+      "ids": [
+        "cage_11"
+      ],
+      "point": "PP1NrkIGrudarro7UdoCq",
+      "ref": "cage:1915"
+    },
+    {
+      "ids": [
+        "cage_12",
+        "cage_13"
+      ],
+      "point": "4hEBWV4D2MmVZT-ejRPsO",
+      "ref": "cage:2057,2114"
+    },
+    {
+      "ids": [
+        "beast_1"
+      ],
+      "point": "RFv68vf1I5KlNFc92lmjx",
+      "ref": "beast_1_start:252-270,287"
+    },
+    {
+      "ids": [
+        "beast_2"
+      ],
+      "point": "LsUV-4lBJ5_jIyzW55egD",
+      "ref": "beast_1_start:416-427,474"
+    },
+    {
+      "ids": [
+        "witch_1"
+      ],
+      "point": "DN9xZ5iI0wj0MOTE9U2yA",
+      "ref": "witch_1_start:286-304,322"
+    },
+    {
+      "ids": [
+        "witch_2"
+      ],
+      "point": "UTViIfj07-jUIkCGqv_VH",
+      "ref": "witch_1_start:459-474,555"
+    },
+    {
+      "ids": [
+        "den_2"
+      ],
+      "point": "moMVmpsNTNeo7HGIfr0LT",
+      "ref": "beast_2:281-290,340"
+    },
+    {
+      "ids": [
+        "zch1_3"
+      ],
+      "point": "1Rep0-WGCtJ8B2XJtGJjM",
+      "ref": "script:2095"
+    },
+    {
+      "ids": [
+        "zch1_4"
+      ],
+      "point": "NmaMfB5-6fN6OaE-APGN9",
+      "ref": "basement_1_empty:64-71; basement_1_knife:55-60"
+    },
+    {
+      "ids": [
+        "zch1_15"
+      ],
+      "point": "XAvoC5w_lkWU0cjaMlgLu",
+      "ref": "basement_1_knife:379",
+      "through": [
+        "SZY6guCVO4-nj_6W7i48-",
+        "Lknxq_HV-Y0N5ZyTSuZDs"
+      ]
+    },
+    {
+      "ids": [
+        "zch1_16"
+      ],
+      "point": "b29awi7HrfmDoLq8_2Za8",
+      "ref": "basement_1_knife:768",
+      "through": [
+        "SZY6guCVO4-nj_6W7i48-",
+        "dH8VcEhvpUAUtPPdYa9xl",
+        "VRykI09i_nOn3g-3gYS2e"
+      ]
+    },
+    {
+      "ids": [
+        "zch1_17"
+      ],
+      "point": "-dXVeE04CCPOAuHvf1b1U",
+      "ref": "basement_1_empty:1728",
+      "through": [
+        "MqpEkRDuuN3PlQDSnw_FQ",
+        "X4RfL4_7JXVHjKsVoAvdf",
+        "AhhWjpLzXQqo3Imh_ywtk"
+      ]
+    },
+    {
+      "ids": [
+        "stranger_1"
+      ],
+      "point": "kLGYYCVcCHOYfs8-y4hik",
+      "ref": "stranger_1_cabin:2"
+    },
+    {
+      "ids": [
+        "stranger_2"
+      ],
+      "point": "JNY8rAASZIceAxVXtgagx",
+      "ref": "stranger_1_cabin:265"
+    },
+    {
+      "ids": [
+        "stranger_3",
+        "stranger_4"
+      ],
+      "point": "vGnmuW7dL-tMTktz06Uu0",
+      "ref": "stranger_1_cabin:309,338,397,420-430"
+    },
+    {
+      "ids": [
+        "razor_1"
+      ],
+      "point": "TqF-T9WkV8A4eei8LQjlB",
+      "ref": "razor_1_start:297"
+    },
+    {
+      "ids": [
+        "razor_2"
+      ],
+      "point": "z6vtQRhVgWi1bLcyfPE2D",
+      "ref": "razor_1_start:506"
+    },
+    {
+      "ids": [
+        "razor_3"
+      ],
+      "point": "FD1v6WGFq0dcy61gnLSIL",
+      "ref": "razor_1_basement:710",
+      "through": [
+        "ZgWFMrfXnE3tyqt5ncfFK"
+      ]
+    },
+    {
+      "ids": [
+        "razor_4"
+      ],
+      "point": "7yVoiKB_0fNHICp6cb9kv",
+      "ref": "razor_1_basement:81"
+    },
+    {
+      "ids": [
+        "razor_5"
+      ],
+      "point": "sM78WghOzVbFAk6-QZi4j",
+      "ref": "razor_1_basement:620"
+    },
+    {
+      "ids": [
+        "razor_6"
+      ],
+      "point": "MeT7_Ijs-VaKnlYSyql27",
+      "ref": "razor_2_start:23"
+    },
+    {
+      "ids": [
+        "razor_8"
+      ],
+      "point": "F6ynykibDNPp4ACA2dWlB",
+      "ref": "razor_2_start:279",
+      "through": [
+        "qQAybMEVg8Irul2rqO0wB"
+      ]
+    },
+    {
+      "ids": [
+        "razor_11"
+      ],
+      "point": "NK12RO2nr1FUA-XCMeh5V",
+      "ref": "razor_final:17"
+    },
+    {
+      "ids": [
+        "ztlq_1"
+      ],
+      "point": "uplAi_6BnFyDIHyGt-ubi",
+      "ref": "begin_quiet:3"
+    },
+    {
+      "ids": [
+        "cage_5"
+      ],
+      "point": "XxjSAdSqh890GtUfw61XG",
+      "through": [
+        "U_ytwGTx0hycxWSB85qWC"
+      ],
+      "ref": "cage:733,969,1201-1203,1342-1355"
+    },
+    {
+      "ids": [
+        "ACH_DRAGON_LOOP"
+      ],
+      "stopBefore": "dragon-reveal-identity",
+      "ref": "dragon:345-408,608-611"
+    },
+    {
+      "ids": [
+        "dragon_17",
+        "dragon_18",
+        "dragon_20",
+        "ACH_DRAGON"
+      ],
+      "point": "LVrYrAwnIpqclJdRAz_Yn",
+      "through": [
+        "VE9Q1ewvIPorzKpjOIwlj",
+        "9GPyAlISWAPSjjX-qpdOd",
+        "7Nv8nrjRX33Okz78yYz5_"
+      ],
+      "ref": "dragon:2397,2418,2520,2089,2190; restart_staging:150-153; felina_fight_1:5072"
+    },
+    {
+      "ids": [
+        "cage_16",
+        "cage_17",
+        "ACH_CAGE_RIDDLE"
+      ],
+      "point": "SDw9XROK3buQLKYWb3yPB",
+      "stepPoints": {
+        "cage-end-false-ending": [
+          "vMxAJ3zxJ9xrxRRQTDF4E"
+        ]
+      },
+      "ref": "prisoner_1_encounter:1701-1702; cage:49-59,755-762,802-804,1023,1136,2418,2449,2460,2549"
+    },
+    {
+      "ids": [
+        "razor_10",
+        "razor_9",
+        "razor_12"
+      ],
+      "through": [
+        "qQAybMEVg8Irul2rqO0wB"
+      ],
+      "ref": "razor_2_start:13-20,48,119,126-136,279-284; razor_2_nexus:604,1996"
+    },
+    {
+      "ids": [
+        "damsel_13",
+        "damsel_14",
+        "damsel_15"
+      ],
+      "through": [
+        "WHYIJm-QXmReagY-1Y2L9",
+        "IUQCegC97G81vPNzwDUYT",
+        "HC9B2wgcnGpheWnpQ08Hj"
+      ],
+      "ref": "damsel_1_start:442-444; damsel_1_encounter:213,481,620,1030-1054"
+    },
+    {
+      "ids": [
+        "happy_3",
+        "ACH_HAPPY_SHADOWS"
+      ],
+      "stepPoints": {
+        "happy-ask-before-staying": [
+          "gw6TAkxjr_Un8ZuBkEcUv"
+        ]
+      },
+      "stopBefore": "happy-enter-with-skeptic",
+      "ref": "damsel_1_encounter:541-556,587-588; happily_ever_after:501-509,736-757,1280,1303"
+    },
+    {
+      "ids": [
+        "apotheosis_7",
+        "ACH_APOTH_THREADS"
+      ],
+      "through": [
+        "-xJeStgIovTY3sFyiEtBm",
+        "d9KKurXtRjcOW1u6lqEHe",
+        "3g3ECdv35mOLoEoUYMpRW",
+        "IoVwu9s76IZffi0vN5-5V",
+        "R7ZyK8koLIxUVID2jI6td",
+        "s6j7lXTi-a5mOdvHPDTth",
+        "_PdAqdgB3v8QOZEL038qQ",
+        "pTs5oiXLK7CakgHlkFoDN"
+      ],
+      "ref": "apotheosis_pristine:1102,1144,1185,1347,1456-1457,1578-1587"
+    },
+    {
+      "ids": [
+        "fury_12"
+      ],
+      "through": [
+        "YTHGMn1thv7L0N6TzzB6C",
+        "oSzxxjQ3f541jJxWlNO-q"
+      ],
+      "ref": "fury_pristine:2228,2273,2315-2316"
+    },
+    {
+      "ids": [
+        "spectre_9",
+        "spectre_10",
+        "ACH_SPECTRE_HEART"
+      ],
+      "through": [
+        "XNw5OAXpeCl5EiGI4MP36",
+        "_54-4Oh6243ocgm6OB3bm",
+        "l_zLvmhcg770zb7sz7SIA",
+        "CrnToXarcsl9ozmI0Sz-e"
+      ],
+      "ref": "spectre_1_start:422,433; spectre_encounter:45,1910,1821,1829-1831; spectre_hostile:90,199"
+    },
+    {
+      "ids": [
+        "grey_7",
+        "grey_9",
+        "grey_11",
+        "grey_13",
+        "grey_14",
+        "ACH_GRAY_BURN"
+      ],
+      "through": [
+        "JeNyFDUWViYcMOGKKxOng"
+      ],
+      "ref": "grey_start:1073,1153-1157"
+    },
+    {
+      "ids": [
+        "wraith_6",
+        "wraith_9",
+        "wraith_10",
+        "wraith_11",
+        "ACH_PASSENGER",
+        "ACH_WRAITH"
+      ],
+      "through": [
+        "F5EW-VcYxzl1Ac-uuThMQ",
+        "ItNT2b-Flr6ulhUuJ4DX1"
+      ],
+      "ref": "wraith_start:851,1060,1067,1088,1242; restart_staging:137; felina_fight_1:4817"
+    },
+    {
+      "ids": [
+        "zfinale_1"
+      ],
+      "stopBefore": "zfinale-meet-the-mound",
+      "ref": "felina_start:37-39"
+    },
+    {
+      "ids": [
+        "razor_20"
+      ],
+      "point": "DIy9juA7HXVOE08JB_tzX",
+      "through": [
+        "R9hu4qVzQnQCp94JnVOsc",
+        "e1IKecCQjKvmV5LCl3GHj"
+      ],
+      "ref": "felina_fight_1:2518"
+    },
+    {
+      "ids": [
+        "stranger_12"
+      ],
+      "point": "4T3fO8Op2I9ZJwa2FdK6M",
+      "through": [
+        "GmZzqqC72fQvT5VCH9m5N",
+        "VPww-vHo6O1L9UNXzl-kO"
+      ],
+      "ref": "felina_fight_1:2950"
+    },
+    {
+      "ids": [
+        "prisoner_17"
+      ],
+      "point": "TPncjUzKHVp9berq1EwIk",
+      "through": [
+        "rspUrwFbpIApKjlXu-jQc",
+        "D_P1W7JwwcI_QpRntBHGa"
+      ],
+      "ref": "felina_fight_1:2230,2287"
+    },
+    {
+      "ids": [
+        "damsel_20"
+      ],
+      "point": "G0SZPm6L4f46F6WE1ILuY",
+      "through": [
+        "MKd135u8NAdUSJm0L7zbO"
+      ],
+      "ref": "felina_fight_1:1605"
+    },
+    {
+      "ids": [
+        "fury_20"
+      ],
+      "point": "s7MdPc-Zr2n8Hm79jhpaG",
+      "ref": "felina_fight_1:4157"
+    },
+    {
+      "ids": [
+        "witch_19"
+      ],
+      "point": "DaC7u4ZsmEpMCGNDcRaDg",
+      "through": [
+        "2PCW79oqFfVds9Z2J2ZAK"
+      ],
+      "ref": "felina_fight_1:3667"
+    },
+    {
+      "ids": [
+        "witch_20"
+      ],
+      "point": "DaC7u4ZsmEpMCGNDcRaDg",
+      "through": [
+        "eyTrIN_-f9KrqmbkadHZi"
+      ],
+      "ref": "felina_fight_1:3662"
+    },
+    {
+      "ids": [
+        "happy_19"
+      ],
+      "point": "-CMOWsMcHvI1nT6iGBme1",
+      "through": [
+        "wjtav2dUM1G9Y9c8vALm9"
+      ],
+      "ref": "felina_fight_1:5348"
+    },
+    {
+      "ids": [
+        "happy_20"
+      ],
+      "point": "-CMOWsMcHvI1nT6iGBme1",
+      "through": [
+        "bL0zHIECi5NokhImF2_Fc"
+      ],
+      "ref": "felina_fight_1:5344"
+    }
+  ],
+  "points": {
+    "HC9B2wgcnGpheWnpQ08Hj": {
+      "set": {
+        "damselQuestions": 1
+      },
+      "ref": "damsel_1_encounter:524,620"
+    },
+    "WOHqJw1sd-8NGrd_Q5Tae": {
+      "count": {
+        "name": "damselQuestions",
+        "limit": 3
+      },
+      "ref": "damsel_1_encounter:654,685"
+    },
+    "LGnMLjAzK0lNE_m2J1W8a": {
+      "requires": [
+        {
+          "name": "damselQuestions",
+          "min": 3,
+          "label": [
+            "继续追问她的愿望，直到第三次简化",
+            "Keep asking until she simplifies for the third time"
+          ]
+        }
+      ],
+      "ref": "damsel_1_encounter:541-542"
+    },
+    "V8EtUF32DukbbCqv9Ekf-": {
+      "count": {
+        "name": "damselQuestions",
+        "limit": 4
+      },
+      "ref": "damsel_1_encounter:678-679,1620-1624"
+    },
+    "phCAtkf6-HhqysvE9TlrE": {
+      "set": {
+        "blade": false,
+        "thornVoice": "none"
+      },
+      "ref": "witch_1_start:2"
+    },
+    "1ur_qlturBcEgtv4NK-bw": {
+      "set": {
+        "blade": false,
+        "denVoice": "none"
+      },
+      "ref": "beast_1_start:2"
+    },
+    "MMoSsB40AN31zomDVi-LD": {
+      "set": {
+        "blade": true
+      },
+      "ref": "beast_1_start:416-418"
+    },
+    "QBw_aP7iueodG4LaNlvlH": {
+      "set": {
+        "denVoice": "skeptic"
+      },
+      "ref": "beast_1_encounter:898-899,1197"
+    },
+    "-HiwmjQm-WIQJCoUivE_h": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀反击",
+            "Counter with the blade"
+          ]
+        }
+      ],
+      "set": {
+        "denVoice": "stubborn"
+      },
+      "ref": "beast_1_encounter:777-778,960"
+    },
+    "SIw5pJ27GByJU6x33RnMX": {
+      "set": {
+        "blade": false
+      },
+      "ref": "beast_2:9"
+    },
+    "6cRxUeQ9DksiFA8wF9AVQ": {
+      "set": {
+        "blade": true
+      },
+      "ref": "witch_1_start:459-461"
+    },
+    "smbqYAL-K83ALhKCHmH1J": {
+      "set": {
+        "blade": false
+      },
+      "ref": "witch_1_start:474-476"
+    },
+    "kl3x2yK3RX4H7dYSl1W27": {
+      "set": {
+        "blade": true
+      },
+      "ref": "beast_2:345-349"
+    },
+    "dRsCt1AYZEtq-1dGuqZCE": {
+      "set": {
+        "blade": false
+      },
+      "ref": "beast_2:345-349"
+    },
+    "DJAkfREi9dbamLHsmQkDg": {
+      "requires": [
+        {
+          "name": "denVoice",
+          "value": "skeptic",
+          "label": [
+            "需要怀疑之声同行",
+            "Requires the Skeptic"
+          ]
+        }
+      ],
+      "ref": "beast_2:543-544; den_pristine:1-35"
+    },
+    "rbrfd_HAOHK1CFMVty6aI": {
+      "requires": [
+        {
+          "name": "denVoice",
+          "value": "skeptic",
+          "label": [
+            "需要怀疑之声同行",
+            "Requires the Skeptic"
+          ]
+        }
+      ],
+      "ref": "beast_2:540-558"
+    },
+    "8VGhQt3_DhY5NPECfmUNv": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要在巢穴拿刀",
+            "Take the blade in the Den"
+          ]
+        }
+      ],
+      "ref": "den_pristine:463-503"
+    },
+    "ByrJ87ptJ0U-SOoQxAtf0": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "需要空手接近",
+            "Approach without the blade"
+          ]
+        }
+      ],
+      "ref": "den_pristine:463-486"
+    },
+    "zHJ9laV-glwphsyM70pO_": {
+      "requires": [
+        {
+          "name": "denVoice",
+          "value": "stubborn",
+          "label": [
+            "需要固执之声同行",
+            "Requires the Stubborn"
+          ]
+        }
+      ],
+      "ref": "beast_2:540-558"
+    },
+    "p70KYK2DLMR_3-ge7YktJ": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要在巢穴拿刀",
+            "Take the blade in the Den"
+          ]
+        }
+      ],
+      "ref": "beast_2:558"
+    },
+    "DUBCsE2H12UOXULpqHAhb": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "此时空手",
+            "Unarmed at this point"
+          ]
+        }
+      ],
+      "ref": "beast_2:558"
+    },
+    "tNW-n3DPO9lCDjGukiKro": {
+      "requires": [
+        {
+          "name": "denVoice",
+          "value": "stubborn",
+          "label": [
+            "需要固执之声同行",
+            "Requires the Stubborn"
+          ]
+        }
+      ],
+      "ref": "beast_2:543-544"
+    },
+    "IMh677bKyr_O0j9RBWKQX": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要在野兽章拿刀",
+            "Take the blade in the Beast"
+          ]
+        }
+      ],
+      "ref": "beast_1_encounter:309"
+    },
+    "rb6TJHyGI-NtX_zecPLoD": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "交刀前先拿刀",
+            "Take the blade before handing it over"
+          ]
+        }
+      ],
+      "set": {
+        "blade": false
+      },
+      "ref": "witch_1_encounter:319,342,352"
+    },
+    "zvKV8d6fq9pto7lZdfxRe": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "交刀前先拿刀",
+            "Take the blade before handing it over"
+          ]
+        }
+      ],
+      "set": {
+        "blade": false
+      },
+      "ref": "witch_1_encounter:319,342,352"
+    },
+    "1jSTAFkUoThzct0b8ZvDm": {
+      "set": {
+        "blade": false,
+        "thornUnarmedDeparture": false
+      },
+      "ref": "witch_2_start:1-13,867-874"
+    },
+    "4kD7FY-Cc4pnElbS7CH4N": {
+      "set": {
+        "thornVoice": "smitten"
+      },
+      "ref": "witch_1_encounter:430-431,444-445"
+    },
+    "CZbytUL6jT54nOC4x8UR1": {
+      "set": {
+        "thornVoice": "cheated"
+      },
+      "ref": "witch_1_encounter:426-427,482-483"
+    },
+    "oLUwE22Y1BlRgmDEomoHZ": {
+      "set": {
+        "blade": true
+      },
+      "ref": "witch_2_start:779-782"
+    },
+    "XysPB1NpRwL64ZI9hpt7K": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "先取得她的信任，再取刀",
+            "Earn her trust and take the blade first"
+          ]
+        }
+      ],
+      "ref": "witch_2_start:651-682,779,876"
+    },
+    "1KVxaopWo-BTy1htI7cOm": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "先取得她的信任，再取刀",
+            "Earn her trust and take the blade first"
+          ]
+        }
+      ],
+      "ref": "witch_2_start:651-682,779,879"
+    },
+    "ZwV-lBF1LQsmS8u7TJ_c0": {
+      "requires": [
+        {
+          "name": "cruelMirrorReplies",
+          "max": 1,
+          "label": [
+            "镜前残酷回应少于两次",
+            "Fewer than two cruel mirror replies"
+          ]
+        }
+      ],
+      "ref": "felina_slain:224"
+    },
+    "5o_ZJMDnkV9N7BUcbiW99": {
+      "requires": [
+        {
+          "name": "cruelMirrorReplies",
+          "min": 2,
+          "label": [
+            "镜前至少两次残酷回应",
+            "At least two cruel mirror replies"
+          ]
+        }
+      ],
+      "ref": "felina_slain:224"
+    },
+    "0qzYdAK39oTaoJSc4os57": {
+      "requires": [
+        {
+          "name": "emptyReturns",
+          "min": 6,
+          "label": [
+            "在交付第二个容器前累计六次空手返回",
+            "Return empty-handed six times before the second vessel"
+          ]
+        }
+      ],
+      "ref": "caught:265"
+    },
+    "1C3dWM-okeaJvfaHcdkHC": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要先拿刀",
+            "Take the blade first"
+          ]
+        }
+      ],
+      "ref": "witch_1_encounter:625"
+    },
+    "sAGeSr7ejftVpvjkYep0n": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要在巢穴拿刀",
+            "Take the blade in the Den"
+          ]
+        }
+      ],
+      "ref": "den_pristine:478,503"
+    },
+    "6Fk6DZZukReBjumuYtBLw": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "先取得她的信任，再取刀",
+            "Earn her trust and take the blade first"
+          ]
+        },
+        {
+          "name": "thornVoice",
+          "value": "smitten",
+          "label": [
+            "需要坠入情网之声同行",
+            "Requires the Voice of the Smitten"
+          ]
+        }
+      ],
+      "ref": "witch_2_start:876,1080"
+    },
+    "ptzbYgdETG1bIZPReDeRa": {
+      "set": {
+        "blade": false
+      },
+      "ref": "felina_cabin_strange:177-180"
+    },
+    "n1ZIJY8lYENZNFz_c38hX": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "需要空手",
+            "Requires being unarmed"
+          ]
+        }
+      ],
+      "ref": "beast_1_encounter:416"
+    },
+    "IcA_mmoOlN3M-YjhZDZi3": {
+      "set": {
+        "towerSubmitted": false,
+        "blade": false
+      },
+      "ref": "tower_1_start:468-482"
+    },
+    "N3y4znBJTmhsLo_R-Vc7H": {
+      "set": {
+        "blade": true
+      },
+      "ref": "tower_1_start:468-469"
+    },
+    "GLqi8N7iGKhOLt14N4olg": {
+      "set": {
+        "towerSubmitted": true
+      },
+      "ref": "tower_1_start:481-482"
+    },
+    "VT2GtsJqI6UHqLwtI82_y": {
+      "set": {
+        "towerSubmitted": true,
+        "blade": false
+      },
+      "ref": "tower_1_start:580-582"
+    },
+    "Zs0kw6gLIobVdr93EHhwD": {
+      "ref": "tower_1_start:594-598",
+      "set": {
+        "blade": false
+      }
+    },
+    "y3RdmLmdexGC-zae7h9ET": {
+      "set": {
+        "furyFromTower": true,
+        "forcedThrow": false
+      },
+      "requires": [
+        {
+          "name": "towerSubmitted",
+          "value": false,
+          "label": [
+            "拿刀后握得更紧，全程拒绝屈服",
+            "Take the blade, tighten your grip and never submit."
+          ]
+        }
+      ],
+      "ref": "tower_1_convo:643,735,901,1032"
+    },
+    "GCHVD__gHQuwF1J2_1cck": {
+      "set": {
+        "blade": false,
+        "forcedThrow": false,
+        "furyFromTower": false
+      },
+      "ref": "adversary_1_start:458-469"
+    },
+    "uNDIgaAffetnS8pyiQzQk": {
+      "set": {
+        "blade": true
+      },
+      "ref": "adversary_1_start:458-460"
+    },
+    "QRJ-ps53BYWGJrM16S1aw": {
+      "set": {
+        "blade": false
+      },
+      "ref": "adversary_1_start:469"
+    },
+    "wdliJfyCjFwfK-0OK7Wz_": {
+      "set": {
+        "rises": 0
+      },
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "需要空手下楼",
+            "Go downstairs unarmed."
+          ]
+        }
+      ],
+      "ref": "adversary_1_shared:324,334"
+    },
+    "ykdExwjnHjkhD2nxmo3LC": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要在对手章拿刀",
+            "Take the blade in the Adversary."
+          ]
+        }
+      ],
+      "ref": "adversary_1_shared:294,310"
+    },
+    "C_v6eMnlAnBGRm2lulmfp": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "需要空手下楼",
+            "Go downstairs unarmed."
+          ]
+        }
+      ],
+      "ref": "adversary_1_shared:2010-2017"
+    },
+    "vu_pqkxW-nhYEOBtjZgte": {
+      "set": {
+        "blade": true
+      },
+      "ref": "adversary_1_shared:2010-2017,2067"
+    },
+    "OZsIe7T-opiCeV3UxSFAw": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "需要空手下楼",
+            "Go downstairs unarmed."
+          ]
+        }
+      ],
+      "ref": "adversary_1_shared:256,431,351,911"
+    },
+    "nOhxitk1tVQx1W5ih4ZS6": {
+      "set": {
+        "pacifist": true
+      },
+      "ref": "adversary_1_shared:1903,1954"
+    },
+    "_uU1MWWFvXavPZbjf8ARo": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要在对手章拿刀",
+            "Take the blade in the Adversary."
+          ]
+        }
+      ],
+      "ref": "adversary_1_shared:294,310,2067"
+    },
+    "zeNpRIYUSmBxzQKNCeAqu": {
+      "set": {
+        "forcedThrow": false
+      },
+      "requires": [
+        {
+          "name": "rises",
+          "max": 1,
+          "label": [
+            "前两次倒地时可以选择是否起身",
+            "Choose whether to rise after each of the first two knockdowns."
+          ]
+        }
+      ],
+      "ref": "adversary_1_shared:2223-2236,2390-2409"
+    },
+    "DrVwtv3Fv_C2b1-Vt_sGW": {
+      "requires": [
+        {
+          "name": "rises",
+          "max": 1,
+          "label": [
+            "前两次倒地时可以选择是否起身",
+            "Choose whether to rise after each of the first two knockdowns."
+          ]
+        }
+      ],
+      "ref": "adversary_1_shared:2207,2386",
+      "count": {
+        "name": "rises",
+        "limit": 2
+      }
+    },
+    "0PUOmxgEF9l3AyJo7YdKy": {
+      "set": {
+        "forcedThrow": true
+      },
+      "requires": [
+        {
+          "name": "rises",
+          "min": 2,
+          "label": [
+            "连续两次站起来，带着逆反之声进入愤怒",
+            "Get up twice to bring the Contrarian into the Fury."
+          ]
+        }
+      ],
+      "ref": "adversary_1_shared:2207,2386,2459-2462"
+    },
+    "fA3rsvwk47qPTzZDXfcYP": {
+      "set": {
+        "blade": false
+      },
+      "ref": "fury_start:9"
+    },
+    "IikRVrxvbwkO_GjzFZkIa": {
+      "set": {
+        "blade": true
+      },
+      "requires": [
+        {
+          "name": "forcedThrow",
+          "value": false,
+          "label": [
+            "没有逆反之声强制扔刀",
+            "The Contrarian must not force you to throw the blade away."
+          ]
+        }
+      ],
+      "ref": "fury_start:509-521,556"
+    },
+    "eP3T1Z4SE51_OrE0PLsjy": {
+      "set": {
+        "blade": false
+      },
+      "requires": [
+        {
+          "name": "forcedThrow",
+          "value": false,
+          "label": [
+            "没有逆反之声强制扔刀",
+            "The Contrarian must not force you to throw the blade away."
+          ]
+        }
+      ],
+      "ref": "fury_start:509-521,594"
+    },
+    "fcVSV3eOqG2aBlBObotUF": {
+      "set": {
+        "blade": false
+      },
+      "requires": [
+        {
+          "name": "forcedThrow",
+          "value": true,
+          "label": [
+            "对手章连续起身，获得逆反之声",
+            "Keep getting up against the Adversary to bring the Contrarian."
+          ]
+        }
+      ],
+      "ref": "fury_start:521,556"
+    },
+    "VtXEtn9_GmMRlIb-0BEa3": {
+      "requires": [
+        {
+          "name": "furyFromTower",
+          "value": false,
+          "label": [
+            "从对手进入，带冷淡或崩坏之声",
+            "Enter from the Adversary with the Cold or the Broken."
+          ]
+        }
+      ],
+      "ref": "fury_pristine:43-50,517"
+    },
+    "PRyNeTJl_A14jPPevNOFx": {
+      "requires": [
+        {
+          "name": "furyFromTower",
+          "value": true,
+          "label": [
+            "在塔楼弑神后进入",
+            "Enter by slaying the Tower."
+          ]
+        }
+      ],
+      "ref": "fury_pristine:45-46,1847"
+    },
+    "9nn7XQilo-91wJVAw4iTH": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "从塔楼进入后空手下楼",
+            "After the Tower, go downstairs unarmed."
+          ]
+        }
+      ],
+      "ref": "fury_pristine:1847-1876"
+    },
+    "Hbdt4DTOD6KUfwq21QnPi": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "在愤怒的小屋重新拿刀",
+            "Take the blade again in the Fury."
+          ]
+        }
+      ],
+      "ref": "fury_start:509-511; fury_pristine:1847-1879"
+    },
+    "yf34Ed2Ug5wpFzLCd3onJ": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "在愤怒的小屋重新拿刀",
+            "Take the blade again in the Fury."
+          ]
+        }
+      ],
+      "ref": "fury_pristine:1085-1101,1178"
+    },
+    "b5it0cSHBkHF5PEVJvFrA": {
+      "set": {
+        "blade": false
+      },
+      "ref": "nightmare_1_start:2"
+    },
+    "g4VBRitDEX-bqtJ0hkkd0": {
+      "set": {
+        "blade": true
+      },
+      "ref": "nightmare_1_start:466"
+    },
+    "NkFNReS3M71pGtb-gSzyI": {
+      "set": {
+        "blade": false
+      },
+      "ref": "nightmare_1_start:2,466"
+    },
+    "wnxH7nqGFsvDMDi-NWy5n": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "持刀才能在楼下动手。",
+            "You need the blade to attack downstairs."
+          ]
+        }
+      ],
+      "ref": "nightmare_encounter:528"
+    },
+    "otBy_n5c4wOlUGfopbCl7": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要带刀上楼。",
+            "Bring the blade upstairs."
+          ]
+        }
+      ],
+      "ref": "nightmare_encounter:568,824,841"
+    },
+    "SQ3yU2OLWi7uuOTNrlmC0": {
+      "set": {
+        "blade": false,
+        "spectreHostile": false
+      },
+      "ref": "spectre_1_start:2; spectre_encounter:3"
+    },
+    "krKMPc5TtbFVMC4cwF1e4": {
+      "set": {
+        "blade": false
+      },
+      "ref": "spectre_1_start:2,424"
+    },
+    "XNw5OAXpeCl5EiGI4MP36": {
+      "set": {
+        "blade": true
+      },
+      "ref": "spectre_1_start:424"
+    },
+    "GiSjdWry2XWaChz4aCpsZ": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "空手时可以抓住她。",
+            "You can grab her when you are unarmed."
+          ]
+        }
+      ],
+      "ref": "spectre_encounter:75-78",
+      "set": {
+        "spectreHostile": true
+      }
+    },
+    "_54-4Oh6243ocgm6OB3bm": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "持刀时可以刺向她。",
+            "You can stab her while holding the blade."
+          ]
+        }
+      ],
+      "ref": "spectre_encounter:45-53",
+      "set": {
+        "spectreHostile": true
+      }
+    },
+    "SnjAIMYwxMmjnf-lM5TRI": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "空手时可以回去拿刀。",
+            "You can go back for the blade while unarmed."
+          ]
+        }
+      ],
+      "ref": "spectre_encounter:1078-1092"
+    },
+    "EZt4RVWM7twBOgg3pPrkq": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "附身后需要持刀才能动手。",
+            "Use the blade you carried into the possession."
+          ]
+        }
+      ],
+      "ref": "spectre_encounter:1284-1285"
+    },
+    "VE9Q1ewvIPorzKpjOIwlj": {
+      "requires": [
+        {
+          "name": "spectreHostile",
+          "value": false,
+          "label": [
+            "附身前以友善方式对待幽灵。",
+            "Treat the Spectre kindly before possession."
+          ]
+        }
+      ],
+      "ref": "dragon:1558-1567,2235-2236"
+    },
+    "iD6W-61Ylw3g89wueL2GU": {
+      "requires": [
+        {
+          "name": "spectreHostile",
+          "value": true,
+          "label": [
+            "附身前先刺向或抓住幽灵。",
+            "Attack or grab the Spectre before possession."
+          ]
+        }
+      ],
+      "ref": "dragon:1558-1570"
+    },
+    "rSX6caOpoeO_s7t-4lS7s": {
+      "set": {
+        "wraithConsent": false,
+        "blade": false
+      },
+      "ref": "wraith_start:9,721"
+    },
+    "i-qFdIgiXpRURSh9yIie7": {
+      "set": {
+        "wraithConsent": true
+      },
+      "ref": "wraith_start:830-846"
+    },
+    "F5EW-VcYxzl1Ac-uuThMQ": {
+      "set": {
+        "wraithConsent": false
+      },
+      "ref": "wraith_start:851-867"
+    },
+    "AJjOPlWf-VM19Ckb8dh9p": {
+      "ref": "adversary_1_shared:364-365,922-923,2709-2716,2779,2858-2859",
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀",
+            "You need the blade."
+          ]
+        }
+      ],
+      "set": {
+        "needleVoice": "skeptic"
+      }
+    },
+    "PETp8xGjuS7RR-SG9H-7g": {
+      "ref": "adversary_1_shared:1059-1061,2683-2684",
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀",
+            "You need the blade."
+          ]
+        }
+      ],
+      "set": {
+        "needleVoice": "hunted"
+      }
+    },
+    "-2H7UA3W8AhZsb3Tpwf5o": {
+      "ref": "adversary_1_shared:2587-2588,2683-2684",
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀",
+            "You need the blade."
+          ]
+        }
+      ],
+      "set": {
+        "needleVoice": "hunted"
+      }
+    },
+    "r-5EUurBxs0fKyYwaXEPC": {
+      "ref": "adversary_2_start:9",
+      "set": {
+        "blade": false
+      }
+    },
+    "n_o8MSRe5WxoB92ppH7dx": {
+      "ref": "adversary_2_start:354-357",
+      "set": {
+        "blade": true
+      }
+    },
+    "9eRg6yLbULvl7Z3Ymmeck": {
+      "ref": "adversary_2_start:9,354-356",
+      "set": {
+        "blade": false
+      }
+    },
+    "zM12AK6zaOLoAJLwlEtOA": {
+      "ref": "adversary_2_start:596-626",
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀",
+            "You need the blade."
+          ]
+        }
+      ]
+    },
+    "ugL-391H1wCjuEck1GyyZ": {
+      "ref": "adversary_2_start:596-626",
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "需要空手",
+            "You need to be unarmed."
+          ]
+        }
+      ]
+    },
+    "-3dAqY7xH5usj2MXgCWEh": {
+      "ref": "adversary_2_start:673,749-750,800-801",
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀",
+            "You need the blade."
+          ]
+        }
+      ]
+    },
+    "8nJoa5HFpJbz_-139zg5A": {
+      "ref": "adversary_2_start:950,966,1127",
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "需要空手",
+            "You need to be unarmed."
+          ]
+        }
+      ]
+    },
+    "INaStk8-T8dK_9oenlqWy": {
+      "ref": "adversary_2_start:950,966-989,1289-1308,1558,1764",
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀",
+            "You need the blade."
+          ]
+        },
+        {
+          "name": "needleVoice",
+          "value": "hunted",
+          "label": [
+            "需要被害者之声",
+            "You need the Voice of the Hunted."
+          ]
+        }
+      ]
+    },
+    "eoxkuYkJZ_qCWD4J0wjZH": {
+      "ref": "adversary_2_start:1289-1308,1539",
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀",
+            "You need the blade."
+          ]
+        },
+        {
+          "name": "needleVoice",
+          "value": "hunted",
+          "label": [
+            "需要被害者之声",
+            "You need the Voice of the Hunted."
+          ]
+        }
+      ]
+    },
+    "HoCRJQpctGNQmtLmWYrUW": {
+      "ref": "adversary_2_start:1127-1128,1252-1270",
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "需要空手",
+            "You need to be unarmed."
+          ]
+        },
+        {
+          "name": "needleVoice",
+          "value": "skeptic",
+          "label": [
+            "需要怀疑之声",
+            "You need the Voice of the Skeptic."
+          ]
+        }
+      ]
+    },
+    "ufHorbq_mNuCRhEwqKnH2": {
+      "ref": "adversary_2_start:1276-1284,1062-1064",
+      "requires": [
+        {
+          "name": "needleVoice",
+          "value": "skeptic",
+          "label": [
+            "需要怀疑之声",
+            "You need the Voice of the Skeptic."
+          ]
+        }
+      ]
+    },
+    "9tvMqTF0HKKYGVlE09Alj": {
+      "ref": "adversary_2_start:966-989,1062-1064",
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "需要空手",
+            "You need to be unarmed."
+          ]
+        },
+        {
+          "name": "needleVoice",
+          "value": "skeptic",
+          "label": [
+            "需要怀疑之声",
+            "You need the Voice of the Skeptic."
+          ]
+        }
+      ],
+      "set": {
+        "blade": true
+      }
+    },
+    "fARJziNwDlMHydv6LXRNF": {
+      "ref": "adversary_2_start:1127-1128,1196-1198",
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "需要空手",
+            "You need to be unarmed."
+          ]
+        },
+        {
+          "name": "needleVoice",
+          "value": "hunted",
+          "label": [
+            "需要被害者之声",
+            "You need the Voice of the Hunted."
+          ]
+        }
+      ]
+    },
+    "DPR2ltX-sfOYfvEFNq_mw": {
+      "ref": "adversary_2_start:1252-1274,1397,1404",
+      "requires": [
+        {
+          "name": "needleVoice",
+          "value": "skeptic",
+          "label": [
+            "需要怀疑之声",
+            "You need the Voice of the Skeptic."
+          ]
+        }
+      ]
+    },
+    "LX0anvC-reM0ouHseoIX1": {
+      "ref": "tower_1_convo:435-439",
+      "set": {
+        "blade": true
+      }
+    },
+    "eEyBv8wcuCHuHwO-VQ7qr": {
+      "ref": "tower_1_convo:435-439",
+      "set": {
+        "blade": true
+      }
+    },
+    "Pl4pKQYLtIo4oF6hnFnp2": {
+      "ref": "tower_1_convo:435-439,640-643,669",
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀",
+            "You need the blade."
+          ]
+        }
+      ]
+    },
+    "Fe2Vi_z_jeycVa1L1q-Bx": {
+      "set": {
+        "blade": false,
+        "damselCabinBladeTaken": false
+      },
+      "ref": "damsel_1_start:2,318"
+    },
+    "WHYIJm-QXmReagY-1Y2L9": {
+      "set": {
+        "blade": true,
+        "damselCabinBladeTaken": true
+      },
+      "ref": "damsel_1_start:442-444"
+    },
+    "KjN4rxSPBeQOf9QXG3xRD": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "进入地下室前从桌上拿刀",
+            "Take the blade from the table before going downstairs"
+          ]
+        }
+      ],
+      "ref": "damsel_1_encounter:216-240"
+    },
+    "OWNVds0Mu5yxlab4I4GDI": {
+      "set": {
+        "blade": false
+      },
+      "ref": "damsel_1_encounter:1064,1087-1089"
+    },
+    "9VMQ5U8ZGQeecqYg6UC4x": {
+      "requires": [
+        {
+          "name": "damselCabinBladeTaken",
+          "value": false,
+          "label": [
+            "最初下楼时把刀留在桌上",
+            "Leave the blade on the table when you first go downstairs"
+          ]
+        }
+      ],
+      "set": {
+        "blade": true
+      },
+      "ref": "damsel_1_encounter:1261,1281,1289"
+    },
+    "asJ3-BrheXrxkmJj72Q6A": {
+      "set": {
+        "cageTossAllowed": false
+      },
+      "ref": "prisoner_1_encounter:1695-1705;cage:49-59"
+    },
+    "flt4CujLip7CsTPRRtesP": {
+      "set": {
+        "cageTossAllowed": true
+      },
+      "ref": "prisoner_1_encounter:1695-1696;cage:49-51,309"
+    },
+    "2ixeux8U_QmtQhUz8IgO3": {
+      "set": {
+        "cageTossAllowed": true
+      },
+      "ref": "prisoner_1_encounter:1695-1696;cage:49-51,309"
+    },
+    "v_-YE4beKTqiTNDVY9Qz0": {
+      "set": {
+        "cageTossAllowed": true
+      },
+      "ref": "prisoner_1_encounter:1704-1705;cage:53-55,309"
+    },
+    "haS7eoSHTPZyh8JK7xf9G": {
+      "set": {
+        "cageTossAllowed": true
+      },
+      "ref": "prisoner_1_encounter:1704-1705;cage:53-55,309"
+    },
+    "NWqWAC_F4g_3_9XtZBDjO": {
+      "set": {
+        "blade": true
+      },
+      "ref": "cage:61-64"
+    },
+    "zzQ22ynYOqeSqrfQAL_ZN": {
+      "requires": [
+        {
+          "name": "cageTossAllowed",
+          "value": true,
+          "label": [
+            "让崩坏之声或受骗之声同行",
+            "Enter with the Broken or the Cheated"
+          ]
+        }
+      ],
+      "set": {
+        "blade": false
+      },
+      "ref": "cage:295,309,327-383"
+    },
+    "KofrtLa1DbFiKqQewyNxv": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "在林间把刀扔掉",
+            "Discard the blade in the woods"
+          ]
+        }
+      ],
+      "ref": "cage:978"
+    },
+    "PZUdGu6E3pLmS08d2ge_y": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "在林间把刀扔掉",
+            "Discard the blade in the woods"
+          ]
+        }
+      ],
+      "ref": "cage:978"
+    },
+    "juvI8PIOJmFvvK4YfxzcL": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "保留手中的利刃",
+            "Keep the blade in hand"
+          ]
+        }
+      ],
+      "ref": "cage:1012,1018"
+    },
+    "XxjSAdSqh890GtUfw61XG": {
+      "set": {
+        "blade": false
+      },
+      "ref": "cage:1201-1203,1344-1346",
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "手中仍有刀",
+            "Still holding the blade"
+          ]
+        }
+      ]
+    },
+    "Za5Kf5-NSFCIg52IvZBqx": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀",
+            "Requires the blade"
+          ]
+        }
+      ],
+      "ref": "beast_1_encounter:385,408-416"
+    },
+    "ZgWFMrfXnE3tyqt5ncfFK": {
+      "set": {
+        "razorSecondChapterBlade": true
+      },
+      "ref": "razor_1_start:440-442"
+    },
+    "JmZrASwZu8d3BXPp6KMtp": {
+      "set": {
+        "razorSecondChapterBlade": false
+      },
+      "ref": "razor_1_start:453-459"
+    },
+    "FD1v6WGFq0dcy61gnLSIL": {
+      "requires": [
+        {
+          "name": "razorSecondChapterBlade",
+          "value": true,
+          "label": [
+            "在剃刀第二章拿刀",
+            "Take the blade in the Razor’s Chapter II."
+          ]
+        }
+      ],
+      "ref": "razor_1_start:440-442; razor_1_basement:458-459"
+    },
+    "MeT7_Ijs-VaKnlYSyql27": {
+      "requires": [
+        {
+          "name": "razorSecondChapterBlade",
+          "value": false,
+          "label": [
+            "在剃刀第二章空手下楼",
+            "Go downstairs unarmed in the Razor’s Chapter II."
+          ]
+        }
+      ],
+      "ref": "razor_2_start:13-20"
+    },
+    "58E4A8V700aWM2qtO7kSY": {
+      "requires": [
+        {
+          "name": "razorSecondChapterBlade",
+          "value": true,
+          "label": [
+            "在剃刀第二章拿刀",
+            "Take the blade in the Razor’s Chapter II."
+          ]
+        }
+      ],
+      "ref": "razor_2_start:13-20"
+    },
+    "Pw20gmrGbeXNTMDJusG2w": {
+      "set": {
+        "razorThirdChapterBlade": true
+      },
+      "ref": "razor_2_start:118-119"
+    },
+    "qQAybMEVg8Irul2rqO0wB": {
+      "set": {
+        "razorThirdChapterBlade": false
+      },
+      "ref": "razor_2_start:126-136; razor_2_start:13-20,126-136",
+      "requires": [
+        {
+          "name": "razorSecondChapterBlade",
+          "value": false,
+          "label": [
+            "在剃刀第二章空手下楼",
+            "Go downstairs unarmed in the Razor’s Chapter II."
+          ]
+        }
+      ]
+    },
+    "lpknF7VKU0nhjTNZhLTgd": {
+      "requires": [
+        {
+          "name": "razorThirdChapterBlade",
+          "value": false,
+          "label": [
+            "在剃刀第三章空手继续",
+            "Continue unarmed in the Razor’s Chapter III."
+          ]
+        },
+        {
+          "name": "razorSecondChapterBlade",
+          "value": false,
+          "label": [
+            "在剃刀第二章空手下楼",
+            "Go downstairs unarmed in the Razor’s Chapter II."
+          ]
+        }
+      ],
+      "ref": "razor_2_start:279-284; razor_final:19-40; razor_2_start:13-20,126-136"
+    },
+    "PJHMz_ueB1gXeWq5M_yPL": {
+      "requires": [
+        {
+          "name": "razorThirdChapterBlade",
+          "value": true,
+          "label": [
+            "在剃刀第三章持刀继续",
+            "Continue armed in the Razor’s Chapter III."
+          ]
+        },
+        {
+          "name": "razorSecondChapterBlade",
+          "value": true,
+          "label": [
+            "在剃刀第二章拿刀",
+            "Take the blade in the Razor’s Chapter II."
+          ]
+        }
+      ],
+      "ref": "razor_2_start:279-284; razor_2_nexus:1476-1477; razor_final:19-40; razor_2_start:13-20,126-136"
+    },
+    "7lkzmL3DGO8vquBqd3-oZ": {
+      "requires": [
+        {
+          "name": "razorThirdChapterBlade",
+          "value": false,
+          "label": [
+            "走空手的第四章路线",
+            "Follow the unarmed Chapter IV route."
+          ]
+        }
+      ],
+      "ref": "razor_2_nexus:2732; razor_final:6,246-249,434,448-449"
+    },
+    "e1IKecCQjKvmV5LCl3GHj": {
+      "requires": [
+        {
+          "name": "razorThirdChapterBlade",
+          "value": true,
+          "label": [
+            "走持刀的第四章路线",
+            "Follow the armed Chapter IV route."
+          ]
+        }
+      ],
+      "ref": "razor_2_nexus:1476-1477; razor_final:246-249,316,322"
+    },
+    "2Fp3K3jIn9b1hXJh8WaYJ": {
+      "set": {
+        "blade": true
+      },
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "此时需要空手。",
+            "Be unarmed at this point."
+          ]
+        },
+        {
+          "name": "needleVoice",
+          "value": "hunted",
+          "label": [
+            "带被害者之声进入针眼。",
+            "Enter the Needle with the Hunted."
+          ]
+        }
+      ],
+      "ref": "adversary_2_start:966-988,1442-1516"
+    },
+    "0yJuilllQHTc4cHuO4acJ": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "此时需要持刀。",
+            "Have the blade at this point."
+          ]
+        }
+      ],
+      "ref": "witch_2_start:882,1336-1344"
+    },
+    "SZY6guCVO4-nj_6W7i48-": {
+      "set": {
+        "openingHesitated": true
+      },
+      "ref": "basement_1_knife:269-272"
+    },
+    "dH8VcEhvpUAUtPPdYa9xl": {
+      "set": {
+        "openingKeptBlade": true
+      },
+      "ref": "basement_1_knife:304-305"
+    },
+    "VRykI09i_nOn3g-3gYS2e": {
+      "set": {
+        "openingAttacked": true
+      },
+      "ref": "basement_1_knife:373-374,555"
+    },
+    "S0ndk-6PSyMX7itLlN325": {
+      "set": {
+        "openingHesitated": false,
+        "openingKeptBlade": false,
+        "openingAttacked": false
+      },
+      "ref": "basement_1_knife:269-272,304-305,373-374"
+    },
+    "sM78WghOzVbFAk6-QZi4j": {
+      "requires": [
+        {
+          "name": "razorSecondChapterBlade",
+          "value": true,
+          "label": [
+            "第二章拿刀",
+            "Take the blade in Chapter II."
+          ]
+        }
+      ],
+      "ref": "razor_1_basement:443-459,620,656; razor_2_start:13-20"
+    },
+    "T4FYPnaCuY4I5a8xxk1ew": {
+      "requires": [
+        {
+          "name": "razorSecondChapterBlade",
+          "value": true,
+          "label": [
+            "第二章拿刀",
+            "Take the blade in Chapter II."
+          ]
+        }
+      ],
+      "ref": "razor_1_basement:443-459,620,656; razor_2_start:13-20"
+    },
+    "J4zifVbWVJSmtAhinVNyc": {
+      "requires": [
+        {
+          "name": "razorSecondChapterBlade",
+          "value": false,
+          "label": [
+            "第二章空手",
+            "Go unarmed in Chapter II."
+          ]
+        }
+      ],
+      "ref": "razor_1_basement:443-459,620,656; razor_2_start:13-20"
+    },
+    "l6fRPbBHrP48TDz7ge0lO": {
+      "requires": [
+        {
+          "name": "razorSecondChapterBlade",
+          "value": false,
+          "label": [
+            "第二章空手",
+            "Go unarmed in Chapter II."
+          ]
+        }
+      ],
+      "ref": "razor_1_basement:443-459,620,656; razor_2_start:13-20"
+    },
+    "VQSka_JQveSx0DeW1wlMO": {
+      "requires": [
+        {
+          "name": "razorSecondChapterBlade",
+          "value": true,
+          "label": [
+            "第二章拿刀",
+            "Take the blade in Chapter II."
+          ]
+        }
+      ],
+      "ref": "razor_1_basement:443-459,620,656; razor_2_start:13-20"
+    },
+    "VkyyepLAp1T2kM1nqJxqS": {
+      "requires": [
+        {
+          "name": "razorSecondChapterBlade",
+          "value": false,
+          "label": [
+            "第二章空手",
+            "Go unarmed in Chapter II."
+          ]
+        }
+      ],
+      "ref": "razor_1_basement:443-459,620,656; razor_2_start:13-20"
+    },
+    "CEXXwBBwCycr_949J-hhH": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "在小屋拿刀后，让女巫先上楼。",
+            "Take the blade in the cabin and let the Witch go first."
+          ]
+        }
+      ],
+      "ref": "witch_1_encounter:1159-1168,1190-1206"
+    },
+    "vMxAJ3zxJ9xrxRRQTDF4E": {
+      "set": {
+        "cageTossAllowed": false
+      },
+      "ref": "prisoner_1_encounter:1701-1702; cage:49-59"
+    },
+    "JL66bbw_KgAAQwZDtOFnx": {
+      "requires": [
+        {
+          "name": "cageTossAllowed",
+          "value": false,
+          "label": [
+            "在囚徒章亲自结束虚假结局，带偏执之声进入。",
+            "End the false ending yourself to bring the Paranoid."
+          ]
+        }
+      ],
+      "ref": "cage:49-59,755-762,802-804"
+    },
+    "beyr4DiiojFepvNV9QuLi": {
+      "requires": [
+        {
+          "name": "cageTossAllowed",
+          "value": true,
+          "label": [
+            "带崩坏或受骗之声进入。",
+            "Enter with the Broken or the Cheated."
+          ]
+        }
+      ],
+      "ref": "cage:49-59,755-762"
+    },
+    "9U0SO-t0Rq1v5m6FuV_3H": {
+      "set": {
+        "finaleOffer": false
+      },
+      "ref": "felina_fight_0_staging:544-546,553,569,599-603"
+    },
+    "s7ghkDFo42iDweV1BvzS2": {
+      "set": {
+        "finaleOffer": true,
+        "blade": false
+      },
+      "ref": "felina_violence:114-120; felina_cabin_start:38,148"
+    },
+    "i11LwhLvt4YmZw2Axw4rh": {
+      "set": {
+        "blade": false
+      },
+      "ref": "felina_cabin_start:148-157; felina_cabin_strange:149,194"
+    },
+    "YV_WN75kDJjejWRQbZMkf": {
+      "set": {
+        "blade": true
+      },
+      "requires": [
+        {
+          "name": "finaleOffer",
+          "value": false,
+          "label": [
+            "从普通终局进入小屋时可以拿刀",
+            "The blade is available on the ordinary finale cabin route."
+          ]
+        }
+      ],
+      "ref": "felina_cabin_start:148-149; felina_cabin_strange:149-151"
+    },
+    "gw6TAkxjr_Un8ZuBkEcUv": {
+      "requires": [
+        {
+          "name": "damselQuestions",
+          "min": 3,
+          "label": [
+            "继续追问她的愿望，直到第三次简化",
+            "Keep asking what she wants until the third simplification"
+          ]
+        }
+      ],
+      "ref": "damsel_1_encounter:541-556,587-588"
+    },
+    "ubRrwg0XyrTpxGITGfGyK": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀。",
+            "You need the blade."
+          ]
+        }
+      ],
+      "set": {
+        "needleVoice": "hunted"
+      },
+      "ref": "adversary_1_shared:1063-1083,1249-1271,1303,1353,1366"
+    },
+    "4u0r5rgH6hLVzoRQxqgIT": {
+      "set": {
+        "apotheosisPushed": false
+      },
+      "ref": "apotheosis_pristine:1411"
+    },
+    "s6j7lXTi-a5mOdvHPDTth": {
+      "set": {
+        "apotheosisPushed": true
+      },
+      "ref": "apotheosis_pristine:1456-1457"
+    },
+    "pKWgnPe3DAfVTwcHRcZCx": {
+      "set": {
+        "blade": false
+      },
+      "ref": "nightmare_encounter:400-410"
+    },
+    "v-zls7PdaTgzoo6Yy5nZw": {
+      "set": {
+        "blade": false
+      },
+      "ref": "nightmare_2_start:9"
+    },
+    "ItNT2b-Flr6ulhUuJ4DX1": {
+      "requires": [
+        {
+          "name": "wraithConsent",
+          "value": false,
+          "label": [
+            "仅在没有同意附身时出现。",
+            "After resisting possession."
+          ]
+        }
+      ],
+      "ref": "wraith_start:963-964,1060-1061"
+    },
+    "DATWS7usUIQa8HA95VnsC": {
+      "requires": [
+        {
+          "name": "wraithConsent",
+          "value": false,
+          "label": [
+            "仅在没有同意附身时出现。",
+            "After resisting possession."
+          ]
+        }
+      ],
+      "ref": "wraith_start:963-964,1063-1064"
+    },
+    "YysJEScVt0GYG4YNngbvB": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀反击。",
+            "Counter with the blade."
+          ]
+        },
+        {
+          "name": "wildEncountered",
+          "value": false,
+          "label": [
+            "本轮尚未进入野兽与女巫共用的第三章",
+            "This run has yet to reach the chapter shared by the Beast and the Witch"
+          ]
+        }
+      ],
+      "ref": "beast_1_encounter:811-814,901-902,924-958"
+    },
+    "3OuI9n_RsMLgcziynp771": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "空手转身离开。",
+            "Turn to leave without the blade."
+          ]
+        }
+      ],
+      "set": {
+        "thornUnarmedDeparture": true
+      },
+      "ref": "witch_2_start:867-874,1336-1358,1395,1442-1456"
+    },
+    "QSuj1v9hr_vgOAafjixki": {
+      "requires": [
+        {
+          "name": "thornUnarmedDeparture",
+          "value": true,
+          "label": [
+            "空手离开时被荆棘挡住。",
+            "Leave without the blade and be stopped by the thorns."
+          ]
+        }
+      ],
+      "ref": "witch_2_start:867-874,1395,1442-1456,1586"
+    },
+    "3YNpIHJA0XfU_n9IGHHUv": {
+      "requires": [
+        {
+          "name": "thornUnarmedDeparture",
+          "value": true,
+          "label": [
+            "空手离开时被荆棘挡住。",
+            "Leave without the blade and be stopped by the thorns."
+          ]
+        }
+      ],
+      "ref": "witch_2_start:867-874,1395,1442-1456,1493"
+    },
+    "den-turn-and-leave": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "持刀时，转身离开。",
+            "Turn around and leave while holding the blade."
+          ]
+        }
+      ],
+      "ref": "den_pristine:1080-1081"
+    },
+    "4l9vjD_Qv8Vdft5SOtGpf": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "空手时，回去取刀。",
+            "Go back for the blade when unarmed."
+          ]
+        }
+      ],
+      "ref": "den_pristine:1077-1078"
+    },
+    "KTkGQA381jaxt_2Tqka6d": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "已在林中丢刀",
+            "Discarded the blade in the woods"
+          ]
+        }
+      ],
+      "ref": "cage:978,1274-1289,1799"
+    },
+    "beast-counter-again": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀反击",
+            "Counter with the blade"
+          ]
+        }
+      ],
+      "set": {
+        "denVoice": "stubborn"
+      },
+      "ref": "beast_1_encounter:862-863,960"
+    },
+    "opening-drop-after-fear": {
+      "set": {
+        "openingKeptBlade": false
+      },
+      "ref": "basement_1_knife:356-360"
+    },
+    "bJ6UWdkEHM1O7KuapfDsW": {
+      "set": {
+        "openingKeptBlade": false
+      },
+      "ref": "basement_1_knife:256,356-360"
+    },
+    "beast-counter-after-wild": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀反击",
+            "Counter with the blade"
+          ]
+        },
+        {
+          "name": "wildEncountered",
+          "value": true,
+          "label": [
+            "本轮已进入过荒野",
+            "Visited the Wild during this run"
+          ]
+        }
+      ],
+      "set": {
+        "denVoice": "stubborn"
+      },
+      "ref": "beast_1_encounter:811-814,901-902,924-960"
+    }
+  },
+  "stepConsequences": {
+    "fury-get-up-again": "0PUOmxgEF9l3AyJo7YdKy",
+    "wild-inside-beast": "Ak4okLM55FoWB7fiTx9Fn"
+  }
+}

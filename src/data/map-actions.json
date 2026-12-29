@@ -1,0 +1,3605 @@
+[
+  {
+    "id": "opening-walk-to-cabin",
+    "items": [
+      "zch1_2"
+    ],
+    "title": [
+      "默默走向小屋",
+      "Silently continue to the cabin"
+    ],
+    "detail": [
+      "在林间小路选择「默默走向小屋」。抵达小屋外时解锁记忆。",
+      "Choose “Silently continue to the cabin” on the path in the woods. The memory unlocks when you reach the outside of the cabin."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "script:1625"
+      ]
+    ],
+    "grants": [
+      "script:2040"
+    ]
+  },
+  {
+    "id": "opening-keep-walking-away",
+    "items": [
+      "zch1_2"
+    ],
+    "title": [
+      "继续远离小屋",
+      "Keep walking away from the cabin"
+    ],
+    "detail": [
+      "先选「转身离开」，再选「默默沿着远离小屋的路继续走下去」。继续远离小屋时解锁同一格记忆。",
+      "Choose “Turn around and leave,” then “Quietly continue down the path away from the cabin.” The same memory unlocks as you keep walking away."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "script:1628"
+      ],
+      [
+        "script:1745"
+      ]
+    ],
+    "grants": [
+      "script:1769"
+    ]
+  },
+  {
+    "id": "quiet-proceed-to-cabin",
+    "items": [
+      "ztlq_2"
+    ],
+    "title": [
+      "前往小屋",
+      "Proceed to the cabin"
+    ],
+    "detail": [
+      "在长终之寂的林间小路选择「前往小屋」。选择后立即解锁记忆。",
+      "Choose “Proceed to the cabin” on the path in the Long Quiet. The memory unlocks immediately after that choice."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "begin_quiet:45"
+      ]
+    ],
+    "grants": [
+      "begin_quiet:46"
+    ]
+  },
+  {
+    "id": "finale-sit-with-the-princess",
+    "items": [
+      "zfinale_6"
+    ],
+    "conditions": [
+      "ordinaryFirstVessel"
+    ],
+    "title": [
+      "和她一起坐下来",
+      "Sit with her"
+    ],
+    "detail": [
+      "首位交付陌生人以外的容器。终局交锋中可以逐回合选「保持沉默」。回放结束后选择阻止世界消亡，跟随英雄进入小屋。下楼后和她一起坐下，持刀或空手都能解锁。",
+      "Deliver a vessel other than the Stranger first. You can remain silent each round. After the replays, choose to stop everything from dying and follow the Hero into the cabin. Go downstairs and sit with her, with or without the blade."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "felina_fight_0_staging:387"
+      ],
+      [
+        "felina_fight_0_staging:505"
+      ],
+      [
+        "felina_fight_0_staging:553"
+      ],
+      [
+        "felina_cabin_start:157"
+      ],
+      [
+        "felina_cabin_start:210"
+      ],
+      [
+        "felina_cabin_gentle:53",
+        "felina_cabin_hostile:47"
+      ]
+    ],
+    "grants": [
+      "felina_cabin_gentle:54",
+      "felina_cabin_hostile:48"
+    ]
+  },
+  {
+    "id": "razor-cheated-moves-to-cabin",
+    "items": [
+      "razor_7"
+    ],
+    "title": [
+      "无路可逃 · 直接进入小屋",
+      "No Way Out · Straight to the cabin"
+    ],
+    "detail": [
+      "第二章空手下楼，靠近剃刀尝试解救她。被她杀死后，第三章「无路可逃」开场，受骗者之声直接带你进小屋时解锁。",
+      "Descend unarmed in Chapter II and approach the Razor to free her. After she kills you, the memory unlocks when the Cheated takes you to the cabin at the start of No Way Out."
+    ],
+    "mode": "auto",
+    "steps": [
+      [
+        "razor_1_start:237"
+      ],
+      [
+        "razor_1_start:279"
+      ],
+      [
+        "razor_1_start:453"
+      ],
+      [
+        "razor_1_basement:443"
+      ]
+    ],
+    "grants": [
+      "razor_2_start:48"
+    ],
+    "fromEntry": true
+  },
+  {
+    "id": "razor-cheated-moves-armed",
+    "items": [
+      "razor_7"
+    ],
+    "title": [
+      "军备竞赛 · 直接进入小屋",
+      "The Arms Race · Straight to the cabin"
+    ],
+    "detail": [
+      "第二章拿刀下楼，选择「送公主上路」。被她杀死后，第三章「军备竞赛」开场，受骗者之声直接带你进小屋时解锁。",
+      "Take the blade in Chapter II and try to slay the Princess. After she kills you, the memory unlocks when the Cheated takes you to the cabin at the start of The Arms Race."
+    ],
+    "mode": "auto",
+    "steps": [
+      [
+        "razor_1_start:237"
+      ],
+      [
+        "razor_1_start:279"
+      ],
+      [
+        "razor_1_start:440"
+      ],
+      [
+        "razor_1_start:453"
+      ],
+      [
+        "razor_1_basement:458"
+      ]
+    ],
+    "grants": [
+      "razor_2_start:48"
+    ],
+    "fromEntry": true
+  },
+  {
+    "id": "razor-punch-without-the-blade",
+    "items": [
+      "razor_9"
+    ],
+    "title": [
+      "空手出拳",
+      "Punch her unarmed"
+    ],
+    "detail": [
+      "第二章空手下楼，进入「无路可逃」。第三章逆反之声扔掉刀后，靠近那面镜子并把镜子擦干净。选择「很显然，和她战斗」，再选「也许我们能赢！」。击中公主后解锁。",
+      "Enter No Way Out by going downstairs unarmed in Chapter II. After the Contrarian throws away the blade in Chapter III, approach the mirror and wipe it clean. Choose “We're fighting her, obviously,” then “Maybe we'll win!” The memory unlocks after you land the punch."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "razor_1_start:237"
+      ],
+      [
+        "razor_1_start:279"
+      ],
+      [
+        "razor_1_start:453"
+      ],
+      [
+        "razor_1_basement:443"
+      ],
+      [
+        "razor_2_start:209"
+      ],
+      [
+        "razor_2_start:229"
+      ],
+      [
+        "razor_2_nexus:1538"
+      ],
+      [
+        "razor_2_nexus:1556"
+      ]
+    ],
+    "grants": [
+      "razor_2_nexus:1600"
+    ],
+    "fromEntry": true
+  },
+  {
+    "id": "razor-make-her-blush",
+    "items": [
+      "razor_10"
+    ],
+    "title": [
+      "无路可逃 · 让她脸红",
+      "No Way Out · Make her blush"
+    ],
+    "detail": [
+      "第二章空手下楼并尝试解救剃刀。在「无路可逃」的死亡循环中选择说情话，再夸她漂亮。等她脸红时解锁。",
+      "Descend unarmed and try to free the Razor in Chapter II. In No Way Out, choose to flirt during the death loop and tell her she is gorgeous. The memory unlocks when she blushes."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "razor_1_start:237"
+      ],
+      [
+        "razor_1_start:279"
+      ],
+      [
+        "razor_1_start:453"
+      ],
+      [
+        "razor_1_basement:443"
+      ],
+      [
+        "razor_2_start:209"
+      ],
+      [
+        "razor_2_start:229"
+      ],
+      [
+        "razor_2_nexus:1888"
+      ],
+      [
+        "razor_2_nexus:1918"
+      ]
+    ],
+    "grants": [
+      "razor_2_nexus:1996"
+    ],
+    "fromEntry": true
+  },
+  {
+    "id": "razor-flirt-armed",
+    "items": [
+      "razor_10"
+    ],
+    "title": [
+      "军备竞赛 · 让她脸红",
+      "The Arms Race · Make her blush"
+    ],
+    "detail": [
+      "第二章拿刀下楼并攻击剃刀。在「军备竞赛」的死亡循环中选择说情话，再夸她漂亮。等她脸红时解锁。",
+      "Take the blade downstairs and attack the Razor in Chapter II. In The Arms Race, choose to flirt during the death loop and tell her she is gorgeous. The memory unlocks when she blushes."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "razor_1_start:237"
+      ],
+      [
+        "razor_1_start:279"
+      ],
+      [
+        "razor_1_start:440"
+      ],
+      [
+        "razor_1_start:453"
+      ],
+      [
+        "razor_1_basement:458"
+      ],
+      [
+        "razor_2_start:209"
+      ],
+      [
+        "razor_2_start:229"
+      ],
+      [
+        "razor_2_nexus:489"
+      ],
+      [
+        "razor_2_nexus:515"
+      ]
+    ],
+    "grants": [
+      "razor_2_nexus:604"
+    ],
+    "through": [
+      "58E4A8V700aWM2qtO7kSY"
+    ],
+    "fromEntry": true
+  },
+  {
+    "id": "razor-reveal-final-form",
+    "items": [
+      "razor_12"
+    ],
+    "title": [
+      "空杯 · 最终形态",
+      "The Empty Cup · Final form"
+    ],
+    "detail": [
+      "第二章空手下楼并尝试解救剃刀。第三章「无路可逃」中经历死亡循环。进入第四章「空杯」，等她化作刀刃组成的骨架时自动解锁。",
+      "Go downstairs unarmed in Chapter II and try to free the Razor. Complete the death loop in No Way Out. This unlocks automatically when she becomes a skeleton of blades in The Empty Cup."
+    ],
+    "mode": "auto",
+    "steps": [
+      [
+        "razor_1_start:237"
+      ],
+      [
+        "razor_1_start:279"
+      ],
+      [
+        "razor_1_start:453"
+      ],
+      [
+        "razor_1_basement:443"
+      ],
+      [
+        "razor_2_start:209"
+      ],
+      [
+        "razor_2_start:229"
+      ],
+      [
+        "razor_2_nexus:2026"
+      ],
+      [
+        "razor_2_nexus:2361"
+      ]
+    ],
+    "grants": [
+      "razor_final:211"
+    ],
+    "fromEntry": true
+  },
+  {
+    "id": "razor-final-form-armed",
+    "items": [
+      "razor_12"
+    ],
+    "title": [
+      "相互保证毁灭 · 最终形态",
+      "Mutually Assured Destruction · Final form"
+    ],
+    "detail": [
+      "第二章拿刀下楼并攻击剃刀。第三章「军备竞赛」中经历死亡循环。进入第四章「相互保证毁灭」，等她化作刀刃组成的骨架时自动解锁。",
+      "Take the blade downstairs in Chapter II and attack the Razor. Complete the death loop in The Arms Race. This unlocks automatically when she becomes a skeleton of blades in Mutually Assured Destruction."
+    ],
+    "mode": "auto",
+    "steps": [
+      [
+        "razor_1_start:237"
+      ],
+      [
+        "razor_1_start:279"
+      ],
+      [
+        "razor_1_start:440"
+      ],
+      [
+        "razor_1_start:453"
+      ],
+      [
+        "razor_1_basement:458"
+      ],
+      [
+        "razor_2_start:209"
+      ],
+      [
+        "razor_2_start:229"
+      ],
+      [
+        "razor_2_nexus:869"
+      ],
+      [
+        "razor_2_nexus:1074"
+      ]
+    ],
+    "grants": [
+      "razor_final:211"
+    ],
+    "through": [
+      "58E4A8V700aWM2qtO7kSY",
+      "PJHMz_ueB1gXeWq5M_yPL"
+    ],
+    "fromEntry": true
+  },
+  {
+    "id": "prisoner-enter-cabin",
+    "items": [
+      "prisoner_1"
+    ],
+    "fromEntry": true,
+    "title": [
+      "进入囚徒的小屋",
+      "Enter the Prisoner’s cabin"
+    ],
+    "detail": [
+      "在林间选择前往小屋。到达门外后再次选择「前往小屋」，踏进屋内时获得记忆。",
+      "Proceed to the cabin from the woods. At the entrance, choose to proceed into the cabin. The memory unlocks as you enter."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "prisoner_1_start:241"
+      ],
+      [
+        "prisoner_1_start:284"
+      ]
+    ],
+    "grants": [
+      "prisoner_1_start:302"
+    ]
+  },
+  {
+    "id": "prisoner-enter-basement",
+    "items": [
+      "prisoner_2"
+    ],
+    "fromEntry": true,
+    "title": [
+      "走进囚徒的地下室",
+      "Enter the Prisoner’s basement"
+    ],
+    "detail": [
+      "进入小屋后，从桌上拿起利刃，再选择「走进地下室」。下楼时听完公主和众声的第一段对话即可获得记忆。",
+      "Inside the cabin, take the blade from the table, then choose to enter the basement. The memory unlocks after the first exchange on the stairs."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "prisoner_1_start:241"
+      ],
+      [
+        "prisoner_1_start:284"
+      ],
+      [
+        "prisoner_1_start:451"
+      ],
+      [
+        "prisoner_1_start:464"
+      ]
+    ],
+    "grants": [
+      "prisoner_1_start:573"
+    ]
+  },
+  {
+    "id": "prisoner-check-pockets",
+    "items": [
+      "prisoner_12"
+    ],
+    "fromEntry": true,
+    "title": [
+      "检查口袋",
+      "Check your pockets"
+    ],
+    "detail": [
+      "在林间指出这一幕已经发生过，追问为什么还要听旁白的话。接着谈到公主，追问她怎么可能终结世界，再选「检查口袋」。从口袋里拿出证据信封时获得记忆。",
+      "In the woods, point out that this has already happened and ask why you should listen to the Narrator. Ask about the Princess and how she could end the world, then check your pockets. The memory unlocks when you take out the evidence envelope."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "prisoner_1_start:67"
+      ],
+      [
+        "prisoner_1_start:91"
+      ],
+      [
+        "prisoner_1_start:134"
+      ],
+      [
+        "prisoner_1_start:149"
+      ],
+      [
+        "prisoner_1_start:165"
+      ]
+    ],
+    "grants": [
+      "prisoner_1_start:171"
+    ]
+  },
+  {
+    "id": "damsel-enter-cabin",
+    "items": [
+      "damsel_1"
+    ],
+    "fromEntry": true,
+    "title": [
+      "进入少女的小屋",
+      "Enter the Damsel’s cabin"
+    ],
+    "detail": [
+      "在林间选择前往小屋。到达门外后再次选择「前往小屋」，踏进屋内时获得记忆。",
+      "Proceed to the cabin from the woods. At the entrance, choose to proceed into the cabin. The memory unlocks as you enter."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "damsel_1_start:214"
+      ],
+      [
+        "damsel_1_start:273"
+      ]
+    ],
+    "grants": [
+      "damsel_1_start:290"
+    ]
+  },
+  {
+    "id": "damsel-enter-basement",
+    "items": [
+      "damsel_2"
+    ],
+    "fromEntry": true,
+    "title": [
+      "走进少女的地下室",
+      "Enter the Damsel’s basement"
+    ],
+    "detail": [
+      "进入小屋后，从桌边选择「走进地下室」。下楼时听完公主和众声的第一段对话即可获得记忆。",
+      "Inside the cabin, choose to enter the basement from the table menu. The memory unlocks after the first exchange on the stairs."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "damsel_1_start:214"
+      ],
+      [
+        "damsel_1_start:273"
+      ],
+      [
+        "damsel_1_start:463"
+      ]
+    ],
+    "grants": [
+      "damsel_1_start:514"
+    ]
+  },
+  {
+    "id": "cage-reach-cabin-exterior",
+    "items": [
+      "cage_2"
+    ],
+    "fromEntry": true,
+    "title": [
+      "抵达牢笼的小屋外",
+      "Reach the Cage’s cabin exterior"
+    ],
+    "detail": [
+      "在林间选择「前往小屋」或「沉默地前往小屋」。走到小屋外时即获得记忆。",
+      "In the woods, choose to proceed to the cabin, with or without speaking. The memory unlocks when you reach the outside of the cabin."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "cage:424",
+        "cage:427"
+      ]
+    ],
+    "grants": [
+      "cage:457"
+    ]
+  },
+  {
+    "id": "drowned-grey-reach-cabin-exterior",
+    "items": [
+      "grey_1"
+    ],
+    "origin": "prisoner",
+    "fromEntry": true,
+    "title": [
+      "抵达灰公主的小屋外",
+      "Reach the Grey’s cabin exterior"
+    ],
+    "detail": [
+      "从囚徒进入溺亡的灰公主路线，在林间选择前往小屋。冒雨抵达小屋外时获得记忆。",
+      "Enter the Drowned Grey from the Prisoner and choose to proceed to the cabin. The memory unlocks when you reach the cabin in the rain."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "grey_start:321"
+      ]
+    ],
+    "grants": [
+      "grey_start:404"
+    ]
+  },
+  {
+    "id": "burned-grey-reach-cabin-exterior",
+    "items": [
+      "grey_2"
+    ],
+    "origin": "damsel",
+    "fromEntry": true,
+    "title": [
+      "抵达灰公主的小屋外",
+      "Reach the Grey’s cabin exterior"
+    ],
+    "detail": [
+      "从少女进入烧焦的灰公主路线，在林间选择前往小屋。抵达小屋外时获得记忆。",
+      "Enter the Burned Grey from the Damsel and choose to proceed to the cabin. The memory unlocks when you reach the cabin exterior."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "grey_start:321"
+      ]
+    ],
+    "grants": [
+      "grey_start:418"
+    ]
+  },
+  {
+    "id": "drowned-grey-enter-cabin",
+    "items": [
+      "grey_3"
+    ],
+    "origin": "prisoner",
+    "fromEntry": true,
+    "title": [
+      "进入灰公主的小屋",
+      "Enter the Grey’s cabin"
+    ],
+    "detail": [
+      "从囚徒进入溺亡的灰公主路线。前往小屋，抵达门外后选择进屋。踏进腐朽的小屋时获得记忆。",
+      "Enter the Drowned Grey from the Prisoner. Proceed to the cabin and choose to go inside once you reach the door. The memory unlocks as you enter the decaying cabin."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "grey_start:321"
+      ],
+      [
+        "grey_start:490"
+      ]
+    ],
+    "grants": [
+      "grey_start:510"
+    ]
+  },
+  {
+    "id": "burned-grey-enter-cabin",
+    "items": [
+      "grey_4"
+    ],
+    "origin": "damsel",
+    "fromEntry": true,
+    "title": [
+      "进入灰公主的小屋",
+      "Enter the Grey’s cabin"
+    ],
+    "detail": [
+      "从少女进入烧焦的灰公主路线。前往小屋，抵达门外后选择进屋。踏进屋内时获得记忆。",
+      "Enter the Burned Grey from the Damsel. Proceed to the cabin and choose to go inside once you reach the door. The memory unlocks as you enter."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "grey_start:321"
+      ],
+      [
+        "grey_start:490"
+      ]
+    ],
+    "grants": [
+      "grey_start:518"
+    ]
+  },
+  {
+    "id": "drowned-grey-descend-stairs",
+    "items": [
+      "grey_5"
+    ],
+    "origin": "prisoner",
+    "fromEntry": true,
+    "title": [
+      "继续走下楼梯",
+      "Proceed down the stairs"
+    ],
+    "detail": [
+      "在溺亡的灰公主路线进屋后，靠近镜子并把它擦干净。走进地下室，再选「继续下楼」。走到楼梯底端时获得记忆。",
+      "In the Drowned Grey, go inside, approach the mirror and wipe it clean. Enter the basement and choose to proceed down the stairs. The memory unlocks at the bottom of the stairs."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "grey_start:321"
+      ],
+      [
+        "grey_start:490"
+      ],
+      [
+        "grey_start:616"
+      ],
+      [
+        "grey_start:644"
+      ],
+      [
+        "grey_start:668"
+      ],
+      [
+        "grey_start:758"
+      ]
+    ],
+    "grants": [
+      "grey_start:764"
+    ]
+  },
+  {
+    "id": "burned-grey-descend-stairs",
+    "items": [
+      "grey_6"
+    ],
+    "origin": "damsel",
+    "fromEntry": true,
+    "title": [
+      "继续走下楼梯",
+      "Proceed down the stairs"
+    ],
+    "detail": [
+      "在烧焦的灰公主路线进屋后，靠近镜子并把它擦干净。走进地下室，再选「继续下楼」。走到楼梯底端时获得记忆。",
+      "In the Burned Grey, go inside, approach the mirror and wipe it clean. Enter the basement and choose to proceed down the stairs. The memory unlocks at the bottom of the stairs."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "grey_start:321"
+      ],
+      [
+        "grey_start:490"
+      ],
+      [
+        "grey_start:616"
+      ],
+      [
+        "grey_start:644"
+      ],
+      [
+        "grey_start:668"
+      ],
+      [
+        "grey_start:758"
+      ]
+    ],
+    "grants": [
+      "grey_start:776"
+    ]
+  },
+  {
+    "id": "happy-proceed-upstairs",
+    "items": [
+      "happy_2"
+    ],
+    "fromEntry": true,
+    "title": [
+      "走上楼梯",
+      "Proceed up the stairs"
+    ],
+    "detail": [
+      "在地下室选择「靠近那面镜子」，然后「伸出手」。等选项出现后选择「走上楼梯」，来到楼上时获得记忆。",
+      "Downstairs, approach the mirror and choose to reach forward. When the option appears, choose to proceed up the stairs. The memory unlocks as you arrive upstairs."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "happily_ever_after:181"
+      ],
+      [
+        "happily_ever_after:251"
+      ],
+      [
+        "happily_ever_after:387"
+      ]
+    ],
+    "grants": [
+      "happily_ever_after:391"
+    ]
+  },
+  {
+    "id": "den-reach-cabin-exterior",
+    "items": [
+      "den_1"
+    ],
+    "fromEntry": true,
+    "title": [
+      "抵达巢穴的小屋外",
+      "Reach the Den’s cabin exterior"
+    ],
+    "detail": [
+      "在巢穴章的林间选择「前往小屋」或「沉默地前往小屋」。走到小屋外时即获得记忆。",
+      "In the Den’s woods, choose to proceed to the cabin, with or without speaking. The memory unlocks when you reach the outside of the cabin."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "beast_2:186",
+        "beast_2:189"
+      ]
+    ],
+    "grants": [
+      "beast_2:218"
+    ]
+  },
+  {
+    "id": "thorn-reach-cabin-exterior",
+    "items": [
+      "thorn_2"
+    ],
+    "fromEntry": true,
+    "title": [
+      "抵达棘刺的小屋外",
+      "Reach the Thorn’s cabin exterior"
+    ],
+    "detail": [
+      "在棘刺章的林间选择「前往小屋」或「沉默地前往小屋」。走到小屋外时即获得记忆。",
+      "In the Thorn’s woods, choose to proceed to the cabin, with or without speaking. The memory unlocks when you reach the outside of the cabin."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "witch_2_start:242",
+        "witch_2_start:245"
+      ]
+    ],
+    "grants": [
+      "witch_2_start:275"
+    ]
+  },
+  {
+    "id": "thorn-enter-cabin",
+    "items": [
+      "thorn_3"
+    ],
+    "fromEntry": true,
+    "title": [
+      "进入棘刺的小屋",
+      "Enter the Thorn’s cabin"
+    ],
+    "detail": [
+      "从林间前往小屋。到达门外后再次选择「前往小屋」，踏进屋内时获得记忆。",
+      "Proceed to the cabin from the woods. At the entrance, choose to proceed into the cabin. The memory unlocks as you enter."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "witch_2_start:242",
+        "witch_2_start:245"
+      ],
+      [
+        "witch_2_start:306"
+      ]
+    ],
+    "grants": [
+      "witch_2_start:318"
+    ]
+  },
+  {
+    "id": "adversary-enter-cabin",
+    "items": [
+      "adversary_1"
+    ],
+    "fromEntry": true,
+    "title": [
+      "走进对手的小屋",
+      "Enter the Adversary’s cabin"
+    ],
+    "detail": [
+      "穿过树林来到小屋外，听完旁白的提醒后选「前往小屋」。进入小屋时解锁。",
+      "Follow the path to the cabin. After the Narrator’s warning, choose “Proceed into the cabin” to unlock the memory as you enter."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "adversary_1_start:244"
+      ],
+      [
+        "adversary_1_start:290"
+      ]
+    ],
+    "grants": [
+      "adversary_1_start:308"
+    ]
+  },
+  {
+    "id": "adversary-descend-stairs",
+    "items": [
+      "adversary_2"
+    ],
+    "fromEntry": true,
+    "title": [
+      "走进地下室",
+      "Enter the basement"
+    ],
+    "detail": [
+      "在桌边选「走进地下室」。沿狭窄石阶走下时，听完公主和旁白的交谈便解锁。",
+      "At the table, choose “Enter the basement.” The memory unlocks on the narrow stone stairs, after the Princess and the Narrator speak."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "adversary_1_start:244"
+      ],
+      [
+        "adversary_1_start:290"
+      ],
+      [
+        "adversary_1_start:469"
+      ]
+    ],
+    "grants": [
+      "adversary_1_start:510"
+    ]
+  },
+  {
+    "id": "adversary-wait-upstairs",
+    "items": [
+      "adversary_4"
+    ],
+    "fromEntry": true,
+    "title": [
+      "回到楼上等公主追来",
+      "Wait upstairs for the Princess"
+    ],
+    "detail": [
+      "空手下楼，再选「上楼取回利刃」。在楼上提出留在这里，然后坚持留下或离开。等她把地下室的门撞裂时解锁。",
+      "Go downstairs unarmed and choose to go back for the blade. Suggest staying upstairs, then insist on staying or leaving. The memory unlocks when she starts breaking through the basement doors."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "adversary_1_start:244"
+      ],
+      [
+        "adversary_1_start:290"
+      ],
+      [
+        "adversary_1_start:469"
+      ],
+      [
+        "adversary_1_shared:344"
+      ],
+      [
+        "adversary_1_shared:1990"
+      ],
+      [
+        "adversary_1_shared:2023",
+        "adversary_1_shared:2054"
+      ]
+    ],
+    "grants": [
+      "adversary_1_shared:1236"
+    ]
+  },
+  {
+    "id": "adversary-insist-on-freeing-her",
+    "items": [
+      "adversary_14"
+    ],
+    "fromEntry": true,
+    "title": [
+      "再次选择放公主自由",
+      "Try again to free the Princess"
+    ],
+    "detail": [
+      "持刀提出尝试放公主自由。旁白阻拦时坚持一次，随后再选「放公主自由」。冲向她时，等她说完对你的反应便解锁。",
+      "With the blade, offer to free the Princess. Insist when the Narrator intervenes, then choose “Free the Princess” again. The memory unlocks as you rush toward her and she reacts."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "adversary_1_start:244"
+      ],
+      [
+        "adversary_1_start:290"
+      ],
+      [
+        "adversary_1_start:458"
+      ],
+      [
+        "adversary_1_start:469"
+      ],
+      [
+        "adversary_1_shared:128"
+      ],
+      [
+        "adversary_1_shared:208"
+      ],
+      [
+        "adversary_1_shared:364"
+      ],
+      [
+        "adversary_1_shared:2709"
+      ],
+      [
+        "adversary_1_shared:2779"
+      ]
+    ],
+    "grants": [
+      "adversary_1_shared:2817"
+    ]
+  },
+  {
+    "id": "tower-enter-cabin",
+    "items": [
+      "tower_1"
+    ],
+    "fromEntry": true,
+    "title": [
+      "走进塔楼的小屋",
+      "Enter the Tower’s cabin"
+    ],
+    "detail": [
+      "穿过树林来到小屋外，等旁白和崩坏的声音说完，再选「前往小屋」。进入小屋时解锁。",
+      "Follow the path to the cabin. After the Narrator and the Voice of the Broken finish speaking, choose “Proceed into the cabin” to unlock the memory as you enter."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "tower_1_start:235"
+      ],
+      [
+        "tower_1_start:296"
+      ]
+    ],
+    "grants": [
+      "tower_1_start:316"
+    ]
+  },
+  {
+    "id": "tower-descend-spiral-stairs",
+    "items": [
+      "tower_2"
+    ],
+    "fromEntry": true,
+    "title": [
+      "走下螺旋楼梯",
+      "Descend the spiral stairs"
+    ],
+    "detail": [
+      "在桌边选「走进地下室」，再选「继续走下楼梯」。到达阶梯底部、进入神殿般的大厅时解锁。",
+      "Choose “Enter the basement,” then “Continue down the stairs.” The memory unlocks when you reach the temple-like room at the foot of the staircase."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "tower_1_start:235"
+      ],
+      [
+        "tower_1_start:296"
+      ],
+      [
+        "tower_1_start:480"
+      ],
+      [
+        "tower_1_start:540"
+      ]
+    ],
+    "grants": [
+      "tower_1_start:550"
+    ]
+  },
+  {
+    "id": "needle-awaken-in-woods",
+    "items": [
+      "needle_1"
+    ],
+    "fromEntry": true,
+    "title": [
+      "在针眼的树林醒来",
+      "Awaken in the Needle’s woods"
+    ],
+    "detail": [
+      "进入针眼后，章节标题淡出，画面切到林间小路。此时自动解锁。",
+      "After you enter the Eye of the Needle, the chapter title fades into the woodland path and the memory unlocks automatically."
+    ],
+    "mode": "auto",
+    "steps": [],
+    "grants": [
+      "adversary_2_start:30"
+    ]
+  },
+  {
+    "id": "needle-approach-cabin",
+    "items": [
+      "needle_2"
+    ],
+    "fromEntry": true,
+    "title": [
+      "前往针眼的小屋",
+      "Approach the Needle’s cabin"
+    ],
+    "detail": [
+      "在林间选「前往小屋」或「沉默地前往小屋」。刚到小屋外时解锁。",
+      "On the woodland path, choose to proceed to the cabin or proceed in silence. The memory unlocks when you reach the exterior."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "adversary_2_start:181",
+        "adversary_2_start:184"
+      ]
+    ],
+    "grants": [
+      "adversary_2_start:217"
+    ]
+  },
+  {
+    "id": "needle-enter-cabin",
+    "items": [
+      "needle_3"
+    ],
+    "fromEntry": true,
+    "title": [
+      "走进针眼的小屋",
+      "Enter the Needle’s cabin"
+    ],
+    "detail": [
+      "到达小屋外后，选「前往小屋」。跨过门槛、画面切到屋里时解锁。",
+      "Outside the cabin, choose “Proceed into the cabin.” The memory unlocks as you cross the threshold and the scene cuts inside."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "adversary_2_start:184"
+      ],
+      [
+        "adversary_2_start:250"
+      ]
+    ],
+    "grants": [
+      "adversary_2_start:270"
+    ]
+  },
+  {
+    "id": "needle-reach-basement-landing",
+    "items": [
+      "needle_4"
+    ],
+    "fromEntry": true,
+    "title": [
+      "到达地下室底部",
+      "Reach the basement landing"
+    ],
+    "detail": [
+      "靠近镜子，擦净或砸碎它以打开通道，再选「继续爬向地下室的底部」。到达底部时解锁。",
+      "Approach the mirror and wipe or smash it to open the way. Choose “Continue to the basement landing.” The memory unlocks at the bottom."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "adversary_2_start:184"
+      ],
+      [
+        "adversary_2_start:250"
+      ],
+      [
+        "adversary_2_start:372"
+      ],
+      [
+        "adversary_2_start:419",
+        "adversary_2_start:429"
+      ],
+      [
+        "adversary_2_start:536"
+      ]
+    ],
+    "grants": [
+      "adversary_2_start:560"
+    ]
+  },
+  {
+    "id": "fury-descend-stairs",
+    "items": [
+      "fury_2"
+    ],
+    "fromEntry": true,
+    "title": [
+      "走到地下室底部",
+      "Reach the bottom of the stairs"
+    ],
+    "detail": [
+      "在愤怒的小屋选「靠近那面镜子」并「把镜子擦干净」，随后选「继续走下楼梯」。无论由对手或塔楼进入，到达楼梯底部时都会解锁。",
+      "In the Fury’s cabin, approach the mirror and wipe it clean, then choose “Continue down the stairs.” The memory unlocks at the foot of the stairs from either entrance."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "fury_start:301"
+      ],
+      [
+        "fury_start:371"
+      ],
+      [
+        "fury_start:594"
+      ],
+      [
+        "fury_start:659"
+      ],
+      [
+        "fury_start:793"
+      ]
+    ],
+    "grants": [
+      "fury_start:800"
+    ]
+  },
+  {
+    "id": "fury-endure-repeated-unraveling",
+    "items": [
+      "fury_4"
+    ],
+    "origin": "adversary",
+    "fromEntry": true,
+    "title": [
+      "撑过反复的解构",
+      "Endure the repeated unraveling"
+    ],
+    "detail": [
+      "走拒战路线，带冷淡的声音进入愤怒。让她终结你，再选「什么都不说」。继续听下去，等她再次发问、固执的声音回应时自动解锁。",
+      "Refuse the Adversary’s fight to bring the Voice of the Cold. Let the Fury end you, then say nothing. Keep listening as she takes you apart. The memory unlocks when she asks again and the Voice of the Stubborn answers."
+    ],
+    "mode": "auto",
+    "steps": [
+      [
+        "fury_start:301"
+      ],
+      [
+        "fury_start:371"
+      ],
+      [
+        "fury_start:594"
+      ],
+      [
+        "fury_start:659"
+      ],
+      [
+        "fury_start:793"
+      ],
+      [
+        "fury_start:998"
+      ],
+      [
+        "fury_pristine:187"
+      ]
+    ],
+    "grants": [
+      "fury_pristine:452"
+    ]
+  },
+  {
+    "id": "fury-ask-for-your-flesh-back",
+    "items": [
+      "fury_14"
+    ],
+    "origin": "tower",
+    "fromEntry": true,
+    "title": [
+      "再次要求归还血肉",
+      "Ask for your insides back again"
+    ],
+    "detail": [
+      "在塔楼弑神后进入愤怒，在桌边重新拿刀。见到她后先问「你怎么变成这样了？」进入交谈，再连续两次要求她归还血肉。第二次开口时解锁。",
+      "Enter the Fury by slaying the Tower and take the blade again. Ask what happened to her, then twice ask for your insides back. The memory unlocks on the second request."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "fury_start:301"
+      ],
+      [
+        "fury_start:371"
+      ],
+      [
+        "fury_start:509"
+      ],
+      [
+        "fury_start:594"
+      ],
+      [
+        "fury_start:659"
+      ],
+      [
+        "fury_start:793"
+      ],
+      [
+        "fury_start:894"
+      ],
+      [
+        "fury_pristine:1888"
+      ],
+      [
+        "fury_pristine:2020"
+      ]
+    ],
+    "grants": [
+      "fury_pristine:2022"
+    ]
+  },
+  {
+    "id": "fury-give-up-with-contrarian",
+    "items": [
+      "fury_15"
+    ],
+    "origin": "adversary",
+    "fromEntry": true,
+    "title": [
+      "第三回合后放弃",
+      "Give up after round three"
+    ],
+    "detail": [
+      "在对手徒手战斗，两次倒地都起身，带逆反的声音进入愤怒。见到她后选「第三回合」，随后选「放弃」。她开始拆解你的身体时解锁。",
+      "Fight the Adversary unarmed and get up after both knockdowns to bring the Voice of the Contrarian. Choose “Round three,” then “Give up.” The memory unlocks when she begins to unravel you."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "fury_start:301"
+      ],
+      [
+        "fury_start:371"
+      ],
+      [
+        "fury_start:594"
+      ],
+      [
+        "fury_start:659"
+      ],
+      [
+        "fury_start:793"
+      ],
+      [
+        "fury_start:977"
+      ],
+      [
+        "fury_pristine:1447"
+      ]
+    ],
+    "grants": [
+      "fury_pristine:223"
+    ]
+  },
+  {
+    "id": "fury-unwind-after-tower-unarmed",
+    "items": [
+      "fury_15"
+    ],
+    "origin": "tower",
+    "fromEntry": true,
+    "title": [
+      "空手面对愤怒",
+      "Face the Fury unarmed"
+    ],
+    "detail": [
+      "塔楼弑神后，在愤怒的小屋里不拿刀。空手下楼，问她「你怎么变成这样了？」她随后开始拆解你的身体，记忆自动解锁。",
+      "After slaying the Tower, go downstairs in the Fury without taking the blade. Ask what happened to her. The memory unlocks automatically when she begins to unravel you."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "fury_start:301"
+      ],
+      [
+        "fury_start:371"
+      ],
+      [
+        "fury_start:594"
+      ],
+      [
+        "fury_start:659"
+      ],
+      [
+        "fury_start:793"
+      ],
+      [
+        "fury_start:894"
+      ]
+    ],
+    "grants": [
+      "fury_pristine:223"
+    ]
+  },
+  {
+    "id": "fury-endure-unraveling-with-broken",
+    "items": [
+      "fury_16"
+    ],
+    "origin": "adversary",
+    "fromEntry": true,
+    "title": [
+      "听崩坏劝你接受痛苦",
+      "Hear the Broken urge you to accept the pain"
+    ],
+    "detail": [
+      "在对手徒手倒地后选「死去」，带崩坏的声音进入愤怒。让她终结你，再选「什么都不说」。她反复追问你是否还在，等崩坏劝你接受痛苦时自动解锁。",
+      "After the first unarmed knockdown in the Adversary, choose to die to bring the Voice of the Broken. Let the Fury end you, then say nothing. After her repeated questions, the memory unlocks as the Broken urges you to accept the pain."
+    ],
+    "mode": "auto",
+    "steps": [
+      [
+        "fury_start:301"
+      ],
+      [
+        "fury_start:371"
+      ],
+      [
+        "fury_start:594"
+      ],
+      [
+        "fury_start:659"
+      ],
+      [
+        "fury_start:793"
+      ],
+      [
+        "fury_start:998"
+      ],
+      [
+        "fury_pristine:187"
+      ]
+    ],
+    "grants": [
+      "fury_pristine:368"
+    ]
+  },
+  {
+    "id": "fury-stretch-through-the-void",
+    "items": [
+      "fury_17"
+    ],
+    "origin": "adversary",
+    "fromEntry": true,
+    "title": [
+      "撑到虚空中的解构",
+      "Reach the unraveling in the void"
+    ],
+    "detail": [
+      "从对手带冷淡或崩坏的声音进入愤怒。让她终结你，再选「什么都不说」。等身体被拉伸到比世界还长，记忆便会自动解锁。",
+      "Enter from the Adversary with the Voice of the Cold or the Broken. Let the Fury end you, then say nothing. The memory unlocks automatically as your body is stretched longer than the world."
+    ],
+    "mode": "auto",
+    "steps": [
+      [
+        "fury_start:301"
+      ],
+      [
+        "fury_start:371"
+      ],
+      [
+        "fury_start:594"
+      ],
+      [
+        "fury_start:659"
+      ],
+      [
+        "fury_start:793"
+      ],
+      [
+        "fury_start:998"
+      ],
+      [
+        "fury_pristine:187"
+      ]
+    ],
+    "grants": [
+      "fury_pristine:548"
+    ]
+  },
+  {
+    "id": "apotheosis-awaken-among-stars",
+    "items": [
+      "apotheosis_1"
+    ],
+    "fromEntry": true,
+    "title": [
+      "在成神的星空下醒来",
+      "Awaken beneath the Apotheosis’s stars"
+    ],
+    "detail": [
+      "从塔楼进入成神。章节画面切到星空时自动解锁。塔楼拿过刀会带来逆反的声音，空手则带来偏执的声音。",
+      "Enter the Apotheosis from the Tower. The memory unlocks automatically as the chapter fades into the stars. Taking the blade in the Tower brings the Contrarian, while going unarmed brings the Paranoid."
+    ],
+    "mode": "auto",
+    "steps": [],
+    "grants": [
+      "tower_2:32"
+    ]
+  },
+  {
+    "id": "apotheosis-witness-cabin-burst",
+    "items": [
+      "apotheosis_2"
+    ],
+    "fromEntry": true,
+    "title": [
+      "目睹成神的小屋炸开",
+      "Witness the Apotheosis’s cabin burst open"
+    ],
+    "detail": [
+      "来到小屋外，选「前往小屋」。刚迈步，小屋便炸开。被冲击甩向树干时解锁。",
+      "Outside the cabin, choose “Proceed into the cabin.” It bursts apart as you step forward. The memory unlocks as you are thrown against a tree."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "tower_2:115"
+      ],
+      [
+        "tower_2:191"
+      ]
+    ],
+    "grants": [
+      "tower_2:222"
+    ]
+  },
+  {
+    "id": "spectre-enter-cabin",
+    "items": [
+      "spectre_1"
+    ],
+    "fromEntry": true,
+    "title": [
+      "前往小屋",
+      "Proceed into the cabin"
+    ],
+    "detail": [
+      "在林中选「前往小屋」，到门外时再选一次「前往小屋」。走进小屋的过场会解锁这格。",
+      "Choose “Proceed to the cabin” in the woods, then “Proceed into the cabin” outside. The entrance scene unlocks the memory."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "spectre_1_start:221"
+      ],
+      [
+        "spectre_1_start:258"
+      ]
+    ],
+    "grants": [
+      "spectre_1_start:276"
+    ]
+  },
+  {
+    "id": "spectre-ask-about-dying",
+    "items": [
+      "spectre_13"
+    ],
+    "fromEntry": true,
+    "title": [
+      "问她为什么会漂浮",
+      "Ask why she is floating"
+    ],
+    "detail": [
+      "初见幽灵时先交谈，选「我也死过，但我没有像你这样飘来飘去」。她检查你的心跳时解锁。",
+      "Talk to the Spectre at your first encounter. Ask why you also died but are not floating around like her. The memory unlocks when she checks your heartbeat."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "spectre_1_start:221"
+      ],
+      [
+        "spectre_1_start:258"
+      ],
+      [
+        "spectre_1_start:433"
+      ],
+      [
+        "spectre_encounter:113"
+      ],
+      [
+        "spectre_encounter:620"
+      ]
+    ],
+    "grants": [
+      "spectre_encounter:628"
+    ]
+  },
+  {
+    "id": "nightmare-enter-cabin",
+    "items": [
+      "nightmare_1"
+    ],
+    "fromEntry": true,
+    "title": [
+      "前往小屋",
+      "Proceed into the cabin"
+    ],
+    "detail": [
+      "在林中选「前往小屋」，到门外时再选一次「前往小屋」。走进小屋的过场会解锁这格。",
+      "Choose “Proceed to the cabin” in the woods, then “Proceed into the cabin” outside. The entrance scene unlocks the memory."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "nightmare_1_start:235"
+      ],
+      [
+        "nightmare_1_start:274"
+      ]
+    ],
+    "grants": [
+      "nightmare_1_start:292"
+    ]
+  },
+  {
+    "id": "dragon-awaken-in-princess",
+    "items": [
+      "dragon_1"
+    ],
+    "fromEntry": true,
+    "title": [
+      "在公主体内醒来",
+      "Wake inside the Princess"
+    ],
+    "detail": [
+      "被幽灵附身后对自己动刀。切到公主体内的视角时，开场自动解锁这格。",
+      "Use the blade on yourself while possessed by the Spectre. The opening automatically unlocks the memory as the perspective shifts inside the Princess."
+    ],
+    "mode": "auto",
+    "steps": [],
+    "grants": [
+      "dragon:121"
+    ]
+  },
+  {
+    "id": "dragon-ask-if-still-ghost",
+    "items": [
+      "dragon_3"
+    ],
+    "fromEntry": true,
+    "title": [
+      "问「我们现在还是幽灵吗？」",
+      "Ask “Are we still a ghost?”"
+    ],
+    "detail": [
+      "开场与公主交谈时，选「我们现在还是幽灵吗？」。观察现在的身体时解锁。",
+      "During the opening conversation, ask “Are we still a ghost?” The memory unlocks as you look at the body you are in."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "dragon:132"
+      ],
+      [
+        "dragon:230"
+      ],
+      [
+        "dragon:555"
+      ]
+    ],
+    "grants": [
+      "dragon:567"
+    ]
+  },
+  {
+    "id": "dragon-see-body-before-arrival",
+    "items": [
+      "dragon_3"
+    ],
+    "fromEntry": true,
+    "title": [
+      "查看现在的身体",
+      "See the body you are in"
+    ],
+    "detail": [
+      "和公主谈过章节标题后继续对话。原本的身体现身前，游戏会自动解锁这格。",
+      "Continue the conversation after discussing the title card. The game automatically unlocks this memory before your original body appears."
+    ],
+    "mode": "auto",
+    "steps": [
+      [
+        "dragon:132"
+      ],
+      [
+        "dragon:230"
+      ],
+      [
+        "dragon:421"
+      ],
+      [
+        "dragon:640"
+      ],
+      [
+        "dragon:834"
+      ],
+      [
+        "dragon:743"
+      ]
+    ],
+    "grants": [
+      "dragon:873"
+    ]
+  },
+  {
+    "id": "dragon-tell-original-body",
+    "items": [
+      "dragon_5"
+    ],
+    "fromEntry": true,
+    "title": [
+      "告诉他们你在这儿",
+      "Tell them you are here"
+    ],
+    "detail": [
+      "原本的身体出现后，选「快告诉他们我在这儿！」，也可直接大喊自己被困在公主的脑袋里。对方知道你的身份时解锁。",
+      "When your original body appears, ask the Princess to tell them you are there or call out that you are trapped in her head. It unlocks when they learn you are there."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "dragon:192"
+      ],
+      [
+        "dragon:240"
+      ],
+      [
+        "dragon:608"
+      ],
+      [
+        "dragon:854"
+      ],
+      [
+        "dragon:834"
+      ],
+      [
+        "dragon:794"
+      ],
+      [
+        "dragon:980"
+      ],
+      [
+        "dragon:1045",
+        "dragon:1067"
+      ]
+    ],
+    "grants": [
+      "dragon:1098"
+    ]
+  },
+  {
+    "id": "dragon-harsh-companion-reveals-you",
+    "items": [
+      "dragon_5"
+    ],
+    "fromEntry": true,
+    "title": [
+      "等冷酷公主说出你的身份",
+      "Let the harsh Princess reveal you"
+    ],
+    "detail": [
+      "先激怒幽灵再附身。初遇原本的身体时选择「别让他们知道我在这儿！」，继续交谈，冷酷公主随后会说出你在她体内。",
+      "Provoke the Spectre before possession. At the first meeting with your original body, ask her not to tell them you are there. Continue the conversation until the harsh Princess reveals your presence."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "dragon:132"
+      ],
+      [
+        "dragon:230"
+      ],
+      [
+        "dragon:421"
+      ],
+      [
+        "dragon:640"
+      ],
+      [
+        "dragon:834"
+      ],
+      [
+        "dragon:743"
+      ],
+      [
+        "dragon:962"
+      ],
+      [
+        "dragon:1076"
+      ],
+      [
+        "dragon:1143"
+      ]
+    ],
+    "grants": [
+      "dragon:1309"
+    ],
+    "entryStep": "dragon-confront-spectre"
+  },
+  {
+    "id": "dragon-gentle-companion-speaks-up",
+    "items": [
+      "dragon_5"
+    ],
+    "fromEntry": true,
+    "title": [
+      "让温柔公主强硬一点",
+      "Urge the gentle Princess to speak up"
+    ],
+    "detail": [
+      "友善附身，初遇原本的身体时先隐瞒身份。问自己为什么那么安静，之后建议温柔公主强硬一点。她说出你在她体内时解锁。",
+      "Accept a friendly possession and keep your identity secret at the first meeting. Ask why your original body is so quiet, then suggest that the gentle Princess be assertive. It unlocks when she reveals you are inside her."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "dragon:132"
+      ],
+      [
+        "dragon:230"
+      ],
+      [
+        "dragon:421"
+      ],
+      [
+        "dragon:640"
+      ],
+      [
+        "dragon:834"
+      ],
+      [
+        "dragon:743"
+      ],
+      [
+        "dragon:962"
+      ],
+      [
+        "dragon:1076"
+      ],
+      [
+        "dragon:1143"
+      ],
+      [
+        "dragon:1370"
+      ]
+    ],
+    "grants": [
+      "dragon:1374"
+    ],
+    "entryStep": "dragon-accept-after-kindness"
+  },
+  {
+    "id": "dragon-keep-presence-secret",
+    "items": [
+      "dragon_6"
+    ],
+    "fromEntry": true,
+    "title": [
+      "别让他们知道我在这儿",
+      "Don’t let them know I’m here"
+    ],
+    "detail": [
+      "原本的身体出现后，选「别让他们知道我在这儿！」。这格会在你俩暂时隐瞒身份时解锁。",
+      "When your original body appears, choose “Don’t let them know I’m here!” The memory unlocks while your presence is still secret."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "dragon:192"
+      ],
+      [
+        "dragon:240"
+      ],
+      [
+        "dragon:608"
+      ],
+      [
+        "dragon:854"
+      ],
+      [
+        "dragon:834"
+      ],
+      [
+        "dragon:794"
+      ],
+      [
+        "dragon:980"
+      ],
+      [
+        "dragon:1076"
+      ]
+    ],
+    "grants": [
+      "dragon:1117"
+    ]
+  },
+  {
+    "id": "wraith-proceed-to-cabin",
+    "items": [
+      "wraith_2"
+    ],
+    "fromEntry": true,
+    "title": [
+      "前往小屋",
+      "Proceed to the cabin"
+    ],
+    "detail": [
+      "在亡灵章的森林里选择「前往小屋」。来到小屋外就会解锁。",
+      "In the Wraith’s woods, choose “Proceed to the cabin.” The memory unlocks when you arrive outside."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "wraith_start:305"
+      ]
+    ],
+    "grants": [
+      "wraith_start:354"
+    ]
+  },
+  {
+    "id": "wraith-enter-cabin",
+    "items": [
+      "wraith_3"
+    ],
+    "fromEntry": true,
+    "title": [
+      "进入小屋",
+      "Enter the cabin"
+    ],
+    "detail": [
+      "从森林前往小屋，到门口选择「进入小屋」。进屋时解锁。",
+      "Proceed to the cabin from the woods, then choose “Enter the cabin” at the door. It unlocks as you go inside."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "wraith_start:305"
+      ],
+      [
+        "wraith_start:410"
+      ]
+    ],
+    "grants": [
+      "wraith_start:423"
+    ]
+  },
+  {
+    "id": "wraith-wipe-mirror",
+    "items": [
+      "wraith_4"
+    ],
+    "fromEntry": true,
+    "title": [
+      "把镜子擦干净",
+      "Wipe the mirror clean"
+    ],
+    "detail": [
+      "前往并进入小屋，选择「靠近那面镜子」，再选「把镜子擦干净」。擦完后解锁。",
+      "Proceed to the cabin and enter, then choose “Approach the mirror” and “Wipe the mirror clean.” The memory unlocks after you wipe it."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "wraith_start:305"
+      ],
+      [
+        "wraith_start:410"
+      ],
+      [
+        "wraith_start:513"
+      ],
+      [
+        "wraith_start:551"
+      ]
+    ],
+    "grants": [
+      "wraith_start:599"
+    ]
+  },
+  {
+    "id": "clarity-proceed-to-cabin",
+    "items": [
+      "clarity_2"
+    ],
+    "fromEntry": true,
+    "title": [
+      "前往小屋",
+      "Proceed to the cabin"
+    ],
+    "detail": [
+      "在澄明时分的森林里选择「前往小屋」。抵达小屋外时解锁。",
+      "In the Moment of Clarity’s woods, choose “Proceed to the cabin.” It unlocks when you arrive outside."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "nightmare_2_start:243"
+      ]
+    ],
+    "grants": [
+      "nightmare_2_start:348"
+    ]
+  },
+  {
+    "id": "clarity-approach-mirror",
+    "items": [
+      "clarity_3"
+    ],
+    "fromEntry": true,
+    "title": [
+      "靠近那面镜子",
+      "Approach the mirror"
+    ],
+    "detail": [
+      "前往小屋后选择「靠近那面镜子」。选完立即解锁这格。",
+      "Proceed to the cabin and choose “Approach the mirror.” This memory unlocks as you select it."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "nightmare_2_start:243"
+      ],
+      [
+        "nightmare_2_start:397"
+      ]
+    ],
+    "grants": [
+      "nightmare_2_start:398"
+    ]
+  },
+  {
+    "id": "clarity-take-blade-before-freeing",
+    "items": [
+      "clarity_4",
+      "clarity_5",
+      "clarity_6",
+      "clarity_7",
+      "clarity_8",
+      "clarity_9"
+    ],
+    "fromEntry": true,
+    "title": [
+      "拿起利刃",
+      "Take the blade"
+    ],
+    "detail": [
+      "前往小屋，靠近镜子，选择「继续」和「拿起利刃」。随后的回忆段会一次解锁六格，之后才会出现牵手选项。",
+      "Proceed to the cabin, approach the mirror, then choose “Proceed” and “Take the blade.” The ensuing sequence unlocks all six memories before the option to take her hand appears."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "nightmare_2_start:243"
+      ],
+      [
+        "nightmare_2_start:397"
+      ],
+      [
+        "nightmare_2_start:439"
+      ],
+      [
+        "nightmare_2_start:470"
+      ]
+    ],
+    "grants": [
+      "nightmare_2_start:610",
+      "nightmare_2_start:611",
+      "nightmare_2_start:612",
+      "nightmare_2_start:613",
+      "nightmare_2_start:614",
+      "nightmare_2_start:615"
+    ]
+  },
+  {
+    "id": "adversary-fight-replay",
+    "items": [
+      "adversary_20"
+    ],
+    "title": [
+      "永远战斗的回放",
+      "Fight forever replay"
+    ],
+    "detail": [
+      "交付对手。终局重现你们永无止境的战斗时解锁。",
+      "Deliver the Adversary. The memory unlocks when your endless fight replays in the confrontation."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:563"
+    ],
+    "cue": "felina_adversary_start",
+    "delivery": "adversary",
+    "deliverySteps": {
+      "adversary": [
+        "adversary_1_start:244",
+        "adversary_1_start:290",
+        "adversary_1_start:458",
+        "adversary_1_start:469",
+        "adversary_1_shared:294",
+        "adversary_1_blade:40",
+        "adversary_1_blade:114",
+        "adversary_1_blade:420",
+        "adversary_1_blade:842",
+        "adversary_1_blade:798",
+        "adversary_1_blade:981",
+        "adversary_1_blade:996",
+        "adversary_1_blade:1058"
+      ]
+    },
+    "outcomes": [
+      "adversary-fight"
+    ]
+  },
+  {
+    "id": "tower-loyalty-replay",
+    "items": [
+      "tower_13"
+    ],
+    "title": [
+      "效忠塔楼的回放",
+      "Pledging loyalty replay"
+    ],
+    "detail": [
+      "向塔楼宣誓效忠并交付她。终局重现誓言时解锁。",
+      "Pledge loyalty to the Tower and deliver her. The memory unlocks when your pledge replays."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:3142"
+    ],
+    "cue": "felina_tower_start",
+    "delivery": "tower",
+    "deliverySteps": {
+      "tower": [
+        "tower_1_start:235",
+        "tower_1_start:296",
+        "tower_1_start:480",
+        "tower_1_start:540",
+        "tower_1_start:665",
+        "tower_1_convo:124",
+        "tower_1_convo:368",
+        "tower_1_convo:1184",
+        "tower_1_convo:1233"
+      ]
+    },
+    "outcomes": [
+      "tower-submit"
+    ]
+  },
+  {
+    "id": "spectre-possession-replay",
+    "items": [
+      "spectre_18"
+    ],
+    "title": [
+      "幽灵附身的回放",
+      "Spectre’s possession replay"
+    ],
+    "detail": [
+      "让幽灵附身，带她离开并交付她。终局重现附身时解锁。",
+      "Let the Spectre possess you, leave with her and deliver her. The memory unlocks when the possession replays."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:2739"
+    ],
+    "cue": "felina_spectre_start",
+    "delivery": "spectre",
+    "deliverySteps": {
+      "spectre": [
+        "spectre_1_start:221",
+        "spectre_1_start:258",
+        "spectre_1_start:433",
+        "spectre_encounter:113",
+        "spectre_encounter:922",
+        "spectre_encounter:569",
+        "spectre_encounter:1287",
+        "spectre_encounter:1545",
+        "spectre_encounter:1575"
+      ]
+    },
+    "outcomes": [
+      "spectre-free"
+    ]
+  },
+  {
+    "id": "nightmare-replay",
+    "items": [
+      "nightmare_19"
+    ],
+    "title": [
+      "梦魇的回放",
+      "Nightmare replay"
+    ],
+    "detail": [
+      "与梦魇离开并交付她。终局轮到梦魇出场时解锁。",
+      "Leave with the Nightmare and deliver her. The memory unlocks when she appears in the confrontation."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:1840"
+    ],
+    "cue": "felina_nightmare_start",
+    "delivery": "nightmare",
+    "deliverySteps": {
+      "nightmare": [
+        "nightmare_1_start:235",
+        "nightmare_1_start:274",
+        "nightmare_1_start:483",
+        "nightmare_1_start:577",
+        "nightmare_1_start:777",
+        "nightmare_encounter:504",
+        "nightmare_encounter:881",
+        "nightmare_encounter:990"
+      ]
+    },
+    "outcomes": [
+      "nightmare-free"
+    ]
+  },
+  {
+    "id": "razor-fight-replay",
+    "items": [
+      "razor_20"
+    ],
+    "title": [
+      "相互保证毁灭的回放",
+      "Mutually Assured Destruction replay"
+    ],
+    "detail": [
+      "完成「相互保证毁灭」，交付完整的剃刀。终局重现战斗时解锁。",
+      "Complete Mutually Assured Destruction and deliver the Razor. The memory unlocks when your fight replays."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:2518"
+    ],
+    "cue": "felina_razor_start",
+    "delivery": "razor",
+    "deliverySteps": {
+      "razor": [
+        "razor_1_start:237",
+        "razor_1_start:279",
+        "razor_1_start:440",
+        "razor_1_start:453",
+        "razor_1_basement:458",
+        "razor_2_start:209",
+        "razor_2_start:229",
+        "razor_2_nexus:869",
+        "razor_2_nexus:1074",
+        "razor_final:255",
+        "razor_final:271",
+        "razor_final:500"
+      ]
+    },
+    "outcomes": [
+      "razor-fight"
+    ]
+  },
+  {
+    "id": "razor-empty-cup-replay",
+    "items": [
+      "razor_20"
+    ],
+    "through": [],
+    "title": [
+      "空杯的回放",
+      "The Empty Cup replay"
+    ],
+    "detail": [
+      "完成「空杯」，交付剃刀的心。终局重现这一幕时解锁。",
+      "Complete The Empty Cup and deliver the Razor’s heart. The memory unlocks when the scene replays."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:2518"
+    ],
+    "cue": "felina_razor_start",
+    "delivery": "razorheart",
+    "deliverySteps": {
+      "razor": [
+        "razor_1_start:237",
+        "razor_1_start:279",
+        "razor_1_start:453",
+        "razor_1_basement:443",
+        "razor_2_start:209",
+        "razor_2_start:229",
+        "razor_2_nexus:2026",
+        "razor_2_nexus:2361",
+        "razor_final:373",
+        "razor_final:388",
+        "razor_final:500"
+      ]
+    },
+    "outcomes": [
+      "razor-peace"
+    ]
+  },
+  {
+    "id": "beast-escape-replay",
+    "items": [
+      "beast_17"
+    ],
+    "title": [
+      "野兽吐出你的回放",
+      "Escaping the Beast replay"
+    ],
+    "detail": [
+      "说服野兽带你离开小屋，被吐出后交付她。终局重现这一幕时解锁。",
+      "Convince the Beast to leave with you and deliver her after she spits you out. The memory unlocks when that moment replays."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:1030"
+    ],
+    "cue": "felina_beast_start",
+    "delivery": "beast",
+    "deliverySteps": {
+      "beast": [
+        "beast_1_start:207",
+        "beast_1_start:252",
+        "beast_1_start:427",
+        "beast_1_encounter:52",
+        "beast_1_encounter:379"
+      ]
+    },
+    "outcomes": [
+      "beast-free"
+    ]
+  },
+  {
+    "id": "witch-broken-back-replay",
+    "items": [
+      "witch_19"
+    ],
+    "title": [
+      "女巫摔断脊背的回放",
+      "Witch’s broken back replay"
+    ],
+    "detail": [
+      "先上楼被女巫拖倒，或让她先走再刺向她，和她一起摔下楼梯。交付女巫后，终局重现这次坠落时解锁。",
+      "Go first and let the Witch pull you down, or let her go first and stab her so you both fall. Deliver her. The memory unlocks when the fall replays."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:3667"
+    ],
+    "cue": "felina_witch_start",
+    "delivery": "witch",
+    "deliverySteps": {
+      "witch": [
+        "witch_1_start:245",
+        "witch_1_start:286",
+        "witch_1_start:474",
+        "witch_1_start:521",
+        "witch_1_encounter:203",
+        "witch_1_encounter:234",
+        "witch_1_encounter:312",
+        "witch_1_encounter:1137",
+        "witch_1_encounter:1597"
+      ]
+    },
+    "outcomes": [
+      "witch-witch_betray",
+      "witch-player_betray"
+    ]
+  },
+  {
+    "id": "witch-locked-door-replay",
+    "items": [
+      "witch_20"
+    ],
+    "title": [
+      "女巫关门的回放",
+      "Witch’s locked door replay"
+    ],
+    "detail": [
+      "让女巫先走，任她把你锁在屋里，再交付女巫。终局重现她关门的场景时解锁。",
+      "Let the Witch go first and lock you inside, then deliver her. The memory unlocks when the door closes in her replay."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:3662"
+    ],
+    "cue": "felina_witch_start",
+    "delivery": "witch",
+    "deliverySteps": {
+      "witch": [
+        "witch_1_start:245",
+        "witch_1_start:286",
+        "witch_1_start:474",
+        "witch_1_start:521",
+        "witch_1_encounter:203",
+        "witch_1_encounter:234",
+        "witch_1_encounter:312",
+        "witch_1_encounter:1093",
+        "witch_1_encounter:1109",
+        "witch_1_encounter:1137",
+        "witch_1_encounter:1396"
+      ]
+    },
+    "outcomes": [
+      "witch-witch_betray_lock"
+    ]
+  },
+  {
+    "id": "stranger-replay",
+    "items": [
+      "stranger_12"
+    ],
+    "title": [
+      "陌生人的回放",
+      "Stranger replay"
+    ],
+    "detail": [
+      "先交付另一个容器，再将陌生人作为第二至第五个容器交付。终局轮到陌生人出场时解锁。",
+      "Deliver another vessel first, then deliver the Stranger second through fifth. The memory unlocks when she appears in the confrontation."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:2950"
+    ],
+    "cue": "felina_stranger_start",
+    "delivery": "stranger",
+    "deliverySteps": {
+      "stranger": [
+        "stranger_1_start:141",
+        "stranger_1_start:231",
+        "stranger_1_cabin:248",
+        "stranger_1_cabin:309",
+        "stranger_1_cabin:1140",
+        "stranger_1_cabin:1346",
+        "stranger_1_cabin:1512"
+      ]
+    },
+    "outcomes": [
+      "stranger-merge"
+    ],
+    "conditions": [
+      "ordinaryFirstVessel"
+    ]
+  },
+  {
+    "id": "prisoner-chains-replay",
+    "items": [
+      "prisoner_17"
+    ],
+    "title": [
+      "囚徒留在锁链中的回放",
+      "Prisoner in chains replay"
+    ],
+    "detail": [
+      "铐住自己，与囚徒一同留在锁链中，完成交付。终局重现锁链的场景时解锁。",
+      "Shackle yourself and deliver the chained Prisoner. The memory unlocks when the scene in chains replays."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:2287"
+    ],
+    "cue": "felina_prisoner_start",
+    "delivery": "prisonerchain",
+    "deliverySteps": {
+      "prisoner": [
+        "prisoner_1_start:241",
+        "prisoner_1_start:284",
+        "prisoner_1_start:451",
+        "prisoner_1_start:464",
+        "prisoner_1_encounter:71",
+        "prisoner_1_encounter:92",
+        "prisoner_1_encounter:388",
+        "prisoner_1_encounter:237",
+        "prisoner_1_encounter:260",
+        "prisoner_1_encounter:761",
+        "prisoner_1_encounter:827"
+      ]
+    },
+    "outcomes": [
+      "prisoner-stuck"
+    ]
+  },
+  {
+    "id": "prisoner-head-replay",
+    "items": [
+      "prisoner_17"
+    ],
+    "through": [],
+    "title": [
+      "带走囚徒头颅的回放",
+      "Taking the Prisoner’s head replay"
+    ],
+    "detail": [
+      "带走囚徒的头颅并交付。终局重现这一幕时解锁。",
+      "Take the Prisoner’s head and deliver it. The memory unlocks when that scene replays."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:2230"
+    ],
+    "cue": "felina_prisoner_start",
+    "delivery": "prisonerhead",
+    "deliverySteps": {
+      "prisoner": [
+        "prisoner_1_start:241",
+        "prisoner_1_start:284",
+        "prisoner_1_start:451",
+        "prisoner_1_start:464",
+        "prisoner_1_encounter:71",
+        "prisoner_1_encounter:92",
+        "prisoner_1_encounter:405",
+        "prisoner_1_encounter:574",
+        "prisoner_1_encounter:1013",
+        "prisoner_1_encounter:1147",
+        "prisoner_1_encounter:1192"
+      ]
+    },
+    "outcomes": [
+      "prisoner-free"
+    ]
+  },
+  {
+    "id": "damsel-replay",
+    "items": [
+      "damsel_20"
+    ],
+    "title": [
+      "少女的回放",
+      "Damsel replay"
+    ],
+    "detail": [
+      "解救少女，带她离开并交付她。终局轮到少女出场时解锁。",
+      "Free the Damsel, leave with her and deliver her. The memory unlocks when she appears in the confrontation."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:1605"
+    ],
+    "cue": "felina_damsel_start",
+    "delivery": "damsel",
+    "deliverySteps": {
+      "damsel": [
+        "damsel_1_start:214",
+        "damsel_1_start:273",
+        "damsel_1_start:463",
+        "damsel_1_encounter:213",
+        "damsel_1_encounter:1060",
+        "damsel_1_encounter:1206",
+        "damsel_1_encounter:1315",
+        "damsel_1_encounter:1512"
+      ]
+    },
+    "outcomes": [
+      "damsel-free"
+    ]
+  },
+  {
+    "id": "damsel-deconstructed-replay",
+    "items": [
+      "damsel_20"
+    ],
+    "through": [],
+    "title": [
+      "解构少女的回放",
+      "Deconstructed Damsel replay"
+    ],
+    "detail": [
+      "反复追问少女真正想要什么，直到她完全解构，再交付她。终局轮到她出场时解锁。",
+      "Ask the Damsel what she wants until she fully deconstructs, then deliver her. The memory unlocks when she appears in the confrontation."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:1605"
+    ],
+    "cue": "felina_damsel_start",
+    "delivery": "dereal",
+    "deliverySteps": {
+      "damsel": [
+        "damsel_1_start:214",
+        "damsel_1_start:273",
+        "damsel_1_start:463",
+        "damsel_1_encounter:213",
+        "damsel_1_encounter:481",
+        "damsel_1_encounter:620",
+        "damsel_1_encounter:651",
+        "damsel_1_encounter:682",
+        "damsel_1_encounter:706"
+      ]
+    },
+    "outcomes": [
+      "damsel-dereal"
+    ]
+  },
+  {
+    "id": "needle-replay",
+    "items": [
+      "needle_20"
+    ],
+    "title": [
+      "针眼的回放",
+      "Eye of the Needle replay"
+    ],
+    "detail": [
+      "完成针眼的任一交付结局。终局轮到针眼出场时解锁。",
+      "Complete any Eye of the Needle delivery. The memory unlocks when she appears in the confrontation."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:753"
+    ],
+    "cue": "felina_adversary2_start",
+    "delivery": "needle",
+    "deliverySteps": {
+      "adversary": [
+        "adversary_2_start:181",
+        "adversary_2_start:250",
+        "adversary_2_start:354",
+        "adversary_2_start:372",
+        "adversary_2_start:419",
+        "adversary_2_start:536",
+        "adversary_2_start:749"
+      ]
+    },
+    "outcomes": [
+      "needle-fight_succeed",
+      "needle-free",
+      "needle-fight_fail",
+      "needle-flee_fail"
+    ]
+  },
+  {
+    "id": "fury-replay",
+    "items": [
+      "fury_20"
+    ],
+    "title": [
+      "愤怒的回放",
+      "Fury replay"
+    ],
+    "detail": [
+      "从对手或塔楼进入愤怒，交付愤怒。终局轮到她出场时解锁。",
+      "Reach the Fury through the Adversary or the Tower and deliver her. The memory unlocks when she appears in the confrontation."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:4157"
+    ],
+    "cue": "felina_fury_start",
+    "delivery": "fury",
+    "deliverySteps": {
+      "adversary": [
+        "fury_start:301",
+        "fury_start:371",
+        "fury_start:594",
+        "fury_start:659",
+        "fury_start:793",
+        "fury_start:977",
+        "fury_pristine:1466",
+        "fury_pristine:1549",
+        "fury_pristine:1626",
+        "fury_pristine:1709",
+        "fury_pristine:1761"
+      ],
+      "tower": [
+        "fury_start:301",
+        "fury_start:371",
+        "fury_start:509",
+        "fury_start:594",
+        "fury_start:659",
+        "fury_start:793",
+        "fury_start:894",
+        "fury_pristine:1944",
+        "fury_pristine:2228",
+        "fury_pristine:2273",
+        "fury_pristine:2315",
+        "fury_pristine:2356",
+        "fury_pristine:2432"
+      ]
+    },
+    "outcomes": [
+      "fury-free",
+      "fury-leave",
+      "fury-slay",
+      "fury-slay_unarmed",
+      "fury-slay_tower"
+    ]
+  },
+  {
+    "id": "fury-heart-replay",
+    "items": [
+      "fury_20"
+    ],
+    "through": [],
+    "title": [
+      "愤怒之心的回放",
+      "Fury’s heart replay"
+    ],
+    "detail": [
+      "从对手或塔楼进入愤怒，交付愤怒的心。终局轮到她出场时解锁。",
+      "Reach the Fury through the Adversary or the Tower and deliver her heart. The memory unlocks when she appears in the confrontation."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:4157"
+    ],
+    "cue": "felina_fury_start",
+    "delivery": "furyheart",
+    "deliverySteps": {
+      "adversary": [
+        "fury_start:301",
+        "fury_start:371",
+        "fury_start:594",
+        "fury_start:659",
+        "fury_start:793",
+        "fury_start:977",
+        "fury_pristine:1447",
+        "fury_pristine:1240",
+        "fury_pristine:1393",
+        "fury_pristine:1403"
+      ],
+      "tower": [
+        "fury_start:301",
+        "fury_start:371",
+        "fury_start:594",
+        "fury_start:659",
+        "fury_start:793",
+        "fury_start:894",
+        "fury_pristine:1240",
+        "fury_pristine:1393",
+        "fury_pristine:1403"
+      ]
+    },
+    "outcomes": [
+      "fury-heart"
+    ]
+  },
+  {
+    "id": "apotheosis-replay",
+    "items": [
+      "apotheosis_20"
+    ],
+    "title": [
+      "成神的回放",
+      "Apotheosis replay"
+    ],
+    "detail": [
+      "交付成神。反抗、束缚、崩解或放飞对应的终局回放都会解锁这格记忆。",
+      "Deliver the Apotheosis. Defiance, imprisonment, unraveling and flight all unlock this memory in their respective replays."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:3187",
+      "felina_fight_1:3236",
+      "felina_fight_1:3286"
+    ],
+    "cue": "felina_tower_start",
+    "delivery": "apotheosis",
+    "deliverySteps": {
+      "tower": [
+        "tower_2:115",
+        "tower_2:191",
+        "apotheosis_pristine:74",
+        "apotheosis_pristine:119",
+        "apotheosis_pristine:175",
+        "apotheosis_pristine:224",
+        "apotheosis_pristine:401",
+        "apotheosis_pristine:411"
+      ]
+    },
+    "outcomes": [
+      "apotheosis-defy",
+      "apotheosis-prison",
+      "apotheosis-unraveled",
+      "apotheosis-fly"
+    ]
+  },
+  {
+    "id": "dragon-replay",
+    "items": [
+      "dragon_20"
+    ],
+    "title": [
+      "公主与龙的回放",
+      "Princess and the Dragon replay"
+    ],
+    "detail": [
+      "分开后一同离开，或抛下同伴，完成公主与龙的交付。终局轮到她出场时解锁。",
+      "Leave in separate bodies or abandon her, then deliver the resulting vessel. The memory unlocks when she appears in the confrontation."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:5072"
+    ],
+    "cue": "felina_dragon_start",
+    "delivery": "dragon",
+    "deliverySteps": {
+      "spectre": [
+        "dragon:192",
+        "dragon:240",
+        "dragon:608",
+        "dragon:854",
+        "dragon:834",
+        "dragon:794",
+        "dragon:980",
+        "dragon:1076",
+        "dragon:1143",
+        "dragon:1417",
+        "dragon:2294",
+        "dragon:2337",
+        "dragon:2520",
+        "dragon:2089"
+      ]
+    },
+    "outcomes": [
+      "dragon-free",
+      "dragon-abandon"
+    ]
+  },
+  {
+    "id": "dragon-fused-replay",
+    "items": [
+      "dragon_20"
+    ],
+    "through": [],
+    "title": [
+      "公主与龙再次融合的回放",
+      "Princess and the Dragon fusion replay"
+    ],
+    "detail": [
+      "选择再次融合并交付融合形态。终局轮到公主与龙出场时解锁。",
+      "Fuse again and deliver the fused vessel. The memory unlocks when she appears in the confrontation."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:5072"
+    ],
+    "cue": "felina_dragon_start",
+    "delivery": "dragonfused",
+    "deliverySteps": {
+      "spectre": [
+        "dragon:192",
+        "dragon:240",
+        "dragon:608",
+        "dragon:854",
+        "dragon:834",
+        "dragon:794",
+        "dragon:980",
+        "dragon:1076",
+        "dragon:1143",
+        "dragon:1417",
+        "dragon:2351"
+      ]
+    },
+    "outcomes": [
+      "dragon-fusion"
+    ]
+  },
+  {
+    "id": "wraith-replay",
+    "items": [
+      "wraith_11"
+    ],
+    "title": [
+      "亡灵的回放",
+      "Wraith replay"
+    ],
+    "detail": [
+      "从梦魇或幽灵进入亡灵，随她离开或与她一同坠落，完成交付。终局轮到亡灵出场时解锁。",
+      "Reach the Wraith through the Nightmare or Spectre. Leave with her or fall together, then deliver her. The memory unlocks when she appears in the confrontation."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:4817"
+    ],
+    "cue": "felina_wraith_start",
+    "delivery": "wraith",
+    "deliverySteps": {
+      "nightmare": [
+        "wraith_start:305",
+        "wraith_start:410",
+        "wraith_start:513",
+        "wraith_start:551",
+        "wraith_start:851",
+        "wraith_start:1060"
+      ],
+      "spectre": [
+        "wraith_start:305",
+        "wraith_start:410",
+        "wraith_start:513",
+        "wraith_start:551",
+        "wraith_start:851",
+        "wraith_start:1060"
+      ]
+    },
+    "outcomes": [
+      "wraith-free",
+      "wraith-slay"
+    ]
+  },
+  {
+    "id": "clarity-replay",
+    "items": [
+      "clarity_14"
+    ],
+    "title": [
+      "澄明时分的回放",
+      "Moment of Clarity replay"
+    ],
+    "detail": [
+      "握住澄明时分的手并交付她。终局轮到她出场时解锁。",
+      "Take the Moment of Clarity’s hand and deliver her. The memory unlocks when she appears in the confrontation."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:2041"
+    ],
+    "cue": "felina_nightmare2_start",
+    "delivery": "clarity",
+    "deliverySteps": {
+      "nightmare": [
+        "nightmare_2_start:243",
+        "nightmare_2_start:397",
+        "nightmare_2_start:439",
+        "nightmare_2_start:470",
+        "nightmare_2_start:636"
+      ]
+    },
+    "outcomes": [
+      "clarity-free"
+    ]
+  },
+  {
+    "id": "den-replay",
+    "items": [
+      "den_20"
+    ],
+    "title": [
+      "巢穴的回放",
+      "Den replay"
+    ],
+    "detail": [
+      "完成巢穴的任一交付结局。终局重现该结局时解锁。",
+      "Complete any Den delivery. The memory unlocks when your ending replays in the confrontation."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:1220"
+    ],
+    "cue": "felina_beast2_start",
+    "delivery": "den",
+    "deliverySteps": {
+      "beast": [
+        "beast_2:186",
+        "beast_2:281",
+        "beast_2:363",
+        "beast_2:411",
+        "beast_2:496",
+        "beast_2:543"
+      ]
+    },
+    "outcomes": [
+      "den-slay",
+      "den-coup",
+      "den-consume",
+      "den-free_succeed",
+      "den-free_fail",
+      "den-starve",
+      "den-fight_fail"
+    ]
+  },
+  {
+    "id": "wild-networked-replay",
+    "items": [
+      "wild_11"
+    ],
+    "title": [
+      "相连荒野的回放",
+      "Networked Wild replay"
+    ],
+    "detail": [
+      "维持连接，交付相连的荒野。终局重现相连的场景时解锁。",
+      "Stay connected and deliver the Networked Wild. The memory unlocks when the joined scene replays."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:4572"
+    ],
+    "cue": "felina_wild_start",
+    "delivery": "wildnerves",
+    "deliverySteps": {
+      "beast": [
+        "wild_start:489",
+        "wild_start:506",
+        "wild_start:574",
+        "wild_start:593",
+        "wild_start:1045",
+        "wild_start:1096",
+        "wild_start:1120"
+      ],
+      "witch": [
+        "wild_start:489",
+        "wild_start:506",
+        "wild_start:574",
+        "wild_start:593",
+        "wild_start:1045",
+        "wild_start:1096",
+        "wild_start:1120"
+      ]
+    },
+    "outcomes": [
+      "wild-joined"
+    ]
+  },
+  {
+    "id": "wild-wounded-replay",
+    "items": [
+      "wild_12"
+    ],
+    "title": [
+      "受伤荒野的回放",
+      "Wounded Wild replay"
+    ],
+    "detail": [
+      "在荒野分离，随后解救或杀死她，交付受伤的荒野。终局重现分离的场景时解锁。",
+      "Separate, then free or slay her and deliver the Wounded Wild. The memory unlocks when the separated scene replays."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:4578"
+    ],
+    "cue": "felina_wild_start",
+    "delivery": "wildwound",
+    "deliverySteps": {
+      "beast": [
+        "wild_start:489",
+        "wild_start:506",
+        "wild_start:556",
+        "wild_start:781"
+      ],
+      "witch": [
+        "wild_start:489",
+        "wild_start:506",
+        "wild_start:565",
+        "wild_start:781"
+      ]
+    },
+    "outcomes": [
+      "wild-separate",
+      "wild-slay"
+    ]
+  },
+  {
+    "id": "thorn-replay",
+    "items": [
+      "thorn_19"
+    ],
+    "title": [
+      "棘刺的回放",
+      "Thorn replay"
+    ],
+    "detail": [
+      "完成棘刺的任一交付结局。终局轮到棘刺出场时解锁。",
+      "Complete any Thorn delivery. The memory unlocks when she appears in the confrontation."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:3883"
+    ],
+    "cue": "felina_thorn_start",
+    "delivery": "thorn",
+    "deliverySteps": {
+      "witch": [
+        "witch_2_start:245",
+        "witch_2_start:306",
+        "witch_2_start:393",
+        "witch_2_start:431",
+        "witch_2_start:456",
+        "witch_2_start:520",
+        "witch_2_start:867",
+        "witch_2_start:1586"
+      ]
+    },
+    "outcomes": [
+      "thorn-free_kiss",
+      "thorn-free",
+      "thorn-abandoned",
+      "thorn-slay_attempt",
+      "thorn-stuck",
+      "thorn-stuck_together"
+    ]
+  },
+  {
+    "id": "cage-replay",
+    "items": [
+      "cage_20"
+    ],
+    "title": [
+      "牢笼的回放",
+      "Cage replay"
+    ],
+    "detail": [
+      "完成牢笼的任一交付结局。终局轮到牢笼出场时解锁。",
+      "Complete any Cage delivery. The memory unlocks when she appears in the confrontation."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:5635"
+    ],
+    "cue": "felina_cage_start",
+    "delivery": "cage",
+    "deliverySteps": {
+      "prisoner": [
+        "cage:153",
+        "cage:295",
+        "cage:317",
+        "cage:327",
+        "cage:427",
+        "cage:490",
+        "cage:594",
+        "cage:733",
+        "cage:978",
+        "cage:1211",
+        "cage:1799",
+        "cage:1856",
+        "cage:1981",
+        "cage:2041",
+        "cage:2182"
+      ]
+    },
+    "outcomes": [
+      "cage-free",
+      "cage-drop",
+      "cage-slay",
+      "cage-stuck"
+    ]
+  },
+  {
+    "id": "grey-burned-replay",
+    "items": [
+      "grey_19"
+    ],
+    "origin": "damsel",
+    "title": [
+      "烧焦灰公主的回放",
+      "Burned Grey replay"
+    ],
+    "detail": [
+      "从少女进入灰公主，交付烧焦的灰公主。终局重现火焚时解锁。",
+      "Reach the Grey through the Damsel and deliver the Burned Grey. The memory unlocks when the fire replays."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:4358"
+    ],
+    "cue": "felina_grey_start",
+    "delivery": "greydamsel",
+    "deliverySteps": {
+      "damsel": [
+        "grey_start:321",
+        "grey_start:490",
+        "grey_start:616",
+        "grey_start:644",
+        "grey_start:668",
+        "grey_start:758",
+        "grey_start:1037"
+      ]
+    },
+    "outcomes": [
+      "grey-burn"
+    ]
+  },
+  {
+    "id": "grey-drowned-replay",
+    "items": [
+      "grey_20"
+    ],
+    "origin": "prisoner",
+    "title": [
+      "溺亡灰公主的回放",
+      "Drowned Grey replay"
+    ],
+    "detail": [
+      "从囚徒进入灰公主，交付溺亡的灰公主。终局重现水淹时解锁。",
+      "Reach the Grey through the Prisoner and deliver the Drowned Grey. The memory unlocks when the drowning replays."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:4364"
+    ],
+    "cue": "felina_grey_start",
+    "delivery": "greyprisoner",
+    "deliverySteps": {
+      "prisoner": [
+        "grey_start:321",
+        "grey_start:490",
+        "grey_start:616",
+        "grey_start:644",
+        "grey_start:668",
+        "grey_start:758",
+        "grey_start:1363"
+      ]
+    },
+    "outcomes": [
+      "grey-drown"
+    ]
+  },
+  {
+    "id": "happy-seated-replay",
+    "items": [
+      "happy_19"
+    ],
+    "title": [
+      "坐姿回放",
+      "Seated replay"
+    ],
+    "detail": [
+      "守住最后的火炬、直接离开或熄灯后刺杀，避开共舞并完成交付。终局看到她坐着时解锁。",
+      "Tend the last torch, leave, or slay her after the lights go out. Deliver Happily Ever After without dancing. The memory unlocks when she appears seated."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:5348"
+    ],
+    "cue": "felina_happy_start",
+    "delivery": "happydry",
+    "deliverySteps": {
+      "damsel": [
+        "happily_ever_after:181",
+        "happily_ever_after:251",
+        "happily_ever_after:387",
+        "happily_ever_after:787",
+        "happily_ever_after:854",
+        "happily_ever_after:1225",
+        "happily_ever_after:697",
+        "happily_ever_after:680",
+        "happily_ever_after:1529"
+      ]
+    },
+    "outcomes": [
+      "happy-free",
+      "happy-slay",
+      "happy-tend"
+    ]
+  },
+  {
+    "id": "happy-dance-replay",
+    "items": [
+      "happy_20"
+    ],
+    "title": [
+      "星空下共舞的回放",
+      "Dancing under the stars replay"
+    ],
+    "detail": [
+      "在星空下与她共舞，再完成交付。终局重现共舞时解锁。",
+      "Dance with her under the stars and deliver Happily Ever After. The memory unlocks when the dance replays."
+    ],
+    "mode": "replay",
+    "steps": [],
+    "grants": [
+      "felina_fight_1:5344"
+    ],
+    "cue": "felina_happy_start",
+    "delivery": "happy",
+    "deliverySteps": {
+      "damsel": [
+        "happily_ever_after:181",
+        "happily_ever_after:251",
+        "happily_ever_after:387",
+        "happily_ever_after:787",
+        "happily_ever_after:854",
+        "happily_ever_after:1225",
+        "happily_ever_after:697",
+        "happily_ever_after:680",
+        "happily_ever_after:1519",
+        "happily_ever_after:1941",
+        "happily_ever_after:1982",
+        "happily_ever_after:2089"
+      ]
+    },
+    "outcomes": [
+      "happy-dance"
+    ]
+  },
+  {
+    "id": "fury-apologize",
+    "items": [
+      "fury_14"
+    ],
+    "origin": "tower",
+    "fromEntry": true,
+    "title": [
+      "向愤怒道歉",
+      "Apologize to the Fury"
+    ],
+    "detail": [
+      "从塔楼进入愤怒，在小屋拿刀。问她为何变成这样，解释上次动手的原因，再向她道歉。",
+      "Enter from the Tower and take the blade. Ask what happened, explain why you killed her, then apologize."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "fury_start:301"
+      ],
+      [
+        "fury_start:371"
+      ],
+      [
+        "fury_start:509"
+      ],
+      [
+        "fury_start:594"
+      ],
+      [
+        "fury_start:659"
+      ],
+      [
+        "fury_start:793"
+      ],
+      [
+        "fury_start:894"
+      ],
+      [
+        "fury_pristine:1927"
+      ],
+      [
+        "fury_pristine:1954"
+      ]
+    ],
+    "grants": [
+      "fury_pristine:1957"
+    ]
+  },
+  {
+    "id": "fury-repeat-threat",
+    "items": [
+      "fury_14"
+    ],
+    "origin": "tower",
+    "fromEntry": true,
+    "title": [
+      "再次宣称要杀她",
+      "Repeat your threat"
+    ],
+    "detail": [
+      "从塔楼进入愤怒，在小屋拿刀。问她为何变成这样，发誓要再次杀死她，然后重申刚才的威胁。",
+      "Enter from the Tower and take the blade. Ask what happened, swear to kill her again, then repeat your threat."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "fury_start:301"
+      ],
+      [
+        "fury_start:371"
+      ],
+      [
+        "fury_start:509"
+      ],
+      [
+        "fury_start:594"
+      ],
+      [
+        "fury_start:659"
+      ],
+      [
+        "fury_start:793"
+      ],
+      [
+        "fury_start:894"
+      ],
+      [
+        "fury_pristine:1893"
+      ],
+      [
+        "fury_pristine:1989"
+      ]
+    ],
+    "grants": [
+      "fury_pristine:1991"
+    ]
+  },
+  {
+    "id": "fury-stop-hurting",
+    "items": [
+      "fury_14"
+    ],
+    "origin": "tower",
+    "fromEntry": true,
+    "title": [
+      "请求停止互相伤害",
+      "Ask to stop hurting each other"
+    ],
+    "detail": [
+      "从塔楼进入愤怒并拿刀。问她为何变成这样，提起她也伤害过你，再请求停止互相伤害。",
+      "Enter from the Tower and take the blade. Ask what happened, tell her she also hurt you, and ask to stop hurting each other."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "fury_start:301"
+      ],
+      [
+        "fury_start:371"
+      ],
+      [
+        "fury_start:509"
+      ],
+      [
+        "fury_start:594"
+      ],
+      [
+        "fury_start:659"
+      ],
+      [
+        "fury_start:793"
+      ],
+      [
+        "fury_start:894"
+      ],
+      [
+        "fury_pristine:1933"
+      ],
+      [
+        "fury_pristine:2092"
+      ]
+    ],
+    "grants": [
+      "fury_pristine:2093"
+    ]
+  },
+  {
+    "id": "fury-ask-endgame",
+    "items": [
+      "fury_14"
+    ],
+    "origin": "tower",
+    "fromEntry": true,
+    "title": [
+      "追问折磨何时结束",
+      "Ask when the torment will end"
+    ],
+    "detail": [
+      "从塔楼进入愤怒并拿刀。问她为何变成这样，询问杀戮何时结束，再问她是否要永远互相折磨。",
+      "Enter from the Tower and take the blade. Ask what happened, ask when the killing will end, then ask if the torture will last forever."
+    ],
+    "mode": "choice",
+    "steps": [
+      [
+        "fury_start:301"
+      ],
+      [
+        "fury_start:371"
+      ],
+      [
+        "fury_start:509"
+      ],
+      [
+        "fury_start:594"
+      ],
+      [
+        "fury_start:659"
+      ],
+      [
+        "fury_start:793"
+      ],
+      [
+        "fury_start:894"
+      ],
+      [
+        "fury_pristine:1939"
+      ],
+      [
+        "fury_pristine:2108"
+      ]
+    ],
+    "grants": [
+      "fury_pristine:2109"
+    ]
+  },
+  {
+    "id": "tower-last-resistance",
+    "secondary": true,
+    "items": [
+      "tower_4"
+    ],
+    "mode": "choice",
+    "title": [
+      "最后关头反抗塔楼",
+      "Resist the Tower at the last moment"
+    ],
+    "detail": [
+      "拿刀下楼，先屈服再反抗。选择继续向前，最后在效忠和反抗之间选择反抗。",
+      "Take the blade downstairs, submit and then resist. Push forward, then resist instead of pledging yourself to her."
+    ],
+    "steps": [
+      [
+        "tower_1_start:235"
+      ],
+      [
+        "tower_1_start:296"
+      ],
+      [
+        "tower_1_start:467"
+      ],
+      [
+        "tower_1_start:480"
+      ],
+      [
+        "tower_1_start:540"
+      ],
+      [
+        "tower_1_start:580"
+      ],
+      [
+        "tower_1_start:636"
+      ],
+      [
+        "tower_1_convo:113"
+      ],
+      [
+        "tower_1_convo:155"
+      ],
+      [
+        "tower_1_convo:435"
+      ],
+      [
+        "tower_1_convo:465"
+      ],
+      [
+        "tower_1_convo:494"
+      ],
+      [
+        "tower_1_convo:640"
+      ],
+      [
+        "tower_1_convo:732"
+      ],
+      [
+        "tower_1_convo:884"
+      ]
+    ],
+    "grants": [
+      "tower_1_convo:885"
+    ],
+    "fromEntry": true
+  }
+]

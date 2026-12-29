@@ -1,0 +1,7317 @@
+{
+  "replay": {
+    "position": "OhCoyDHRPTBPnoK5UmIru",
+    "opening": [
+      "felina_start:95",
+      "felina_start:141"
+    ],
+    "advance": [
+      "felina_fight_1:726",
+      "felina_fight_1:1004",
+      "felina_fight_1:1195",
+      "felina_fight_1:1556",
+      "felina_fight_1:1814",
+      "felina_fight_1:2016",
+      "felina_fight_1:2203",
+      "felina_fight_1:2471",
+      "felina_fight_1:2704",
+      "felina_fight_1:2925",
+      "felina_fight_1:3115",
+      "felina_fight_1:3636",
+      "felina_fight_1:3858",
+      "felina_fight_1:4117",
+      "felina_fight_1:4332",
+      "felina_fight_1:4545",
+      "felina_fight_1:4792",
+      "felina_fight_1:5029",
+      "felina_fight_1:5301",
+      "felina_fight_1:5607",
+      "felina_fight_1:5922"
+    ],
+    "skipIfFirst": "stranger"
+  },
+  "sites": [
+    {
+      "id": "thorn-stab",
+      "key": "thorn",
+      "origins": [
+        "witch"
+      ],
+      "node": "1KVxaopWo-BTy1htI7cOm",
+      "marks": [
+        "x_UrvzxxGsP7DBUxLGnIn"
+      ],
+      "items": [
+        "thorn_5",
+        "thorn_6",
+        "ACH_THORN_TRAP"
+      ],
+      "refs": {
+        "thorn_6": [
+          "witch_2_start:896"
+        ],
+        "ACH_THORN_TRAP": [
+          "witch_2_start:926"
+        ]
+      },
+      "edge": [
+        "EE-Um3bCGJwUiubB1bwZF",
+        "9KDEU27BsOae1Gm-AJ8oq",
+        "eAlSTkxqAVDlW7l7mLvPL"
+      ]
+    },
+    {
+      "id": "thorn-walk-away-wait",
+      "key": "thorn",
+      "origins": [
+        "witch"
+      ],
+      "node": "QSuj1v9hr_vgOAafjixki",
+      "items": [
+        "thorn_6",
+        "thorn_7"
+      ],
+      "refs": {
+        "thorn_6": [
+          "witch_2_start:1622"
+        ],
+        "thorn_7": [
+          "witch_2_start:1623"
+        ]
+      },
+      "edge": [
+        "6AS_l6-MJ5Maor0n0815H",
+        "9KDEU27BsOae1Gm-AJ8oq",
+        "a1nTOmQ8a6f4nHafX597Z"
+      ]
+    },
+    {
+      "id": "mirror-final-end",
+      "key": "ztlq",
+      "node": "XcVXpi-Ogh4jYvffgM3vz",
+      "items": [
+        "ACH_MIRROR5"
+      ],
+      "refs": {
+        "ACH_MIRROR5": [
+          "mirror:1194"
+        ]
+      },
+      "advice": "narrator"
+    },
+    {
+      "id": "thorn-kiss",
+      "key": "thorn",
+      "origins": [
+        "witch"
+      ],
+      "node": "s_Znwq_NqWIQ2rQNTEEXG",
+      "marks": [
+        "9dUgL48FBwYAgqSS-leka"
+      ],
+      "items": [
+        "thorn_15",
+        "thorn_16",
+        "ACH_THORN_KISS"
+      ],
+      "conditions": [
+        "smitten"
+      ],
+      "edge": [
+        "EE-Um3bCGJwUiubB1bwZF",
+        "s_Znwq_NqWIQ2rQNTEEXG",
+        "eJmnvR03RbJOwbhr-OyuZ"
+      ],
+      "exclusiveGroup": "thorn-rescue-exit",
+      "saveAt": "EE-Um3bCGJwUiubB1bwZF"
+    },
+    {
+      "id": "thorn-free",
+      "key": "thorn",
+      "origins": [
+        "witch"
+      ],
+      "node": "XysPB1NpRwL64ZI9hpt7K",
+      "edge": [
+        "EE-Um3bCGJwUiubB1bwZF",
+        "_-IE5nsVFA_ogLSYIHt88",
+        "ZyaMRofLkWm04Uoi056Bq"
+      ],
+      "items": [],
+      "exclusiveGroup": "thorn-rescue-exit",
+      "saveAt": "EE-Um3bCGJwUiubB1bwZF"
+    },
+    {
+      "id": "thorn-deliver",
+      "key": "thorn",
+      "origins": [
+        "witch"
+      ],
+      "node": "MYH-6xxmyytM84I-8un8a",
+      "kind": "delivery",
+      "items": [
+        "thorn_17",
+        "thorn_18",
+        "ACH_THORN"
+      ]
+    },
+    {
+      "id": "mirror-break",
+      "key": "ztlq",
+      "node": "TZZXteXlUJGou2WQS19J1",
+      "items": [
+        "ACH_MIRROR_BREAK"
+      ],
+      "conditions": [
+        "mirrorBreak"
+      ],
+      "exclusiveGroup": "mirror-questions",
+      "saveAt": "jEereQzksX5KSMlyjdQpA",
+      "advice": "narrator"
+    },
+    {
+      "id": "mirror-questions",
+      "key": "ztlq",
+      "node": "W8xSn6d2EGU-hCrxxtySq",
+      "items": [
+        "ACH_MIRRORQUEST"
+      ],
+      "conditions": [
+        "mirrorQuestions"
+      ],
+      "exclusiveGroup": "mirror-questions",
+      "saveAt": "jEereQzksX5KSMlyjdQpA",
+      "advice": "narrator"
+    },
+    {
+      "id": "finale-slay",
+      "key": "zfinale",
+      "node": "ZwV-lBF1LQsmS8u7TJ_c0",
+      "items": [
+        "ACH_END_SLAY"
+      ],
+      "conditions": [
+        "cruelBelowLimit"
+      ],
+      "exclusiveGroup": "finale-slay-replies",
+      "advice": "voices"
+    },
+    {
+      "id": "finale-slay-cruel",
+      "key": "zfinale",
+      "node": "5o_ZJMDnkV9N7BUcbiW99",
+      "items": [
+        "ACH_END_SLAY_ALT"
+      ],
+      "conditions": [
+        "cruelAtLeastLimit"
+      ],
+      "exclusiveGroup": "finale-slay-replies",
+      "advice": "voices"
+    },
+    {
+      "id": "credits",
+      "key": "zfinale",
+      "kind": "global",
+      "destination": "endings",
+      "items": [
+        "ACH_CREDITS"
+      ],
+      "conditions": [
+        "normalCredits"
+      ]
+    },
+    {
+      "id": "gallery-complete",
+      "key": "zfinale",
+      "kind": "global",
+      "destination": "gallery",
+      "items": [
+        "ACH_GALLERY_FIXED"
+      ],
+      "conditions": [
+        "galleryComplete"
+      ]
+    },
+    {
+      "id": "empty-return-five",
+      "key": "ztlq",
+      "marks": [
+        "fD8vEYnEM-XHCI3Da-7fm"
+      ],
+      "kind": "cumulative",
+      "destination": "emptyReturns",
+      "items": [
+        "ACH_VOID5"
+      ],
+      "count": 5
+    },
+    {
+      "id": "thorn-step-into-freedom",
+      "key": "thorn",
+      "origins": [
+        "witch"
+      ],
+      "node": "_-IE5nsVFA_ogLSYIHt88",
+      "marks": [
+        "9TuNkBxaelBki5tj_GeWw"
+      ],
+      "items": [
+        "thorn_8",
+        "thorn_9",
+        "thorn_10",
+        "thorn_11",
+        "thorn_12",
+        "thorn_13",
+        "thorn_14",
+        "ACH_THORN_LEAF"
+      ],
+      "conditions": [
+        "thornFreedom"
+      ]
+    },
+    {
+      "id": "thorn-walk-away",
+      "key": "thorn",
+      "origins": [
+        "witch"
+      ],
+      "node": "3OuI9n_RsMLgcziynp771",
+      "marks": [
+        "Wopl4rTiSMVB-1HtBKoX0"
+      ],
+      "items": [
+        "ACH_THORN_ABANDON"
+      ],
+      "edge": [
+        "FU2oO4TxgDFNgH8ylc-9K",
+        "lIdBbbIl5u4yyEpoImcQt",
+        "WYnwphzUg8yzciFc49wbO"
+      ],
+      "conditions": [
+        "emptyHands"
+      ]
+    },
+    {
+      "id": "thorn-walk-away-rush",
+      "key": "thorn",
+      "origins": [
+        "witch"
+      ],
+      "node": "3YNpIHJA0XfU_n9IGHHUv",
+      "items": [
+        "thorn_7"
+      ],
+      "refs": {
+        "thorn_7": [
+          "witch_2_start:1499"
+        ]
+      },
+      "edge": [
+        "6AS_l6-MJ5Maor0n0815H",
+        "9KDEU27BsOae1Gm-AJ8oq",
+        "bpEAVKz-_txvEFefbQDYd"
+      ],
+      "goals": {
+        "thorn_7": [
+          "选择离开，等荆棘封住去路，随后冲向刀。",
+          "Turn to leave, then rush for the blade when the thorns block the exit."
+        ]
+      }
+    },
+    {
+      "id": "thorn-fight-after-rush",
+      "key": "thorn",
+      "origins": [
+        "witch"
+      ],
+      "node": "3YNpIHJA0XfU_n9IGHHUv",
+      "marks": [
+        "x_UrvzxxGsP7DBUxLGnIn"
+      ],
+      "items": [
+        "thorn_6",
+        "ACH_THORN_TRAP"
+      ],
+      "refs": {
+        "thorn_6": [
+          "witch_2_start:1532"
+        ],
+        "ACH_THORN_TRAP": [
+          "witch_2_start:1523"
+        ]
+      },
+      "edge": [
+        "6AS_l6-MJ5Maor0n0815H",
+        "9KDEU27BsOae1Gm-AJ8oq",
+        "bpEAVKz-_txvEFefbQDYd"
+      ],
+      "goals": {
+        "ACH_THORN_TRAP": [
+          "选择离开后发现荆棘封路，冲向刀，与她一起被困。",
+          "Turn to leave, rush for the blade when the thorns block the exit, and become trapped with her."
+        ]
+      }
+    },
+    {
+      "id": "mirror-final-arrival",
+      "key": "ztlq",
+      "node": "jEereQzksX5KSMlyjdQpA",
+      "items": [
+        "ztlq_7"
+      ],
+      "advice": "narrator"
+    },
+    {
+      "id": "mirror-final-introduction",
+      "key": "ztlq",
+      "node": "jEereQzksX5KSMlyjdQpA",
+      "items": [
+        "ztlq_8"
+      ],
+      "conditions": [
+        "mirrorIdentity"
+      ],
+      "advice": "narrator"
+    },
+    {
+      "id": "mirror-final-smash",
+      "key": "ztlq",
+      "node": "TZZXteXlUJGou2WQS19J1",
+      "items": [
+        "ACH_MIRROR5"
+      ],
+      "refs": {
+        "ACH_MIRROR5": [
+          "mirror:1082"
+        ]
+      },
+      "advice": "narrator"
+    },
+    {
+      "id": "finale-slay-new-world",
+      "key": "zfinale",
+      "node": "Oa3NFTt9K6xhjQPD6az5K",
+      "items": [
+        "zfinale_15"
+      ],
+      "advice": "voices"
+    },
+    {
+      "id": "first-restart",
+      "key": "ztlq",
+      "node": "z1wglYSb_qnkYlp4o2dAX",
+      "items": [
+        "ACH_SOULS"
+      ]
+    },
+    {
+      "id": "wait-with-the-mound",
+      "key": "ztlq",
+      "node": "GZ-NXzkZQXpvg31a1rWPR",
+      "items": [
+        "ACH_MOUND_WAIT"
+      ],
+      "conditions": [
+        "firstMoundWait"
+      ]
+    },
+    {
+      "id": "empty-return-1",
+      "key": "ztlq",
+      "marks": [
+        "fD8vEYnEM-XHCI3Da-7fm"
+      ],
+      "items": [
+        "ACH_VOID1"
+      ],
+      "kind": "cumulative",
+      "destination": "emptyReturns",
+      "count": 1
+    },
+    {
+      "id": "empty-return-2",
+      "key": "ztlq",
+      "marks": [
+        "fD8vEYnEM-XHCI3Da-7fm"
+      ],
+      "items": [
+        "ACH_VOID2"
+      ],
+      "kind": "cumulative",
+      "destination": "emptyReturns",
+      "count": 2
+    },
+    {
+      "id": "empty-return-3",
+      "key": "ztlq",
+      "marks": [
+        "fD8vEYnEM-XHCI3Da-7fm"
+      ],
+      "items": [
+        "ACH_VOID3"
+      ],
+      "kind": "cumulative",
+      "destination": "emptyReturns",
+      "count": 3
+    },
+    {
+      "id": "empty-return-4",
+      "key": "ztlq",
+      "marks": [
+        "fD8vEYnEM-XHCI3Da-7fm"
+      ],
+      "items": [
+        "ACH_VOID4"
+      ],
+      "kind": "cumulative",
+      "destination": "emptyReturns",
+      "count": 4
+    },
+    {
+      "id": "empty-return-final",
+      "key": "ztlq",
+      "node": "0qzYdAK39oTaoJSc4os57",
+      "marks": [
+        "fD8vEYnEM-XHCI3Da-7fm"
+      ],
+      "items": [
+        "ztlq_9",
+        "ACH_END_VOID"
+      ],
+      "kind": "cumulative",
+      "destination": "emptyReturns",
+      "count": 6,
+      "conditions": [
+        "emptyReturnEnding"
+      ]
+    },
+    {
+      "id": "needle-free-after-skeptic",
+      "key": "needle",
+      "origins": [
+        "adversary"
+      ],
+      "node": "DPR2ltX-sfOYfvEFNq_mw",
+      "marks": [
+        "AM4ICp2YUCTGxksGm4lu9"
+      ],
+      "items": [
+        "needle_14",
+        "ACH_ADV_FREE"
+      ],
+      "edge": [
+        "ZI4SQCg0pT8AF6l5Qnxo-",
+        "ZOpL20g-VdKxzjHZW3HzB",
+        "MAhpv6HQm73KQxIzTEUoL"
+      ],
+      "requires": [
+        {
+          "name": "needleVoice",
+          "value": "skeptic",
+          "label": [
+            "带怀疑之声进入针眼。",
+            "Enter the Needle with the Skeptic."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "needle-free-after-fight",
+      "key": "needle",
+      "origins": [
+        "adversary"
+      ],
+      "node": "2Fp3K3jIn9b1hXJh8WaYJ",
+      "marks": [
+        "AM4ICp2YUCTGxksGm4lu9"
+      ],
+      "items": [
+        "ACH_ADV_FREE"
+      ],
+      "edge": [
+        "MbVOw4ocavzkUI832q75z",
+        "ZOpL20g-VdKxzjHZW3HzB",
+        "abnWGz72JZmImWNUo7jtw"
+      ],
+      "goals": {
+        "ACH_ADV_FREE": [
+          "被害者之声同行时，退到楼上再拿刀。到屋外后劝她停止战斗，给予她自由。",
+          "With the Hunted, retreat upstairs and take the blade. Once outside, persuade her to stop fighting and set her free."
+        ]
+      },
+      "requires": [
+        {
+          "name": "needleVoice",
+          "value": "hunted",
+          "label": [
+            "带被害者之声进入针眼。",
+            "Enter the Needle with the Hunted."
+          ]
+        },
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "此时需要持刀。",
+            "Have the blade at this point."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "needle-open-fight",
+      "key": "needle",
+      "origins": [
+        "adversary"
+      ],
+      "node": "UUEmF1CyNb5HEzqD2RL85",
+      "marks": [
+        "HHbNMcOfstyx6R-Bjg748"
+      ],
+      "items": [
+        "needle_9",
+        "needle_10",
+        "needle_11",
+        "needle_12",
+        "needle_13",
+        "ACH_ADV_AGILE"
+      ],
+      "requires": [
+        {
+          "name": "needleVoice",
+          "value": "hunted",
+          "label": [
+            "带被害者之声进入针眼。",
+            "Enter the Needle with the Hunted."
+          ]
+        },
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "此时需要持刀。",
+            "Have the blade at this point."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beast-play-dead",
+      "key": "beast",
+      "node": "H4CETQplI3jTtKj0cI7Di",
+      "marks": [
+        "jPop5q2xu9dJvFO5PQIGU"
+      ],
+      "items": [
+        "beast_9",
+        "ACH_BEAST_DUSTIN"
+      ],
+      "edge": [
+        "DiFNV4P7qYzYq5x1zyFG6",
+        "0rWxUyZFy0u1CvXLu7VD4",
+        "Ubbd8BxrFNLACExjKVINV"
+      ]
+    },
+    {
+      "id": "den-escape-pursuit",
+      "key": "den",
+      "origins": [
+        "beast"
+      ],
+      "node": "DJAkfREi9dbamLHsmQkDg",
+      "marks": [
+        "JLlmWcdmKefqK_xYtyPIT"
+      ],
+      "items": [
+        "ACH_BEAST_FLIGHT"
+      ],
+      "conditions": [
+        "denSkeptic"
+      ]
+    },
+    {
+      "id": "nightmare-fall",
+      "key": "nightmare",
+      "node": "9gs-YY9QE1yG-_hZz56Kw",
+      "marks": [
+        "zjj1F6C81DHRClr2hfE27"
+      ],
+      "items": [
+        "nightmare_9",
+        "nightmare_8",
+        "ACH_NIGHT_FALL"
+      ]
+    },
+    {
+      "id": "nightmare-stuck",
+      "key": "nightmare",
+      "node": "0-urhdqvtA_hZbV10EV4q",
+      "marks": [
+        "ulznOdLrqL2lhHKJvhjW7"
+      ],
+      "items": [
+        "nightmare_10",
+        "ACH_NIGHT_STUCK"
+      ]
+    },
+    {
+      "id": "prisoner-false-reward-after-fight",
+      "key": "prisoner",
+      "node": "dUXkxRbpdAd1MsxBkxPCq",
+      "marks": [
+        "WZ1cYXqXz9_Q7yBd8uOXF"
+      ],
+      "items": [
+        "ACH_PRISONER_RESTLESS"
+      ]
+    },
+    {
+      "id": "prisoner-false-reward-leave-head",
+      "key": "prisoner",
+      "node": "JRVp6UN-ZC23JO0u5qas-",
+      "marks": [
+        "WZ1cYXqXz9_Q7yBd8uOXF",
+        "lIAsq20wfEPyoxumL1VnN"
+      ],
+      "items": [
+        "ACH_PRISONER_RESTLESS"
+      ],
+      "goals": {
+        "ACH_PRISONER_RESTLESS": [
+          "让囚徒斩下头颅，独自离开并接受虚假奖励，听怀疑之声打破平静。",
+          "Leave the Prisoner’s head behind, accept the false reward, and hear the Skeptic break the illusion."
+        ]
+      }
+    },
+    {
+      "id": "stranger-recombine",
+      "key": "stranger",
+      "marks": [
+        "GWViHBVGwVYKh3QLHn4Yl"
+      ],
+      "items": [
+        "ACH_STRANGER_FINISH"
+      ],
+      "kind": "note",
+      "owner": "VPww-vHo6O1L9UNXzl-kO"
+    },
+    {
+      "id": "tower-obedience",
+      "key": "tower",
+      "node": "uTwvRVIESqDF20yGj-sdT",
+      "marks": [
+        "0ly6d-vcVJ7bfvJa0d3VL"
+      ],
+      "items": [
+        "tower_6",
+        "tower_7",
+        "ACH_TOWER_OBEDIENT"
+      ]
+    },
+    {
+      "id": "tower-slay",
+      "key": "tower",
+      "marks": [
+        "qIdSPeUiX49N2GP0yNQ6y",
+        "rgVL8kOnFxo_5otpfNVGA"
+      ],
+      "items": [
+        "tower_8",
+        "tower_9",
+        "tower_10",
+        "ACH_TOWER_SLAY"
+      ],
+      "node": "y3RdmLmdexGC-zae7h9ET",
+      "edge": [
+        "AFBySCrbs-JSOx6eTcou6",
+        "UMt8wNP7WkduUnMtDgDIp",
+        "Ni8nGIssxZk5-xE587NnD"
+      ],
+      "conditions": [
+        "towerAvailable",
+        "towerResisted"
+      ],
+      "owner": "y3RdmLmdexGC-zae7h9ET"
+    },
+    {
+      "id": "witch-betray",
+      "key": "witch",
+      "node": "CEXXwBBwCycr_949J-hhH",
+      "marks": [
+        "9lactDiZQJyLtb8yn53DH"
+      ],
+      "items": [
+        "witch_11",
+        "ACH_WITCH_BETRAY"
+      ],
+      "edge": [
+        "lOraV1p5VlrBZgfAvUQpc",
+        "2PCW79oqFfVds9Z2J2ZAK",
+        "7Rxl1JSAF-FhkLJN9ksu5"
+      ]
+    },
+    {
+      "id": "witch-locked-out",
+      "key": "witch",
+      "node": "eyTrIN_-f9KrqmbkadHZi",
+      "marks": [
+        "3IKGjTJH8j9RKXcbld5xP"
+      ],
+      "items": [
+        "ACH_WITCH_FOOL"
+      ],
+      "refs": {
+        "ACH_WITCH_FOOL": [
+          "witch_1_encounter:1321"
+        ]
+      }
+    },
+    {
+      "id": "witch-locked-out-stairs-note",
+      "key": "witch",
+      "marks": [
+        "3IKGjTJH8j9RKXcbld5xP"
+      ],
+      "items": [
+        "ACH_WITCH_FOOL"
+      ],
+      "kind": "note",
+      "owner": "9Qqc-6MxHP9Yoe-mfEESI",
+      "refs": {
+        "ACH_WITCH_FOOL": [
+          "witch_1_encounter:1535"
+        ]
+      }
+    },
+    {
+      "id": "witch-fight-first",
+      "key": "witch",
+      "node": "1C3dWM-okeaJvfaHcdkHC",
+      "marks": [
+        "sybFvOk_mgRSfHSpO5TeP"
+      ],
+      "items": [
+        "witch_4",
+        "witch_5",
+        "witch_6",
+        "witch_7",
+        "ACH_WITCH_ATTACK"
+      ],
+      "edge": [
+        "UTViIfj07-jUIkCGqv_VH",
+        "sfrZrU4jNZUH-OgHNqkon",
+        "js-lF1FRbWKJpZWjh5_ev"
+      ]
+    },
+    {
+      "id": "wild-break",
+      "key": "wild",
+      "origins": [
+        "beast",
+        "witch"
+      ],
+      "node": "V8yA5yikmZn39raCB5oo0",
+      "marks": [
+        "s7CwnSXwww9FbSA2ZfuHY"
+      ],
+      "items": [
+        "ACH_WILD_FREE"
+      ]
+    },
+    {
+      "id": "wild-part",
+      "key": "wild",
+      "origins": [
+        "beast",
+        "witch"
+      ],
+      "node": "744XaLpBpJnjr8MwqH91Y",
+      "marks": [
+        "gZGJG8XHr8SX-loap9BzA"
+      ],
+      "items": [
+        "wild_3",
+        "ACH_WILD_RIFT"
+      ]
+    },
+    {
+      "id": "wraith-fall",
+      "key": "wraith",
+      "origins": [
+        "nightmare",
+        "spectre"
+      ],
+      "node": "DATWS7usUIQa8HA95VnsC",
+      "marks": [
+        "mCNSVVcIZJDtG919qAoPH"
+      ],
+      "items": [
+        "wraith_7",
+        "ACH_EXORCIST_III"
+      ],
+      "edge": [
+        "IjzrV4XUiXekBPAd5LMmx",
+        "W2BKqqGgIpRrGtjFoQoUf",
+        "9ZO8IyLXMFHeibgJ1ETQu"
+      ]
+    },
+    {
+      "id": "wraith-walk-out",
+      "key": "wraith",
+      "origins": [
+        "nightmare",
+        "spectre"
+      ],
+      "node": "s14SElMdt1x-oL8qq-W-Z",
+      "marks": [
+        "D8EMyu-BEGlqmfLNze8Xl"
+      ],
+      "items": [
+        "wraith_6",
+        "ACH_PASSENGER"
+      ]
+    },
+    {
+      "id": "cage-lose-head",
+      "key": "cage",
+      "origins": [
+        "prisoner"
+      ],
+      "node": "0fM_ydYny-IkvqRovNUTk",
+      "marks": [
+        "eLiMfkQSvGfTDcUVDYv_e"
+      ],
+      "items": [
+        "cage_6",
+        "cage_7",
+        "cage_8",
+        "cage_9",
+        "cage_10",
+        "ACH_CAGE_TRAP"
+      ],
+      "refs": {
+        "cage_6": [
+          "cage:1525"
+        ]
+      }
+    },
+    {
+      "id": "cage-hand-over-blade",
+      "key": "cage",
+      "origins": [
+        "prisoner"
+      ],
+      "node": "SDw9XROK3buQLKYWb3yPB",
+      "marks": [
+        "_X7P6U0CXf8eVwWUFYcwJ"
+      ],
+      "items": [
+        "cage_16",
+        "cage_17",
+        "ACH_CAGE_RIDDLE"
+      ],
+      "edge": [
+        "MG_EvESaC_KspczU19SYh",
+        "V_246IonnAvqo7pX1fKgu",
+        "qsF13wV-yiVxYvP09gbem"
+      ]
+    },
+    {
+      "id": "cage-free",
+      "key": "cage",
+      "origins": [
+        "prisoner"
+      ],
+      "node": "gvBE6cePK9gRQDbz2TUa1",
+      "marks": [
+        "y3INIR4tieCxmcP0zeVuq"
+      ],
+      "items": [
+        "cage_14",
+        "ACH_CAGE_FREE"
+      ],
+      "edge": [
+        "J-PzrHowNFZGkfg-fTObp",
+        "OwWyndjKkq44HlGMrL97n",
+        "r8vP-DoN5X09soao3ggFr"
+      ]
+    },
+    {
+      "id": "cage-free-after-discussion",
+      "key": "cage",
+      "origins": [
+        "prisoner"
+      ],
+      "node": "9rgfI8iZEm3j4i88Hl6nR",
+      "marks": [
+        "y3INIR4tieCxmcP0zeVuq"
+      ],
+      "items": [
+        "cage_14",
+        "ACH_CAGE_FREE"
+      ],
+      "edge": [
+        "cdbZ91F8hUl0lJCh2ykO6",
+        "OwWyndjKkq44HlGMrL97n",
+        "P5U4UO9nGF3yUptS8YCX-"
+      ]
+    },
+    {
+      "id": "cage-drop-after-discussion",
+      "key": "cage",
+      "origins": [
+        "prisoner"
+      ],
+      "node": "VKk9xpeYnqri7WNObNO72",
+      "marks": [
+        "-F-4uI6XtCyIxbeb9weA_"
+      ],
+      "items": [
+        "cage_15",
+        "ACH_CAGE_DROP"
+      ],
+      "conditions": [
+        "cageDiscussedFreedom"
+      ]
+    },
+    {
+      "id": "spectre-enter-dragon",
+      "key": "dragon",
+      "origins": [
+        "spectre"
+      ],
+      "node": "EMeLUMUaGjaZ_Plngs3-J",
+      "marks": [
+        "lraKm0BGhg4BB55gcahEu"
+      ],
+      "items": [
+        "spectre_11",
+        "spectre_12",
+        "ACH_SPECTRE_EXORCIST"
+      ]
+    },
+    {
+      "id": "dragon-abandon-gentle",
+      "key": "dragon",
+      "origins": [
+        "spectre"
+      ],
+      "node": "jXVkh4e1Dh3beB2D4Xfqd",
+      "marks": [
+        "2WP9WaC0noB-dAdTRg_qp"
+      ],
+      "items": [
+        "dragon_7",
+        "ACH_DRAGON_ABANDON"
+      ],
+      "edge": [
+        "RlE2Fv776n4fFf56Z651A",
+        "LVrYrAwnIpqclJdRAz_Yn",
+        "F2ti4HouuAZObhmHuDOeZ"
+      ]
+    },
+    {
+      "id": "dragon-repeat-conversation",
+      "key": "dragon",
+      "origins": [
+        "spectre"
+      ],
+      "marks": [
+        "9NcU4IE4Gtwjj9gHRWq7C"
+      ],
+      "items": [
+        "ACH_DRAGON_LOOP"
+      ],
+      "kind": "note",
+      "owner": "Kw5gKC1xl0WMPi2-q3TF3"
+    },
+    {
+      "id": "dragon-walk-free",
+      "key": "dragon",
+      "origins": [
+        "spectre"
+      ],
+      "node": "7Nv8nrjRX33Okz78yYz5_",
+      "marks": [
+        "4ERnlc-9WzR-YAwIWczOA"
+      ],
+      "items": [
+        "dragon_16",
+        "ACH_DRAGON_FREE"
+      ]
+    },
+    {
+      "id": "dragon-give-warning",
+      "key": "dragon",
+      "origins": [
+        "spectre"
+      ],
+      "node": "_bfHj4EqqbwS1vMQRbOx0",
+      "marks": [
+        "5sIzipq0Uol6saVQ-o_Eg"
+      ],
+      "items": [
+        "dragon_11",
+        "ACH_DRAGON_OOPS"
+      ],
+      "edge": [
+        "EXosSnCsxSeuAIbscJFI2",
+        "WG2uxFYoWyRBz7DAWrYeX",
+        "7E7WOR-bgrqWQT2L-Nm_b"
+      ]
+    },
+    {
+      "id": "damsel-stay-upstairs",
+      "key": "happy",
+      "origins": [
+        "damsel"
+      ],
+      "node": "CV6s8oVLMWfxV5B_dPjRY",
+      "items": [
+        "damsel_16"
+      ],
+      "edges": [
+        [
+          "TVjlNu5duPfcxWBNhik9l",
+          "WLXm6aMbUIgxoM2MZJaIM",
+          "c1qGuqsGsn2sJhTLhluRb"
+        ],
+        [
+          "pgoH0SAzVvD7gT4cm6b5D",
+          "WLXm6aMbUIgxoM2MZJaIM",
+          "oxfTrAQ9OtTJLBDXAqlZl"
+        ]
+      ]
+    },
+    {
+      "id": "happy-keep-flame",
+      "key": "happy",
+      "origins": [
+        "damsel"
+      ],
+      "node": "wjtav2dUM1G9Y9c8vALm9",
+      "marks": [
+        "Tju4cQHkqJTroEwCOQ0H9"
+      ],
+      "items": [
+        "happy_6",
+        "ACH_HAPPY_FLAMES"
+      ]
+    },
+    {
+      "id": "apotheosis-resist-contrarian",
+      "key": "apotheosis",
+      "origins": [
+        "tower"
+      ],
+      "node": "RLzA3Q2-anjFPTe7cCTSL",
+      "items": [
+        "apotheosis_3"
+      ],
+      "refs": {
+        "apotheosis_3": [
+          "apotheosis_pristine:138"
+        ]
+      },
+      "edge": [
+        "-xJeStgIovTY3sFyiEtBm",
+        "VSvQHD36tx0_hWbHDvIGr",
+        "meD47EiSRk7SDlOBJ7iZX"
+      ]
+    },
+    {
+      "id": "apotheosis-resist-paranoid",
+      "key": "apotheosis",
+      "origins": [
+        "tower"
+      ],
+      "node": "d9KKurXtRjcOW1u6lqEHe",
+      "items": [
+        "apotheosis_3"
+      ],
+      "refs": {
+        "apotheosis_3": [
+          "apotheosis_pristine:1163"
+        ]
+      },
+      "edge": [
+        "-xJeStgIovTY3sFyiEtBm",
+        "3g3ECdv35mOLoEoUYMpRW",
+        "u4yJBVeVamUfm3GCfkuNy"
+      ]
+    },
+    {
+      "id": "apotheosis-challenge",
+      "key": "apotheosis",
+      "origins": [
+        "tower"
+      ],
+      "node": "3g3ECdv35mOLoEoUYMpRW",
+      "items": [
+        "apotheosis_4",
+        "apotheosis_5"
+      ]
+    },
+    {
+      "id": "apotheosis-press-attack-note",
+      "key": "apotheosis",
+      "node": "s6j7lXTi-a5mOdvHPDTth",
+      "items": [
+        "apotheosis_6",
+        "ACH_APOTH_BATTLE"
+      ],
+      "refs": {
+        "apotheosis_6": [
+          "apotheosis_pristine:1478"
+        ],
+        "ACH_APOTH_BATTLE": [
+          "apotheosis_pristine:1516"
+        ]
+      },
+      "edge": [
+        "R7ZyK8koLIxUVID2jI6td",
+        "_PdAqdgB3v8QOZEL038qQ",
+        "FlpIJ5fkvLFf2LEVVJAPT"
+      ],
+      "origins": [
+        "tower"
+      ],
+      "marks": [
+        "HlTV2FOLCUej21x-_jBU9"
+      ],
+      "requires": [
+        {
+          "name": "apotheosisPushed",
+          "value": true,
+          "label": [
+            "在她消去刀刃前选「再加把劲」。",
+            "Choose to push harder before she takes the blade away."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apotheosis-blind",
+      "key": "apotheosis",
+      "origins": [
+        "tower"
+      ],
+      "node": "286g4Coff70tXrhxpHcQb",
+      "marks": [
+        "2wcomBNObWaPZSKoLAva0"
+      ],
+      "items": [
+        "apotheosis_10",
+        "apotheosis_11",
+        "ACH_APOTH_BLIND"
+      ],
+      "edge": [
+        "VSvQHD36tx0_hWbHDvIGr",
+        "6Vr-sDwqVmWePo23DzsoY",
+        "zhNhDi5W_IcfvlwxL6n2Z"
+      ]
+    },
+    {
+      "id": "apotheosis-witness-bound",
+      "key": "apotheosis",
+      "origins": [
+        "tower"
+      ],
+      "node": "1Hidf2cE8z5sjxEJh5fhv",
+      "marks": [
+        "JZaO06xsDCYX_ZorvoZtF"
+      ],
+      "items": [
+        "apotheosis_12",
+        "apotheosis_13",
+        "ACH_APOTH_BOUND"
+      ]
+    },
+    {
+      "id": "apotheosis-fly-away",
+      "key": "apotheosis",
+      "origins": [
+        "tower"
+      ],
+      "node": "7lfEln7Mt1WtnV9tQ00IS",
+      "marks": [
+        "8sALrsoczyRSkw5YuU-Tx"
+      ],
+      "items": [
+        "ACH_APOTH_GRACE"
+      ]
+    },
+    {
+      "id": "beast-resisted",
+      "key": "beast",
+      "node": "DeWCiSReR63Vn7jDSpFsc",
+      "marks": [],
+      "items": [
+        "beast_6",
+        "beast_7",
+        "beast_8"
+      ],
+      "origins": [
+        ""
+      ],
+      "conditions": [
+        "beastRetaliate"
+      ]
+    },
+    {
+      "id": "beast-stubborn-fight",
+      "key": "beast",
+      "node": "-HiwmjQm-WIQJCoUivE_h",
+      "marks": [
+        "OeTeQ6g3ujJh6RjOsRSnQ",
+        "beast-counter-again",
+        "beast-counter-after-wild"
+      ],
+      "items": [
+        "beast_13",
+        "ACH_BEAST_FIGHT"
+      ],
+      "origins": [
+        ""
+      ],
+      "conditions": [
+        "beastStubborn"
+      ],
+      "edges": [
+        [
+          "DiFNV4P7qYzYq5x1zyFG6",
+          "DeWCiSReR63Vn7jDSpFsc",
+          "vh0FXn4nOZXCEwD1eMeqM"
+        ],
+        [
+          "FYJRMA2SJaBWxTf9uu7Li",
+          "DeWCiSReR63Vn7jDSpFsc",
+          "5-_0r9yFx45Y2QFyr6pxk"
+        ],
+        [
+          "1NKoZG4supxcmwea62JhP",
+          "DeWCiSReR63Vn7jDSpFsc",
+          "beast-wounded-stubborn"
+        ]
+      ]
+    },
+    {
+      "id": "den-counterattack",
+      "key": "den",
+      "node": "BaW6qDwTOjTLXwCjEYeKY",
+      "marks": [],
+      "items": [
+        "den_3"
+      ],
+      "origins": [
+        "beast"
+      ],
+      "conditions": [
+        "denStubborn",
+        "emptyHands"
+      ],
+      "refs": {
+        "den_3": [
+          "beast_2:619"
+        ]
+      }
+    },
+    {
+      "id": "den-hidden-blade",
+      "key": "den",
+      "node": "oRiGZMwko2cp5VgP9RHbi",
+      "marks": [
+        "Z4XB_4EjDA0WvWkgbGNPj"
+      ],
+      "items": [
+        "den_8",
+        "ACH_DEN_COUP"
+      ],
+      "origins": [
+        "beast"
+      ],
+      "conditions": [
+        "denHiddenBlade"
+      ]
+    },
+    {
+      "id": "den-wild-freedom",
+      "key": "den",
+      "node": "RtzgiMhMwSFZAmVyZX2Mr",
+      "marks": [
+        "OnEi05mkZISZ3jdsM1qt6"
+      ],
+      "items": [
+        "ACH_DEN_LION"
+      ],
+      "origins": [
+        "beast"
+      ],
+      "conditions": [
+        "denSkeptic"
+      ]
+    },
+    {
+      "id": "den-strike-heart",
+      "key": "den",
+      "node": "zE3_bao5OWZ1y44yjgMln",
+      "marks": [
+        "l6PgRz6dJdc5QkXbpKOvZ"
+      ],
+      "items": [
+        "ACH_DEN_STRIKE"
+      ],
+      "origins": [
+        "beast"
+      ],
+      "conditions": [
+        "denArmedStubborn"
+      ]
+    },
+    {
+      "id": "den-devour-each-other",
+      "key": "den",
+      "node": "AJAYirWaqnA-OD_MZ4Xrt",
+      "marks": [
+        "8R8pZS7cfDBAWg02VTFku"
+      ],
+      "items": [
+        "ACH_DEN_EAT"
+      ],
+      "origins": [
+        "beast"
+      ],
+      "conditions": [
+        "denArmedStubborn"
+      ]
+    },
+    {
+      "id": "den-starvation",
+      "key": "den",
+      "node": "pdhYSWbhnsg493tuEMYWz",
+      "marks": [
+        "E7B80tHpzrlG2Qb51xK4F"
+      ],
+      "items": [
+        "den_11",
+        "ACH_DEN_STARVE"
+      ],
+      "origins": [
+        "beast"
+      ],
+      "conditions": [
+        "denAwaitStarvation"
+      ]
+    },
+    {
+      "id": "damsel-derealize",
+      "key": "damsel",
+      "node": "V8EtUF32DukbbCqv9Ekf-",
+      "marks": [
+        "okhMGUrkDb5EDReDp_44J"
+      ],
+      "items": [
+        "damsel_11",
+        "ACH_DAMSEL_DEREALIZE"
+      ],
+      "origins": [
+        ""
+      ],
+      "conditions": [
+        "damselQuestionDesire"
+      ]
+    },
+    {
+      "id": "opening-good-ending",
+      "key": "zch1",
+      "node": "ak5vePlq8BtIysTtXLPKn",
+      "marks": [
+        "oirmKygmu0v1Mv3MwOHQT"
+      ],
+      "items": [
+        "zch1_18",
+        "ACH_GOOD"
+      ],
+      "origins": [
+        ""
+      ],
+      "conditions": [
+        "beforeFirstDelivery"
+      ],
+      "refs": {
+        "zch1_18": [
+          "basement_1_knife:1142",
+          "basement_1_knife:1176"
+        ]
+      }
+    },
+    {
+      "id": "finale-mound-liberation",
+      "key": "zfinale",
+      "node": "IJ2cpk5HXroXHIAxYBnVB",
+      "marks": [
+        "y_q2JAIrzbFAEDfcFhg_G"
+      ],
+      "items": [
+        "ACH_END_FREE1"
+      ],
+      "origins": [],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "finale-leave-cabin",
+      "key": "zfinale",
+      "node": "TJczV7jPvPzRe_I3U3Aqg",
+      "marks": [
+        "DFTUjkqfMnjHTM03ZmjZx"
+      ],
+      "items": [
+        "zfinale_10",
+        "ACH_END_CABIN"
+      ],
+      "origins": [],
+      "conditions": []
+    },
+    {
+      "id": "opening-eternity-rejected",
+      "key": "zch1",
+      "node": "fy5J8t3V0YGvX3qH1n45D",
+      "items": [
+        "zch1_18",
+        "ACH_GOOD2"
+      ],
+      "refs": {
+        "zch1_18": [
+          "basement_1_knife:1142"
+        ]
+      },
+      "conditions": [
+        "afterFirstDelivery"
+      ]
+    },
+    {
+      "id": "adversary-keep-standing",
+      "key": "adversary",
+      "node": "0PUOmxgEF9l3AyJo7YdKy",
+      "marks": [
+        "WY4fAqR-YVZebTo1kWOsf",
+        "IvpR76CVYrrri3pA1zcMO"
+      ],
+      "items": [
+        "ACH_ADV_UNARMED"
+      ],
+      "conditions": [
+        "adversaryRise"
+      ],
+      "edge": [
+        "Bj_poMatGH7pLcjMbSU0t",
+        "UMt8wNP7WkduUnMtDgDIp",
+        "2iUxvGCeoDpwtWSGUMn29"
+      ]
+    },
+    {
+      "id": "adversary-reject-combat",
+      "key": "adversary",
+      "node": "nOhxitk1tVQx1W5ih4ZS6",
+      "marks": [
+        "C95g15WwLwHkt0GSjeRcb",
+        "j72k_8kTkqrhlSqvvUEM5"
+      ],
+      "items": [
+        "adversary_16",
+        "adversary_17",
+        "ACH_ADV_PACIFISM"
+      ],
+      "conditions": [
+        "adversaryPacifism"
+      ],
+      "edge": [
+        "U3Lun6lOXi32QKJ3s3Ecp",
+        "UMt8wNP7WkduUnMtDgDIp",
+        "XVi1G3W4fpsMFGwauBxzx"
+      ]
+    },
+    {
+      "id": "adversary-heart-trap",
+      "key": "adversary",
+      "node": "_uU1MWWFvXavPZbjf8ARo",
+      "marks": [
+        "h1l1tQw1Sn45qsO2K0xdB",
+        "b5Gzcrph3wEpWHz7hFvlY"
+      ],
+      "items": [
+        "adversary_8",
+        "ACH_ADV_BAIT"
+      ],
+      "conditions": [
+        "adversaryBait"
+      ],
+      "edge": [
+        "PuoWNfp7NKGCphyfWISgM",
+        "7KHQJLpvfjFR9pngHeobo",
+        "myfry8XxumyXedYW_nwHC"
+      ]
+    },
+    {
+      "id": "adversary-recognize-immortality",
+      "key": "adversary",
+      "marks": [
+        "kJYliM72OHjqBYKD4Uuiw"
+      ],
+      "items": [
+        "ACH_ADV_NO_DIE",
+        "adversary_10"
+      ],
+      "kind": "note",
+      "owner": "fok6y2S4abGzMQ1irj7cX",
+      "refs": {
+        "ACH_ADV_NO_DIE": [
+          "adversary_1_blade:710"
+        ],
+        "adversary_10": [
+          "adversary_1_blade:708"
+        ]
+      }
+    },
+    {
+      "id": "mirror-delivery-1",
+      "key": "ztlq",
+      "marks": [
+        "K_M5XoBQQiFa4tTvdXAs0"
+      ],
+      "items": [
+        "ztlq_3",
+        "ACH_MIRROR1"
+      ],
+      "kind": "note",
+      "owner": "pDjelCuWGnRvpRCGhuHlC",
+      "deliveryStage": 1
+    },
+    {
+      "id": "mirror-delivery-2",
+      "key": "ztlq",
+      "marks": [
+        "K_M5XoBQQiFa4tTvdXAs0"
+      ],
+      "items": [
+        "ztlq_4",
+        "ACH_MIRROR2"
+      ],
+      "kind": "note",
+      "owner": "pDjelCuWGnRvpRCGhuHlC",
+      "deliveryStage": 2
+    },
+    {
+      "id": "mirror-delivery-3",
+      "key": "ztlq",
+      "marks": [
+        "K_M5XoBQQiFa4tTvdXAs0"
+      ],
+      "items": [
+        "ztlq_5",
+        "ACH_MIRROR3"
+      ],
+      "kind": "note",
+      "owner": "pDjelCuWGnRvpRCGhuHlC",
+      "deliveryStage": 3
+    },
+    {
+      "id": "mirror-delivery-4",
+      "key": "ztlq",
+      "marks": [
+        "K_M5XoBQQiFa4tTvdXAs0"
+      ],
+      "items": [
+        "ztlq_6",
+        "ACH_MIRROR4"
+      ],
+      "kind": "note",
+      "owner": "pDjelCuWGnRvpRCGhuHlC",
+      "deliveryStage": 4
+    },
+    {
+      "id": "nightmare-step-into-world",
+      "key": "nightmare",
+      "node": "UT0TAHfDUMWamAX02NPyF",
+      "items": [
+        "nightmare_4",
+        "nightmare_5",
+        "nightmare_6",
+        "nightmare_7",
+        "ACH_NIGHT_FREE"
+      ]
+    },
+    {
+      "id": "nightmare-mask-memory",
+      "key": "nightmare",
+      "node": "v-zls7PdaTgzoo6Yy5nZw",
+      "marks": [
+        "WnTCHBscHm1Rw3pCfT1I9",
+        "LKbUOfZ1LRVVU4t4l1XAM"
+      ],
+      "items": [
+        "nightmare_11",
+        "nightmare_12",
+        "nightmare_13",
+        "nightmare_14",
+        "nightmare_15",
+        "nightmare_16",
+        "ACH_NIGHT_MONOLITH"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "stranger-final-cabin",
+      "key": "zfinale",
+      "node": "GMDAYzj_1TAXeElYH2kZ1",
+      "marks": [
+        "__qR9VQxVBtOrCTJNAdLx"
+      ],
+      "items": [
+        "zfinale_11",
+        "ACH_STRANGE_END"
+      ],
+      "conditions": [
+        "strangerFirstVessel"
+      ]
+    },
+    {
+      "id": "finale-accept-reset",
+      "key": "zfinale",
+      "node": "5gc4i_6zRWqA8nDtg6smA",
+      "items": [
+        "zfinale_7"
+      ],
+      "conditions": [
+        "ordinaryFirstVessel",
+        "hasBlade"
+      ],
+      "exclusiveGroup": "finale-first-vessel-reset",
+      "saveAt": "uplAi_6BnFyDIHyGt-ubi"
+    },
+    {
+      "id": "finale-leave-during-conflict",
+      "key": "zfinale",
+      "items": [
+        "ACH_END_FREE2"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ],
+      "kind": "note",
+      "owner": "IJ2cpk5HXroXHIAxYBnVB",
+      "marks": [
+        "2wsl0FJEIUrc-DEjQykyd"
+      ]
+    },
+    {
+      "id": "finale-annihilation",
+      "key": "zfinale",
+      "node": "teYBW3AtFcsBIOpMvXCO6",
+      "items": [
+        "zfinale_16",
+        "zfinale_17",
+        "zfinale_18",
+        "zfinale_19",
+        "ACH_ALONE"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ],
+      "edge": [
+        "-FjSaC1CgD1Q0HYUsgpZb",
+        "gaWaRjjCQSN_YlLjAXwd6",
+        "YmrttdyamtykYN0gCyq4v"
+      ],
+      "exclusiveGroup": "finale-victory-choice",
+      "saveAt": "-FjSaC1CgD1Q0HYUsgpZb"
+    },
+    {
+      "id": "beast-heart-with-claws",
+      "key": "beast",
+      "node": "Ijh3pvrUXdHM5BpBMDwZ9",
+      "marks": [
+        "wxn8xVVy_fMl7tYRVbevb"
+      ],
+      "items": [
+        "beast_4",
+        "ACH_BEAST_AHAB"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "beast-cooperate-to-escape",
+      "key": "beast",
+      "node": "5GBLYvZ4DNDGxgH4A7ooX",
+      "marks": [
+        "ORDHXoGzPYX7koMkWKdEE"
+      ],
+      "items": [
+        "beast_5",
+        "ACH_BEAST_DISSOLVE"
+      ]
+    },
+    {
+      "id": "beast-stand-still",
+      "key": "beast",
+      "marks": [
+        "kkeQRsDQx1ZVetkZsgrc8"
+      ],
+      "items": [
+        "ACH_BEAST_FREEZE"
+      ],
+      "kind": "note",
+      "owner": "LsUV-4lBJ5_jIyzW55egD"
+    },
+    {
+      "id": "damsel-walk-together",
+      "key": "damsel",
+      "node": "MKd135u8NAdUSJm0L7zbO",
+      "marks": [
+        "AO-skWqfxoy1BQg9sh0ga"
+      ],
+      "items": [
+        "damsel_5",
+        "damsel_6",
+        "damsel_7",
+        "ACH_DAMSEL_FREE"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "damsel-early-slay",
+      "key": "damsel",
+      "node": "KjN4rxSPBeQOf9QXG3xRD",
+      "marks": [
+        "QwHX7nvVm9wzgDNu5iSiq"
+      ],
+      "items": [
+        "ACH_DAMSEL_SLAY"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "prisoner-fight-to-death",
+      "key": "prisoner",
+      "node": "6R1Ebbga2HmZyjZ3e1H7G",
+      "marks": [
+        "rcdGBPMNgD5BDYs24jeqV"
+      ],
+      "items": [
+        "prisoner_11",
+        "ACH_PRISONER_SLAY"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "prisoner-chain-self",
+      "key": "prisoner",
+      "node": "ps-yWnA6W-ZK8EHHPc_OV",
+      "marks": [
+        "TWTTijIJgDI8jzGN9fhp1"
+      ],
+      "items": [
+        "ACH_PRISONER_STUCK"
+      ]
+    },
+    {
+      "id": "prisoner-take-head",
+      "key": "prisoner",
+      "node": "t1Dnqq118nXxT3KuK1DfB",
+      "marks": [
+        "vsZdguQ47Zg-5G0lwIQ2T"
+      ],
+      "items": [
+        "prisoner_8",
+        "ACH_PRISONER_FREE"
+      ]
+    },
+    {
+      "id": "razor-armed-final",
+      "key": "razor",
+      "node": "e1IKecCQjKvmV5LCl3GHj",
+      "marks": [
+        "wyX8Ry06qbDqpZmBT0cz5"
+      ],
+      "items": [
+        "razor_13",
+        "ACH_RAZOR_FINAL"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "razor-empty-final",
+      "key": "razor",
+      "node": "7lkzmL3DGO8vquBqd3-oZ",
+      "marks": [
+        "iBrE2EiwjQygAscEZjIft"
+      ],
+      "items": [
+        "razor_14",
+        "razor_15",
+        "ACH_RAZOR_PACIFISM"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "spectre-hitchhike",
+      "key": "spectre",
+      "node": "zSOEaj8jFutOWzzLIyxuu",
+      "items": [
+        "spectre_6",
+        "spectre_7",
+        "spectre_8",
+        "ACH_SPECTRE_HITCH"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ],
+      "marks": [
+        "RhjStdW6FeQ5RL0fgEIch"
+      ]
+    },
+    {
+      "id": "spectre-grabbed-heart",
+      "key": "spectre",
+      "node": "eXVuFEmEBorwO6ME9qhNe",
+      "marks": [
+        "DVxy-MMjyjpbOnqYwUJCP"
+      ],
+      "items": [
+        "spectre_9",
+        "spectre_10",
+        "ACH_SPECTRE_HEART"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "apotheosis-witness-ascension",
+      "key": "apotheosis",
+      "marks": [
+        "4u0r5rgH6hLVzoRQxqgIT"
+      ],
+      "items": [
+        "ACH_TOWER_WITNESS"
+      ],
+      "kind": "note",
+      "owner": "4u0r5rgH6hLVzoRQxqgIT",
+      "origins": [
+        "tower"
+      ]
+    },
+    {
+      "id": "witch-turn-away",
+      "key": "witch",
+      "node": "SLOUxzhHI5bYoQE-uvk6t",
+      "marks": [
+        "R69o2l1i5uG3C1_tOaPeY"
+      ],
+      "items": [
+        "ACH_WITCH_ABANDON"
+      ],
+      "exclusiveGroup": "witch-abandon-or-fight",
+      "saveAt": "UTViIfj07-jUIkCGqv_VH"
+    },
+    {
+      "id": "witch-give-blade-sacrifice",
+      "key": "witch",
+      "node": "5lKS86sOGV0zDnzlD42FU",
+      "marks": [
+        "2vRuKI3_EIUY6lZGW5OoO"
+      ],
+      "items": [
+        "ACH_WITCH_SACRIFICE"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "grey-drown",
+      "key": "grey",
+      "node": "bdqKEoVMBTaI4AT0nAUJG",
+      "marks": [
+        "8M3IFzUh_XHtYB93kOAbs"
+      ],
+      "items": [
+        "grey_8",
+        "grey_10",
+        "grey_12",
+        "ACH_GRAY_DROWN"
+      ],
+      "origins": [
+        "prisoner"
+      ]
+    },
+    {
+      "id": "grey-burn",
+      "key": "grey",
+      "node": "POh82RrviNy7HC2_1pJIh",
+      "marks": [
+        "GeysDqRF0C9QpGMvdvllQ"
+      ],
+      "items": [
+        "grey_7",
+        "grey_9",
+        "grey_11",
+        "grey_13",
+        "grey_14",
+        "ACH_GRAY_BURN"
+      ],
+      "origins": [
+        "damsel"
+      ]
+    },
+    {
+      "id": "dragon-fuse-again",
+      "key": "dragon",
+      "node": "xXY-l0cjBWN5NkKBcSIa2",
+      "marks": [
+        "Kw5gKC1xl0WMPi2-q3TF3"
+      ],
+      "items": [
+        "ACH_DRAGON_FUSE"
+      ],
+      "origins": [
+        "spectre"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "happy-dance",
+      "key": "happy",
+      "node": "bL0zHIECi5NokhImF2_Fc",
+      "marks": [
+        "sDR-lL_LMlDRhHGD9cCda"
+      ],
+      "items": [
+        "happy_12",
+        "happy_13",
+        "happy_14",
+        "happy_15",
+        "happy_16",
+        "ACH_HAPPY_DANCE"
+      ],
+      "origins": [
+        "damsel"
+      ]
+    },
+    {
+      "id": "happy-kill",
+      "key": "happy",
+      "node": "2Khvjv0yzoYlqkUdto_jm",
+      "items": [
+        "happy_8",
+        "ACH_HAPPY_SLAY"
+      ],
+      "origins": [
+        "damsel"
+      ]
+    },
+    {
+      "id": "happy-game-with-opportunist",
+      "key": "happy",
+      "marks": [
+        "iO9HgethGvh2Sp9UvFXFS"
+      ],
+      "items": [
+        "happy_5",
+        "ACH_HAPPY_GAMES"
+      ],
+      "kind": "note",
+      "owner": "TWMOHEmbOZrfZJe0rbls4",
+      "origins": [
+        "damsel"
+      ]
+    },
+    {
+      "id": "happy-name-the-shadow",
+      "key": "happy",
+      "kind": "note",
+      "origins": [
+        "damsel"
+      ],
+      "owner": "gw6TAkxjr_Un8ZuBkEcUv",
+      "marks": [
+        "gw6TAkxjr_Un8ZuBkEcUv"
+      ],
+      "items": [
+        "ACH_HAPPY_SHADOWS"
+      ],
+      "refs": {
+        "ACH_HAPPY_SHADOWS": [
+          "happily_ever_after:753",
+          "happily_ever_after:1422"
+        ]
+      }
+    },
+    {
+      "id": "apotheosis-collapse",
+      "key": "apotheosis",
+      "node": "yO8o7b8s4mizUzdaxwVfM",
+      "items": [
+        "ACH_APOTH_THREADS"
+      ],
+      "origins": [
+        "tower"
+      ],
+      "conditions": [],
+      "requires": [
+        {
+          "name": "apotheosisPushed",
+          "value": true,
+          "label": [
+            "在她消去刀刃前选「再加把劲」。",
+            "Choose to push harder before she takes the blade away."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fury-unarmed-perseverance",
+      "key": "fury",
+      "node": "DTSuLxna5yyhbnrpWEtRO",
+      "marks": [
+        "VMY6h-hya44EWv04vSXch"
+      ],
+      "items": [
+        "ACH_FURY_UNARMED"
+      ],
+      "origins": [
+        "adversary"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "fury-offer-hand",
+      "key": "fury",
+      "node": "wfDAJ5rc2psRhxXCEIbb4",
+      "marks": [
+        "lYBV0n7zvdnEyodyG3Z4_"
+      ],
+      "items": [
+        "ACH_FURY_FREE"
+      ],
+      "origins": [
+        "adversary"
+      ],
+      "requires": [
+        {
+          "name": "furyFromTower",
+          "value": false,
+          "label": [
+            "从对手进入愤怒。",
+            "Enter the Fury from the Adversary."
+          ]
+        },
+        {
+          "name": "pacifist",
+          "value": true,
+          "label": [
+            "在对手章拒战并保持沉默。",
+            "Refuse to fight the Adversary and stay silent."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fury-slay-after-deconstruction",
+      "key": "fury",
+      "node": "yf34Ed2Ug5wpFzLCd3onJ",
+      "marks": [
+        "5yuyYWfaceO9fBfnOBz-P"
+      ],
+      "items": [
+        "ACH_FURY_SAD_SLAY"
+      ],
+      "origins": [
+        "adversary"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ],
+      "edge": [
+        "XxDZ1N_8urX4ng6SFeiFb",
+        "s7MdPc-Zr2n8Hm79jhpaG",
+        "hvJ7Nzb8zqYuNc6jrIYh4"
+      ]
+    },
+    {
+      "id": "fury-exhaust-body-cycle",
+      "key": "fury",
+      "node": "rM3uX5njObibQsWuVo1GR",
+      "marks": [
+        "E6U4Ua-m0mfKePb0rYrnW"
+      ],
+      "items": [
+        "fury_13",
+        "ACH_FURY_TOWER"
+      ],
+      "origins": [
+        "tower"
+      ],
+      "refs": {
+        "fury_13": [
+          "fury_pristine:2448"
+        ]
+      },
+      "edge": [
+        "Al0Z_ZcoPLDMxvvXGaeLM",
+        "s7MdPc-Zr2n8Hm79jhpaG",
+        "7IhMytw4Y1ZMEXhfaM1FN"
+      ],
+      "requires": [
+        {
+          "name": "furyFromTower",
+          "value": true,
+          "label": [
+            "从塔楼弑神进入愤怒。",
+            "Slay the Tower to enter the Fury."
+          ]
+        },
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "此时需要持刀。",
+            "Have the blade at this point."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "opening-forest",
+      "key": "zch1",
+      "node": "yMxcS1nxILapC651QRZ2F",
+      "items": [
+        "zch1_1"
+      ]
+    },
+    {
+      "id": "opening-title-tower",
+      "key": "tower",
+      "node": "IcA_mmoOlN3M-YjhZDZi3",
+      "items": [
+        "zch1_5"
+      ]
+    },
+    {
+      "id": "opening-title-damsel",
+      "key": "damsel",
+      "node": "Fe2Vi_z_jeycVa1L1q-Bx",
+      "items": [
+        "zch1_6"
+      ]
+    },
+    {
+      "id": "opening-title-nightmare",
+      "key": "nightmare",
+      "node": "b5it0cSHBkHF5PEVJvFrA",
+      "items": [
+        "zch1_7"
+      ]
+    },
+    {
+      "id": "opening-title-prisoner",
+      "key": "prisoner",
+      "node": "w6d__80HRImXPPFN0om6-",
+      "items": [
+        "zch1_8"
+      ]
+    },
+    {
+      "id": "opening-title-spectre",
+      "key": "spectre",
+      "node": "SQ3yU2OLWi7uuOTNrlmC0",
+      "items": [
+        "zch1_9"
+      ]
+    },
+    {
+      "id": "opening-title-razor",
+      "key": "razor",
+      "node": "RDUPZrdz1HiIkVWo38GMg",
+      "items": [
+        "zch1_10"
+      ]
+    },
+    {
+      "id": "opening-title-witch",
+      "key": "witch",
+      "node": "phCAtkf6-HhqysvE9TlrE",
+      "items": [
+        "zch1_11"
+      ]
+    },
+    {
+      "id": "opening-title-beast",
+      "key": "beast",
+      "node": "1ur_qlturBcEgtv4NK-bw",
+      "items": [
+        "zch1_12"
+      ]
+    },
+    {
+      "id": "opening-title-adversary",
+      "key": "adversary",
+      "node": "GCHVD__gHQuwF1J2_1cck",
+      "items": [
+        "zch1_13"
+      ]
+    },
+    {
+      "id": "opening-title-stranger",
+      "key": "stranger",
+      "node": "CEMisDHCMkQfG7NAVtbOf",
+      "items": [
+        "zch1_14"
+      ]
+    },
+    {
+      "id": "fury-enter-cabin",
+      "key": "fury",
+      "node": "1VnmXclJdIxsPid_VWotH",
+      "items": [
+        "fury_1"
+      ]
+    },
+    {
+      "id": "fury-unwind-account",
+      "key": "fury",
+      "items": [
+        "fury_3"
+      ],
+      "kind": "note",
+      "owner": "FO5FagR8ohbgFrX2Pg3id",
+      "marks": [
+        "FO5FagR8ohbgFrX2Pg3id"
+      ],
+      "origins": [
+        "adversary"
+      ]
+    },
+    {
+      "id": "wild-first-awakening",
+      "key": "wild",
+      "node": "Ahrgdr8gEdyomvWzlHQHR",
+      "items": [
+        "wild_1"
+      ]
+    },
+    {
+      "id": "wild-shatter-cage",
+      "key": "wild",
+      "node": "V8yA5yikmZn39raCB5oo0",
+      "items": [
+        "wild_2"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "wild-cut-her-free",
+      "key": "wild",
+      "node": "NqczWeGh5EQf0XfrXqEP2",
+      "items": [
+        "wild_4",
+        "wild_5"
+      ],
+      "edge": [
+        "UdrxyCLj0-h5uD8Zaxvzz",
+        "iYaoD5JELfINgyt1o_rs7",
+        "A4dDZFukiIjWsqvtOo_ZN"
+      ]
+    },
+    {
+      "id": "wild-slay-separated",
+      "key": "wild",
+      "node": "Ee5hiw9Oi43lWWGaXWz61",
+      "items": [
+        "wild_6"
+      ],
+      "edge": [
+        "UdrxyCLj0-h5uD8Zaxvzz",
+        "Xf6nvEMZuknorQYExzgGs",
+        "p-LsjSipKooPtDsmlgEbr"
+      ]
+    },
+    {
+      "id": "thorn-chapter-opening",
+      "key": "thorn",
+      "node": "1jSTAFkUoThzct0b8ZvDm",
+      "items": [
+        "thorn_1"
+      ]
+    },
+    {
+      "id": "thorn-basement-arrival",
+      "key": "thorn",
+      "node": "FU2oO4TxgDFNgH8ylc-9K",
+      "items": [
+        "thorn_4"
+      ]
+    },
+    {
+      "id": "witch-pass-her-the-blade",
+      "key": "witch",
+      "node": "nMGiGKx_3MZjQ54beZVGD",
+      "items": [
+        "witch_3"
+      ]
+    },
+    {
+      "id": "witch-ascend-first",
+      "key": "witch",
+      "node": "KyIO97ddoNXK2icpkXr4r",
+      "items": [
+        "witch_10"
+      ],
+      "edge": [
+        "9Qqc-6MxHP9Yoe-mfEESI",
+        "2PCW79oqFfVds9Z2J2ZAK",
+        "xbGOpmR1EjKD4mhAbX1KL"
+      ]
+    },
+    {
+      "id": "witch-fight-until-crushed",
+      "key": "witch",
+      "node": "nRarIoBR8B_eP4iflEuj5",
+      "items": [
+        "witch_8",
+        "witch_9"
+      ]
+    },
+    {
+      "id": "witch-roots-close-after-standoff",
+      "key": "witch",
+      "node": "H8ao7J2T5XE1Em1ad3vsB",
+      "items": [
+        "witch_8",
+        "witch_9"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "witch-give-up-during-fight",
+      "key": "witch",
+      "node": "H8ao7J2T5XE1Em1ad3vsB",
+      "items": [
+        "witch_16"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ],
+      "exclusiveGroup": "witch-abandon-or-fight",
+      "saveAt": "UTViIfj07-jUIkCGqv_VH"
+    },
+    {
+      "id": "beast-dodge-the-first-strike",
+      "key": "beast",
+      "node": "yfO50kea30Jt6dE9kg3Ld",
+      "items": [
+        "beast_10"
+      ],
+      "edge": [
+        "LsUV-4lBJ5_jIyzW55egD",
+        "DiFNV4P7qYzYq5x1zyFG6",
+        "ddIkRbEyQw__hwvS792HH"
+      ]
+    },
+    {
+      "id": "beast-swallowed-at-first-attack",
+      "key": "beast",
+      "node": "0rWxUyZFy0u1CvXLu7VD4",
+      "items": [
+        "beast_3"
+      ],
+      "edge": [
+        "LsUV-4lBJ5_jIyzW55egD",
+        "0rWxUyZFy0u1CvXLu7VD4",
+        "y8VGTeVvyCFW4UJC_obOf"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "beast-escape-second-strike",
+      "key": "beast",
+      "node": "CYHFa_VuhkvIyaaOOiu7M",
+      "items": [
+        "beast_11"
+      ],
+      "edge": [
+        "DiFNV4P7qYzYq5x1zyFG6",
+        "FYJRMA2SJaBWxTf9uu7Li",
+        "T2W9CfTqKCG5aqGyMKVvW"
+      ]
+    },
+    {
+      "id": "beast-skeptic-end-of-chase",
+      "key": "beast",
+      "node": "QBw_aP7iueodG4LaNlvlH",
+      "items": [
+        "beast_12",
+        "beast_14"
+      ],
+      "edge": [
+        "1NKoZG4supxcmwea62JhP",
+        "DeWCiSReR63Vn7jDSpFsc",
+        "rh0xIlJ6oB8eV9-b_oUWQ"
+      ]
+    },
+    {
+      "id": "den-stubborn-lure-fails",
+      "key": "den",
+      "node": "rZFULzZFwSOToxSezLFRc",
+      "items": [
+        "den_3"
+      ],
+      "conditions": [
+        "denStubborn"
+      ],
+      "edge": [
+        "SHpo6s7VWbMwKPK_vjV8g",
+        "rZFULzZFwSOToxSezLFRc",
+        "BOAhyKSQ6-zfU6fzxdsz2"
+      ],
+      "refs": {
+        "den_3": [
+          "beast_2:702"
+        ]
+      }
+    },
+    {
+      "id": "den-armed-fight-opening",
+      "key": "den",
+      "node": "p70KYK2DLMR_3-ge7YktJ",
+      "items": [
+        "den_16"
+      ],
+      "conditions": [
+        "denArmedStubborn"
+      ],
+      "edge": [
+        "_M0OJQTKD5Cucz9b7_zB8",
+        "vZJ1VZTAMsZK1MbdeQg4X",
+        "34UPndUPNDghJrTH9RPPp"
+      ]
+    },
+    {
+      "id": "den-opening-to-strike",
+      "key": "den",
+      "node": "eRlYj_ndwbCpjfeDDtJtg",
+      "items": [
+        "den_4",
+        "den_5"
+      ],
+      "conditions": [
+        "denArmedStubborn"
+      ],
+      "edge": [
+        "vZJ1VZTAMsZK1MbdeQg4X",
+        "zE3_bao5OWZ1y44yjgMln",
+        "nXdwzrwTk2R2sYwhixi7q"
+      ]
+    },
+    {
+      "id": "den-embrace-instinct-images",
+      "key": "den",
+      "node": "bp2Ujn9_wp6hLC4cYkp2s",
+      "items": [
+        "den_6",
+        "den_7",
+        "den_17"
+      ],
+      "conditions": [
+        "denArmedStubborn"
+      ],
+      "edge": [
+        "vZJ1VZTAMsZK1MbdeQg4X",
+        "AJAYirWaqnA-OD_MZ4Xrt",
+        "vVYhIUE9ky4QikJbkjySw"
+      ]
+    },
+    {
+      "id": "den-flinch-away",
+      "key": "den",
+      "node": "e-bt30IpfEZaI-uFZ9t9r",
+      "items": [
+        "den_9"
+      ],
+      "conditions": [
+        "denSkeptic"
+      ]
+    },
+    {
+      "id": "den-first-cave-in",
+      "key": "den",
+      "node": "pdhYSWbhnsg493tuEMYWz",
+      "items": [
+        "den_10"
+      ],
+      "conditions": [
+        "denSkeptic"
+      ]
+    },
+    {
+      "id": "den-pull-free-passage",
+      "key": "den",
+      "node": "RtzgiMhMwSFZAmVyZX2Mr",
+      "items": [
+        "den_12",
+        "den_13",
+        "den_15"
+      ],
+      "conditions": [
+        "denSkeptic"
+      ]
+    },
+    {
+      "id": "finale-meeting-the-mound",
+      "key": "zfinale",
+      "node": "4K2O3o5YlwrzChpflBZca",
+      "items": [
+        "zfinale_1"
+      ]
+    },
+    {
+      "id": "finale-conflict-intermission",
+      "key": "zfinale",
+      "node": "LN3I0jK83jjIv6c0BUII3",
+      "items": [
+        "zfinale_2"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "finale-cabin-with-hero",
+      "key": "zfinale",
+      "node": "mSxkFPPSU9ScEgGyM8Cqk",
+      "items": [
+        "zfinale_5"
+      ],
+      "conditions": [
+        "ordinaryFirstVessel"
+      ]
+    },
+    {
+      "id": "finale-slay-harsh-or-gentle",
+      "key": "zfinale",
+      "node": "ehoXDFMXYZ3FddTMW5yoT",
+      "items": [
+        "zfinale_8"
+      ],
+      "conditions": [
+        "ordinaryFirstVessel",
+        "hasBlade"
+      ],
+      "edge": [
+        "F5SOVFSkWytd3PYpXxcgx",
+        "Oa3NFTt9K6xhjQPD6az5K",
+        "6Nphii7UYnIuHyNrFku_7"
+      ],
+      "exclusiveGroup": "finale-first-vessel-slay",
+      "saveAt": "uplAi_6BnFyDIHyGt-ubi"
+    },
+    {
+      "id": "finale-slay-stranger",
+      "key": "zfinale",
+      "node": "ehoXDFMXYZ3FddTMW5yoT",
+      "items": [
+        "zfinale_14"
+      ],
+      "conditions": [
+        "strangerFirstVessel",
+        "hasBlade"
+      ],
+      "edge": [
+        "F5SOVFSkWytd3PYpXxcgx",
+        "Oa3NFTt9K6xhjQPD6az5K",
+        "6Nphii7UYnIuHyNrFku_7"
+      ],
+      "exclusiveGroup": "finale-first-vessel-slay",
+      "saveAt": "uplAi_6BnFyDIHyGt-ubi"
+    },
+    {
+      "id": "finale-leave-harsh-or-gentle",
+      "key": "zfinale",
+      "node": "TJczV7jPvPzRe_I3U3Aqg",
+      "items": [
+        "zfinale_9"
+      ],
+      "conditions": [
+        "ordinaryFirstVessel",
+        "emptyHands"
+      ],
+      "exclusiveGroup": "finale-first-vessel-leave",
+      "saveAt": "uplAi_6BnFyDIHyGt-ubi"
+    },
+    {
+      "id": "finale-leave-stranger",
+      "key": "zfinale",
+      "node": "TJczV7jPvPzRe_I3U3Aqg",
+      "items": [
+        "zfinale_13"
+      ],
+      "conditions": [
+        "strangerFirstVessel",
+        "emptyHands"
+      ],
+      "exclusiveGroup": "finale-first-vessel-leave",
+      "saveAt": "uplAi_6BnFyDIHyGt-ubi"
+    },
+    {
+      "id": "finale-reset-with-stranger",
+      "key": "zfinale",
+      "node": "5gc4i_6zRWqA8nDtg6smA",
+      "items": [
+        "zfinale_12"
+      ],
+      "conditions": [
+        "strangerFirstVessel",
+        "hasBlade"
+      ],
+      "exclusiveGroup": "finale-first-vessel-reset",
+      "saveAt": "uplAi_6BnFyDIHyGt-ubi"
+    },
+    {
+      "id": "finale-victory-offer-hand",
+      "key": "zfinale",
+      "node": "s7ghkDFo42iDweV1BvzS2",
+      "items": [
+        "zfinale_20"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ],
+      "edge": [
+        "-FjSaC1CgD1Q0HYUsgpZb",
+        "9SsJkXpDt0ThxiSXhGlb8",
+        "1FPSCyiXPLwdf64kCQ13z"
+      ],
+      "exclusiveGroup": "finale-victory-choice",
+      "saveAt": "-FjSaC1CgD1Q0HYUsgpZb"
+    },
+    {
+      "id": "den-skeptic-nearly-swallowed",
+      "key": "den",
+      "origins": [
+        "beast"
+      ],
+      "node": "LgVkqNWpedNRccZfT-Lp2",
+      "edge": [
+        "SHpo6s7VWbMwKPK_vjV8g",
+        "LgVkqNWpedNRccZfT-Lp2",
+        "K3_CydA_aBojnS1OCIn4U"
+      ],
+      "items": [
+        "den_3"
+      ],
+      "conditions": [
+        "denSkeptic"
+      ],
+      "refs": {
+        "den_3": [
+          "beast_2:619"
+        ]
+      }
+    },
+    {
+      "id": "den-claw-a-passage",
+      "key": "den",
+      "origins": [
+        "beast"
+      ],
+      "node": "RtzgiMhMwSFZAmVyZX2Mr",
+      "items": [
+        "den_14"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "den-starvation-other-responses",
+      "key": "den",
+      "origins": [
+        "beast"
+      ],
+      "kind": "note",
+      "owner": "pdhYSWbhnsg493tuEMYWz",
+      "marks": [
+        "E7B80tHpzrlG2Qb51xK4F"
+      ],
+      "items": [
+        "ACH_DEN_STARVE"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "finale-take-mounds-hand",
+      "key": "zfinale",
+      "node": "IJ2cpk5HXroXHIAxYBnVB",
+      "items": [
+        "zfinale_3",
+        "zfinale_4"
+      ]
+    },
+    {
+      "id": "stranger-memory-recombine",
+      "key": "stranger",
+      "node": "VPww-vHo6O1L9UNXzl-kO",
+      "items": [
+        "stranger_6",
+        "stranger_7",
+        "stranger_8",
+        "stranger_9"
+      ]
+    },
+    {
+      "id": "witch-accept-being-locked-in",
+      "key": "witch",
+      "node": "eyTrIN_-f9KrqmbkadHZi",
+      "items": [
+        "witch_12",
+        "witch_13",
+        "witch_14",
+        "witch_15"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "tower-final-pledge",
+      "key": "tower",
+      "node": "dwGn39qMpuhqIKl1-weU9",
+      "items": [
+        "tower_4"
+      ],
+      "refs": {
+        "tower_4": [
+          "tower_1_convo:841"
+        ]
+      },
+      "edge": [
+        "AFBySCrbs-JSOx6eTcou6",
+        "dwGn39qMpuhqIKl1-weU9",
+        "jrjDNP4mKk-X9DTpc14fl"
+      ]
+    },
+    {
+      "id": "fury-lift-blade",
+      "key": "fury",
+      "origins": [
+        "adversary"
+      ],
+      "node": "yf34Ed2Ug5wpFzLCd3onJ",
+      "edge": [
+        "XxDZ1N_8urX4ng6SFeiFb",
+        "s7MdPc-Zr2n8Hm79jhpaG",
+        "hvJ7Nzb8zqYuNc6jrIYh4"
+      ],
+      "items": [
+        "fury_5"
+      ],
+      "conditions": [
+        "hasBlade"
+      ]
+    },
+    {
+      "id": "spectre-basement-first-encounter",
+      "key": "spectre",
+      "node": "S9jUm9v-KOD6Ua_3yvv2-",
+      "items": [
+        "spectre_2",
+        "spectre_3"
+      ]
+    },
+    {
+      "id": "spectre-accept-possession",
+      "key": "spectre",
+      "node": "eiixXotltGMj1OOEa6hrX",
+      "items": [
+        "spectre_4",
+        "spectre_5"
+      ],
+      "edge": [
+        "CrnToXarcsl9ozmI0Sz-e",
+        "O3NbXdMUfOrQSdmskOruv",
+        "07-WMtIsYkOkpKS9MUp3b"
+      ]
+    },
+    {
+      "id": "spectre-strike-before-possession",
+      "key": "spectre",
+      "node": "_54-4Oh6243ocgm6OB3bm",
+      "items": [
+        "spectre_14"
+      ],
+      "edge": [
+        "S9jUm9v-KOD6Ua_3yvv2-",
+        "x5sDwIqcvVTacNRvTkdlo",
+        "GoGTXZF0gIakU5B3VOUhz"
+      ],
+      "conditions": [
+        "hasBlade"
+      ]
+    },
+    {
+      "id": "spectre-leave-her-behind",
+      "key": "spectre",
+      "node": "y69e-shxBDtisWAotdart",
+      "items": [
+        "spectre_15"
+      ],
+      "edge": [
+        "S9jUm9v-KOD6Ua_3yvv2-",
+        "eXVuFEmEBorwO6ME9qhNe",
+        "DW7fX5f1B-zpnpTpw1uv1"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "spectre-return-for-knife-alone",
+      "key": "spectre",
+      "node": "SnjAIMYwxMmjnf-lM5TRI",
+      "items": [
+        "spectre_15"
+      ],
+      "edge": [
+        "S9jUm9v-KOD6Ua_3yvv2-",
+        "eXVuFEmEBorwO6ME9qhNe",
+        "DQzku7ku-Qcx-KvkoKcdY"
+      ],
+      "conditions": [
+        "emptyHands",
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "dragon-first-room-reset",
+      "key": "dragon",
+      "node": "EMeLUMUaGjaZ_Plngs3-J",
+      "items": [
+        "dragon_2"
+      ],
+      "origins": [
+        "spectre"
+      ]
+    },
+    {
+      "id": "dragon-body-approaches",
+      "key": "dragon",
+      "node": "WZ-I6tLESf2a1-Ywr1j_9",
+      "items": [
+        "dragon_4"
+      ],
+      "origins": [
+        "spectre"
+      ]
+    },
+    {
+      "id": "dragon-fusion-memories",
+      "key": "dragon",
+      "node": "Bie1j-29jbvwwe1210sZt",
+      "items": [
+        "dragon_8",
+        "dragon_9"
+      ],
+      "origins": [
+        "spectre"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "dragon-return-to-hostile-companion",
+      "key": "dragon",
+      "node": "iD6W-61Ylw3g89wueL2GU",
+      "items": [
+        "dragon_10"
+      ],
+      "origins": [
+        "spectre"
+      ],
+      "edge": [
+        "nCjT-XrXsICd0HodKKbwV",
+        "EXosSnCsxSeuAIbscJFI2",
+        "-qoeXlGxgEcAQVss5AZiB"
+      ],
+      "requires": [
+        {
+          "name": "spectreHostile",
+          "value": true,
+          "label": [
+            "附身前尝试抓住或刺向幽灵。",
+            "Try to grab or stab the Spectre before possession."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dragon-return-to-gentle-companion",
+      "key": "dragon",
+      "node": "VE9Q1ewvIPorzKpjOIwlj",
+      "items": [
+        "dragon_12"
+      ],
+      "origins": [
+        "spectre"
+      ],
+      "edge": [
+        "nCjT-XrXsICd0HodKKbwV",
+        "RlE2Fv776n4fFf56Z651A",
+        "wXrLZ1kNCCNQ-D6s_TqW8"
+      ],
+      "requires": [
+        {
+          "name": "spectreHostile",
+          "value": false,
+          "label": [
+            "附身前友善对待幽灵。",
+            "Treat the Spectre kindly before possession."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dragon-cut-gentle-companion-free",
+      "key": "dragon",
+      "node": "qtAkORjjNr08uAAavaypo",
+      "items": [
+        "dragon_13"
+      ],
+      "origins": [
+        "spectre"
+      ],
+      "edge": [
+        "QQnmK9O9Apw2vQD0cXLv4",
+        "Bie1j-29jbvwwe1210sZt",
+        "8LIx3mG3wmoFTetCOXA97"
+      ]
+    },
+    {
+      "id": "dragon-leave-apart-with-hostile-companion",
+      "key": "dragon",
+      "node": "7Nv8nrjRX33Okz78yYz5_",
+      "items": [
+        "dragon_14"
+      ],
+      "origins": [
+        "spectre"
+      ],
+      "exclusiveGroup": "dragon-separated-companion",
+      "saveAt": "S9jUm9v-KOD6Ua_3yvv2-",
+      "requires": [
+        {
+          "name": "spectreHostile",
+          "value": true,
+          "label": [
+            "附身前尝试抓住或刺向幽灵。",
+            "Try to grab or stab the Spectre before possession."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dragon-leave-apart-with-gentle-companion",
+      "key": "dragon",
+      "node": "7Nv8nrjRX33Okz78yYz5_",
+      "items": [
+        "dragon_15"
+      ],
+      "origins": [
+        "spectre"
+      ],
+      "exclusiveGroup": "dragon-separated-companion",
+      "saveAt": "S9jUm9v-KOD6Ua_3yvv2-",
+      "requires": [
+        {
+          "name": "spectreHostile",
+          "value": false,
+          "label": [
+            "附身前友善对待幽灵。",
+            "Treat the Spectre kindly before possession."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wraith-opening",
+      "key": "wraith",
+      "node": "rSX6caOpoeO_s7t-4lS7s",
+      "items": [
+        "wraith_1"
+      ],
+      "origins": [
+        "nightmare",
+        "spectre"
+      ]
+    },
+    {
+      "id": "wraith-struggle-into-possession",
+      "key": "wraith",
+      "node": "F5EW-VcYxzl1Ac-uuThMQ",
+      "items": [
+        "wraith_5"
+      ],
+      "origins": [
+        "nightmare",
+        "spectre"
+      ],
+      "edge": [
+        "FSD-Iu1Z-S3wLThiuhE8Q",
+        "IjzrV4XUiXekBPAd5LMmx",
+        "hWn6NrUXltATKRcy-CS5N"
+      ]
+    },
+    {
+      "id": "wraith-consent-into-possession",
+      "key": "wraith",
+      "node": "i-qFdIgiXpRURSh9yIie7",
+      "items": [
+        "wraith_5"
+      ],
+      "origins": [
+        "nightmare",
+        "spectre"
+      ],
+      "edge": [
+        "FSD-Iu1Z-S3wLThiuhE8Q",
+        "s14SElMdt1x-oL8qq-W-Z",
+        "32vzbPhD2iO-CgKUfesKw"
+      ]
+    },
+    {
+      "id": "wraith-walk-out-without-consent",
+      "key": "wraith",
+      "node": "ItNT2b-Flr6ulhUuJ4DX1",
+      "items": [
+        "wraith_8"
+      ],
+      "origins": [
+        "nightmare",
+        "spectre"
+      ],
+      "edge": [
+        "IjzrV4XUiXekBPAd5LMmx",
+        "s14SElMdt1x-oL8qq-W-Z",
+        "OfMhMKjHdeZneBD3l9YeJ"
+      ],
+      "requires": [
+        {
+          "name": "wraithConsent",
+          "value": false,
+          "label": [
+            "起初抵抗附身。",
+            "Resist possession at first."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nightmare-basement-first-encounter",
+      "key": "nightmare",
+      "node": "Ax_ErOQRRn76p_C7woP0f",
+      "items": [
+        "nightmare_2",
+        "nightmare_3"
+      ]
+    },
+    {
+      "id": "clarity-opening",
+      "key": "clarity",
+      "node": "v-zls7PdaTgzoo6Yy5nZw",
+      "items": [
+        "clarity_1"
+      ],
+      "origins": [
+        "nightmare"
+      ]
+    },
+    {
+      "id": "clarity-take-her-hand",
+      "key": "clarity",
+      "node": "f8YLC9iS-2P5FKARk1dJ2",
+      "items": [
+        "clarity_10",
+        "clarity_11"
+      ],
+      "origins": [
+        "nightmare"
+      ]
+    },
+    {
+      "id": "adversary-push-blade",
+      "key": "adversary",
+      "node": "ZGGV8_G1mVc8DXvA-iEmd",
+      "items": [
+        "adversary_3"
+      ],
+      "refs": {
+        "adversary_3": [
+          "adversary_1_blade:41"
+        ]
+      },
+      "edge": [
+        "7KHQJLpvfjFR9pngHeobo",
+        "WQ5yk0QKtuKNbzQtZ0fgZ",
+        "OfoVQDf1TJDnzzQYJaBiS"
+      ],
+      "conditions": [
+        "hasBlade"
+      ]
+    },
+    {
+      "id": "adversary-stay-upstairs-unarmed",
+      "key": "adversary",
+      "node": "Iu49mYGMtEapL9YJO7XLV",
+      "items": [
+        "adversary_6"
+      ],
+      "refs": {
+        "adversary_6": [
+          "adversary_1_shared:1405"
+        ]
+      },
+      "edge": [
+        "eIfVO6wJ4pWwdifugY68N",
+        "UMt8wNP7WkduUnMtDgDIp",
+        "8fhopNOv6-WWIJHWN78vt"
+      ],
+      "conditions": [
+        "emptyHands"
+      ]
+    },
+    {
+      "id": "adversary-charge-unarmed",
+      "key": "adversary",
+      "node": "wdliJfyCjFwfK-0OK7Wz_",
+      "items": [
+        "adversary_11",
+        "adversary_12"
+      ],
+      "refs": {
+        "adversary_11": [
+          "adversary_1_shared:2148"
+        ],
+        "adversary_12": [
+          "adversary_1_shared:2159"
+        ]
+      },
+      "edge": [
+        "_H1Mncw7gDpo0IkNRYXmr",
+        "aLbwcDEEGD7FQCvtUfKPy",
+        "7MjJdAshOIDDjrUq322_g"
+      ],
+      "conditions": [
+        "emptyHands"
+      ]
+    },
+    {
+      "id": "adversary-rise-first-time",
+      "key": "adversary",
+      "node": "DrVwtv3Fv_C2b1-Vt_sGW",
+      "items": [
+        "adversary_13"
+      ],
+      "refs": {
+        "adversary_13": [
+          "adversary_1_shared:2239"
+        ]
+      },
+      "edge": [
+        "Bj_poMatGH7pLcjMbSU0t",
+        "aLbwcDEEGD7FQCvtUfKPy",
+        "T6o5asTBUSM2mCkAWDoxf"
+      ]
+    },
+    {
+      "id": "adversary-insist-on-rescue",
+      "key": "adversary",
+      "node": "AJjOPlWf-VM19Ckb8dh9p",
+      "items": [
+        "adversary_9"
+      ],
+      "refs": {
+        "adversary_9": [
+          "adversary_1_shared:2716"
+        ]
+      },
+      "edge": [
+        "_H1Mncw7gDpo0IkNRYXmr",
+        "mdj8wOBl4ctBVyL66FbyU",
+        "-8erort6detfEG1Ztne5E"
+      ],
+      "conditions": [
+        "hasBlade"
+      ]
+    },
+    {
+      "id": "adversary-dodge-and-counter",
+      "key": "adversary",
+      "node": "PETp8xGjuS7RR-SG9H-7g",
+      "items": [
+        "adversary_15"
+      ],
+      "refs": {
+        "adversary_15": [
+          "adversary_1_shared:2631"
+        ]
+      },
+      "edge": [
+        "XDGsAJ0Jel5y_I-n-lkCX",
+        "mdj8wOBl4ctBVyL66FbyU",
+        "20ZugVos2DtKEJ81ky4cL"
+      ],
+      "conditions": [
+        "hasBlade"
+      ]
+    },
+    {
+      "id": "adversary-bait-an-opening",
+      "key": "adversary",
+      "node": "-2H7UA3W8AhZsb3Tpwf5o",
+      "items": [
+        "adversary_15"
+      ],
+      "refs": {
+        "adversary_15": [
+          "adversary_1_shared:2631"
+        ]
+      },
+      "edge": [
+        "PuoWNfp7NKGCphyfWISgM",
+        "mdj8wOBl4ctBVyL66FbyU",
+        "OIwltdhqlPZREzCYB11Zz"
+      ],
+      "conditions": [
+        "hasBlade"
+      ],
+      "goals": {
+        "adversary_15": [
+          "延迟到交谈后持刀进攻，倒地后选择「引诱她露出破绽并智取」。",
+          "Talk before attacking with the blade. When knocked down, choose to bait an opening and outmaneuver her."
+        ]
+      }
+    },
+    {
+      "id": "needle-fight-in-basement",
+      "key": "needle",
+      "origins": [
+        "adversary"
+      ],
+      "node": "-3dAqY7xH5usj2MXgCWEh",
+      "items": [
+        "needle_5",
+        "needle_6"
+      ],
+      "refs": {
+        "needle_5": [
+          "adversary_2_start:800"
+        ],
+        "needle_6": [
+          "adversary_2_start:801"
+        ]
+      },
+      "edge": [
+        "XuFYgCF7WTGZ5f-qj5Hga",
+        "7opo3PkSeelaoy9meHFCZ",
+        "iME1wYXq-BmyGETXrSJOA"
+      ],
+      "conditions": [
+        "hasBlade"
+      ]
+    },
+    {
+      "id": "needle-skeptic-die-at-door",
+      "key": "needle",
+      "origins": [
+        "adversary"
+      ],
+      "node": "ufHorbq_mNuCRhEwqKnH2",
+      "items": [
+        "needle_15",
+        "needle_16",
+        "needle_17"
+      ],
+      "refs": {
+        "needle_15": [
+          "adversary_2_start:1062"
+        ],
+        "needle_16": [
+          "adversary_2_start:1063"
+        ],
+        "needle_17": [
+          "adversary_2_start:1064"
+        ]
+      },
+      "edge": [
+        "ZI4SQCg0pT8AF6l5Qnxo-",
+        "Qbm9u4bouoBr7_wpqRvHu",
+        "EI4riBORypSkfIBiHvqVR"
+      ],
+      "requires": [
+        {
+          "name": "needleVoice",
+          "value": "skeptic",
+          "label": [
+            "带怀疑之声进入针眼。",
+            "Enter the Needle with the Skeptic."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "needle-skeptic-late-blade",
+      "key": "needle",
+      "origins": [
+        "adversary"
+      ],
+      "node": "9tvMqTF0HKKYGVlE09Alj",
+      "items": [
+        "needle_15",
+        "needle_16",
+        "needle_17"
+      ],
+      "refs": {
+        "needle_15": [
+          "adversary_2_start:1062"
+        ],
+        "needle_16": [
+          "adversary_2_start:1063"
+        ],
+        "needle_17": [
+          "adversary_2_start:1064"
+        ]
+      },
+      "edge": [
+        "MbVOw4ocavzkUI832q75z",
+        "Qbm9u4bouoBr7_wpqRvHu",
+        "A1IScSogogDtbUzeUeK4f"
+      ],
+      "goals": {
+        "needle_15": [
+          "带怀疑空手下楼，引她追到门口，回程才拿刀。",
+          "With the Skeptic, go downstairs unarmed. Lure her to the door and take the blade as you run past."
+        ],
+        "needle_16": [
+          "带怀疑空手下楼，引她追到门口，回程才拿刀。",
+          "With the Skeptic, go downstairs unarmed. Lure her to the door and take the blade as you run past."
+        ],
+        "needle_17": [
+          "带怀疑空手下楼，引她追到门口，回程才拿刀。",
+          "With the Skeptic, go downstairs unarmed. Lure her to the door and take the blade as you run past."
+        ]
+      },
+      "requires": [
+        {
+          "name": "needleVoice",
+          "value": "skeptic",
+          "label": [
+            "带怀疑之声进入针眼。",
+            "Enter the Needle with the Skeptic."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "needle-hunted-run-unarmed",
+      "key": "needle",
+      "origins": [
+        "adversary"
+      ],
+      "node": "fARJziNwDlMHydv6LXRNF",
+      "items": [
+        "needle_15",
+        "needle_16",
+        "needle_17"
+      ],
+      "refs": {
+        "needle_15": [
+          "adversary_2_start:1196"
+        ],
+        "needle_16": [
+          "adversary_2_start:1197"
+        ],
+        "needle_17": [
+          "adversary_2_start:1198"
+        ]
+      },
+      "edge": [
+        "MbVOw4ocavzkUI832q75z",
+        "wjgqrK3KpUzQX_FgWlxa0",
+        "mRtYZhp4ON5rx4KP5KvCp"
+      ],
+      "goals": {
+        "needle_15": [
+          "带被害者空手下楼，引她追上来，回程继续空手跑向门。",
+          "With the Hunted, go downstairs unarmed. Lure her upstairs and run for the door without taking the blade."
+        ],
+        "needle_16": [
+          "带被害者空手下楼，引她追上来，回程继续空手跑向门。",
+          "With the Hunted, go downstairs unarmed. Lure her upstairs and run for the door without taking the blade."
+        ],
+        "needle_17": [
+          "带被害者空手下楼，引她追上来，回程继续空手跑向门。",
+          "With the Hunted, go downstairs unarmed. Lure her upstairs and run for the door without taking the blade."
+        ]
+      },
+      "requires": [
+        {
+          "name": "needleVoice",
+          "value": "hunted",
+          "label": [
+            "带被害者之声进入针眼。",
+            "Enter the Needle with the Hunted."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tower-armed-advance",
+      "key": "tower",
+      "node": "Pl4pKQYLtIo4oF6hnFnp2",
+      "items": [
+        "tower_3"
+      ],
+      "refs": {
+        "tower_3": [
+          "tower_1_convo:669"
+        ]
+      },
+      "edge": [
+        "sdNtiFa_sJZ6H6S7eWYxV",
+        "AFBySCrbs-JSOx6eTcou6",
+        "A8xLYxgVw97UZ-c-adVsP"
+      ],
+      "conditions": [
+        "hasBlade"
+      ]
+    },
+    {
+      "id": "tower-refuse-to-serve-unarmed",
+      "key": "tower",
+      "node": "uTqPjYgtLGIyr0zLJLLbi",
+      "items": [
+        "tower_5"
+      ],
+      "refs": {
+        "tower_5": [
+          "tower_1_convo:286"
+        ]
+      },
+      "edge": [
+        "MY3G6cg7snktHKz5U8B2F",
+        "4u0r5rgH6hLVzoRQxqgIT",
+        "6Ej9NqXCuhAhvG6gNGHNt"
+      ],
+      "conditions": [
+        "emptyHands"
+      ]
+    },
+    {
+      "id": "fury-take-her-hand",
+      "key": "fury",
+      "origins": [
+        "adversary"
+      ],
+      "node": "wfDAJ5rc2psRhxXCEIbb4",
+      "items": [
+        "fury_6"
+      ],
+      "refs": {
+        "fury_6": [
+          "fury_pristine:828"
+        ]
+      },
+      "requires": [
+        {
+          "name": "furyFromTower",
+          "value": false,
+          "label": [
+            "从对手进入愤怒。",
+            "Enter the Fury from the Adversary."
+          ]
+        },
+        {
+          "name": "pacifist",
+          "value": true,
+          "label": [
+            "在对手章拒战并保持沉默。",
+            "Refuse to fight the Adversary and stay silent."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fury-leave-alone",
+      "key": "fury",
+      "origins": [
+        "adversary"
+      ],
+      "node": "mza_P_TvwEjjtQq4wYpBA",
+      "items": [
+        "fury_7"
+      ],
+      "refs": {
+        "fury_7": [
+          "fury_pristine:1043"
+        ]
+      },
+      "requires": [
+        {
+          "name": "furyFromTower",
+          "value": false,
+          "label": [
+            "从对手进入愤怒。",
+            "Enter the Fury from the Adversary."
+          ]
+        },
+        {
+          "name": "pacifist",
+          "value": true,
+          "label": [
+            "在对手章拒战并保持沉默。",
+            "Refuse to fight the Adversary and stay silent."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fury-no-words-from-adversary",
+      "key": "fury",
+      "origins": [
+        "adversary"
+      ],
+      "node": "Th_N6NkVfzWo31WWwzV4U",
+      "items": [
+        "fury_8"
+      ],
+      "refs": {
+        "fury_8": [
+          "fury_pristine:1259"
+        ]
+      },
+      "requires": [
+        {
+          "name": "furyFromTower",
+          "value": false,
+          "label": [
+            "从对手进入愤怒。",
+            "Enter the Fury from the Adversary."
+          ]
+        },
+        {
+          "name": "forcedThrow",
+          "value": true,
+          "label": [
+            "在对手章徒手迎战，反复起身。",
+            "Fight the Adversary barehanded and keep getting back up."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fury-no-words-from-tower",
+      "key": "fury",
+      "origins": [
+        "tower"
+      ],
+      "node": "Th_N6NkVfzWo31WWwzV4U",
+      "items": [
+        "fury_8",
+        "fury_9"
+      ],
+      "refs": {
+        "fury_8": [
+          "fury_pristine:1248"
+        ],
+        "fury_9": [
+          "fury_pristine:1305"
+        ]
+      },
+      "requires": [
+        {
+          "name": "furyFromTower",
+          "value": true,
+          "label": [
+            "从塔楼弑神进入愤怒。",
+            "Slay the Tower to enter the Fury."
+          ]
+        },
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "此时需要空手。",
+            "Be unarmed at this point."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fury-ignore-and-push-forward",
+      "key": "fury",
+      "origins": [
+        "adversary"
+      ],
+      "node": "sRxfFr01A9sje1m7pTw-0",
+      "items": [
+        "fury_10"
+      ],
+      "refs": {
+        "fury_10": [
+          "fury_pristine:1490"
+        ]
+      },
+      "edge": [
+        "tWlx0zlkfv3CSo_VMkLmB",
+        "-LfMNTyZnash9z_7MSyWZ",
+        "3DBHigOm1BMDfjwFtD54i"
+      ],
+      "requires": [
+        {
+          "name": "furyFromTower",
+          "value": false,
+          "label": [
+            "从对手进入愤怒。",
+            "Enter the Fury from the Adversary."
+          ]
+        },
+        {
+          "name": "forcedThrow",
+          "value": true,
+          "label": [
+            "在对手章徒手迎战，反复起身。",
+            "Fight the Adversary barehanded and keep getting back up."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fury-take-a-second-step",
+      "key": "fury",
+      "origins": [
+        "adversary"
+      ],
+      "node": "hJXBP2SaHgxejw9ZvMhUa",
+      "items": [
+        "fury_11"
+      ],
+      "refs": {
+        "fury_11": [
+          "fury_pristine:1657"
+        ]
+      },
+      "edge": [
+        "Dgk6zvGhLa-WUtdE7kHJ6",
+        "HJKrv54hg457meKSBOShM",
+        "LFtxIQew1YTPb8M3E5Z97"
+      ],
+      "requires": [
+        {
+          "name": "furyFromTower",
+          "value": false,
+          "label": [
+            "从对手进入愤怒。",
+            "Enter the Fury from the Adversary."
+          ]
+        },
+        {
+          "name": "forcedThrow",
+          "value": true,
+          "label": [
+            "在对手章徒手迎战，反复起身。",
+            "Fight the Adversary barehanded and keep getting back up."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apotheosis-suffer-alone",
+      "key": "apotheosis",
+      "origins": [
+        "tower"
+      ],
+      "node": "6C3jEZur7ITKca2LMdVlh",
+      "items": [
+        "apotheosis_14",
+        "apotheosis_15",
+        "apotheosis_16",
+        "apotheosis_17"
+      ],
+      "refs": {
+        "apotheosis_14": [
+          "apotheosis_pristine:843"
+        ],
+        "apotheosis_15": [
+          "apotheosis_pristine:863"
+        ],
+        "apotheosis_16": [
+          "apotheosis_pristine:911"
+        ],
+        "apotheosis_17": [
+          "apotheosis_pristine:930"
+        ]
+      },
+      "edge": [
+        "hF3PdTlE2aBk83cYdmeDT",
+        "kE53YVTyhX7T5rjpOeiWt",
+        "cLLiDXJ-LUruICdMlBfm3"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "apotheosis-carve-divine-heart",
+      "key": "apotheosis",
+      "origins": [
+        "tower"
+      ],
+      "node": "VSvQHD36tx0_hWbHDvIGr",
+      "items": [
+        "apotheosis_9"
+      ],
+      "refs": {
+        "apotheosis_9": [
+          "apotheosis_pristine:176"
+        ]
+      },
+      "edge": [
+        "-xJeStgIovTY3sFyiEtBm",
+        "VSvQHD36tx0_hWbHDvIGr",
+        "meD47EiSRk7SDlOBJ7iZX"
+      ],
+      "conditions": [
+        "routeRequirements"
+      ]
+    },
+    {
+      "id": "damsel-rescue-princess",
+      "key": "damsel",
+      "origins": [
+        ""
+      ],
+      "node": "IUQCegC97G81vPNzwDUYT",
+      "items": [
+        "damsel_3",
+        "damsel_4"
+      ],
+      "refs": {
+        "damsel_3": [
+          "damsel_1_encounter:434"
+        ],
+        "damsel_4": [
+          "damsel_1_encounter:441"
+        ]
+      },
+      "edge": [
+        "QMWNDtAZCOWb2yDIz_4Lr",
+        "OuBBVIebRnRB1y9r73wWs",
+        "cDnINolpGH5DmHE1zHPko"
+      ]
+    },
+    {
+      "id": "damsel-first-simplification",
+      "key": "damsel",
+      "origins": [
+        ""
+      ],
+      "node": "HC9B2wgcnGpheWnpQ08Hj",
+      "items": [
+        "damsel_8"
+      ],
+      "refs": {
+        "damsel_8": [
+          "damsel_1_encounter:524"
+        ]
+      },
+      "edge": [
+        "DPwNKhOyEcotqNv9MUHXj",
+        "TVjlNu5duPfcxWBNhik9l",
+        "ZbviJuxHTK8VK3XCHxhUx"
+      ]
+    },
+    {
+      "id": "damsel-second-simplification",
+      "key": "damsel",
+      "origins": [
+        ""
+      ],
+      "node": "WOHqJw1sd-8NGrd_Q5Tae",
+      "items": [
+        "damsel_9"
+      ],
+      "refs": {
+        "damsel_9": [
+          "damsel_1_encounter:533"
+        ]
+      },
+      "edge": [
+        "TVjlNu5duPfcxWBNhik9l",
+        "LGnMLjAzK0lNE_m2J1W8a",
+        "5qt4lT6X5vybbmOXoXWHf"
+      ]
+    },
+    {
+      "id": "damsel-third-simplification",
+      "key": "damsel",
+      "origins": [
+        ""
+      ],
+      "node": "LGnMLjAzK0lNE_m2J1W8a",
+      "items": [
+        "damsel_10"
+      ],
+      "refs": {
+        "damsel_10": [
+          "damsel_1_encounter:542"
+        ]
+      }
+    },
+    {
+      "id": "damsel-slay-in-basement",
+      "key": "damsel",
+      "origins": [
+        ""
+      ],
+      "node": "KjN4rxSPBeQOf9QXG3xRD",
+      "items": [
+        "damsel_12"
+      ],
+      "refs": {
+        "damsel_12": [
+          "damsel_1_encounter:240"
+        ]
+      },
+      "edge": [
+        "QMWNDtAZCOWb2yDIz_4Lr",
+        "Efd-ws8DZn9iTTXdoULU7",
+        "rnSQ-q-ZkrvIZSNbzNwxh"
+      ]
+    },
+    {
+      "id": "damsel-slay-at-table",
+      "key": "damsel",
+      "origins": [
+        ""
+      ],
+      "node": "9VMQ5U8ZGQeecqYg6UC4x",
+      "items": [
+        "damsel_12"
+      ],
+      "refs": {
+        "damsel_12": [
+          "damsel_1_encounter:1311"
+        ]
+      },
+      "edge": [
+        "9n9WU1betKOa-hWkTnMTX",
+        "Efd-ws8DZn9iTTXdoULU7",
+        "HhIREaoBAFKGDlt2i4BC4"
+      ]
+    },
+    {
+      "id": "prisoner-wait-for-decay",
+      "key": "prisoner",
+      "origins": [
+        ""
+      ],
+      "node": "D_P1W7JwwcI_QpRntBHGa",
+      "items": [
+        "prisoner_3",
+        "prisoner_4",
+        "prisoner_5",
+        "prisoner_6"
+      ],
+      "refs": {
+        "prisoner_3": [
+          "prisoner_1_encounter:864"
+        ],
+        "prisoner_4": [
+          "prisoner_1_encounter:865"
+        ],
+        "prisoner_5": [
+          "prisoner_1_encounter:866"
+        ],
+        "prisoner_6": [
+          "prisoner_1_encounter:867"
+        ]
+      }
+    },
+    {
+      "id": "prisoner-decapitation-choice",
+      "key": "prisoner",
+      "origins": [
+        ""
+      ],
+      "node": "2XexOeJSuqIeKzGk1S50t",
+      "items": [
+        "prisoner_7"
+      ],
+      "refs": {
+        "prisoner_7": [
+          "prisoner_1_encounter:1014",
+          "prisoner_1_encounter:1055"
+        ]
+      }
+    },
+    {
+      "id": "prisoner-strangled",
+      "key": "prisoner",
+      "origins": [
+        ""
+      ],
+      "node": "3GThSAXDikqW7BjfKey6l",
+      "items": [
+        "prisoner_9",
+        "prisoner_10"
+      ],
+      "refs": {
+        "prisoner_9": [
+          "prisoner_1_encounter:1296"
+        ],
+        "prisoner_10": [
+          "prisoner_1_encounter:1297"
+        ]
+      }
+    },
+    {
+      "id": "happy-epilogue-entry",
+      "key": "happy",
+      "origins": [
+        "damsel"
+      ],
+      "node": "gGVS_6ebeEwAGPZxsCBj-",
+      "items": [
+        "happy_1"
+      ],
+      "refs": {
+        "happy_1": [
+          "happily_ever_after:34"
+        ]
+      }
+    },
+    {
+      "id": "happy-extinguish-last-torch",
+      "key": "happy",
+      "origins": [
+        "damsel"
+      ],
+      "node": "MKXo1l7z-xZFLqBKDiyAf",
+      "items": [
+        "happy_7"
+      ],
+      "refs": {
+        "happy_7": [
+          "happily_ever_after:1639"
+        ]
+      },
+      "edge": [
+        "ydWKYIWZ6brChx06eUVbx",
+        "94LBUIgMP_cEa9vhPtVPP",
+        "HZnHJSyrPuvzWlW0x6mFP"
+      ]
+    },
+    {
+      "id": "happy-leave-with-princess",
+      "key": "happy",
+      "origins": [
+        "damsel"
+      ],
+      "node": "p43Fg975kA5T1aQA7kLB7",
+      "items": [
+        "happy_10"
+      ],
+      "refs": {
+        "happy_10": [
+          "happily_ever_after:2113"
+        ]
+      },
+      "edge": [
+        "DZpdLHnf-pwrpMRz2ij6U",
+        "7eDFAXzulFjCOBKrZFOOE",
+        "XEeEmxopt0BG2yLqPKBKj"
+      ]
+    },
+    {
+      "id": "cage-chapter-entry",
+      "key": "cage",
+      "origins": [
+        "prisoner"
+      ],
+      "node": "NWqWAC_F4g_3_9XtZBDjO",
+      "items": [
+        "cage_1"
+      ],
+      "refs": {
+        "cage_1": [
+          "cage:61"
+        ]
+      }
+    },
+    {
+      "id": "cage-enter-cabin",
+      "key": "cage",
+      "origins": [
+        "prisoner"
+      ],
+      "node": "peGIeZkAGSfavebRsoGwH",
+      "items": [
+        "cage_3"
+      ],
+      "refs": {
+        "cage_3": [
+          "cage:511"
+        ]
+      },
+      "edge": [
+        "H53fXc1Bx5pBLE6_VCsqS",
+        "peGIeZkAGSfavebRsoGwH",
+        "-QtuhvTspJTkd7LSFvplO"
+      ]
+    },
+    {
+      "id": "cage-descend-chains",
+      "key": "cage",
+      "origins": [
+        "prisoner"
+      ],
+      "node": "t5GcROvApm-icizwE2G9q",
+      "items": [
+        "cage_4"
+      ],
+      "refs": {
+        "cage_4": [
+          "cage:687"
+        ]
+      }
+    },
+    {
+      "id": "cage-break-the-cycle",
+      "key": "cage",
+      "origins": [
+        "prisoner"
+      ],
+      "node": "PP1NrkIGrudarro7UdoCq",
+      "items": [
+        "cage_11"
+      ],
+      "refs": {
+        "cage_11": [
+          "cage:1915"
+        ]
+      },
+      "edge": [
+        "nNzzukoB82H7BybJipsDK",
+        "PP1NrkIGrudarro7UdoCq",
+        "6QKCfkxVL9pEjCZggZfKF"
+      ]
+    },
+    {
+      "id": "cage-take-the-chain",
+      "key": "cage",
+      "origins": [
+        "prisoner"
+      ],
+      "node": "4hEBWV4D2MmVZT-ejRPsO",
+      "items": [
+        "cage_12",
+        "cage_13"
+      ],
+      "refs": {
+        "cage_12": [
+          "cage:2057"
+        ],
+        "cage_13": [
+          "cage:2114"
+        ]
+      }
+    },
+    {
+      "id": "beast-enter-decrepit-cabin",
+      "key": "beast",
+      "origins": [
+        ""
+      ],
+      "node": "RFv68vf1I5KlNFc92lmjx",
+      "edge": [
+        "dMUpWvzBeF_j1t90pXXrR",
+        "RFv68vf1I5KlNFc92lmjx",
+        "jb-33ZItpPBWXgjHr6v4E"
+      ],
+      "items": [
+        "beast_1"
+      ],
+      "refs": {
+        "beast_1": [
+          "beast_1_start:270"
+        ]
+      }
+    },
+    {
+      "id": "beast-descend-to-the-basement",
+      "key": "beast",
+      "origins": [
+        ""
+      ],
+      "node": "LsUV-4lBJ5_jIyzW55egD",
+      "edges": [
+        [
+          "RFv68vf1I5KlNFc92lmjx",
+          "LsUV-4lBJ5_jIyzW55egD",
+          "91rZTMrWzekJKzpmYzIa0"
+        ],
+        [
+          "6hxFEcmQ3EzYDl8NZIfZ3",
+          "LsUV-4lBJ5_jIyzW55egD",
+          "XqhvmiI9RZWu4rYzIAsk8"
+        ]
+      ],
+      "items": [
+        "beast_2"
+      ],
+      "refs": {
+        "beast_2": [
+          "beast_1_start:474"
+        ]
+      }
+    },
+    {
+      "id": "witch-enter-rooted-cabin",
+      "key": "witch",
+      "origins": [
+        ""
+      ],
+      "node": "DN9xZ5iI0wj0MOTE9U2yA",
+      "edge": [
+        "_QE3vt2dvOCPPLOzA0TlO",
+        "DN9xZ5iI0wj0MOTE9U2yA",
+        "IWMbzrziY6sYvOlmpArQG"
+      ],
+      "items": [
+        "witch_1"
+      ],
+      "refs": {
+        "witch_1": [
+          "witch_1_start:304"
+        ]
+      }
+    },
+    {
+      "id": "witch-descend-to-the-basement",
+      "key": "witch",
+      "origins": [
+        ""
+      ],
+      "node": "UTViIfj07-jUIkCGqv_VH",
+      "edges": [
+        [
+          "DN9xZ5iI0wj0MOTE9U2yA",
+          "UTViIfj07-jUIkCGqv_VH",
+          "GAE_u4ACpKKLaRw8LwBza"
+        ],
+        [
+          "wld0oRRtYFb_2PnWMjf7f",
+          "UTViIfj07-jUIkCGqv_VH",
+          "991jCVDMgZKQyegkT87GJ"
+        ]
+      ],
+      "items": [
+        "witch_2"
+      ],
+      "refs": {
+        "witch_2": [
+          "witch_1_start:555"
+        ]
+      }
+    },
+    {
+      "id": "den-enter-ruined-cabin",
+      "key": "den",
+      "origins": [
+        "beast"
+      ],
+      "node": "moMVmpsNTNeo7HGIfr0LT",
+      "edge": [
+        "hqFi0-txhJ_UiLd5pRmlU",
+        "moMVmpsNTNeo7HGIfr0LT",
+        "GrtseOgw7ys89c48Qqz2d"
+      ],
+      "items": [
+        "den_2"
+      ],
+      "refs": {
+        "den_2": [
+          "beast_2:290"
+        ]
+      }
+    },
+    {
+      "id": "opening-cabin-interior",
+      "key": "zch1",
+      "origins": [
+        ""
+      ],
+      "node": "1Rep0-WGCtJ8B2XJtGJjM",
+      "items": [
+        "zch1_3"
+      ],
+      "refs": {
+        "zch1_3": [
+          "script:2095"
+        ]
+      }
+    },
+    {
+      "id": "opening-unarmed-meeting",
+      "key": "zch1",
+      "origins": [
+        ""
+      ],
+      "node": "NmaMfB5-6fN6OaE-APGN9",
+      "items": [
+        "zch1_4"
+      ],
+      "refs": {
+        "zch1_4": [
+          "basement_1_empty:70"
+        ]
+      },
+      "edge": [
+        "1Rep0-WGCtJ8B2XJtGJjM",
+        "NmaMfB5-6fN6OaE-APGN9",
+        "0L8cZnFBSzWnZoRoGXzam"
+      ]
+    },
+    {
+      "id": "opening-armed-meeting",
+      "key": "zch1",
+      "origins": [
+        ""
+      ],
+      "node": "2avK7LHOf1b32iVviIgk7",
+      "items": [
+        "zch1_4"
+      ],
+      "refs": {
+        "zch1_4": [
+          "basement_1_knife:59"
+        ]
+      },
+      "edge": [
+        "1Rep0-WGCtJ8B2XJtGJjM",
+        "2avK7LHOf1b32iVviIgk7",
+        "SRijJ26bCHDiSQbq2FoLL"
+      ]
+    },
+    {
+      "id": "opening-slay-after-weapon-question",
+      "key": "zch1",
+      "origins": [
+        ""
+      ],
+      "node": "XAvoC5w_lkWU0cjaMlgLu",
+      "items": [
+        "zch1_15"
+      ],
+      "refs": {
+        "zch1_15": [
+          "basement_1_knife:379"
+        ]
+      },
+      "edge": [
+        "3Z3Rx2m6tA7gUtC0zu3oS",
+        "vhzVV6llSZgl3upSH-IhC",
+        "WkJFUCmZdEGtJ_2eTHfVl"
+      ]
+    },
+    {
+      "id": "opening-escape-from-armed-fight",
+      "key": "zch1",
+      "origins": [
+        ""
+      ],
+      "node": "b29awi7HrfmDoLq8_2Za8",
+      "items": [
+        "zch1_16"
+      ],
+      "refs": {
+        "zch1_16": [
+          "basement_1_knife:768"
+        ]
+      },
+      "edge": [
+        "YZmF1GKQ4i4wK-N1rDnKD",
+        "b29awi7HrfmDoLq8_2Za8",
+        "SIazgNbYHX4aUeycBsnoU"
+      ],
+      "requires": [
+        {
+          "name": "openingHesitated",
+          "value": true,
+          "label": [
+            "持刀犹豫。",
+            "Hesitate with the blade."
+          ]
+        },
+        {
+          "name": "openingKeptBlade",
+          "value": true,
+          "label": [
+            "拒绝放下刀。",
+            "Refuse to drop the blade."
+          ]
+        },
+        {
+          "name": "openingAttacked",
+          "value": true,
+          "label": [
+            "发起攻击后逃跑锁门。",
+            "Attack, flee and lock the door."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "opening-arm-investigation-and-escape",
+      "key": "zch1",
+      "origins": [
+        ""
+      ],
+      "node": "-dXVeE04CCPOAuHvf1b1U",
+      "items": [
+        "zch1_17"
+      ],
+      "refs": {
+        "zch1_17": [
+          "basement_1_empty:1728"
+        ]
+      }
+    },
+    {
+      "id": "stranger-enter-cabin",
+      "key": "stranger",
+      "origins": [
+        ""
+      ],
+      "node": "kLGYYCVcCHOYfs8-y4hik",
+      "items": [
+        "stranger_1"
+      ],
+      "refs": {
+        "stranger_1": [
+          "stranger_1_cabin:2"
+        ]
+      },
+      "edge": [
+        "CEMisDHCMkQfG7NAVtbOf",
+        "kLGYYCVcCHOYfs8-y4hik",
+        "ePO5cblEs5lWsN2_1kDYh"
+      ]
+    },
+    {
+      "id": "stranger-reach-staircases",
+      "key": "stranger",
+      "origins": [
+        ""
+      ],
+      "node": "JNY8rAASZIceAxVXtgagx",
+      "items": [
+        "stranger_2"
+      ],
+      "refs": {
+        "stranger_2": [
+          "stranger_1_cabin:265"
+        ]
+      }
+    },
+    {
+      "id": "stranger-first-meeting-harsh",
+      "key": "stranger",
+      "origins": [
+        ""
+      ],
+      "node": "vGnmuW7dL-tMTktz06Uu0",
+      "items": [
+        "stranger_3",
+        "stranger_4"
+      ],
+      "refs": {
+        "stranger_3": [
+          "stranger_1_cabin:420"
+        ],
+        "stranger_4": [
+          "stranger_1_cabin:430"
+        ]
+      },
+      "edge": [
+        "JNY8rAASZIceAxVXtgagx",
+        "vGnmuW7dL-tMTktz06Uu0",
+        "tz3TqdLI4Hzg7AUV2xri1"
+      ]
+    },
+    {
+      "id": "stranger-first-meeting-neutral",
+      "key": "stranger",
+      "origins": [
+        ""
+      ],
+      "node": "mbYqaINO655DGV1SdHoYE",
+      "items": [
+        "stranger_3",
+        "stranger_4"
+      ],
+      "refs": {
+        "stranger_3": [
+          "stranger_1_cabin:420"
+        ],
+        "stranger_4": [
+          "stranger_1_cabin:430"
+        ]
+      },
+      "edge": [
+        "JNY8rAASZIceAxVXtgagx",
+        "mbYqaINO655DGV1SdHoYE",
+        "M5jyz2hn7pcpJmTWgjcTo"
+      ]
+    },
+    {
+      "id": "stranger-first-meeting-gentle",
+      "key": "stranger",
+      "origins": [
+        ""
+      ],
+      "node": "Vg_xhemCIE3BE3KyoFMFC",
+      "items": [
+        "stranger_3",
+        "stranger_4"
+      ],
+      "refs": {
+        "stranger_3": [
+          "stranger_1_cabin:420"
+        ],
+        "stranger_4": [
+          "stranger_1_cabin:430"
+        ]
+      },
+      "edge": [
+        "JNY8rAASZIceAxVXtgagx",
+        "Vg_xhemCIE3BE3KyoFMFC",
+        "3mxmQAhIgei0D_jYyqhKS"
+      ]
+    },
+    {
+      "id": "razor-enter-cabin",
+      "key": "razor",
+      "origins": [
+        ""
+      ],
+      "node": "TqF-T9WkV8A4eei8LQjlB",
+      "items": [
+        "razor_1"
+      ],
+      "refs": {
+        "razor_1": [
+          "razor_1_start:297"
+        ]
+      },
+      "edge": [
+        "OXlHoqP6kVE40mh7u9Xlc",
+        "TqF-T9WkV8A4eei8LQjlB",
+        "F_R_IjF90fQ572-DQxKYn"
+      ]
+    },
+    {
+      "id": "razor-descend-to-basement",
+      "key": "razor",
+      "origins": [
+        ""
+      ],
+      "node": "z6vtQRhVgWi1bLcyfPE2D",
+      "items": [
+        "razor_2"
+      ],
+      "refs": {
+        "razor_2": [
+          "razor_1_start:506"
+        ]
+      }
+    },
+    {
+      "id": "razor-slay-while-armed",
+      "key": "razor",
+      "origins": [
+        ""
+      ],
+      "node": "FD1v6WGFq0dcy61gnLSIL",
+      "items": [
+        "razor_3"
+      ],
+      "refs": {
+        "razor_3": [
+          "razor_1_basement:710"
+        ]
+      },
+      "edge": [
+        "z6vtQRhVgWi1bLcyfPE2D",
+        "vfXYRnqOAJJXEXau4iTxu",
+        "LXf5BHrmAz85T6dYi8ITg"
+      ]
+    },
+    {
+      "id": "razor-exhaust-conversation",
+      "key": "razor",
+      "origins": [
+        ""
+      ],
+      "node": "7yVoiKB_0fNHICp6cb9kv",
+      "items": [
+        "razor_4"
+      ],
+      "refs": {
+        "razor_4": [
+          "razor_1_basement:81"
+        ]
+      },
+      "edge": [
+        "z6vtQRhVgWi1bLcyfPE2D",
+        "7yVoiKB_0fNHICp6cb9kv",
+        "Qp-rdotv7vovAsRNXTrry"
+      ]
+    },
+    {
+      "id": "razor-approach-princess",
+      "key": "razor",
+      "origins": [
+        ""
+      ],
+      "node": "sM78WghOzVbFAk6-QZi4j",
+      "items": [
+        "razor_5"
+      ],
+      "refs": {
+        "razor_5": [
+          "razor_1_basement:620"
+        ]
+      },
+      "edge": [
+        "z6vtQRhVgWi1bLcyfPE2D",
+        "vfXYRnqOAJJXEXau4iTxu",
+        "gIoumV73O1zAk_bjBIt12"
+      ]
+    },
+    {
+      "id": "razor-no-way-out-woods",
+      "key": "razor",
+      "origins": [
+        ""
+      ],
+      "node": "MeT7_Ijs-VaKnlYSyql27",
+      "items": [
+        "razor_6"
+      ],
+      "refs": {
+        "razor_6": [
+          "razor_2_start:23"
+        ]
+      }
+    },
+    {
+      "id": "razor-arms-race-woods",
+      "key": "razor",
+      "origins": [
+        ""
+      ],
+      "node": "58E4A8V700aWM2qtO7kSY",
+      "items": [
+        "razor_6"
+      ],
+      "refs": {
+        "razor_6": [
+          "razor_2_start:23"
+        ]
+      }
+    },
+    {
+      "id": "razor-chapter-three-meeting",
+      "key": "razor",
+      "origins": [
+        ""
+      ],
+      "node": "F6ynykibDNPp4ACA2dWlB",
+      "items": [
+        "razor_8"
+      ],
+      "refs": {
+        "razor_8": [
+          "razor_2_start:279"
+        ]
+      }
+    },
+    {
+      "id": "razor-emptied-cup-arrival",
+      "key": "razor",
+      "origins": [
+        ""
+      ],
+      "node": "NK12RO2nr1FUA-XCMeh5V",
+      "items": [
+        "razor_11"
+      ],
+      "refs": {
+        "razor_11": [
+          "razor_final:17"
+        ]
+      },
+      "edge": [
+        "cX-JBK1B-VK1UQ-AKvgkM",
+        "NK12RO2nr1FUA-XCMeh5V",
+        "wlvp1GLBrbDEAbO8_G2ez"
+      ]
+    },
+    {
+      "id": "razor-mutual-destruction-arrival",
+      "key": "razor",
+      "origins": [
+        ""
+      ],
+      "node": "R9hu4qVzQnQCp94JnVOsc",
+      "items": [
+        "razor_11"
+      ],
+      "refs": {
+        "razor_11": [
+          "razor_final:17"
+        ]
+      },
+      "edge": [
+        "cX-JBK1B-VK1UQ-AKvgkM",
+        "R9hu4qVzQnQCp94JnVOsc",
+        "3HQOTpqUDJ_nKA_2iMJUK"
+      ]
+    },
+    {
+      "id": "quiet-arrival-in-woods",
+      "key": "ztlq",
+      "origins": [
+        ""
+      ],
+      "node": "uplAi_6BnFyDIHyGt-ubi",
+      "items": [
+        "ztlq_1"
+      ],
+      "refs": {
+        "ztlq_1": [
+          "begin_quiet:3"
+        ]
+      }
+    },
+    {
+      "id": "thorn-leave-with-blade",
+      "key": "thorn",
+      "origins": [
+        "witch"
+      ],
+      "node": "0yJuilllQHTc4cHuO4acJ",
+      "edge": [
+        "EE-Um3bCGJwUiubB1bwZF",
+        "cPxBZrk64BdZ5K_P45gaN",
+        "K5RhlmZpxDjOQJVUBEZxX"
+      ],
+      "marks": [
+        "Wopl4rTiSMVB-1HtBKoX0"
+      ],
+      "conditions": [
+        "hasBlade"
+      ],
+      "items": [
+        "ACH_THORN_ABANDON"
+      ],
+      "goals": {
+        "ACH_THORN_ABANDON": [
+          "要回刀后，告诉她你只想拿回刀，转身离开。",
+          "Once you have the blade, tell her you only wanted it back and leave."
+        ]
+      }
+    },
+    {
+      "id": "beast-play-dead-third",
+      "key": "beast",
+      "node": "281gcB4p3dsS2SXd-LjKN",
+      "marks": [
+        "jPop5q2xu9dJvFO5PQIGU"
+      ],
+      "items": [
+        "beast_9",
+        "ACH_BEAST_DUSTIN"
+      ],
+      "edge": [
+        "FYJRMA2SJaBWxTf9uu7Li",
+        "0rWxUyZFy0u1CvXLu7VD4",
+        "SF9LdWUuiAQ_DI8BOzi4x"
+      ]
+    },
+    {
+      "id": "beast-play-dead-fourth",
+      "key": "beast",
+      "node": "cgGqVDbrwJn4975e_9_Xq",
+      "marks": [
+        "jPop5q2xu9dJvFO5PQIGU"
+      ],
+      "items": [
+        "beast_9",
+        "ACH_BEAST_DUSTIN"
+      ],
+      "edge": [
+        "1NKoZG4supxcmwea62JhP",
+        "0rWxUyZFy0u1CvXLu7VD4",
+        "9Yny4G5XdmW9krZicju4C"
+      ]
+    },
+    {
+      "id": "razor-approach-unarmed",
+      "key": "razor",
+      "origins": [
+        ""
+      ],
+      "node": "J4zifVbWVJSmtAhinVNyc",
+      "items": [
+        "razor_5"
+      ],
+      "refs": {
+        "razor_5": [
+          "razor_1_basement:620"
+        ]
+      },
+      "edge": [
+        "z6vtQRhVgWi1bLcyfPE2D",
+        "x1EcKIqJNZRgETmsiVvPA",
+        "XtCJVu8fjNgNt6QBHiB_E"
+      ]
+    },
+    {
+      "id": "cage-drop-in-basement",
+      "key": "cage",
+      "origins": [
+        "prisoner"
+      ],
+      "node": "XxjSAdSqh890GtUfw61XG",
+      "items": [
+        "cage_5"
+      ]
+    },
+    {
+      "id": "stranger-five-forms",
+      "key": "stranger",
+      "node": "GmZzqqC72fQvT5VCH9m5N",
+      "items": [
+        "stranger_5"
+      ]
+    },
+    {
+      "id": "finale-reset-woods",
+      "key": "zfinale",
+      "node": "wbgAc_P7L_NXw4mD3Skm3",
+      "items": [
+        "ACH_END_LOOP"
+      ],
+      "conditions": [
+        "hasBlade"
+      ]
+    },
+    {
+      "id": "damsel-slay-after-questions",
+      "key": "damsel",
+      "kind": "note",
+      "origins": [
+        ""
+      ],
+      "owner": "TVjlNu5duPfcxWBNhik9l",
+      "marks": [
+        "TVjlNu5duPfcxWBNhik9l"
+      ],
+      "items": [
+        "damsel_13",
+        "damsel_14",
+        "damsel_15"
+      ],
+      "refs": {
+        "damsel_13": [
+          "damsel_1_encounter:1052"
+        ],
+        "damsel_14": [
+          "damsel_1_encounter:1053"
+        ],
+        "damsel_15": [
+          "damsel_1_encounter:1054"
+        ]
+      },
+      "conditions": [
+        "hasBlade"
+      ]
+    },
+    {
+      "id": "happy-ask-smitten",
+      "key": "happy",
+      "kind": "note",
+      "origins": [
+        "damsel"
+      ],
+      "owner": "gw6TAkxjr_Un8ZuBkEcUv",
+      "marks": [
+        "gw6TAkxjr_Un8ZuBkEcUv"
+      ],
+      "items": [
+        "happy_3"
+      ],
+      "refs": {
+        "happy_3": [
+          "happily_ever_after:509"
+        ]
+      }
+    },
+    {
+      "id": "happy-ask-about-dinner",
+      "key": "happy",
+      "kind": "note",
+      "origins": [
+        "damsel"
+      ],
+      "owner": "qKtXrSxxNitO0xOV1WZ9t",
+      "marks": [
+        "qKtXrSxxNitO0xOV1WZ9t"
+      ],
+      "items": [
+        "happy_4"
+      ],
+      "refs": {
+        "happy_4": [
+          "happily_ever_after:813"
+        ]
+      }
+    },
+    {
+      "id": "happy-offer-hand",
+      "key": "happy",
+      "kind": "note",
+      "origins": [
+        "damsel"
+      ],
+      "owner": "p43Fg975kA5T1aQA7kLB7",
+      "marks": [
+        "p43Fg975kA5T1aQA7kLB7"
+      ],
+      "items": [
+        "happy_9"
+      ],
+      "refs": {
+        "happy_9": [
+          "happily_ever_after:2090"
+        ]
+      },
+      "exclusiveGroup": "happy-stairs-hands"
+    },
+    {
+      "id": "happy-stairs-leave",
+      "key": "happy",
+      "kind": "note",
+      "origins": [
+        "damsel"
+      ],
+      "owner": "p43Fg975kA5T1aQA7kLB7",
+      "marks": [
+        "p43Fg975kA5T1aQA7kLB7"
+      ],
+      "items": [
+        "happy_11"
+      ],
+      "refs": {
+        "happy_11": [
+          "happily_ever_after:2156"
+        ]
+      },
+      "exclusiveGroup": "happy-stairs-hands"
+    },
+    {
+      "id": "adversary-run-upstairs-armed",
+      "key": "adversary",
+      "node": "ubRrwg0XyrTpxGITGfGyK",
+      "items": [
+        "adversary_5"
+      ],
+      "refs": {
+        "adversary_5": [
+          "adversary_1_shared:1353"
+        ]
+      },
+      "edge": [
+        "XDGsAJ0Jel5y_I-n-lkCX",
+        "mdj8wOBl4ctBVyL66FbyU",
+        "P_JgEXWtzk2fM457GlIaT"
+      ],
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀。",
+            "You need the blade."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "adversary-witness-revival",
+      "key": "adversary",
+      "node": "fok6y2S4abGzMQ1irj7cX",
+      "items": [
+        "adversary_7"
+      ],
+      "refs": {
+        "adversary_7": [
+          "adversary_1_blade:617"
+        ]
+      },
+      "edge": [
+        "WQ5yk0QKtuKNbzQtZ0fgZ",
+        "fok6y2S4abGzMQ1irj7cX",
+        "YZYboWqEm__UQi-J0MMCz"
+      ]
+    },
+    {
+      "id": "needle-lure-through-talk",
+      "key": "needle",
+      "node": "DeEcMjjREtrwsQPVTiqxY",
+      "items": [
+        "needle_7",
+        "needle_8"
+      ],
+      "refs": {
+        "needle_7": [
+          "adversary_2_start:871"
+        ],
+        "needle_8": [
+          "adversary_2_start:908"
+        ]
+      },
+      "edge": [
+        "XuFYgCF7WTGZ5f-qj5Hga",
+        "RycKWOowCknGy6GxqFDB6",
+        "5nlSg5jP5na1V5sakuvEB"
+      ],
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀。",
+            "You need the blade."
+          ]
+        }
+      ],
+      "origins": [
+        "adversary"
+      ]
+    },
+    {
+      "id": "fury-repeat-and-again",
+      "key": "fury",
+      "node": "txcv-2T3-ZfRXwypd27Nc",
+      "items": [
+        "fury_12"
+      ],
+      "refs": {
+        "fury_12": [
+          "fury_pristine:2316"
+        ]
+      },
+      "edge": [
+        "oSzxxjQ3f541jJxWlNO-q",
+        "Al0Z_ZcoPLDMxvvXGaeLM",
+        "Fb-AcFKWuslBeYPjVEyiJ"
+      ],
+      "origins": [
+        "tower"
+      ],
+      "requires": [
+        {
+          "name": "furyFromTower",
+          "value": true,
+          "label": [
+            "在塔楼弑神后进入。",
+            "Enter after slaying the Tower."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apotheosis-fight-back-after-pressure",
+      "key": "apotheosis",
+      "node": "6F27JE8qCE6XDvNhcB41o",
+      "items": [
+        "apotheosis_7"
+      ],
+      "refs": {
+        "apotheosis_7": [
+          "apotheosis_pristine:1623"
+        ]
+      },
+      "edge": [
+        "hF3PdTlE2aBk83cYdmeDT",
+        "t739vExhDmtslpPH-9cx5",
+        "uy-bmi_2_Q3kQ2ENlUmg1"
+      ],
+      "requires": [
+        {
+          "name": "apotheosisPushed",
+          "value": true,
+          "label": [
+            "在她消去刀刃前选「再加把劲」。",
+            "Choose to push harder before she takes the blade away."
+          ]
+        }
+      ],
+      "origins": [
+        "tower"
+      ]
+    },
+    {
+      "id": "apotheosis-embrace-goddess",
+      "key": "apotheosis",
+      "node": "Xnzg_99F39fFQ0ORDSgaT",
+      "items": [
+        "apotheosis_8"
+      ],
+      "refs": {
+        "apotheosis_8": [
+          "apotheosis_pristine:548"
+        ]
+      },
+      "origins": [
+        "tower"
+      ]
+    },
+    {
+      "id": "apotheosis-textured-void",
+      "key": "apotheosis",
+      "node": "_PdAqdgB3v8QOZEL038qQ",
+      "origins": [
+        "tower"
+      ],
+      "items": [
+        "apotheosis_8"
+      ],
+      "refs": {
+        "apotheosis_8": [
+          "apotheosis_pristine:1535"
+        ]
+      },
+      "goals": {
+        "apotheosis_8": [
+          "与偏执之声一同迎战，平息疑虑后见证世界瓦解。",
+          "Confront her with the Paranoid, still your doubts and watch the world unravel."
+        ]
+      }
+    }
+  ],
+  "relations": {
+    "ztlq_8": {
+      "ACH_MIRROR_BREAK": "route",
+      "ACH_MIRRORQUEST": "route",
+      "ACH_MIRROR5": "route"
+    },
+    "zfinale_15": {
+      "ACH_END_SLAY": "route",
+      "ACH_END_SLAY_ALT": "route"
+    },
+    "zch1_18": {
+      "ACH_GOOD2": "route"
+    },
+    "ztlq_7": {
+      "ACH_MIRROR_BREAK": "route",
+      "ACH_MIRRORQUEST": "route",
+      "ACH_MIRROR5": "route"
+    },
+    "zfinale_3": {
+      "ACH_END_FREE1": "route",
+      "ACH_END_FREE2": "route"
+    },
+    "zfinale_4": {
+      "ACH_END_FREE1": "route",
+      "ACH_END_FREE2": "route"
+    },
+    "zfinale_7": {
+      "ACH_END_LOOP": "route"
+    },
+    "zfinale_9": {
+      "ACH_END_CABIN": "route"
+    },
+    "zfinale_11": {
+      "ACH_STRANGE_END": "route"
+    },
+    "zfinale_16": {
+      "ACH_ALONE": "route"
+    },
+    "zfinale_17": {
+      "ACH_ALONE": "route"
+    },
+    "zfinale_18": {
+      "ACH_ALONE": "route"
+    },
+    "adversary_13": {
+      "ACH_ADV_UNARMED": "route"
+    },
+    "adversary_16": {
+      "ACH_ADV_PACIFISM": "route"
+    },
+    "adversary_17": {
+      "ACH_ADV_PACIFISM": "route"
+    },
+    "razor_13": {
+      "ACH_RAZOR_FINAL": "route"
+    },
+    "razor_14": {
+      "ACH_RAZOR_PACIFISM": "route"
+    },
+    "razor_15": {
+      "ACH_RAZOR_PACIFISM": "route"
+    },
+    "beast_3": {
+      "ACH_BEAST_FREEZE": "route"
+    },
+    "witch_3": {
+      "ACH_WITCH_SACRIFICE": "route"
+    },
+    "witch_16": {
+      "ACH_WITCH_ABANDON": "exclusive"
+    },
+    "prisoner_3": {
+      "ACH_PRISONER_STUCK": "route"
+    },
+    "prisoner_4": {
+      "ACH_PRISONER_STUCK": "route"
+    },
+    "prisoner_5": {
+      "ACH_PRISONER_STUCK": "route"
+    },
+    "prisoner_6": {
+      "ACH_PRISONER_STUCK": "route"
+    },
+    "prisoner_11": {
+      "ACH_PRISONER_SLAY": "route"
+    },
+    "damsel_12": {
+      "ACH_DAMSEL_SLAY": "route"
+    },
+    "fury_5": {
+      "ACH_FURY_SAD_SLAY": "route"
+    },
+    "fury_6": {
+      "ACH_FURY_FREE": "route"
+    },
+    "fury_11": {
+      "ACH_FURY_UNARMED": "route"
+    },
+    "apotheosis_4": {
+      "ACH_APOTH_BATTLE": "route"
+    },
+    "apotheosis_5": {
+      "ACH_APOTH_BATTLE": "route"
+    },
+    "apotheosis_7": {
+      "ACH_APOTH_THREADS": "route"
+    },
+    "apotheosis_14": {
+      "ACH_APOTH_GRACE": "together"
+    },
+    "apotheosis_15": {
+      "ACH_APOTH_GRACE": "together"
+    },
+    "apotheosis_16": {
+      "ACH_APOTH_GRACE": "together"
+    },
+    "apotheosis_17": {
+      "ACH_APOTH_GRACE": "together"
+    },
+    "dragon_2": {
+      "ACH_DRAGON_LOOP": "route"
+    },
+    "dragon_8": {
+      "ACH_DRAGON_FUSE": "together"
+    },
+    "dragon_9": {
+      "ACH_DRAGON_FUSE": "together"
+    },
+    "wraith_8": {
+      "ACH_PASSENGER": "route"
+    },
+    "den_4": {
+      "ACH_DEN_STRIKE": "route"
+    },
+    "den_5": {
+      "ACH_DEN_STRIKE": "route"
+    },
+    "den_6": {
+      "ACH_DEN_EAT": "route"
+    },
+    "den_7": {
+      "ACH_DEN_EAT": "route"
+    },
+    "den_17": {
+      "ACH_DEN_EAT": "route"
+    },
+    "den_8": {
+      "ACH_DEN_COUP": "route"
+    },
+    "den_11": {
+      "ACH_DEN_STARVE": "route"
+    },
+    "den_15": {
+      "ACH_DEN_LION": "route"
+    },
+    "wild_2": {
+      "ACH_WILD_FREE": "route"
+    },
+    "happy_3": {
+      "ACH_HAPPY_SHADOWS": "route"
+    },
+    "happy_5": {
+      "ACH_HAPPY_GAMES": "route"
+    },
+    "happy_8": {
+      "ACH_HAPPY_SLAY": "route"
+    },
+    "happy_12": {
+      "ACH_HAPPY_DANCE": "route"
+    },
+    "happy_13": {
+      "ACH_HAPPY_DANCE": "route"
+    },
+    "happy_14": {
+      "ACH_HAPPY_DANCE": "route"
+    },
+    "happy_15": {
+      "ACH_HAPPY_DANCE": "route"
+    },
+    "happy_16": {
+      "ACH_HAPPY_DANCE": "route"
+    },
+    "thorn_7": {
+      "ACH_THORN_ABANDON": "route"
+    },
+    "thorn_5": {
+      "ACH_THORN_TRAP": "route"
+    },
+    "thorn_6": {
+      "ACH_THORN_TRAP": "route"
+    },
+    "apotheosis_1": {
+      "ACH_TOWER_WITNESS": "route"
+    },
+    "stranger_6": {
+      "ACH_STRANGER_FINISH": "route"
+    },
+    "stranger_7": {
+      "ACH_STRANGER_FINISH": "route"
+    },
+    "stranger_8": {
+      "ACH_STRANGER_FINISH": "route"
+    },
+    "stranger_9": {
+      "ACH_STRANGER_FINISH": "route"
+    },
+    "witch_12": {
+      "ACH_WITCH_FOOL": "route"
+    },
+    "witch_13": {
+      "ACH_WITCH_FOOL": "route"
+    },
+    "witch_14": {
+      "ACH_WITCH_FOOL": "route"
+    },
+    "witch_15": {
+      "ACH_WITCH_FOOL": "route"
+    },
+    "dragon_14": {
+      "dragon_16": "together",
+      "ACH_DRAGON_FREE": "together"
+    },
+    "dragon_15": {
+      "dragon_16": "together",
+      "ACH_DRAGON_FREE": "together"
+    },
+    "zfinale_12": {
+      "ACH_END_LOOP": "route"
+    },
+    "fury_8": {
+      "ACH_FURY_HEART": "delivery"
+    }
+  },
+  "creditEndings": [
+    {
+      "id": "ACH_END_FREE1",
+      "result": "liberation",
+      "script": "felina_start",
+      "line": 385,
+      "credits": 392
+    },
+    {
+      "id": "ACH_END_LOOP",
+      "result": "loop",
+      "script": "loop_ending",
+      "line": 75,
+      "credits": 76
+    },
+    {
+      "id": "ACH_END_CABIN",
+      "result": "leave",
+      "script": "felina_leave_cabin_ending",
+      "line": 285,
+      "credits": 288
+    },
+    {
+      "id": "ACH_END_SLAY",
+      "result": "slay",
+      "script": "felina_slain",
+      "line": 331,
+      "credits": 342
+    },
+    {
+      "id": "ACH_END_SLAY_ALT",
+      "result": "slay_whoops",
+      "script": "felina_slain",
+      "line": 261,
+      "credits": 271
+    },
+    {
+      "id": "ACH_ALONE",
+      "result": "annihilation",
+      "script": "felina_violence",
+      "line": 190,
+      "credits": 201
+    },
+    {
+      "id": "ACH_END_VOID",
+      "result": "oblivion",
+      "script": "caught",
+      "line": 264,
+      "credits": 269
+    }
+  ],
+  "stars": {
+    "TZZXteXlUJGou2WQS19J1": [
+      [
+        "ACH_MIRROR_BREAK",
+        "mirror-break"
+      ],
+      [
+        "ACH_MIRROR5",
+        "mirror-final-smash"
+      ]
+    ],
+    "fD8vEYnEM-XHCI3Da-7fm": [
+      [
+        "ACH_VOID5",
+        "empty-return-five"
+      ],
+      [
+        "ACH_VOID1",
+        "empty-return-1"
+      ],
+      [
+        "ACH_VOID2",
+        "empty-return-2"
+      ],
+      [
+        "ACH_VOID3",
+        "empty-return-3"
+      ],
+      [
+        "ACH_VOID4",
+        "empty-return-4"
+      ],
+      [
+        "ACH_END_VOID",
+        "empty-return-final"
+      ]
+    ],
+    "WZ1cYXqXz9_Q7yBd8uOXF": [
+      [
+        "ACH_PRISONER_RESTLESS",
+        "prisoner-false-reward-after-fight"
+      ]
+    ],
+    "9NcU4IE4Gtwjj9gHRWq7C": [
+      [
+        "ACH_DRAGON_LOOP",
+        "dragon-repeat-conversation"
+      ]
+    ],
+    "wxn8xVVy_fMl7tYRVbevb": [
+      [
+        "ACH_BEAST_AHAB",
+        "beast-heart-with-claws"
+      ]
+    ],
+    "iO9HgethGvh2Sp9UvFXFS": [
+      [
+        "ACH_HAPPY_GAMES",
+        "happy-game-with-opportunist"
+      ]
+    ],
+    "9lactDiZQJyLtb8yn53DH": [
+      [
+        "ACH_WITCH_BETRAY",
+        "witch-betray"
+      ]
+    ],
+    "R69o2l1i5uG3C1_tOaPeY": [
+      [
+        "ACH_WITCH_ABANDON",
+        "witch-turn-away"
+      ]
+    ],
+    "W8xSn6d2EGU-hCrxxtySq": [
+      [
+        "ACH_MIRRORQUEST",
+        "mirror-questions"
+      ]
+    ],
+    "AO-skWqfxoy1BQg9sh0ga": [
+      [
+        "ACH_DAMSEL_FREE",
+        "damsel-walk-together"
+      ]
+    ],
+    "GWViHBVGwVYKh3QLHn4Yl": [
+      [
+        "ACH_STRANGER_FINISH",
+        "stranger-recombine"
+      ]
+    ],
+    "GZ-NXzkZQXpvg31a1rWPR": [
+      [
+        "ACH_MOUND_WAIT",
+        "wait-with-the-mound"
+      ]
+    ],
+    "TWTTijIJgDI8jzGN9fhp1": [
+      [
+        "ACH_PRISONER_STUCK",
+        "prisoner-chain-self"
+      ]
+    ],
+    "vsZdguQ47Zg-5G0lwIQ2T": [
+      [
+        "ACH_PRISONER_FREE",
+        "prisoner-take-head"
+      ]
+    ],
+    "D8EMyu-BEGlqmfLNze8Xl": [
+      [
+        "ACH_PASSENGER",
+        "wraith-walk-out"
+      ]
+    ],
+    "Wopl4rTiSMVB-1HtBKoX0": [
+      [
+        "ACH_THORN_ABANDON",
+        "thorn-walk-away"
+      ]
+    ],
+    "3IKGjTJH8j9RKXcbld5xP": [
+      [
+        "ACH_WITCH_FOOL",
+        "witch-locked-out"
+      ]
+    ],
+    "sybFvOk_mgRSfHSpO5TeP": [
+      [
+        "ACH_WITCH_ATTACK",
+        "witch-fight-first"
+      ]
+    ],
+    "rcdGBPMNgD5BDYs24jeqV": [
+      [
+        "ACH_PRISONER_SLAY",
+        "prisoner-fight-to-death"
+      ]
+    ],
+    "__qR9VQxVBtOrCTJNAdLx": [
+      [
+        "ACH_STRANGE_END",
+        "stranger-final-cabin"
+      ]
+    ],
+    "oirmKygmu0v1Mv3MwOHQT": [
+      [
+        "ACH_GOOD",
+        "opening-good-ending"
+      ]
+    ],
+    "zjj1F6C81DHRClr2hfE27": [
+      [
+        "ACH_NIGHT_FALL",
+        "nightmare-fall"
+      ]
+    ],
+    "WY4fAqR-YVZebTo1kWOsf": [
+      [
+        "ACH_ADV_UNARMED",
+        "adversary-keep-standing"
+      ]
+    ],
+    "2WP9WaC0noB-dAdTRg_qp": [
+      [
+        "ACH_DRAGON_ABANDON",
+        "dragon-abandon-gentle"
+      ]
+    ],
+    "5sIzipq0Uol6saVQ-o_Eg": [
+      [
+        "ACH_DRAGON_OOPS",
+        "dragon-give-warning"
+      ]
+    ],
+    "Tju4cQHkqJTroEwCOQ0H9": [
+      [
+        "ACH_HAPPY_FLAMES",
+        "happy-keep-flame"
+      ]
+    ],
+    "l6PgRz6dJdc5QkXbpKOvZ": [
+      [
+        "ACH_DEN_STRIKE",
+        "den-strike-heart"
+      ]
+    ],
+    "sDR-lL_LMlDRhHGD9cCda": [
+      [
+        "ACH_HAPPY_DANCE",
+        "happy-dance"
+      ]
+    ],
+    "iBrE2EiwjQygAscEZjIft": [
+      [
+        "ACH_RAZOR_PACIFISM",
+        "razor-empty-final"
+      ]
+    ],
+    "kJYliM72OHjqBYKD4Uuiw": [
+      [
+        "ACH_ADV_NO_DIE",
+        "adversary-recognize-immortality"
+      ]
+    ],
+    "RhjStdW6FeQ5RL0fgEIch": [
+      [
+        "ACH_SPECTRE_HITCH",
+        "spectre-hitchhike"
+      ]
+    ],
+    "AM4ICp2YUCTGxksGm4lu9": [
+      [
+        "ACH_ADV_FREE",
+        "needle-free-after-skeptic"
+      ]
+    ],
+    "_X7P6U0CXf8eVwWUFYcwJ": [
+      [
+        "ACH_CAGE_RIDDLE",
+        "cage-hand-over-blade"
+      ]
+    ],
+    "-F-4uI6XtCyIxbeb9weA_": [
+      [
+        "ACH_CAGE_DROP",
+        "cage-drop-after-discussion"
+      ]
+    ],
+    "y3INIR4tieCxmcP0zeVuq": [
+      [
+        "ACH_CAGE_FREE",
+        "cage-free"
+      ]
+    ],
+    "fy5J8t3V0YGvX3qH1n45D": [
+      [
+        "ACH_GOOD2",
+        "opening-eternity-rejected"
+      ]
+    ],
+    "HHbNMcOfstyx6R-Bjg748": [
+      [
+        "ACH_ADV_AGILE",
+        "needle-open-fight"
+      ]
+    ],
+    "lYBV0n7zvdnEyodyG3Z4_": [
+      [
+        "ACH_FURY_FREE",
+        "fury-offer-hand"
+      ]
+    ],
+    "9TuNkBxaelBki5tj_GeWw": [
+      [
+        "ACH_THORN_LEAF",
+        "thorn-step-into-freedom"
+      ]
+    ],
+    "4ERnlc-9WzR-YAwIWczOA": [
+      [
+        "ACH_DRAGON_FREE",
+        "dragon-walk-free"
+      ]
+    ],
+    "Kw5gKC1xl0WMPi2-q3TF3": [
+      [
+        "ACH_DRAGON_FUSE",
+        "dragon-fuse-again"
+      ]
+    ],
+    "sL6i3Isz1M1WADNm2j9V3": [
+      [
+        "ACH_HAPPY_SHADOWS",
+        "happy-name-the-shadow"
+      ]
+    ],
+    "QwHX7nvVm9wzgDNu5iSiq": [
+      [
+        "ACH_DAMSEL_SLAY",
+        "damsel-early-slay"
+      ]
+    ],
+    "h1l1tQw1Sn45qsO2K0xdB": [
+      [
+        "ACH_ADV_BAIT",
+        "adversary-heart-trap"
+      ]
+    ],
+    "okhMGUrkDb5EDReDp_44J": [
+      [
+        "ACH_DAMSEL_DEREALIZE",
+        "damsel-derealize"
+      ]
+    ],
+    "5yuyYWfaceO9fBfnOBz-P": [
+      [
+        "ACH_FURY_SAD_SLAY",
+        "fury-slay-after-deconstruction"
+      ]
+    ],
+    "x_UrvzxxGsP7DBUxLGnIn": [
+      [
+        "ACH_THORN_TRAP",
+        "thorn-stab"
+      ]
+    ],
+    "JLlmWcdmKefqK_xYtyPIT": [
+      [
+        "ACH_BEAST_FLIGHT",
+        "den-escape-pursuit"
+      ]
+    ],
+    "ulznOdLrqL2lhHKJvhjW7": [
+      [
+        "ACH_NIGHT_STUCK",
+        "nightmare-stuck"
+      ]
+    ],
+    "LKbUOfZ1LRVVU4t4l1XAM": [
+      [
+        "ACH_NIGHT_MONOLITH",
+        "nightmare-mask-memory"
+      ]
+    ],
+    "ORDHXoGzPYX7koMkWKdEE": [
+      [
+        "ACH_BEAST_DISSOLVE",
+        "beast-cooperate-to-escape"
+      ]
+    ],
+    "DFTUjkqfMnjHTM03ZmjZx": [
+      [
+        "ACH_END_CABIN",
+        "finale-leave-cabin"
+      ]
+    ],
+    "2wcomBNObWaPZSKoLAva0": [
+      [
+        "ACH_APOTH_BLIND",
+        "apotheosis-blind"
+      ]
+    ],
+    "HlTV2FOLCUej21x-_jBU9": [
+      [
+        "ACH_APOTH_BATTLE",
+        "apotheosis-press-attack-note"
+      ]
+    ],
+    "OeTeQ6g3ujJh6RjOsRSnQ": [
+      [
+        "ACH_BEAST_FIGHT",
+        "beast-stubborn-fight"
+      ]
+    ],
+    "2vRuKI3_EIUY6lZGW5OoO": [
+      [
+        "ACH_WITCH_SACRIFICE",
+        "witch-give-blade-sacrifice"
+      ]
+    ],
+    "mCNSVVcIZJDtG919qAoPH": [
+      [
+        "ACH_EXORCIST_III",
+        "wraith-fall"
+      ]
+    ],
+    "lIAsq20wfEPyoxumL1VnN": [
+      [
+        "ACH_PRISONER_RESTLESS",
+        "prisoner-false-reward-leave-head"
+      ]
+    ],
+    "jPop5q2xu9dJvFO5PQIGU": [
+      [
+        "ACH_BEAST_DUSTIN",
+        "beast-play-dead"
+      ]
+    ],
+    "kkeQRsDQx1ZVetkZsgrc8": [
+      [
+        "ACH_BEAST_FREEZE",
+        "beast-stand-still"
+      ]
+    ],
+    "rgVL8kOnFxo_5otpfNVGA": [
+      [
+        "ACH_TOWER_SLAY",
+        "tower-slay"
+      ]
+    ],
+    "wyX8Ry06qbDqpZmBT0cz5": [
+      [
+        "ACH_RAZOR_FINAL",
+        "razor-armed-final"
+      ]
+    ],
+    "0ly6d-vcVJ7bfvJa0d3VL": [
+      [
+        "ACH_TOWER_OBEDIENT",
+        "tower-obedience"
+      ]
+    ],
+    "DVxy-MMjyjpbOnqYwUJCP": [
+      [
+        "ACH_SPECTRE_HEART",
+        "spectre-grabbed-heart"
+      ]
+    ],
+    "9dUgL48FBwYAgqSS-leka": [
+      [
+        "ACH_THORN_KISS",
+        "thorn-kiss"
+      ]
+    ],
+    "2Khvjv0yzoYlqkUdto_jm": [
+      [
+        "ACH_HAPPY_SLAY",
+        "happy-kill"
+      ]
+    ],
+    "Z4XB_4EjDA0WvWkgbGNPj": [
+      [
+        "ACH_DEN_COUP",
+        "den-hidden-blade"
+      ]
+    ],
+    "lraKm0BGhg4BB55gcahEu": [
+      [
+        "ACH_SPECTRE_EXORCIST",
+        "spectre-enter-dragon"
+      ]
+    ],
+    "E7B80tHpzrlG2Qb51xK4F": [
+      [
+        "ACH_DEN_STARVE",
+        "den-starvation"
+      ]
+    ],
+    "8R8pZS7cfDBAWg02VTFku": [
+      [
+        "ACH_DEN_EAT",
+        "den-devour-each-other"
+      ]
+    ],
+    "qIdSPeUiX49N2GP0yNQ6y": [
+      [
+        "ACH_TOWER_SLAY",
+        "tower-slay"
+      ]
+    ],
+    "eLiMfkQSvGfTDcUVDYv_e": [
+      [
+        "ACH_CAGE_TRAP",
+        "cage-lose-head"
+      ]
+    ],
+    "OnEi05mkZISZ3jdsM1qt6": [
+      [
+        "ACH_DEN_LION",
+        "den-wild-freedom"
+      ]
+    ],
+    "8sALrsoczyRSkw5YuU-Tx": [
+      [
+        "ACH_APOTH_GRACE",
+        "apotheosis-fly-away"
+      ]
+    ],
+    "E6U4Ua-m0mfKePb0rYrnW": [
+      [
+        "ACH_FURY_TOWER",
+        "fury-exhaust-body-cycle"
+      ]
+    ],
+    "C95g15WwLwHkt0GSjeRcb": [
+      [
+        "ACH_ADV_PACIFISM",
+        "adversary-reject-combat"
+      ]
+    ],
+    "gZGJG8XHr8SX-loap9BzA": [
+      [
+        "ACH_WILD_RIFT",
+        "wild-part"
+      ]
+    ],
+    "s7CwnSXwww9FbSA2ZfuHY": [
+      [
+        "ACH_WILD_FREE",
+        "wild-break"
+      ]
+    ],
+    "JZaO06xsDCYX_ZorvoZtF": [
+      [
+        "ACH_APOTH_BOUND",
+        "apotheosis-witness-bound"
+      ]
+    ],
+    "2wsl0FJEIUrc-DEjQykyd": [
+      [
+        "ACH_END_FREE2",
+        "finale-leave-during-conflict"
+      ]
+    ],
+    "y_q2JAIrzbFAEDfcFhg_G": [
+      [
+        "ACH_END_FREE1",
+        "finale-mound-liberation"
+      ]
+    ],
+    "yO8o7b8s4mizUzdaxwVfM": [
+      [
+        "ACH_APOTH_THREADS",
+        "apotheosis-collapse"
+      ]
+    ],
+    "VMY6h-hya44EWv04vSXch": [
+      [
+        "ACH_FURY_UNARMED",
+        "fury-unarmed-perseverance"
+      ]
+    ],
+    "8M3IFzUh_XHtYB93kOAbs": [
+      [
+        "ACH_GRAY_DROWN",
+        "grey-drown"
+      ]
+    ],
+    "GeysDqRF0C9QpGMvdvllQ": [
+      [
+        "ACH_GRAY_BURN",
+        "grey-burn"
+      ]
+    ]
+  },
+  "conditionEvidence": {
+    "smitten": [
+      [
+        "witch_2_start",
+        1080,
+        "trait_smitten"
+      ],
+      [
+        "witch_1_encounter",
+        431,
+        "witch_2_voice = \"smitten\""
+      ],
+      [
+        "witch_1_encounter",
+        445,
+        "witch_2_voice = \"smitten\""
+      ]
+    ],
+    "towerAvailable": [
+      [
+        "tower_1_convo",
+        903,
+        "fury_encountered"
+      ],
+      [
+        "tower_1_convo",
+        904,
+        "tower_can_slay = False"
+      ]
+    ],
+    "towerResisted": [
+      [
+        "tower_1_convo",
+        901,
+        "tower_submit_count == 0"
+      ]
+    ],
+    "beastRetaliate": [
+      [
+        "beast_1_encounter",
+        777,
+        "if blade_held"
+      ],
+      [
+        "beast_1_encounter",
+        1208,
+        "if trait_stubborn"
+      ]
+    ],
+    "beastStubborn": [
+      [
+        "beast_1_encounter",
+        777,
+        "if blade_held"
+      ],
+      [
+        "beast_1_encounter",
+        925,
+        "beast_player_wounded"
+      ]
+    ],
+    "denConfront": [
+      [
+        "beast_2",
+        541,
+        "jump beast_2_fight"
+      ],
+      [
+        "beast_2",
+        558,
+        "trait_stubborn and blade_held"
+      ]
+    ],
+    "denArmedStubborn": [
+      [
+        "beast_2",
+        9,
+        "blade_held = False"
+      ],
+      [
+        "beast_2",
+        558,
+        "trait_stubborn and blade_held"
+      ]
+    ],
+    "denHiddenBlade": [
+      [
+        "den_pristine",
+        478,
+        "if blade_held"
+      ],
+      [
+        "den_pristine",
+        503,
+        "if blade_held"
+      ]
+    ],
+    "denSkeptic": [
+      [
+        "beast_2",
+        544,
+        "jump beast_2_free"
+      ],
+      [
+        "beast_2",
+        745,
+        "ACH_BEAST_FLIGHT"
+      ]
+    ],
+    "denAwaitStarvation": [
+      [
+        "den_pristine",
+        1271,
+        "label den_collapse_final"
+      ]
+    ],
+    "damselQuestionDesire": [
+      [
+        "damsel_1_encounter",
+        1620,
+        "label damsel_personalization_end"
+      ]
+    ],
+    "mirrorBreak": [
+      [
+        "mirror",
+        1073,
+        "mirror_countdown >= 11"
+      ]
+    ],
+    "mirrorQuestions": [
+      [
+        "mirror",
+        147,
+        "jump mirror_shard"
+      ]
+    ],
+    "cruelBelowLimit": [
+      [
+        "felina_slain",
+        224,
+        "mirror_n_cruel_count >= 2"
+      ]
+    ],
+    "cruelAtLeastLimit": [
+      [
+        "felina_slain",
+        224,
+        "mirror_n_cruel_count >= 2"
+      ]
+    ],
+    "beforeFirstDelivery": [
+      [
+        "basement_1_knife",
+        1153,
+        "loops_finished > 0"
+      ]
+    ],
+    "afterFirstDelivery": [
+      [
+        "basement_1_knife",
+        1153,
+        "loops_finished > 0"
+      ]
+    ],
+    "adversaryBait": [
+      [
+        "adversary_1_blade",
+        263,
+        "adversary_blade_kill_me_dropped == False"
+      ],
+      [
+        "adversary_1_blade",
+        264,
+        "jump adversary_stabbed_heart"
+      ]
+    ],
+    "adversaryPacifism": [
+      [
+        "adversary_1_shared",
+        1954,
+        "fury_source = \"pacifism\""
+      ]
+    ],
+    "adversaryRise": [
+      [
+        "adversary_1_shared",
+        2459,
+        "fury_source = \"unarmed\""
+      ],
+      [
+        "adversary_1_shared",
+        2460,
+        "fury_unarmed_sub"
+      ],
+      [
+        "adversary_1_shared",
+        2207,
+        "Get up."
+      ],
+      [
+        "adversary_1_shared",
+        2386,
+        "Get up."
+      ]
+    ],
+    "denStubborn": [
+      [
+        "beast_2",
+        688,
+        "if trait_stubborn"
+      ],
+      [
+        "beast_2",
+        702,
+        "gallery_den.unlock_item(3)"
+      ]
+    ],
+    "ordinaryFirstVessel": [
+      [
+        "felina_slain",
+        15,
+        "first_princess == \"harsh\""
+      ],
+      [
+        "felina_slain",
+        44,
+        "first_princess == \"gentle\""
+      ]
+    ],
+    "strangerFirstVessel": [
+      [
+        "felina_slain",
+        64,
+        "else:"
+      ],
+      [
+        "felina_leave_cabin_ending",
+        159,
+        "else:"
+      ]
+    ],
+    "hasBlade": [
+      [
+        "den_pristine",
+        503,
+        "if blade_held"
+      ],
+      [
+        "damsel_1_encounter",
+        1030,
+        "if blade_held and damsel_can_slay_attempt"
+      ]
+    ],
+    "thornBasement": [
+      [
+        "witch_2_start",
+        521,
+        "jump witch_2_basement"
+      ],
+      [
+        "witch_2_start",
+        530,
+        "gallery_thorn.unlock_item(4)"
+      ]
+    ],
+    "witchGiveUp": [
+      [
+        "witch_1_encounter",
+        960,
+        "gallery_witch.unlock_item(16)"
+      ],
+      [
+        "witch_1_encounter",
+        978,
+        "label witch_basement_constriction_join"
+      ]
+    ],
+    "denClaw": [
+      [
+        "den_pristine",
+        829,
+        "gallery_den.unlock_item(14)"
+      ],
+      [
+        "den_pristine",
+        861,
+        "gallery_den.unlock_item(15)"
+      ]
+    ],
+    "finaleHand": [
+      [
+        "felina_start",
+        333,
+        "gallery_zfinale.unlock_item(3)"
+      ],
+      [
+        "felina_start",
+        386,
+        "ACH_END_FREE1"
+      ]
+    ],
+    "witchLocked": [
+      [
+        "witch_1_encounter",
+        1321,
+        "ACH_WITCH_FOOL"
+      ],
+      [
+        "witch_1_encounter",
+        1397,
+        "gallery_witch.unlock_item(12)"
+      ]
+    ],
+    "strangerFinish": [
+      [
+        "stranger_1_cabin",
+        1499,
+        "gallery_stranger.unlock_item(6)"
+      ],
+      [
+        "stranger_1_cabin",
+        1528,
+        "ACH_STRANGER_FINISH"
+      ],
+      [
+        "stranger_1_cabin",
+        1585,
+        "ACH_STRANGER_FINISH"
+      ]
+    ],
+    "towerResistance": [
+      [
+        "tower_1_start",
+        581,
+        "tower_submit_count += 1"
+      ],
+      [
+        "tower_1_start",
+        596,
+        "tower_1_basement_drop_tighten = True"
+      ],
+      [
+        "tower_1_convo",
+        901,
+        "tower_submit_count == 0"
+      ],
+      [
+        "tower_1_convo",
+        841,
+        "gallery_tower.unlock_item(4)"
+      ]
+    ],
+    "furySources": [
+      [
+        "adversary_1_shared",
+        1954,
+        "fury_source = \"pacifism\""
+      ],
+      [
+        "adversary_1_shared",
+        2408,
+        "fury_unarmed_sub = \"broken\""
+      ],
+      [
+        "fury_pristine",
+        45,
+        "fury_source == \"tower\""
+      ],
+      [
+        "fury_pristine",
+        47,
+        "fury_source == \"unarmed\""
+      ]
+    ],
+    "furyBlade": [
+      [
+        "fury_start",
+        510,
+        "fury_blade_taken = True"
+      ],
+      [
+        "fury_start",
+        521,
+        "trait_contrarian"
+      ],
+      [
+        "fury_start",
+        556,
+        "blade_held = False"
+      ],
+      [
+        "fury_pristine",
+        1085,
+        "fury_blade_taken"
+      ],
+      [
+        "fury_pristine",
+        1847,
+        "fury_blade_taken == False"
+      ]
+    ],
+    "spectreArmedAttack": [
+      [
+        "spectre_encounter",
+        45,
+        "if blade_held"
+      ],
+      [
+        "spectre_encounter",
+        48,
+        "spectre_hostile = True"
+      ],
+      [
+        "spectre_encounter",
+        53,
+        "gallery_spectre.unlock_item(14)"
+      ]
+    ],
+    "spectreGrab": [
+      [
+        "spectre_encounter",
+        75,
+        "if blade_held == False"
+      ],
+      [
+        "spectre_encounter",
+        78,
+        "spectre_hostile = True"
+      ]
+    ],
+    "spectreLeavesBeforePossession": [
+      [
+        "spectre_encounter",
+        1050,
+        "gallery_spectre.unlock_item(15)"
+      ],
+      [
+        "spectre_encounter",
+        1092,
+        "jump spectre_retrieve_abandon_join"
+      ]
+    ],
+    "dragonChapterOpening": [
+      [
+        "dragon",
+        323,
+        "gallery_dragon.unlock_item(2)"
+      ],
+      [
+        "dragon",
+        326,
+        "current_princess = \"dragon\""
+      ]
+    ],
+    "dragonArrivalBody": [
+      [
+        "dragon",
+        1006,
+        "gallery_dragon.unlock_item(4)"
+      ]
+    ],
+    "dragonBodyTransfer": [
+      [
+        "dragon",
+        1558,
+        "if spectre_hostile"
+      ],
+      [
+        "dragon",
+        1562,
+        "jump dragon_opportunist_fight_hostile"
+      ],
+      [
+        "dragon",
+        1567,
+        "jump dragon_opportunist_fight_soft"
+      ]
+    ],
+    "dragonBothFusionRoutes": [
+      [
+        "dragon",
+        1689,
+        "gallery_dragon.unlock_item(8)"
+      ],
+      [
+        "dragon",
+        1788,
+        "gallery_dragon.unlock_item(9)"
+      ],
+      [
+        "dragon",
+        1897,
+        "ACH_DRAGON_FUSE"
+      ],
+      [
+        "dragon",
+        2517,
+        "jump dragon_harsh_opp_split_join"
+      ]
+    ],
+    "dragonCompanionAtExit": [
+      [
+        "dragon",
+        2110,
+        "gallery_dragon.unlock_item(16)"
+      ],
+      [
+        "dragon",
+        2112,
+        "if spectre_hostile"
+      ],
+      [
+        "dragon",
+        2113,
+        "gallery_dragon.unlock_item(14)"
+      ],
+      [
+        "dragon",
+        2128,
+        "gallery_dragon.unlock_item(15)"
+      ]
+    ],
+    "wraithConsentAtExit": [
+      [
+        "wraith_start",
+        831,
+        "wraith_consent = True"
+      ],
+      [
+        "wraith_start",
+        867,
+        "gallery_wraith.unlock_item(5)"
+      ],
+      [
+        "wraith_start",
+        1069,
+        "if wraith_consent"
+      ],
+      [
+        "wraith_start",
+        1088,
+        "gallery_wraith.unlock_item(8)"
+      ]
+    ],
+    "nightmareDownstairsBlade": [
+      [
+        "nightmare_encounter",
+        528,
+        "nightmare_can_wraith and blade_held"
+      ],
+      [
+        "nightmare_encounter",
+        568,
+        "if blade_held"
+      ],
+      [
+        "nightmare_encounter",
+        847,
+        "jump nightmare_kill_upstairs"
+      ]
+    ],
+    "clarityTakesHand": [
+      [
+        "nightmare_2_start",
+        637,
+        "label nightmare_2_hand_join"
+      ],
+      [
+        "nightmare_2_start",
+        638,
+        "gallery_clarity.unlock_item(10)"
+      ],
+      [
+        "nightmare_2_start",
+        669,
+        "gallery_clarity.unlock_item(11)"
+      ]
+    ],
+    "needleWonOutside": [
+      [
+        "adversary_1_shared",
+        2683,
+        "trait_hunted = True"
+      ],
+      [
+        "adversary_2_start",
+        966,
+        "Take the blade."
+      ],
+      [
+        "adversary_2_start",
+        967,
+        "if trait_hunted:"
+      ],
+      [
+        "adversary_2_start",
+        1290,
+        "if trait_skeptic:"
+      ],
+      [
+        "adversary_2_start",
+        1558,
+        "Slay the Princess."
+      ],
+      [
+        "adversary_2_start",
+        1764,
+        "ACH_ADV_AGILE"
+      ]
+    ],
+    "needleFreedom": [
+      [
+        "adversary_2_start",
+        1273,
+        "Free her."
+      ],
+      [
+        "adversary_2_start",
+        1442,
+        "You're free now"
+      ],
+      [
+        "adversary_2_start",
+        1516,
+        "ACH_ADV_FREE"
+      ]
+    ],
+    "damselCabinBladeTaken": [
+      [
+        "damsel_1_start",
+        443,
+        "damsel_1_cabin_blade_taken = True"
+      ],
+      [
+        "damsel_1_encounter",
+        1261,
+        "damsel_1_cabin_blade_taken == False"
+      ]
+    ],
+    "cageTossAllowed": [
+      [
+        "prisoner_1_encounter",
+        1696,
+        "prisoner_give_skeptic_blade = True"
+      ],
+      [
+        "prisoner_1_encounter",
+        1705,
+        "prisoner_heart_stop = True"
+      ],
+      [
+        "cage",
+        309,
+        "trait_broken or trait_cheated"
+      ]
+    ],
+    "razorChapterBlade": [
+      [
+        "razor_1_start",
+        441,
+        "razor_1_cabin_blade_taken = True"
+      ],
+      [
+        "razor_1_start",
+        442,
+        "blade_held = True"
+      ],
+      [
+        "razor_1_basement",
+        458,
+        "if blade_held"
+      ],
+      [
+        "razor_2_start",
+        13,
+        "if razor_1_cabin_blade_taken"
+      ],
+      [
+        "razor_2_start",
+        119,
+        "blade_held = True"
+      ],
+      [
+        "razor_2_start",
+        136,
+        "blade_held = False"
+      ],
+      [
+        "razor_2_start",
+        281,
+        "if blade_held"
+      ],
+      [
+        "razor_2_nexus",
+        1476,
+        "razor_blade = True"
+      ],
+      [
+        "razor_final",
+        19,
+        "if razor_blade"
+      ],
+      [
+        "razor_final",
+        246,
+        "if razor_blade"
+      ],
+      [
+        "razor_final",
+        322,
+        "gallery_razor.unlock_item(13)"
+      ],
+      [
+        "razor_final",
+        448,
+        "gallery_razor.unlock_item(14)"
+      ]
+    ],
+    "mirrorVoices": [
+      [
+        "mirror_intro_join",
+        271,
+        "This is the end, for you"
+      ],
+      [
+        "mirror_intro_join",
+        367,
+        "mirror_n_cruel_count += 1"
+      ],
+      [
+        "felina_slain",
+        224,
+        "mirror_n_cruel_count >= 2"
+      ]
+    ],
+    "bladeAfterResistance": [
+      [
+        "tower_1_start",
+        597,
+        "blade_held = False"
+      ],
+      [
+        "tower_1_convo",
+        438,
+        "blade_held = True"
+      ]
+    ],
+    "beastPlayDead": [
+      [
+        "beast_1_encounter",
+        780,
+        "Play dead."
+      ],
+      [
+        "beast_1_encounter",
+        865,
+        "Play dead."
+      ],
+      [
+        "beast_1_encounter",
+        904,
+        "Play dead."
+      ]
+    ],
+    "thornLeave": [
+      [
+        "witch_2_start",
+        882,
+        "if blade_held"
+      ],
+      [
+        "witch_2_start",
+        1344,
+        "ACH_THORN_ABANDON"
+      ]
+    ],
+    "needleDodge": [
+      [
+        "adversary_1_shared",
+        367,
+        "Turn around and leave"
+      ],
+      [
+        "adversary_1_shared",
+        1059,
+        "Dodge to the side"
+      ],
+      [
+        "adversary_1_shared",
+        2683,
+        "trait_hunted = True"
+      ]
+    ],
+    "furyHeart": [
+      [
+        "fury_pristine",
+        1298,
+        "fury_source == \"tower\""
+      ],
+      [
+        "fury_pristine",
+        1305,
+        "gallery_fury.unlock_item(9)"
+      ]
+    ],
+    "dragonWalkTogether": [
+      [
+        "dragon",
+        2089,
+        "Step into your freedom"
+      ],
+      [
+        "dragon",
+        2110,
+        "gallery_dragon.unlock_item(16)"
+      ],
+      [
+        "dragon",
+        2112,
+        "if spectre_hostile"
+      ],
+      [
+        "dragon",
+        2113,
+        "gallery_dragon.unlock_item(14)"
+      ],
+      [
+        "dragon",
+        2128,
+        "gallery_dragon.unlock_item(15)"
+      ],
+      [
+        "dragon",
+        2189,
+        "ACH_DRAGON_FREE"
+      ]
+    ],
+    "openingCabinThreshold": [
+      [
+        "script",
+        1769,
+        "gallery_zch1.unlock_item(2)"
+      ],
+      [
+        "script",
+        2040,
+        "gallery_zch1.unlock_item(2)"
+      ],
+      [
+        "script",
+        2074,
+        "Proceed into the cabin"
+      ],
+      [
+        "script",
+        2095,
+        "gallery_zch1.unlock_item(3)"
+      ]
+    ],
+    "razorMissingMemories": [
+      [
+        "razor_2_start",
+        48,
+        "gallery_razor.unlock_item(7)"
+      ],
+      [
+        "razor_2_start",
+        119,
+        "blade_held = True"
+      ],
+      [
+        "razor_2_start",
+        136,
+        "blade_held = False"
+      ],
+      [
+        "razor_2_nexus",
+        604,
+        "gallery_razor.unlock_item(10)"
+      ],
+      [
+        "razor_2_nexus",
+        1479,
+        "label razor_2_unarmed_start"
+      ],
+      [
+        "razor_2_nexus",
+        1538,
+        "We're fighting her, obviously."
+      ],
+      [
+        "razor_2_nexus",
+        1556,
+        "Maybe we'll win!"
+      ],
+      [
+        "razor_2_nexus",
+        1600,
+        "gallery_razor.unlock_item(9)"
+      ],
+      [
+        "razor_2_nexus",
+        1996,
+        "gallery_razor.unlock_item(10)"
+      ],
+      [
+        "razor_final",
+        17,
+        "gallery_razor.unlock_item(11)"
+      ],
+      [
+        "razor_final",
+        211,
+        "gallery_razor.unlock_item(12)"
+      ]
+    ],
+    "finaleCabinThreshold": [
+      [
+        "felina_fight_0_staging",
+        553,
+        "I'm ready."
+      ],
+      [
+        "felina_fight_0_staging",
+        600,
+        "jump felina_cabin_start"
+      ],
+      [
+        "felina_fight_0_staging",
+        603,
+        "jump felina_cabin_strange_start"
+      ],
+      [
+        "felina_violence",
+        120,
+        "final_offer = True"
+      ],
+      [
+        "felina_cabin_start",
+        30,
+        "gallery_zfinale.unlock_item(5)"
+      ],
+      [
+        "felina_cabin_start",
+        148,
+        "final_offer == False"
+      ],
+      [
+        "felina_cabin_start",
+        157,
+        "Enter the basement"
+      ],
+      [
+        "felina_cabin_start",
+        210,
+        "Continue down the stairs"
+      ],
+      [
+        "felina_cabin_gentle",
+        53,
+        "Sit with her."
+      ],
+      [
+        "felina_cabin_gentle",
+        54,
+        "gallery_zfinale.unlock_item(6)"
+      ],
+      [
+        "felina_cabin_hostile",
+        47,
+        "Sit with her."
+      ],
+      [
+        "felina_cabin_hostile",
+        48,
+        "gallery_zfinale.unlock_item(6)"
+      ],
+      [
+        "felina_cabin_strange",
+        2,
+        "ACH_STRANGE_END"
+      ],
+      [
+        "felina_cabin_strange",
+        18,
+        "gallery_zfinale.unlock_item(11)"
+      ]
+    ],
+    "quietCabinThreshold": [
+      [
+        "begin_quiet",
+        3,
+        "gallery_ztlq.unlock_item(1)"
+      ],
+      [
+        "begin_quiet",
+        45,
+        "Proceed to the cabin"
+      ],
+      [
+        "begin_quiet",
+        46,
+        "gallery_ztlq.unlock_item(2)"
+      ]
+    ],
+    "apotheosisPressure": [
+      [
+        "apotheosis_pristine",
+        1347,
+        "Still your doubts."
+      ],
+      [
+        "apotheosis_pristine",
+        1457,
+        "paranoid_apotheosis_fight_back = True"
+      ],
+      [
+        "apotheosis_pristine",
+        1578,
+        "Fight back."
+      ],
+      [
+        "apotheosis_pristine",
+        1585,
+        "if paranoid_apotheosis_fight_back == False:"
+      ]
+    ],
+    "furyRepeatDeaths": [
+      [
+        "fury_pristine",
+        2228,
+        "Shed this vessel for the next."
+      ],
+      [
+        "fury_pristine",
+        2273,
+        "Die again."
+      ],
+      [
+        "fury_pristine",
+        2315,
+        "And again."
+      ],
+      [
+        "fury_pristine",
+        2316,
+        "gallery_fury.unlock_item(12)"
+      ],
+      [
+        "fury_pristine",
+        2356,
+        "AGAIN!"
+      ],
+      [
+        "fury_pristine",
+        2432,
+        "End this."
+      ]
+    ],
+    "needleLure": [
+      [
+        "adversary_2_start",
+        691,
+        "Not down here."
+      ],
+      [
+        "adversary_2_start",
+        871,
+        "gallery_needle.unlock_item(7)"
+      ],
+      [
+        "adversary_2_start",
+        908,
+        "gallery_needle.unlock_item(8)"
+      ]
+    ],
+    "adversaryUpstairs": [
+      [
+        "adversary_1_shared",
+        1063,
+        "Run like hell."
+      ],
+      [
+        "adversary_1_shared",
+        1271,
+        "if adversary_1_wounded:"
+      ],
+      [
+        "adversary_1_shared",
+        1292,
+        "blade_held = False"
+      ],
+      [
+        "adversary_1_shared",
+        1353,
+        "gallery_adversary.unlock_item(5)"
+      ],
+      [
+        "adversary_1_shared",
+        1366,
+        "trait_hunted = True"
+      ]
+    ],
+    "spectreHeartbeatQuestion": [
+      [
+        "spectre_encounter",
+        620,
+        "spectre_also_dead == False"
+      ],
+      [
+        "spectre_encounter",
+        628,
+        "gallery_spectre.unlock_item(13)"
+      ]
+    ],
+    "dragonIdentityAtFirstMeeting": [
+      [
+        "dragon",
+        1017,
+        "label dragon_menu_pre_talk"
+      ],
+      [
+        "dragon",
+        1059,
+        "dragon_body_made_aware = True"
+      ],
+      [
+        "dragon",
+        1076,
+        "Don't let them know I'm here"
+      ],
+      [
+        "dragon",
+        1097,
+        "if dragon_body_made_aware"
+      ],
+      [
+        "dragon",
+        1098,
+        "gallery_dragon.unlock_item(5)"
+      ],
+      [
+        "dragon",
+        1117,
+        "gallery_dragon.unlock_item(6)"
+      ]
+    ],
+    "dragonIdentityCanBeRevealedLater": [
+      [
+        "dragon",
+        1309,
+        "gallery_dragon.unlock_item(5)"
+      ],
+      [
+        "dragon",
+        1374,
+        "gallery_dragon.unlock_item(5)"
+      ]
+    ],
+    "dragonWaitBeforeTitle": [
+      [
+        "dragon",
+        608,
+        "dragon_second_wait == False"
+      ],
+      [
+        "dragon",
+        640,
+        "dragon_what_happened"
+      ],
+      [
+        "dragon",
+        854,
+        "dragon_second_wait"
+      ],
+      [
+        "dragon",
+        866,
+        "label dragon_arrival"
+      ]
+    ],
+    "clarityBladeImagesBeforeHand": [
+      [
+        "nightmare_2_start",
+        496,
+        "jump nightmare_2_blade_join"
+      ],
+      [
+        "nightmare_2_start",
+        610,
+        "gallery_clarity.unlock_item(4)"
+      ],
+      [
+        "nightmare_2_start",
+        611,
+        "gallery_clarity.unlock_item(5)"
+      ],
+      [
+        "nightmare_2_start",
+        615,
+        "gallery_clarity.unlock_item(9)"
+      ],
+      [
+        "nightmare_2_start",
+        636,
+        "take her hand"
+      ],
+      [
+        "nightmare_2_start",
+        638,
+        "gallery_clarity.unlock_item(10)"
+      ]
+    ],
+    "nightmareStayLosesBlade": [
+      [
+        "nightmare_encounter",
+        400,
+        "if blade_held"
+      ],
+      [
+        "nightmare_encounter",
+        401,
+        "blade_held = False"
+      ],
+      [
+        "nightmare_encounter",
+        410,
+        "if blade_held == False"
+      ]
+    ],
+    "wraithChoiceAfterForcedPossession": [
+      [
+        "wraith_start",
+        831,
+        "wraith_consent = True"
+      ],
+      [
+        "wraith_start",
+        852,
+        "wraith_struggle = True"
+      ],
+      [
+        "wraith_start",
+        963,
+        "if wraith_consent"
+      ],
+      [
+        "wraith_start",
+        964,
+        "jump wraith_end_free"
+      ],
+      [
+        "wraith_start",
+        1060,
+        "Leave the cabin"
+      ],
+      [
+        "wraith_start",
+        1063,
+        "Throw your body into the abyss"
+      ]
+    ],
+    "beastLateCounterBlade": [
+      [
+        "beast_1_encounter",
+        814,
+        "beast_player_wounded = True"
+      ],
+      [
+        "beast_1_encounter",
+        901,
+        "if blade_held:"
+      ],
+      [
+        "beast_1_encounter",
+        925,
+        "beast_player_wounded and wild_encountered == False"
+      ]
+    ],
+    "thornUnarmedDeparture": [
+      [
+        "witch_2_start",
+        870,
+        "if blade_held == False:"
+      ],
+      [
+        "witch_2_start",
+        882,
+        "if blade_held:"
+      ],
+      [
+        "witch_2_start",
+        1395,
+        "if blade_held:"
+      ],
+      [
+        "witch_2_start",
+        1438,
+        "jump mirror_start"
+      ],
+      [
+        "witch_2_start",
+        1456,
+        "thorns won't let you leave"
+      ],
+      [
+        "witch_2_start",
+        1493,
+        "[[Rush for the blade.]"
+      ],
+      [
+        "witch_2_start",
+        1586,
+        "[[Do nothing.]"
+      ]
+    ]
+  },
+  "saveNotes": {
+    "narrator": [
+      "在第五面镜子前问完「你是我吗？」后存档。接下来可以直接打碎镜子，或继续提问直到最后一块碎片。",
+      "At the fifth mirror, save after asking “Are you me?” Then either break the mirror immediately or keep asking questions until one shard remains."
+    ],
+    "voices": [
+      "每次到镜前，回应声音前先存档。想查看两种击杀结局，在第二次残酷回应前保留一个存档。",
+      "Save before answering the voices at each mirror. To see both slaying endings, keep a save from before your second cruel reply."
+    ]
+  },
+  "blockedGrants": {
+    "adversary_5": {
+      "source": "adversary_1_shared:1403",
+      "start": "adversary_1_shared:1270",
+      "alternatives": [
+        "blade_held",
+        "adversary_1_wounded"
+      ],
+      "outcomes": [
+        "adversary_1_shared:1353",
+        "adversary_1_shared:1405"
+      ]
+    }
+  }
+}
