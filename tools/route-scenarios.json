@@ -1,0 +1,28 @@
+{
+  "slots": ["first_mound", "second_mound", "third_mound", "fourth_mound", "fifth_mound"],
+  "ordinary": ["witch", "damsel", "beast", "adversary", "tower"],
+  "resistance": [
+    ["razor", "razor_final:365"],
+    ["needle", "adversary_2_start:1769"],
+    ["den", "den_pristine:200"],
+    ["dereal", "damsel_1_encounter:1679"],
+    ["cage", "cage:2551"]
+  ],
+  "cruelReplies": 2,
+  "counter": {
+    "key": "beast",
+    "start": "beast_stubborn_end",
+    "previous": "wild_encountered",
+    "condition": "wildEncountered",
+    "facts": { "beast_player_wounded": true },
+    "detour": "beast_eaten_late_join",
+    "award": "ACH_BEAST_FIGHT",
+    "granted": "beast-counter-after-wild",
+    "captured": "YysJEScVt0GYG4YNngbvB"
+  },
+  "steps": {
+    "razor-exhaust-conversation": ["razor_1_basement:19", "razor_1_basement:39", "razor_1_basement:60", "razor_1_basement:68"],
+    "stranger-five-forms": [{"repeat": "stranger_1_cabin:477", "count": 6}],
+    "dragon-repeat-conversation": ["dragon:192", "dragon:240", "dragon:608", {"repeat": "dragon:360", "count": 5}]
+  }
+}
