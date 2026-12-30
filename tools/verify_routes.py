@@ -9,6 +9,7 @@ from itertools import combinations, groupby, product
 from pathlib import Path
 
 from extract_game import GameArchive
+from verify_forks import verify_forks
 from route_scripts import UNKNOWN, ScriptFlow, PathCheck, compare_grants
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,10 +55,11 @@ def verify_bindings(flow, mapping, positions):
         for point, link in rows.items():
             if point not in positions:
                 raise ValueError(f'位置不存在 {category} / {point}')
-            if category in ('entrances', 'chapters'):
-                label = arrival(link) if category == 'entrances' else link
-                if label not in flow.labels:
-                    raise ValueError(f'{point} 缺少章节入口 {label}')
+            if category in ('entrances', 'chapters', 'stages'):
+                for name in options(link):
+                    label = arrival(name) if category == 'entrances' else name
+                    if label not in flow.labels:
+                        raise ValueError(f'{point} 缺少章节入口 {label}')
             else:
                 for ref in options(link):
                     if ref not in flow.arcs:
@@ -395,6 +397,21 @@ def action_outcomes(flow, sample):
     return results
 
 
+def align_opening(groups, opening):
+    """按地图顺序对齐第一章的菜单，在相邻的已知操作之间补入攻略列出的步骤。"""
+    merged = []
+    cursor = 0
+    for group in groups:
+        match = next((i for i in range(cursor, len(opening)) if opening[i] in group), None)
+        if match is None:
+            merged.append(group)
+            continue
+        merged.extend((ref,) for ref in opening[cursor:match + 1])
+        cursor = match + 1
+    merged.extend((ref,) for ref in opening[cursor:])
+    return merged
+
+
 def project_route(flow, route, mapping, entries):
     """每个位置只需绑定一次，跨目标复用。重复经过同一操作必须重复执行。"""
     groups = []
@@ -408,13 +425,7 @@ def project_route(flow, route, mapping, entries):
         if point in mapping['entrances']:
             key = mapping['entrances'][point]
             visited.append(key)
-            opening = entries[key]
-            # 第一章的通用操作与章节攻略开头重合，按出现顺序对齐。
-            first = 0
-            for group in groups:
-                if first < len(opening) and opening[first] in group:
-                    first += 1
-            groups.extend((ref,) for ref in opening[first:])
+            groups = align_opening(groups, entries[key])
             groups.append((flow.labels[arrival(key)],))
         if point in mapping['chapters']:
             groups.append((flow.labels[mapping['chapters'][point]],))
@@ -804,6 +815,8 @@ def verify(game):
             'required': required_menu(route, mapping['operations']), **asdict(result),
         }))
     rows = [row for _, row in sorted(rows)]
+    forks = verify_forks(OUTPUT.parent / '分岔', flow, scripts, data('map-path-rules')['points'],
+                         mapping, EXAMPLES, data('chart'), data('captions'), report['routes'], rows)
     samples = {}
     for route, row in zip(report['routes'], rows, strict=True):
         if row['status'] == 'matched' and row['kind'] != 'replay':
@@ -823,6 +836,7 @@ def verify(game):
     summary = {
         '剧情脚本': len(scripts) - len(STAGING), '标签': len(flow.labels), '菜单选项': len(flow.choices),
         '绑定位置': len(set().union(*(set(group) for group in mapping.values()))),
+        **forks,
         '授予位置对': rewards, '目标与入口组合': len(rows), '对照结果': counts,
         '跨阶段组合': sum('deliveryPath' in r for r in rows),
         '交付结局': len(outcomes), '回放顺位': len(orders), '跳过回放': sum(r['round'] is None for r in orders),

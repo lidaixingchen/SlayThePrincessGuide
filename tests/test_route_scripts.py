@@ -5,6 +5,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 from route_scripts import ScriptFlow, compare_grants
+from verify_forks import (rule_positions, verify_voices, verify_transfers, verify_neighbors, verify_menus,
+                          verify_sources, collection_paths, verify_menu_conditions, verify_sequences, replay_sequences)
 from verify_routes import (project_route, verify_bindings, insert_reward, check_global, check_results,
                            required_menu, guide_paths, check_action_binding, check_mirror_boundary,
                            menu_variants, check_alternatives, action_outcomes,
@@ -43,6 +45,172 @@ label exit:
 default questions = 0'''
 
 class RouteScriptTests(unittest.TestCase):
+    def test_replay_checks_the_complete_order_including_repeated_choices(self):
+        walk = {'start': 'start', 'facts': {}, 'choices': ('demo:4', 'demo:11', 'demo:11', 'demo:14')}
+        menu = {**walk, 'alternatives': []}
+        self.assertEqual(replay_sequences(self.flow, [menu], [{**walk, 'detail': False}]), 1)
+        menu['choices'] = ('demo:4', 'demo:11', 'demo:14')
+        with self.assertRaisesRegex(ValueError, '菜单回放'):
+            replay_sequences(self.flow, [menu], [])
+
+    def test_menu_condition_uses_the_visit_and_an_optional_action_in_the_same_menu(self):
+        flow = ScriptFlow({'story': [
+            'label start:', '    menu:', '        "Take" if not held:', '            $ held = True',
+            '            jump start', '        "Use" if held:', '            return',
+        ]})
+        item = {'point': 2, 'id': 'use', 'script': ['story:6']}
+        state = {'conditions': {'blade': False}, 'options': [2]}
+        rows = [{'point': 1, 'options': [item], 'contexts': [state]}]
+        conditions = {'blade': 'held'}
+        with self.assertRaisesRegex(ValueError, '菜单条件'):
+            verify_menu_conditions(flow, rows, {}, conditions)
+        checks = verify_menu_conditions(flow, rows, {'use': {'set': {'blade': True}}}, conditions)
+        self.assertEqual(checks[0]['preparation'], ['story:3', 'story:6'])
+        state['conditions']['blade'] = True
+        self.assertEqual(verify_menu_conditions(flow, rows, {}, conditions)[0]['preparation'], [])
+
+    def test_adjacent_menu_choices_share_the_same_game_state(self):
+        flow = ScriptFlow({'story': [
+            'label start:', '    menu:', '        "Take":', '            $ held = True',
+            '        "Leave":', '            $ held = False',
+            '    menu:', '        "Use" if held:', '            return',
+        ]})
+        first = {'point': 2, 'script': ['story:5'], 'nextFork': 3, 'nextOptions': [4]}
+        later = {'point': 4, 'script': ['story:8']}
+        rows = [{'point': 1, 'options': [first]}, {'point': 3, 'options': [later]}]
+        mapping = {'chapters': {}, 'entrances': {}}
+        neighbors = verify_neighbors(flow, rows, mapping)
+        menus = verify_menus(flow, rows, [])
+        with self.assertRaisesRegex(ValueError, '连续选项'):
+            verify_sequences(flow, neighbors, menus, [])
+        first['script'] = ['story:3']
+        neighbors = verify_neighbors(flow, rows, mapping)
+        menus = verify_menus(flow, rows, [])
+        sequence, = verify_sequences(flow, neighbors, menus, [])
+        self.assertEqual(sequence['choices'], ('story:3', 'story:8'))
+
+    def test_branch_sources_belong_to_their_map_entrance(self):
+        scripts = {'story': [
+            'label start:', '    menu:', '        "Walk":', '            jump bridge',
+            'label bridge:', '    $ crossed = True', '    jump garden',
+            'label garden:', '    $ inside = True',
+        ]}
+        flow = ScriptFlow(scripts)
+        mapping = {'chapters': {'gate': 'garden'}, 'entrances': {}, 'stages': {'begin': ['start']}}
+        option = {'point': 2, 'script': ['story:3'], 'scene': [], 'rules': []}
+        condition = {'point': 3, 'script': [], 'scene': [], 'rules': ['story:5-6']}
+        rows = [{'point': 1, 'entries': ['start'], 'options': [option, condition]}]
+        checks = verify_sources(flow, rows, mapping, scripts)
+        self.assertEqual(checks[1]['entries'], {'start': ['story:5', 'story:6']})
+        option['scene'] = ['story:9']
+        with self.assertRaisesRegex(ValueError, 'story:9'):
+            verify_sources(flow, rows, mapping, scripts)
+        rows[0]['entries'].append('garden')
+        checks = verify_sources(flow, rows, mapping, scripts)
+        self.assertEqual(checks[0]['entries'], {'start': ['story:3'], 'garden': ['story:9']})
+        condition['rules'] = ['story:8-9']
+        rows[0]['entries'] = ['start']
+        option['scene'] = []
+        with self.assertRaisesRegex(ValueError, 'story:8'):
+            verify_sources(flow, rows, mapping, scripts)
+
+    def test_collection_evidence_uses_each_visited_branch_and_origin(self):
+        route = {'id': 'page', 'origin': 'first', 'operations': ['fork', 'right', 'meeting'],
+                 'variants': [{'operations': ['fork', 'left', 'meeting']}], 'alternateActions': []}
+        detail = {'status': 'matched', 'variants': [{'status': 'conditional'}], 'alternateActions': []}
+        linked = collection_paths([route], [detail])
+        self.assertEqual(linked['fork', 'right'], {('page', 'first')})
+        self.assertNotIn(('fork', 'left'), linked)
+        self.assertNotIn(('fork', 'meeting'), linked)
+
+    def test_consecutive_choices_follow_the_selected_branch(self):
+        flow = ScriptFlow({'story': [
+            'label start:', '    menu:', '        "Talk":', '            jump meeting',
+            '        "Flee":', '            jump outside',
+            'label meeting:', '    menu:', '        "Listen":', '            return',
+            'label outside:', '    jump meeting',
+        ]})
+        first = {'point': 2, 'script': ['story:3'], 'nextFork': 3, 'nextOptions': [4]}
+        later = {'point': 4, 'script': [], 'scene': ['story:9']}
+        rows = [{'point': 1, 'options': [first]}, {'point': 3, 'options': [later]}]
+        mapping = {'chapters': {'other': 'outside'}, 'entrances': {}}
+        self.assertEqual(len(verify_neighbors(flow, rows, mapping)), 1)
+        first['script'] = ['story:5']
+        with self.assertRaisesRegex(ValueError, '连续分岔'):
+            verify_neighbors(flow, rows, mapping)
+
+    def test_menu_proof_uses_actual_choices_and_conditions(self):
+        rows = [{'point': 1, 'options': [{'point': 2, 'script': [], 'scene': ['demo:14']}]}]
+        example = {'start': 'start', 'status': 'matched', 'facts': {},
+                   'choices': ('demo:4','demo:11','demo:11','demo:17')}
+        path, = verify_menus(self.flow, rows, [example])
+        self.assertEqual(path['choices'], ('demo:4', 'demo:11', 'demo:11', 'demo:14'))
+        blocked = ScriptFlow({'demo': ['label start:', '    menu:', '        "Refuse" if False:',
+                                       '            return']})
+        rows[0]['options'][0]['scene'] = ['demo:3']
+        with self.assertRaisesRegex(ValueError, '菜单'):
+            verify_menus(blocked, rows, [])
+
+    def test_every_alternative_requires_a_reachable_choice(self):
+        flow = ScriptFlow({'scene': [
+            'label start:', '    menu:', '        "Leave":', '            return',
+            '        "Remind" if warned:', '            return',
+            'label earlier:', '    menu:', '        "Warn":', '            $ warned = True',
+            '            return', 'default warned = False',
+        ]})
+        rows = [{'point': 1, 'options': [{'point': 2, 'script': ['scene:3', 'scene:5']}]}]
+        with self.assertRaisesRegex(ValueError, 'scene:5'):
+            verify_menus(flow, rows, [])
+        setup = {'scene:5': {'start': 'earlier', 'option': 'scene:9', 'effect': 'scene:10'}}
+        path, = verify_menus(flow, rows, [], setup)
+        self.assertEqual(path['choices'], ('scene:3',))
+        other, = path['alternatives']
+        self.assertEqual(other['choices'], ('scene:5',))
+        self.assertEqual(other['facts'], {'warned': True})
+
+    def test_chapter_transfer_stops_at_the_first_entry(self):
+        sample = {'demo': ['label start:', '    menu:', '        "Advance":', '            jump gate',
+                           'label gate:', '    jump end', 'label end:', '    return']}
+        flow = ScriptFlow(sample)
+        item = {'chapterEntry': 'gate', 'script': ['demo:3'], 'point': 2, 'id': 'advance'}
+        rows = [{'point': 1, 'options': [item]}]
+        bindings = {'chapters': {'a': 'gate', 'b': 'end'}, 'entrances': {}}
+        config = {'voices': {'conditions': {}, 'cases': {}}, 'transfers': {}}
+        self.assertEqual(len(verify_transfers(flow, rows, bindings, {}, config)), 1)
+        item['chapterEntry'] = 'end'
+        with self.assertRaises(ValueError):
+            verify_transfers(flow, rows, bindings, {}, config)
+
+    def test_guide_menus_fill_gaps_between_mapped_choices(self):
+        self.flow.labels['entry_1_start'] = 'demo:19'
+        mapping = {'entrances': {'gate': 'entry'}, 'chapters': {}, 'exclude': {},
+                   'operations': {'a': 'demo:4', 'c': 'demo:14'}}
+        route = dict(key='entry', origin='', operations=['a', 'c', 'gate'])
+        groups, _ = project_route(self.flow, route, mapping, {'entry': ['demo:4', 'demo:11', 'demo:14']})
+        self.assertEqual(groups, [('demo:4',), ('demo:11',), ('demo:14',), ('demo:19',)])
+
+    def test_fork_sources(self):
+        scripts = {'first': [''] * 3, 'second': ['']}
+        self.assertEqual(list(rule_positions('first:1,2-3; second:1', scripts)),
+                         ['first:1', 'first:2', 'first:3', 'second:1'])
+        for location in ['first:0', 'second:1-2', 'first:2-1', 'other:3']:
+            with self.assertRaises(ValueError):
+                list(rule_positions(location, scripts))
+
+    def test_voice_path_requires_the_chosen_action(self):
+        scripts = {'scene': [
+            'label start:', '    menu:', '        "Proceed":',
+            '            $ trait_hunted = True', '            return',
+            '        "Leave":', '            return',
+        ]}
+        flow = ScriptFlow(scripts)
+        rule = {'ref': 'scene:3-7', 'set': {'needleVoice': 'hunted'}}
+        scenarios = {'conditions': {}, 'cases': {}}
+        actions = {'go': 'scene:3'}
+        self.assertEqual(len(verify_voices(flow, scripts, {'go': rule}, actions, scenarios)), 1)
+        with self.assertRaises(ValueError):
+            verify_voices(flow, scripts, {'go': rule}, {'go': ['scene:3', 'scene:6']}, scenarios)
+
     def setUp(self):
         self.flow = ScriptFlow({'demo': STORY.splitlines()})
 

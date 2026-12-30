@@ -24,6 +24,7 @@ import { stablePosition, positionArrow, positionIndex } from '../src/domain/map-
 import scenarios from './route-scenarios.json' with { type: 'json' }
 import { indexChoices } from '../src/domain/choices.ts'
 import { validateDrawing } from './map-positions.mjs'
+import { writeForkReport } from './map-forks.mjs'
 import { walkMenu } from '../src/domain/walk-menu.ts'
 import choiceData from '../src/data/choices.json' with { type: 'json' }
 import {
@@ -174,11 +175,15 @@ for (const [memory, options] of Object.entries(catalog.candidates)) {
     })
   }
 }
+const positionLinks = []
 for (const point of vertices.keys()) {
   const destination = mapPositionDestination(point, originAt(point), 'zh')
   assert.equal(destination?.point, point, stablePosition(point))
-  assert.deepEqual(readShare(new URL(shareURL(destination)).hash), destination)
+  const { hash } = new URL(shareURL(destination))
+  assert.deepEqual(readShare(hash), destination)
+  positionLinks.push(hash)
 }
+await writeForkReport(positionLinks)
 const mirrorCounts = [...Array.from({ length: scenarios.cruelReplies + 1 }, (_, n) => n), null]
 const mirrorOutcomes = mirrorCounts.map((count) => ({
   count,

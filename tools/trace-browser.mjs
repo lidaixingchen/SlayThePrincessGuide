@@ -7,7 +7,14 @@ import { chromium } from 'playwright-core'
 import sharp from 'sharp'
 import { mapPositionDestination, shareURL, readShare } from '../src/domain/sharing.ts'
 import { stablePosition, positionStar, positionIndex } from '../src/domain/map-positions.ts'
-import { vertices, caption, originAt } from '../src/domain/navigation.ts'
+import {
+  vertices,
+  caption,
+  originAt,
+  mapLinksFrom,
+  mapRoute,
+  routeExits,
+} from '../src/domain/navigation.ts'
 import { eventPoint, eventTarget, eventsFor, replayPoint } from '../src/domain/map-events.ts'
 import { blankRun, CAPACITY, record, setCruelReplies, startRun } from '../src/domain/planner.ts'
 import { replayChoices } from '../src/domain/map-replay.ts'
@@ -116,6 +123,7 @@ function recordDrawing() {
       })
       window.drawing.rows.push({
         text,
+        color: this.fillStyle,
         x: rect.x + (start.x + end.x) / (2 * devicePixelRatio),
         y: rect.y + (start.y + end.y) / (2 * devicePixelRatio),
         width: (end.x - start.x) / devicePixelRatio,
@@ -133,11 +141,11 @@ function recordDrawing() {
     },
   })
 }
-async function open(viewport = DESKTOP, mode = 'full') {
+async function open(viewport = DESKTOP, mode = 'full', hasTouch = true) {
   const page = await browser.newPage({
     viewport,
     isMobile: viewport.width <= PHONE.width,
-    hasTouch: true,
+    hasTouch,
     locale: 'zh-CN',
   })
   active = page
@@ -244,6 +252,292 @@ async function goalVisible(page) {
     true,
   )
 }
+async function branchCards() {
+  const page = await open(DESKTOP, 'full', false)
+  const fork = 135
+  await locate(page, fork)
+  const panel = page.locator('.inspector')
+  assert.doesNotMatch(await panel.innerText(), /其他出口|预览此出口|同名标注|点选预览/)
+  assert.match(await panel.innerText(), /悬浮预览，点击前进/)
+  assert.equal(await panel.getByText('空手进入地下室', { exact: true }).count(), 1)
+  const cards = panel.locator('.map-exit-content')
+  assert.equal(await cards.count(), 3)
+  const approach = panel.locator('[data-exit="142"]')
+  const leave = panel.locator('[data-exit="143"]')
+  assert.match(await approach.innerText(), /崩坏的声音/)
+  assert.match(await leave.innerText(), /偏执的声音/)
+  const initial = await drawing(page)
+  const journal = await stored(page)
+  const frame = await page.evaluate(() => history.state.frame)
+  const historySize = await page.evaluate(() => history.length)
+  const ink = (picture, text) => {
+    const row = picture.rows.find((item) => item.text.includes(text))
+    assert.ok(row, text + ' · ' + picture.rows.map((item) => item.text).join('/'))
+    return row.color
+  }
+  await approach.locator('.map-exit-content').hover()
+  const first = await drawing(page)
+  assert.notEqual(ink(first, '空手靠近'), ink(initial, '空手靠近'))
+  assert.equal(ink(first, '空手离开'), ink(initial, '空手离开'))
+  assert.deepEqual(first.cam, initial.cam)
+  await shot(page, '整卡预览-靠近公主')
+  await leave.locator('.map-exit-content').hover()
+  const second = await drawing(page)
+  assert.equal(ink(second, '空手靠近'), ink(initial, '空手靠近'))
+  assert.notEqual(ink(second, '空手离开'), ink(initial, '空手离开'))
+  await panel.locator('header').hover()
+  assert.deepEqual((await drawing(page)).rows, initial.rows)
+  await leave.locator('.map-exit-content').hover()
+  await page.keyboard.press('Tab')
+  await approach.locator('.map-exit-content').focus()
+  assert.equal(ink(await drawing(page), '空手靠近'), ink(first, '空手靠近'))
+  assert.match(await panel.innerText(), /聚焦预览，回车前进/)
+  await page.keyboard.press('Tab')
+  assert.deepEqual((await drawing(page)).rows, initial.rows)
+  await panel.locator('header').hover()
+  assert.equal(await page.evaluate(() => history.length), historySize)
+  assert.deepEqual(await page.evaluate(() => history.state.frame), frame)
+  await approach.locator('.map-exit-count').click()
+  assert.ok(await approach.locator('[data-map-item="razor_5"]').isVisible())
+  await position(page, fork)
+  await approach.locator('.map-exit-content').press('Enter')
+  await position(page, 141)
+  assert.ok(await panel.locator('.inspector-head h2').evaluate((el) => document.activeElement === el))
+  assert.equal(await page.evaluate(() => history.length), historySize + 1)
+  assert.equal(await page.evaluate(() => history.state.frame.mapReading.trail.at(-2)), stablePosition(142))
+  assert.ok(await panel.locator('[data-map-item="razor_5"]').isVisible())
+  assert.doesNotMatch(await panel.innerText(), /正在预览|点选预览/)
+  await panel.locator('[data-back-fork]').click()
+  await position(page, fork)
+  assert.ok(await approach.locator('.map-exit-content').evaluate((el) => document.activeElement === el))
+  await leave.locator('.map-exit-content').click()
+  await position(page, 141)
+  assert.equal(await page.evaluate(() => history.state.frame.mapReading.trail.at(-2)), stablePosition(143))
+  await page.goBack()
+  await position(page, fork)
+  await page.goForward()
+  await position(page, 141)
+  assert.equal(await page.evaluate(() => history.state.frame.mapReading.trail.at(-2)), stablePosition(143))
+  assert.deepEqual((await stored(page)).progress, journal.progress)
+  assert.deepEqual((await stored(page)).run, journal.run)
+  await page.close()
+  console.log('✓ 剃刀悬浮和键盘预览、一次前进、同终点分线、历史往返与收集展开')
+}
+
+async function wraithChoice() {
+  const page = await open(DESKTOP, 'full', false)
+  const panel = page.locator('.inspector')
+  await locate(page, 210, 'zh', 'nightmare')
+  const leave = panel.locator('[data-exit="488"] .map-exit-content')
+  const frame = await page.evaluate(() => history.state.frame)
+  await leave.hover()
+  await shot(page, '亡灵-悬浮离开')
+  assert.deepEqual(await page.evaluate(() => history.state.frame), frame)
+  await leave.click()
+  await position(page, 488)
+  assert.equal(await page.evaluate(() => history.state.frame.origin), 'nightmare')
+  assert.doesNotMatch(await panel.innerText(), /正在预览|点选预览/)
+  assert.equal(await panel.locator('[data-exit="488"]').count(), 0)
+  assert.equal(await panel.locator('[data-exit] .map-exit-content').count(), 2)
+  await panel.locator('[data-exit="491"] .map-exit-content').hover()
+  await shot(page, '亡灵-离开分岔')
+  await panel.locator('[data-exit="491"] .map-exit-content').click()
+  await position(page, 492)
+  await panel.locator('[data-exit="493"] .map-exit-content').waitFor()
+  await panel.locator('[data-back-fork]').click()
+  await position(page, 488)
+  await locate(page, 491, 'zh', 'nightmare')
+  await panel.locator('[data-exit="491"] .map-exit-content').click()
+  await position(page, 492)
+  await page.close()
+  console.log('✓ 亡灵从梦魇入口一步到离开分岔，选择后直接显示后续操作，箭头标注也可继续')
+}
+
+async function branchScenes() {
+  const page = await open()
+  const panel = page.locator('.inspector')
+  const choice = (option) => panel.locator('[data-exit="' + option + '"] .map-exit-content')
+  async function follow(option, destination) {
+    await choice(option).click()
+    await position(page, destination)
+    assert.doesNotMatch(await panel.innerText(), /正在预览|点选预览/)
+  }
+  await locate(page, 73)
+  await follow(74, 77)
+  assert.match(await choice(316).innerText(), /女巫/)
+  await choice(316).hover()
+  await shot(page, '第一章-救她后反悔')
+  await follow(316, 220)
+  await choice(221).waitFor()
+  await locate(page, 73)
+  await follow(906, 317)
+  await choice(318).waitFor()
+  await choice(945).waitFor()
+  await locate(page, 325)
+  await follow(345, 345)
+  await choice(888).hover()
+  await shot(page, '囚徒-空手下楼')
+  await follow(888, 326)
+  await choice(329).waitFor()
+  await locate(page, 94)
+  await follow(94, 95)
+  const beforeQuestions = await page.evaluate(() => history.state.frame.mapReading.trail)
+  await follow(96, 97)
+  assert.deepEqual(await page.evaluate(() => history.state.frame.mapReading.trail), [
+    ...beforeQuestions,
+    stablePosition(96),
+    stablePosition(96),
+    stablePosition(97),
+  ])
+  await panel.locator('[data-back-fork]').click()
+  await position(page, 95)
+  await choice(100).waitFor()
+  for (const [entry, steps, available, blocked] of [
+    [175, [[461, 462]], 464, 828],
+    [
+      176,
+      [
+        [175, 175],
+        [827, 462],
+      ],
+      828,
+      464,
+    ],
+    [261, [], 1012, 300],
+    [
+      236,
+      [
+        [238, 238],
+        [240, 241],
+        [261, 261],
+      ],
+      300,
+      1012,
+    ],
+    [358, [[860, 861]], 864, 871],
+    [
+      355,
+      [
+        [358, 358],
+        [860, 861],
+      ],
+      871,
+      864,
+    ],
+  ]) {
+    await locate(page, entry)
+    for (const step of steps) await follow(...step)
+    await choice(available).waitFor()
+    assert.equal(await choice(blocked).count(), 0, entry + ' → ' + blocked)
+  }
+  for (const [id, name] of [
+    [182, '幽灵-回到楼上'],
+    [90, '少女-救出公主'],
+    [861, '对手-再近一点'],
+    [301, '野兽-找到心脏'],
+    [576, '对手-交战'],
+    [571, '对手-逃跑'],
+    [626, '针眼-地下室'],
+    [147, '剃刀-第三章'],
+    [447, '牢笼-交谈'],
+    [939, '棘刺-信任'],
+    [317, '第一章-反击'],
+    [781, '成神-拿刀'],
+    [708, '成神-神性的血肉'],
+  ]) {
+    await locate(page, id)
+    if (id === 576) {
+      assert.match(await panel.locator('[data-exit="379"]').innerText(), /愤怒/)
+      assert.match(await panel.locator('[data-exit="630"]').innerText(), /针眼/)
+    }
+    if (id === 182) {
+      assert.match(await choice(183).innerText(), /打开门/)
+      assert.match(await choice(186).innerText(), /空手时先拿刀/)
+    }
+    await shot(page, name)
+  }
+  await page.close()
+  console.log('✓ 第一章救她与当场动手、囚徒强制拿刀、少女连续追问、幽灵和野兽与对手汇合后的持刀分支')
+}
+
+async function allForks() {
+  const page = await open()
+  const panel = page.locator('.inspector')
+  const sources = vertices.flatMap((_, id) => (mapLinksFrom(id).length > 1 ? [id] : []))
+  const issues = []
+  for (const source of sources) {
+    const origin = originAt(source)
+    const path = mapRoute(vertices[source].key, origin, source)
+    const options = routeExits(path, path.nodes.lastIndexOf(source), 4).map((choice) => choice.option)
+    await locate(page, source, 'zh', origin)
+    const result = await panel.evaluate((section) => {
+      const cards = [...section.querySelectorAll('.map-exits .map-exit-card')]
+      return {
+        buttons: cards
+          .filter((card) => card.querySelector('button.map-exit-content'))
+          .map((card) => Number(card.dataset.exit)),
+        titles: cards.map((card) => card.querySelector('.map-exit-title strong')?.textContent),
+        overflow: section.scrollWidth > section.clientWidth,
+        repeated: /其他出口|预览此出口|同名标注|尚未记录本轮|点选预览|正在预览/.test(section.innerText),
+      }
+    })
+    if (
+      !options.length ||
+      String(result.buttons) !== String(options) ||
+      new Set(result.titles).size !== options.length ||
+      result.titles.includes('选择') ||
+      result.overflow ||
+      result.repeated
+    )
+      issues.push({ source, options, ...result })
+  }
+  await page.close()
+  assert.deepEqual(issues, [])
+  console.log('✓ 逐一打开全图 ' + sources.length + ' 个分岔，实际按钮、剧透范围、可读标题与地图一致')
+}
+
+async function branchDevices() {
+  const page = await open(PHONE)
+  const panel = page.locator('.inspector')
+  await locate(page, 458)
+  const first = panel.locator('[data-exit="326"] .map-exit-content')
+  const later = panel.locator('[data-exit="330"] .map-exit-content')
+  assert.match(await panel.innerText(), /轻触前进/)
+  assert.doesNotMatch(await panel.innerText(), /悬浮预览|点选预览/)
+  assert.match(await first.innerText(), /初遇公主时/)
+  assert.match(await later.innerText(), /与公主交谈时/)
+  await shot(page, '囚徒-关门后的选择')
+  await later.tap()
+  await position(page, 330)
+  await panel.locator('[data-back-fork]').tap()
+  await position(page, 458)
+  await later.tap()
+  await position(page, 330)
+  await panel.locator('[data-exit="331"] .map-exit-content').waitFor()
+  assert.equal(await panel.locator('[data-exit="459"]').count(), 0)
+  await locate(page, 135)
+  const count = panel.locator('[data-exit="142"] .map-exit-count')
+  await count.tap()
+  await position(page, 135)
+  assert.equal(await count.getAttribute('aria-expanded'), 'true')
+  await panel.locator('[data-exit="142"] .map-exit-destination').tap()
+  await position(page, 141)
+  await panel.locator('[data-back-fork]').tap()
+  await position(page, 135)
+  await page.setViewportSize(DESKTOP)
+  await by(page, '暗色模式').click()
+  await locate(page, 135, 'en')
+  const english = panel.locator('[data-exit="143"] .map-exit-content')
+  assert.match(await english.innerText(), /Voice of the Paranoid/)
+  assert.doesNotMatch(await panel.innerText(), /Other exits|Preview this exit|Same label/)
+  await english.hover()
+  await shot(page, '整卡预览-英文暗色')
+  await page.setViewportSize(NARROW)
+  await assertDisplay(page)
+  await page.close()
+  console.log('✓ 触屏轻触前进、独立展开收集、返回分岔和英文暗色小屏')
+}
+
 async function fullTrace(viewport) {
   const page = await open(viewport)
   await traceItem(page, 'thorn_15')
@@ -265,12 +559,12 @@ async function fullTrace(viewport) {
   assert.match(await other.innerText(), /跳过「亲吻她」/)
   assert.equal(await other.locator('[data-map-item=thorn_15]').count(), 0)
   await shot(page, '分岔-' + viewport.width)
-  await other.locator('.map-exit-actions button').click()
-  await position(page, 512)
+  await other.locator('.map-exit-content').click()
+  await position(page, 513)
   assert.match(await tracking.innerText(), /棘刺 3-5/)
-  assert.match(await page.locator('.inspector').innerText(), /正在预览|预览中/)
-  await button(page, '[data-exit="512"] summary')
-  await button(page, '[data-exit="512"] details button')
+  assert.doesNotMatch(await page.locator('.inspector').innerText(), /正在预览|点选预览/)
+  await button(page, '.inspector .map-thorn-review summary')
+  await button(page, '.inspector .map-thorn-review button')
   await position(page, 405)
   await page.locator('[data-map-step=thorn-answer-witch][aria-current=step]').waitFor()
   await button(page, '[data-map-open-guide]')
@@ -332,8 +626,8 @@ async function reverseTrace() {
   await returnToList(page)
   assert.equal(await page.evaluate(() => document.activeElement.dataset.goal), 'thorn_15')
   await button(page, '[data-plan-tab=currentRun]')
-  await by(page, '新周目').click()
-  await by(page, '确认另起周目').click()
+  await by(page, '从「新游戏」开始记录').click()
+  await by(page, '确认开始记录').click()
   await page.locator('[data-run-status=started]').waitFor()
   assert.equal(await page.locator('.plan-slot.filled').count(), 0)
   await tab(page, 'achievements')
@@ -387,8 +681,8 @@ async function hidePanel(page) {
   if (await page.locator('.inspector').count()) await button(page, '.inspector header .tool')
   await settled(page)
 }
-async function arrange(page, point, scale) {
-  await hidePanel(page)
+async function arrange(page, point, scale, { keepPanel = false } = {}) {
+  if (!keepPanel) await hidePanel(page)
   const canvas = await page.locator('.world').boundingBox()
   const x = canvas.x + canvas.width / 2,
     y = canvas.y + canvas.height / 2
@@ -969,6 +1263,179 @@ async function sceneSwitching() {
   console.log('✓ 同一图元的不同操作可切换，位置与路线分别分享，单次预览保留语言及回放阶段')
 }
 
+async function gameProgressEntry() {
+  const page = await open()
+  await tab(page, 'plan')
+  const welcome = page.locator('[data-run-status=unrecorded]')
+  assert.match(await welcome.innerText(), /游戏进度/)
+  assert.equal(await page.locator('[data-deliver], [data-pick], .next-pick').count(), 0)
+  assert.doesNotMatch(await page.locator('body').textContent(), /入口待核对|尚未记录本轮/)
+  await shot(page, '周目规划-游戏进度')
+  await by(page, '返回攻略').click()
+  await page.locator('canvas.world').waitFor()
+  await tab(page, 'plan')
+  await by(page, '导入游戏存档').click()
+  await page.locator('dialog[open] input[type=file]').waitFor({ state: 'attached' })
+  await escape(page)
+  await by(page, '从「新游戏」开始记录').click()
+  await by(page, '取消').click()
+  await welcome.waitFor()
+  assert.equal((await stored(page)).run.source, 'unrecorded')
+  await by(page, '从「新游戏」开始记录').click()
+  await by(page, '确认开始记录').click()
+  await page.locator('[data-run-status=started]').waitFor()
+  await page.locator('[data-pick=origin]').selectOption('tower')
+  await page.locator('[data-pick=outcome]').selectOption('tower-submit')
+  await button(page, '[data-deliver]')
+  await button(page, '[data-plan-tab=plans]')
+  await button(page, '[data-collection-plan]')
+  const grace = page.locator('[data-plan-item=ACH_APOTH_GRACE]')
+  await grace.locator('xpath=ancestor::details/summary').click()
+  await grace.locator('[data-goal]').click()
+  const blocked = page.locator('dialog[open] [data-entry-state=blocked]')
+  assert.match(await blocked.innerText(), /已.*进入过「塔楼」/)
+  await shot(page, '成就-塔楼已走过')
+  await by(page, '查看游戏进度').click()
+  await page.locator('[data-run-status=started]').waitFor()
+  assert.equal(await page.locator('.plan-slot.filled').count(), 1)
+  await page.close()
+  console.log('✓ 游戏进度可跳过、导入或确认开始记录，已走过塔楼时从恩典直接返回记录区')
+}
+
+async function partialGameProgress() {
+  const page = await open()
+  await tab(page, 'achievements')
+  const chapter = page.locator('.catalog-filters select')
+  const dialog = page.locator('dialog[open]')
+  await chapter.selectOption('tower')
+  await button(page, '[data-award=ACH_TOWER_SLAY]')
+  assert.match(await dialog.innerText(), /只有.*「愤怒」.*才能/)
+  assert.doesNotMatch(await dialog.innerText(), /本轮尚未进入|选项仍可选择/)
+  await escape(page)
+  await withRun(page, { ...blankRun(), source: 'imported' })
+  await tab(page, 'achievements')
+  await chapter.selectOption('apotheosis')
+  await button(page, '[data-award=ACH_APOTH_GRACE]')
+  assert.match(await dialog.locator('[data-entry-state=unknown]').innerText(), /是否进入过「塔楼」/)
+  await escape(page)
+  await chapter.selectOption('ztlq')
+  await button(page, '[data-award=ACH_VOID3]')
+  assert.match(await dialog.locator('[data-empty-returns]').innerText(), /存档没有记录空手返回的次数/)
+  await page.close()
+  const started = await open()
+  await withRun(started, startRun())
+  await tab(started, 'achievements')
+  await started.locator('.catalog-filters select').selectOption('ztlq')
+  await button(started, '[data-award=ACH_VOID3]')
+  assert.match(await started.locator('[data-empty-returns]').innerText(), /0\s*\/\s*3/)
+  await started.close()
+  console.log('✓ 弑神保留前提，存档缺少的章节与次数有明确说明，手动记录的零次单独显示')
+}
+
+async function collectionGuidance() {
+  const page = await open()
+  await tab(page, 'plan')
+  await button(page, '[data-plan-tab=plans]')
+  await button(page, '[data-collection-plan]')
+  const sections = page.locator('.collection-section')
+  const catalog = (await sections.allTextContents()).join('\n')
+  assert.equal(catalog.match(/入口待核对|本轮|尚未记录|次数未知|在周目规划中查看/)?.[0], undefined)
+  assert.match(catalog, /按章节查找/)
+  const grace = page.locator('[data-plan-item=ACH_APOTH_GRACE]')
+  assert.equal(await grace.locator('small').count(), 0)
+  const wild = page.locator('[data-plan-item=wild_1] select option')
+  assert.deepEqual((await wild.allTextContents()).sort(), ['女巫', '野兽'])
+  const returns = page.locator('[data-plan-item=ACH_VOID3]')
+  assert.match(await returns.textContent(), /累计空手返回 3 次/)
+  await button(page, '[data-goals=ztlq] summary')
+  await returns.locator('[data-goal]').click()
+  const dialog = page.locator('dialog[open]')
+  assert.match(await dialog.innerText(), /累计 3 次空手返回/)
+  assert.equal(await dialog.locator('[data-empty-returns]').count(), 0)
+  await escape(page)
+  await page.close()
+  console.log('✓ 只查攻略时按章节整理缺项，可选来路和累计条件保留，个人次数按需显示')
+}
+
+async function gameNight() {
+  const page = await open()
+  await by(page, '收起侧栏').click()
+  const joint = positionIndex('WLXm6aMbUIgxoM2MZJaIM')
+  const upstairs = positionIndex('pgoH0SAzVvD7gT4cm6b5D')
+  const basement = positionIndex('TVjlNu5duPfcxWBNhik9l')
+  const game = positionIndex('TWMOHEmbOZrfZJe0rbls4')
+  const arrow = (point) => mapLinksFrom(point).find((link) => link.destination === joint).segments[0].arrow
+  const view = {
+    x: (centerOf(game).x + centerOf(upstairs).x) / 2,
+    y: (centerOf(game).y + centerOf(basement).y) / 2,
+  }
+  for (const id of ['ACH_HAPPY_GAMES', 'happy_5']) {
+    await traceItem(page, id, 'happy')
+    await position(page, game)
+    const details = await page.locator('.inspector').innerText()
+    assert.match(details, /玩游戏/)
+    assert.doesNotMatch(details, /仅能定位到说明|条件待核对/)
+    const { cam } = await arrange(page, view, MAP_SCALES[0], { keepPanel: true })
+    // 从实绘画布读取两条箭头起笔处的红色分量，避免只检查路线数据。
+    const [lower, upper] = await page.locator('.world').evaluate(
+      (canvas, { starts, cam, radius }) => {
+        const ctx = canvas.getContext('2d')
+        const scale = cam.scale * devicePixelRatio
+        return starts.map(([x, y]) => {
+          const left = Math.round(canvas.width / 2 + (x - cam.x) * scale) - radius
+          const top = Math.round(canvas.height / 2 + (y - cam.y) * scale) - radius
+          const size = radius * 2 + 1
+          const { data } = ctx.getImageData(left, top, size, size)
+          let red = 0
+          for (let i = 0; i < data.length; i += 4) red = Math.max(red, data[i] - data[i + 1])
+          return red
+        })
+      },
+      {
+        starts: [upstairs, basement].map((from) => strokes[arrow(from)].paths[0][0]),
+        cam,
+        radius: TOLERANCE,
+      },
+    )
+    assert.ok(lower > upper, `${id} 楼上曲线 ${lower}，地下室横线 ${upper}`)
+    await shot(page, id === 'happy_5' ? '幸福生活-游戏记忆' : '游戏之夜-楼上留下')
+    await button(page, '[data-map-clear-selection]')
+  }
+  await page.close()
+  console.log('✓ 游戏之夜及对应记忆只点亮楼上留下的曲线，定位到一起玩游戏')
+}
+
+async function achievementEntrance() {
+  const page = await open()
+  await tab(page, 'achievements')
+  await page.locator('.catalog-filters select').selectOption('apotheosis')
+  await button(page, '[data-award=ACH_APOTH_GRACE]')
+  const dialog = page.locator('dialog[open]')
+  assert.doesNotMatch(await dialog.innerText(), /本轮尚未记录|入口待核对|在周目规划中查看/)
+  assert.equal(await dialog.locator('[data-entry-state]').count(), 0)
+  assert.match(await dialog.innerText(), /从「塔楼」进入「成神」/)
+  assert.match(await dialog.innerText(), /带逆反进入触须缠绕的分支/)
+  assert.doesNotMatch(await dialog.innerText(), /条件待核对|核对当前周目/)
+  assert.ok(await dialog.locator('[data-related-item=apotheosis_14]').isVisible())
+  await shot(page, '成就-恩典')
+  await button(page, 'dialog [data-related-item=apotheosis_14]')
+  await dialog.locator('[data-mark=apotheosis_14]').waitFor()
+  assert.equal(await dialog.locator('[data-entry-state]').count(), 0)
+  await escape(page)
+  await dialog.locator('[data-mark=ACH_APOTH_GRACE]').waitFor()
+  await escape(page)
+  await tab(page, 'gallery')
+  await page.locator('.catalog-filters select').selectOption('wild')
+  await button(page, '[data-memory=wild_2]')
+  const picker = dialog.locator('[data-preview-entry]')
+  assert.deepEqual((await picker.locator('option').allTextContents()).sort(), ['女巫', '野兽'])
+  await picker.selectOption('witch')
+  assert.equal(await picker.inputValue(), 'witch')
+  assert.equal(await dialog.locator('[data-entry-state]').count(), 0)
+  await page.close()
+  console.log('✓ 恩典保留塔楼来路和触发位置，关联记忆与荒野的双入口均可直接查阅')
+}
+
 async function entries() {
   const page = await open()
   await tab(page, 'gallery')
@@ -1260,7 +1727,11 @@ async function alternateActions() {
     const tile = '[data-' + (achievement ? 'award' : 'memory') + '=' + id + ']'
     await button(page, tile)
     const container = page.locator('dialog [data-preview-action=' + wounded + ']')
-    await container.locator('[data-action-condition=' + condition + ']').waitFor()
+    if (run) await container.locator('[data-action-condition=' + condition + ']').waitFor()
+    else {
+      assert.match(await container.innerText(), /荒野/)
+      assert.doesNotMatch(await container.innerText(), /待核对/)
+    }
     assert.equal(await page.locator('dialog [data-preview-action]').count(), 2)
     const before = await stored(page)
     if (run) {
@@ -1325,7 +1796,12 @@ async function mirrorRules() {
       ['ACH_END_SLAY_ALT', second],
     ]) {
       const row = block.locator('li:has([data-related-item=' + id + '])')
-      assert.equal(await row.locator('[data-event-status]').getAttribute('data-event-status'), state, id)
+      if (count === null) {
+        assert.equal(await row.locator('[data-event-status]').count(), 0, id)
+        assert.match(await row.innerText(), /残酷回应/)
+      } else {
+        assert.equal(await row.locator('[data-event-status]').getAttribute('data-event-status'), state, id)
+      }
     }
     await block.scrollIntoViewIfNeeded()
     await shot(page, '终局条件-' + (count ?? '未知'))
@@ -1487,6 +1963,12 @@ async function replay() {
 }
 try {
   const cases = {
+    gameNight,
+    branchCards,
+    wraithChoice,
+    branchDevices,
+    branchScenes,
+    allForks,
     desktop: () => fullTrace(DESKTOP),
     phone: () => fullTrace(PHONE),
     reverse: reverseTrace,
@@ -1501,6 +1983,10 @@ try {
     sharing,
     protectedPreview,
     sceneSwitching,
+    achievementEntrance,
+    gameProgressEntry,
+    partialGameProgress,
+    collectionGuidance,
     entries,
     listEnd,
     scope,

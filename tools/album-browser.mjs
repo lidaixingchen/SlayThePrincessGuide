@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
-import { cell, chapterKey, chapters, memories } from '../src/domain/catalog.ts'
+import { awards, cell, chapterKey, chapters, memories } from '../src/domain/catalog.ts'
 
 const browserPath = [
   process.env.GUIDE_BROWSER,
@@ -193,6 +193,24 @@ async function mobile() {
   await page.locator('[data-award=ACH_SOULS]').click()
   await title(page, /The Real Slay the Princess Starts Here/)
   await assertMobileWidth(page)
+  await close(page)
+  await page.locator('[data-award=ACH_APOTH_GRACE]').click()
+  await title(page, /Grace/)
+  const grace = page.locator('dialog[open]')
+  assert.match(await grace.innerText(), /Reach .*Apotheosis from .*Tower\./)
+  assert.doesNotMatch(await grace.innerText(), /Run unrecorded|entrance to verify|View in run planner/)
+  await assertMobileWidth(page)
+  await close(page)
+  await tab(page, 'plan')
+  await button(page, 'Import a game save').waitFor()
+  assert.deepEqual(
+    await page
+      .locator('.progress-setup, .progress-setup button')
+      .evaluateAll((nodes) =>
+        nodes.filter((node) => node.scrollWidth > node.clientWidth + 2).map((node) => node.className),
+      ),
+    [],
+  )
   await page.close()
   console.log(`✓ 英文暗色 320/390 像素布局，390 像素首图 y=${Math.round(first.y)}`)
 }
@@ -247,10 +265,12 @@ async function creditChecklist() {
   await page.locator('dialog .dialog-actions .ink').click()
   const list = page.locator('[data-album-checklist=endings]')
   await list.waitFor()
+  assert.doesNotMatch(await list.innerText(), /条件待核对|本轮可达|以后周目/)
   assert.equal(await list.locator('[data-award=ACH_GOOD]').count(), 0)
   await list.locator('[data-award=ACH_END_SLAY]').click()
   const alternative = page.locator('dialog [data-event-relation=exclusive]')
-  assert.match(await alternative.innerText(), /当前条件冲突|条件待核对/)
+  assert.doesNotMatch(await alternative.innerText(), /当前条件冲突|条件待核对/)
+  assert.match(await alternative.innerText(), /至少两次残酷回应/)
   assert.equal(await alternative.locator('[data-related-item=ACH_END_SLAY_ALT]').count(), 1)
   await close(page)
   await list.locator('[data-return-source]').click()
@@ -294,6 +314,44 @@ async function galleryChecklist() {
   console.log('✓ 记忆缺项清单显示实际格数，集齐后单独确认成就')
 }
 
+async function collectionProgress() {
+  const page = await open()
+  await tab(page, 'plan')
+  await page.locator('[data-plan-tab=plans]').click()
+  await page.locator('[data-collection-plan]').click()
+  const expected = [...memories.keys(), ...awards.map((award) => award.id)].sort()
+  const rows = page.locator('[data-plan-item]')
+  const ids = await rows.evaluateAll((items) => items.map((item) => item.dataset.planItem))
+  assert.deepEqual(ids.sort(), expected)
+  const findings = await rows.evaluateAll(async (items) => {
+    const issues = []
+    const personal =
+      '[data-entry-state], [data-empty-returns], [data-event-status], [data-action-condition]'
+    const placeholder = /入口待核对|尚未记录本轮|本轮次数未知|条件待核对|核对当前周目/
+    for (const item of items) {
+      const id = item.dataset.planItem
+      item.querySelector('[data-goal]').click()
+      await new Promise(requestAnimationFrame)
+      const dialog = document.querySelector('dialog[open]')
+      if (!dialog?.querySelector(`[data-mark="${id}"]`)) throw Error('未打开收集项 ' + id)
+      const match = (item.textContent + dialog.textContent).match(placeholder)
+      if (match || dialog.querySelector(personal) || item.querySelector('[data-condition]'))
+        issues.push([id, match?.[0] ?? '显示个人进度'])
+      const origins = (node) => Array.from(node?.options ?? [], (option) => option.value).sort()
+      const goalOptions = origins(item.querySelector('select'))
+      const detailOptions = origins(dialog.querySelector('[data-preview-entry]'))
+      if (goalOptions.join() !== detailOptions.join()) issues.push([id, goalOptions, detailOptions])
+      dialog.querySelector('.preview-heading .tools > button:last-child').click()
+      await new Promise(requestAnimationFrame)
+      if (document.querySelector('dialog[open]')) throw Error('未关闭收集项 ' + id)
+    }
+    return issues
+  })
+  assert.deepEqual(findings, [])
+  await page.close()
+  console.log(`✓ 逐项核对 ${awards.length} 个成就和 ${memories.size} 格记忆，默认仅显示攻略条件和可选来路`)
+}
+
 async function assertMobileWidth(page) {
   const overflow = await page
     .locator('.album-page, .catalog-filters, .section-title, dialog, .preview-heading, .detail-scroll')
@@ -309,6 +367,7 @@ try {
   await relatedCollection()
   await creditChecklist()
   await galleryChecklist()
+  await collectionProgress()
   await mobile()
   assert.deepEqual(errors, [])
 } finally {

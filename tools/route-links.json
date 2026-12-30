@@ -14,7 +14,6 @@
   "chapters": {
     "DrJLz8kXm6FHYNFTABaKu": "grey_start",
     "gGVS_6ebeEwAGPZxsCBj-": "happy_start",
-    "EMeLUMUaGjaZ_Plngs3-J": "spectre_pristine_start",
     "v-zls7PdaTgzoo6Yy5nZw": "nightmare_2_start",
     "rSX6caOpoeO_s7t-4lS7s": "wraith_start",
     "SIw5pJ27GByJU6x33RnMX": "beast_2_start",
@@ -24,7 +23,26 @@
     "r-5EUurBxs0fKyYwaXEPC": "adversary_2_start",
     "1jSTAFkUoThzct0b8ZvDm": "witch_2_start",
     "x_vMa-tDDoKnEX4FZIJGG": "grey_start",
-    "4u0r5rgH6hLVzoRQxqgIT": "tower_2_start"
+    "4u0r5rgH6hLVzoRQxqgIT": "tower_2_start",
+    "7FduyQ7w9o8dOh6KTplAU": "spectre_pristine_start"
+  },
+  "stages": {
+    "yMxcS1nxILapC651QRZ2F": [
+      "start"
+    ],
+    "z1wglYSb_qnkYlp4o2dAX": [
+      "start"
+    ],
+    "uplAi_6BnFyDIHyGt-ubi": [
+      "mirror_start",
+      "caught_start"
+    ],
+    "JfnHNZEUWQCYGcETXsjPZ": [
+      "caught_start"
+    ],
+    "4K2O3o5YlwrzChpflBZca": [
+      "felina_start"
+    ]
   },
   "operations": {
     "wBUDTLM3OW_rYDpBtfdDN": "script:1625",
@@ -153,10 +171,7 @@
     "fARJziNwDlMHydv6LXRNF": "adversary_2_start:1127",
     "rM3uX5njObibQsWuVo1GR": "fury_pristine:2432",
     "VT2GtsJqI6UHqLwtI82_y": "tower_1_start:580",
-    "OZsIe7T-opiCeV3UxSFAw": [
-      "adversary_1_shared:351",
-      "adversary_1_shared:911"
-    ],
+    "OZsIe7T-opiCeV3UxSFAw": "adversary_1_shared:351",
     "nOhxitk1tVQx1W5ih4ZS6": "adversary_1_shared:1903",
     "yf34Ed2Ug5wpFzLCd3onJ": "fury_pristine:1085",
     "v_-YE4beKTqiTNDVY9Qz0": "prisoner_1_encounter:1704",
@@ -184,7 +199,6 @@
     "XysPB1NpRwL64ZI9hpt7K": "witch_2_start:876",
     "1KVxaopWo-BTy1htI7cOm": "witch_2_start:879",
     "kLGYYCVcCHOYfs8-y4hik": "stranger_1_start:231",
-    "T-r_tVR3_hXO9tKhV4NrR": "stranger_1_cabin:184",
     "JNY8rAASZIceAxVXtgagx": "stranger_1_cabin:248",
     "snkRom3RXjHfZ6-b19lOR": [
       "stranger_1_cabin:1342",
@@ -288,6 +302,12 @@
     "KjN4rxSPBeQOf9QXG3xRD": "damsel_1_encounter:216",
     "Y9yg8lZWyT1lNrj0GmWVq": "damsel_1_encounter:1027",
     "gw6TAkxjr_Un8ZuBkEcUv": "damsel_1_encounter:556",
+    "CV6s8oVLMWfxV5B_dPjRY": "damsel_1_encounter:651",
+    "GGr5cQoLx6rDPLF5UF5NP": "damsel_1_encounter:1344",
+    "in29O0kUjyGMQw4GyNaIF": [
+      "happily_ever_after:1038",
+      "happily_ever_after:1225"
+    ],
     "OWNVds0Mu5yxlab4I4GDI": "damsel_1_encounter:1064",
     "9VMQ5U8ZGQeecqYg6UC4x": "damsel_1_encounter:1281",
     "Y4IcZn_jhEZWRq50cKnKh": "happily_ever_after:387",
@@ -385,10 +405,6 @@
       "apotheosis_pristine:1722"
     ],
     "UmquTEC5HwkPR3loP75qz": "apotheosis_pristine:1015",
-    "-xJeStgIovTY3sFyiEtBm": [
-      "apotheosis_pristine:74",
-      "apotheosis_pristine:1102"
-    ],
     "d9KKurXtRjcOW1u6lqEHe": "apotheosis_pristine:1144",
     "IoVwu9s76IZffi0vN5-5V": "apotheosis_pristine:1347",
     "s6j7lXTi-a5mOdvHPDTth": "apotheosis_pristine:1456",
@@ -516,7 +532,45 @@
       "basement_1_knife:269"
     ],
     "hoIssA_Hz4Rwon3d9O39X": "basement_1_knife:147",
-    "beast-counter-after-wild": "beast_1_encounter:901"
+    "beast-counter-after-wild": "beast_1_encounter:901",
+    "needle-armed-skeptic": "adversary_2_start:1291",
+    "razor-keep-blade": "razor_2_start:282",
+    "RSwHm4mCEak7qDQ2jwT8U": [
+      "witch_2_start:867",
+      "witch_2_start:870",
+      "witch_2_start:873"
+    ],
+    "qDcNfES3ThMogiquRhNKF": "tower_1_convo:884",
+    "jb5bk100xPfCpYKxiaXjs": "tower_1_convo:719",
+    "WY2ewqzHWZwKLDtEwDyDP": "prisoner_1_encounter:11",
+    "GT4QLK5pX_Amh_LnlHb-N": [
+      "prisoner_1_encounter:605",
+      "prisoner_1_encounter:615"
+    ],
+    "KofrtLa1DbFiKqQewyNxv": "cage:978",
+    "beast-heart-blade": "beast_1_encounter:385",
+    "ke3PeOxQhCZ0g0OdKJquA": "adversary_1_shared:2606",
+    "_uU1MWWFvXavPZbjf8ARo": "adversary_1_shared:2590",
+    "jfoeHS8AbeWbUyVbOhfG_": "adversary_1_shared:1042",
+    "UnAYXO0l3ouTqXj2hUEFK": [
+      "adversary_1_shared:1085",
+      "adversary_1_shared:1163"
+    ],
+    "QjLMiyvvkYJLjaDPXmAjt": "adversary_1_blade:120",
+    "5rWjTNWihojYfvHH5TQ5Y": "beast_1_encounter:277",
+    "AopBwhbp6c5Dn6W6J2-jc": "adversary_1_shared:1752",
+    "my8TsKIDpkh72SQ9v9MBA": "adversary_1_blade:392",
+    "wBcscXGMDcGnO0Z6xFCrY": "adversary_1_shared:1798",
+    "adversary-upstairs-take": "adversary_1_shared:1185",
+    "adversary-upstairs-leave": "adversary_1_shared:1195",
+    "A0RwZYKedJRH0NYn8GYFA": "stranger_1_cabin:184",
+    "V1_Lpt0N55NsQfIKKECzK": "basement_1_knife:1682",
+    "Mr_n6f1ZUKWpz1C_ABr2s": "basement_1_empty:1322",
+    "afbMfDrLTU9bzED-qHWEe": "basement_1_empty:1424",
+    "Q_nLcEcns02rMs9Dz2bc6": [
+      "spectre_encounter:572",
+      "spectre_hostile:199"
+    ]
   },
   "exclude": {
     "QhjHVjAzqNk8hoC_hH5nk": "script:2125",
@@ -534,7 +588,7 @@
   "terminals": {
     "vGnmuW7dL-tMTktz06Uu0": "stranger_1_cabin:397",
     "b29awi7HrfmDoLq8_2Za8": "basement_1_knife:728",
-    "CV6s8oVLMWfxV5B_dPjRY": "damsel_1_encounter:1389",
+    "WLXm6aMbUIgxoM2MZJaIM": "damsel_1_encounter:1389",
     "7yVoiKB_0fNHICp6cb9kv": "razor_1_basement:69",
     "0PUOmxgEF9l3AyJo7YdKy": "adversary_1_shared:2460",
     "6R1Ebbga2HmZyjZ3e1H7G": "prisoner_1_encounter:1389",
@@ -542,5 +596,309 @@
     "yO8o7b8s4mizUzdaxwVfM": "apotheosis_pristine:1686",
     "MKd135u8NAdUSJm0L7zbO": "damsel_1_encounter:1515",
     "LN3I0jK83jjIv6c0BUII3": "felina_fight_0_staging:261"
+  },
+  "scenes": {
+    "-8UzJLwDH556UdjwMwIqf": "happily_ever_after:2192",
+    "-FjSaC1CgD1Q0HYUsgpZb": "felina_fight_0_staging:261",
+    "-GDAaBdEx9kWxSP5c8f3j": "beast_1_encounter:1260",
+    "-u9Jvxh4z84sq-RZHzalO": "nightmare_1_start:235",
+    "0KOGhFFtlU0cqOTWUTQgY": "damsel_1_encounter:1030",
+    "0uVm8NDwuH0tVWOoLbuyj": "damsel_1_start:214",
+    "1Hidf2cE8z5sjxEJh5fhv": "apotheosis_pristine:624",
+    "1U8dRRNZYkYTj4s4dGAL8": "beast_1_encounter:1262",
+    "1jPnLF7A2MWJo3mEI497u": "happily_ever_after:1802",
+    "1mb2xLQv9RUHf5-eAHXtM": "mirror_intro_join:505",
+    "5NXIRSgR9Z2QNFjI9Vy47": [
+      "wraith_start:310",
+      "wraith_start:313"
+    ],
+    "5r4N7ng_4n3NV5Ne9m-E8": "tower_1_convo:7",
+    "68en2uzmm8zG93l8WtC30": "adversary_1_start:247",
+    "6EunUnPtglKMJxSBM5GMT": "tower_1_convo:7",
+    "6R1Ebbga2HmZyjZ3e1H7G": [
+      "prisoner_1_encounter:581",
+      "prisoner_1_encounter:592",
+      "prisoner_1_encounter:625"
+    ],
+    "7VuspTjo9nVwHKUa3Vy9m": "basement_1_empty:1984",
+    "7rhNQ_O1VQZZNYWlFDWvv": "prisoner_1_encounter:1614",
+    "7xHUoTq8enazv12UeCVkY": "tower_1_convo:7",
+    "8_DHyhBI7Fg0thIakN_2g": "cage:1018",
+    "8zRAr512-q_bIvOM7gEx0": [
+      "happily_ever_after:1731",
+      "happily_ever_after:1746"
+    ],
+    "9Pt-vTP-JowDe24M68_SO": [
+      "dragon:230",
+      "dragon:279",
+      "dragon:289",
+      "dragon:299",
+      "dragon:313"
+    ],
+    "9bpc12hdkQW2qe5anLZ2i": [
+      "basement_1_knife:660",
+      "basement_1_knife:2531"
+    ],
+    "Ak4okLM55FoWB7fiTx9Fn": "beast_1_encounter:444",
+    "BE632uNg68kEcp7bnZn1Q": "basement_1_knife:2141",
+    "BFYw2loGtoio4IoafneMD": "adversary_1_start:244",
+    "BghnDZQir6lC6Ks_LMDQG": "cage:1073",
+    "BveKxMw3WHVYTz1ckHbLz": [
+      "adversary_1_shared:896",
+      "adversary_1_shared:899"
+    ],
+    "BwP6zhSBskN0d5BG_CL5J": [
+      "basement_1_empty:489",
+      "basement_1_empty:535"
+    ],
+    "C-kfvZMMCOLEr7XMgBdJ1": "basement_1_knife:1494",
+    "C5Zq5UPWTm-wUVoziZ4-r": "prisoner_1_encounter:1587",
+    "CGG3Q1GLhDqArydwau2vr": [
+      "basement_1_empty:472",
+      "basement_1_empty:597",
+      "basement_1_empty:600"
+    ],
+    "GGr5cQoLx6rDPLF5UF5NP": [
+      "damsel_1_encounter:1344",
+      "damsel_1_encounter:1389"
+    ],
+    "CV6s8oVLMWfxV5B_dPjRY": [
+      "damsel_1_encounter:651",
+      "damsel_1_encounter:682",
+      "damsel_1_encounter:556"
+    ],
+    "Cb1Sl4IA9qLkBYK0_Mk2p": "spectre_encounter:1287",
+    "DbTUBS4Lamcw1fUwyUP-_": "basement_1_knife:1918",
+    "E1YZF1FJRvYbFPPwjcz4U": "basement_1_empty:789",
+    "Es04TvdqOWodHpljskIP2": "prisoner_1_start:241",
+    "GmHA1HIKyutZHbeLpVSSq": [
+      "grey_start:965",
+      "grey_start:982",
+      "grey_start:992",
+      "grey_start:1002",
+      "grey_start:1017",
+      "grey_start:1027"
+    ],
+    "H3RZeVln_r0KYzNgNrlEC": [
+      "fury_pristine:152",
+      "fury_pristine:155",
+      "fury_pristine:158"
+    ],
+    "H53fXc1Bx5pBLE6_VCsqS": "cage:145",
+    "HHnjgrPuWqKg4FUag8mDk": "fury_start:307",
+    "I2aHl0-bOSQ0cr6jojcD5": "dragon:240",
+    "IJ2cpk5HXroXHIAxYBnVB": "felina_start:232",
+    "Kl4QJf5ZAGmT959h8QS3t": "basement_1_knife:1984",
+    "KmcoD5fF9VLjUTZDR3RfQ": "dragon:357",
+    "LN3I0jK83jjIv6c0BUII3": "felina_fight_0_staging:259",
+    "MKd135u8NAdUSJm0L7zbO": [
+      "damsel_1_encounter:1021",
+      "damsel_1_encounter:1024",
+      "damsel_1_encounter:1392"
+    ],
+    "MW6vOujcGFqYQ3cgKUBSg": "felina_fight_0_staging:19",
+    "Me1oqdqqI_yI_77Jh7CkF": "beast_1_encounter:1259",
+    "OlCohPM1ZPP_zlNzazTql": [
+      "prisoner_1_encounter:1622",
+      "prisoner_1_encounter:1625"
+    ],
+    "OzZAZrRuzoLpK3TaAnktV": [
+      "basement_1_knife:603",
+      "basement_1_knife:2481"
+    ],
+    "P-ACef-ZVxwuIKRh_cmVJ": "witch_2_start:248",
+    "P5VkFyiCRx839c3eDf33j": "tower_1_start:235",
+    "QGL1XrMtL2oOa5cL2s63G": "dragon:2466",
+    "QXz5WRZrS_6ebgAak9ZJh": "basement_1_knife:2310",
+    "QhjHVjAzqNk8hoC_hH5nk": "script:2139",
+    "Rs-az27c-t7DkeMiT8w0x": [
+      "wraith_start:725",
+      "wraith_start:733",
+      "wraith_start:756",
+      "wraith_start:764",
+      "wraith_start:773",
+      "wraith_start:792",
+      "wraith_start:806"
+    ],
+    "SBcrUFLgztu1cBi7T5LvK": [
+      "felina_start:163",
+      "felina_start:166",
+      "felina_start:169"
+    ],
+    "SkTCjjZF1C5LCOf9kgMhE": "beast_1_encounter:1262",
+    "T8z4QdiD4qeieL97cvRnT": "basement_1_empty:1358",
+    "TihcccDU1oy9Ho7fs4ARv": [
+      "fury_start:301",
+      "fury_start:304"
+    ],
+    "UHJHEvcR57HK2PtMLtnEY": "damsel_1_start:463",
+    "U_ytwGTx0hycxWSB85qWC": [
+      "cage:957",
+      "cage:969",
+      "cage:990"
+    ],
+    "UfnSL8E4lUeB8OV2kugnj": "basement_1_knife:1185",
+    "Ugi7cu4uWJNUTCqMeZ57a": "basement_1_knife:555",
+    "VcRdcYGkKN-k2Z_uXmILD": "apotheosis_pristine:1585",
+    "W1fqHJtpkzHQRj-FlO1R1": "spectre_1_start:224",
+    "WYG7pKgBE9CrsWnddXJOt": "spectre_encounter:140",
+    "WevojqiN4Ne7WWfxr-Q9g": "wraith_start:305",
+    "Wks6UsQjxSwYqBX6cTFVs": "fury_pristine:161",
+    "XJR0hHQz1E8vLKBGBUWGZ": "cage:1058",
+    "XhGz8J1IBo1M8EjIzo6Yi": "basement_1_knife:2414",
+    "YnCky5U-TwZ9f82hrrZz4": [
+      "basement_1_knife:1112",
+      "basement_1_knife:1121"
+    ],
+    "ZD3xlCgsSlKN_nSJxiofo": "tower_1_start:665",
+    "Z_Ob3W5CWvkJZL_JKMHgV": "fury_pristine:187",
+    "bZgOdUbfca1U9N8Dd-nxb": [
+      "apotheosis_pristine:431",
+      "apotheosis_pristine:1722"
+    ],
+    "b_ZRGhFSIbTeISMx7EVmK": [
+      "prisoner_1_encounter:1",
+      "prisoner_1_encounter:67"
+    ],
+    "bapibf4GuVINu0H_7NAk3": "beast_2:192",
+    "dJBalYMpODjf8vtsueYJG": "tower_1_convo:7",
+    "dRim6RoU3-Gn4aOOfjs7d": "damsel_1_encounter:1315",
+    "dWbjhEL-vD1mj8rWuxatN": "witch_1_start:248",
+    "eptNEpx3wdh6_VmCXT7e2": "prisoner_1_start:244",
+    "fzWyZFf7gDKgL8B4GlosY": "basement_1_knife:2168",
+    "goyMMu_M7V47GPhbM8-rh": "basement_1_empty:1229",
+    "gwWPD1YBWbM-E1oT_C5gZ": "basement_1_knife:1153",
+    "iqGFzn_VekhvV3DUHW2uj": "adversary_2_start:187",
+    "kEHTSR4u4df-zvzftO5Hl": "beast_1_start:210",
+    "kQZLFJkS2Naz5zx58tB1n": "basement_1_empty:1866",
+    "kX1mQre8UJKo2AwneVhRd": "spectre_hostile:344",
+    "l2EGB4kfiqTaP4EyPT1JN": "tower_1_convo:124",
+    "l_zLvmhcg770zb7sz7SIA": [
+      "spectre_hostile:84",
+      "spectre_hostile:158"
+    ],
+    "lr5ajcOCXWlbySb4ocHTW": "grey_start:324",
+    "lv4GLVLhnSLnDdxUFVeOL": "damsel_1_encounter:481",
+    "m1urUg0yMTlb2CGJAlDlG": "happily_ever_after:880",
+    "mWp_2ddmBfolVBhbd8EAg": "basement_1_empty:1105",
+    "ozO6OH2SbjE1y6xsDmVGG": "beast_1_encounter:441",
+    "p1PzvZykAULiuvx2eowHO": [
+      "grey_start:1298",
+      "grey_start:1302",
+      "grey_start:1311",
+      "grey_start:1320",
+      "grey_start:1332",
+      "grey_start:1342",
+      "grey_start:1351"
+    ],
+    "pDjelCuWGnRvpRCGhuHlC": [
+      "mirror_intro_join:493",
+      "mirror_intro_join:496",
+      "mirror_intro_join:499",
+      "mirror_intro_join:502"
+    ],
+    "pE9FShUGmL1HDPwFXHA7C": "spectre_1_start:221",
+    "pQ0bbK-N0H9ro1LWlEgkJ": "spectre_encounter:1575",
+    "p_ymbo-Kv6ss0UIKF0MVf": "basement_1_knife:486",
+    "prvxybwNVA8TqiVj9wy89": "spectre_hostile:278",
+    "qZoo89xOspmDiXnFuI2VP": "prisoner_1_encounter:1701",
+    "qjJbfzox1vwrhYTYFpkNU": [
+      "dragon:2334",
+      "dragon:2351"
+    ],
+    "quEgAY_eIxD7JHZm8pjQV": "nightmare_1_start:238",
+    "rOEeQhNCovHXJv4YGgYUO": [
+      "den_pristine:463",
+      "den_pristine:478",
+      "den_pristine:481",
+      "den_pristine:606"
+    ],
+    "rkRIiaWv52_xb8wqSgiex": "tower_1_start:238",
+    "s6ROsBYTeWCPqsKpU3aJ1": [
+      "adversary_2_start:181",
+      "adversary_2_start:184"
+    ],
+    "s8ccZ0lpxJQLqiqtwStjP": "basement_1_empty:1987",
+    "sU2Bqch9GOjKc7tlByaKQ": [
+      "beast_1_encounter:204",
+      "beast_1_encounter:208"
+    ],
+    "sbMg3BOsiBIDzj68aRGzp": "basement_1_empty:874",
+    "shXv_k3fkugf_HQJqaT2J": "prisoner_1_start:494",
+    "sq6SFZaJKH8vGpi_6S9_p": "tower_1_start:665",
+    "tsRyJK9Eazo2Hj_Y-Jsrx": [
+      "fury_pristine:773",
+      "fury_pristine:978"
+    ],
+    "u2QPkn_G4NqIM0y-Q8Prq": [
+      "tower_1_convo:211",
+      "tower_1_convo:221",
+      "tower_1_convo:256",
+      "tower_1_convo:368"
+    ],
+    "v0rK8nZexTu_zUSZ7Ed4g": "grey_start:324",
+    "vRHEHcHZRXF_uZpbEjFA7": [
+      "prisoner_1_encounter:69",
+      "prisoner_1_encounter:213"
+    ],
+    "vcMnC_Yy7qrV5jcFUjkpk": "dragon:2337",
+    "vq54sXVhrrJo69BWnVhOS": "damsel_1_start:217",
+    "w3_II1ObXtbic2v_q6YD9": [
+      "prisoner_1_encounter:1583",
+      "prisoner_1_encounter:1591"
+    ],
+    "w3bwd3hwSYk9UdMwe-_N1": "basement_1_empty:1899",
+    "wPf0OACTZsltNaHx4HwO5": [
+      "fury_pristine:1893",
+      "fury_pristine:1927",
+      "fury_pristine:1933",
+      "fury_pristine:1939"
+    ],
+    "wYSDDB-ZTkVAoopRn2sjj": "tower_1_convo:124",
+    "wj96ZAr9rIK4oFinsTRzj": "cage:430",
+    "xkMZUv35xWyFZLw9WOKoY": [
+      "fury_pristine:1944",
+      "fury_pristine:1989"
+    ],
+    "y-cefFEGO8wYx0NMfawku": "tower_1_convo:361",
+    "y9L2mZw63j1JZ3bCSY1t0": "basement_1_empty:1010",
+    "ySw2CC9eNqYRCDZwBnRyC": [
+      "felina_start:192",
+      "felina_start:214"
+    ],
+    "ycdadRaUTVqZdgyzJYq3K": "basement_1_empty:1045",
+    "yiyuwgby5-QVRamNlLDfR": "basement_1_knife:1670",
+    "z1wglYSb_qnkYlp4o2dAX": [
+      "caught:146",
+      "caught:161",
+      "caught:173",
+      "caught:188",
+      "caught:209",
+      "caught:223",
+      "caught:237"
+    ],
+    "zFrFRHjsYDRkpagVr9Gxt": [
+      "apotheosis_pristine:580",
+      "apotheosis_pristine:583",
+      "apotheosis_pristine:1009",
+      "apotheosis_pristine:1012"
+    ],
+    "zWN1e88ZTGtJTQc9HANr_": "basement_1_knife:353",
+    "Ufnk19vftp08BEgB0c_qD": "stranger_1_cabin:248",
+    "HEPeOKBpaZVF_KwZ83asV": [
+      "basement_1_knife:728",
+      "basement_1_knife:2593"
+    ],
+    "zeNpRIYUSmBxzQKNCeAqu": [
+      "adversary_1_shared:2223",
+      "adversary_1_shared:2390"
+    ],
+    "0PUOmxgEF9l3AyJo7YdKy": "adversary_1_shared:2460",
+    "prisoner-descend": [
+      "prisoner_1_start:451",
+      "prisoner_1_start:529"
+    ],
+    "-xJeStgIovTY3sFyiEtBm": "tower_2:270",
+    "apotheosis-challenged": "apotheosis_pristine:1575"
   }
 }
