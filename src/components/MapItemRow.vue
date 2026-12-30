@@ -2,7 +2,7 @@
 import type { Checklist, Pair } from '../domain/catalog.ts'
 import type { EventEntry } from '../domain/map-events.ts'
 import { conditionText, inspectorText as labels } from '../i18n/inspector.ts'
-import { bi, focusedAction, goalLabel, goalOrigin, preview, t } from '../state.ts'
+import { bi, focusedAction, goalLabel, goalOrigin, hasGameProgress, preview, t } from '../state.ts'
 import { sceneText } from '../i18n/album.ts'
 import type { Target } from '../state.ts'
 import CheckMark from './CheckMark.vue'
@@ -88,7 +88,10 @@ function inspectedConditions(): readonly Pair[] {
             : bi(labels.laterDelivery)
       }}
     </p>
-    <p v-else-if="entry.status !== 'satisfied'" class="map-item-status">
+    <p
+      v-else-if="entry.status === 'conflict' || (hasGameProgress && entry.status === 'unknown')"
+      class="map-item-status"
+    >
       {{ bi(conditionText[entry.status]) }}
     </p>
     <p v-else-if="entry.collected" class="map-item-status">{{ t('marked') }}</p>

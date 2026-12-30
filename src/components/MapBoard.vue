@@ -13,7 +13,15 @@ import { chapterCover, START } from '../domain/catalog.ts'
 import { galleryImage, pictures } from '../media.ts'
 import { showPicture } from '../reading.ts'
 import { openStar, pointAccess, readablePoint, starProgress } from '../map/access.ts'
-import { following, followingPoint, nextPoint, visitBranch, visitIndex } from '../map/tracking.ts'
+import {
+  branchHighlight,
+  following,
+  followingPoint,
+  nextPoint,
+  visitBranch,
+  visitIndex,
+} from '../map/tracking.ts'
+import type { BranchHighlight } from '../map/tracking.ts'
 import { routeOverviewStops } from '../map/overview.ts'
 import type { OverviewStep, OverviewStop } from '../map/overview.ts'
 import { clamp, cover } from '../map/geometry.ts'
@@ -114,6 +122,10 @@ const bounds: Ref<Box> = ref({ x: 0, y: 0, w: 0, h: 0 })
 const available: Ref<Box> = ref({ x: 0, y: 0, w: 0, h: 0 })
 const dragging: Ref<boolean> = ref(false)
 const hover: Ref<MapHit | undefined> = ref()
+const highlightedOption: Ref<number | undefined> = ref()
+const highlightedBranch: ComputedRef<BranchHighlight | undefined> = computed(
+  (): BranchHighlight | undefined => (view.inspect ? branchHighlight(highlightedOption.value) : undefined),
+)
 const tooltip: Ref<Hint | null> = ref(null)
 const overview: Ref<Overview | undefined> = ref()
 const fullscreen: Ref<boolean> = ref(false)
@@ -240,6 +252,7 @@ function render(
     tier: prefs.level,
     dark: prefs.dark,
     route: currentTrail.value,
+    branch: highlightedBranch.value,
     active: focusPoint.value,
     sceneLabel:
       !isMini && !overview.value && prefs.reading.mode === 'full' && focusedAction.value
@@ -628,6 +641,10 @@ function watchResolution(): void {
 }
 
 watch([cam, hover], schedule)
+watch(highlightedBranch, refresh)
+watch([(): number => view.focus, (): boolean => view.inspect], (): void => {
+  highlightedOption.value = undefined
+})
 watch(
   [currentTrail, focusedAction, focusPoint, targetPoint, followingPoint, nextPoint, starProgress, prefs],
   refresh,
@@ -848,7 +865,7 @@ onUnmounted((): void => {
     <Inspector
       v-if="view.inspect"
       :key="[view.focus, view.mapReading.scene?.action].join('/')"
-      @fit="fit('route')"
+      @highlight="highlightedOption = $event"
     />
   </div>
 </template>

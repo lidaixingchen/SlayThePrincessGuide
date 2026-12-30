@@ -7,11 +7,11 @@ import { forecast } from '../domain/planner.ts'
 import type { Forecast } from '../domain/planner.ts'
 import type { Pair } from '../domain/catalog.ts'
 import { albumLabels } from '../i18n/album.ts'
-import { plannerLabels } from '../i18n/planner.ts'
 import { collectionQuery } from '../map/collection.ts'
 import {
   bi,
   goalLabel,
+  hasGameProgress,
   hasProgress,
   prefs,
   preview,
@@ -43,11 +43,8 @@ function endingTarget(id: string): Target {
   return { kind: 'achievement', id }
 }
 function availability(ending: CreditEnding): Pair {
-  if (
-    run.value.source === 'unrecorded' ||
-    current.value.possibleEndings.some((value: string): boolean => value === ending.result)
-  )
-    return plannerLabels.possibleEndings
+  if (current.value.possibleEndings.some((value: string): boolean => value === ending.result))
+    return albumLabels.endingPossible
   return current.value.endings.some((value: string): boolean => value === ending.result)
     ? albumLabels.endingAvailable
     : albumLabels.endingLater
@@ -83,7 +80,7 @@ function openEnding(id: string): void {
         <CheckMark kind="badges" :id="ending.id" :label="goalLabel(endingTarget(ending.id))" />
         <button type="button" :data-award="ending.id" @click="openEnding(ending.id)">
           <strong>{{ goalLabel(endingTarget(ending.id)) }}</strong>
-          <small>{{ bi(availability(ending)) }}</small>
+          <small v-if="hasGameProgress">{{ bi(availability(ending)) }}</small>
           <Glyph name="right" :size="15" />
         </button>
       </li>

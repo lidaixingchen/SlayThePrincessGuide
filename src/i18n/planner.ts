@@ -4,26 +4,51 @@ import type { EntryReason, RunStatus } from '../domain/planner.ts'
 import { messages } from './messages.ts'
 
 export const plannerStatus: Record<RunStatus, Pair> = {
-  unrecorded: ['尚未记录本轮', 'Current run unrecorded'],
-  started: ['已明确开启本轮', 'New run started'],
-  imported: ['已导入本轮', 'Current run imported'],
+  unrecorded: ['游戏进度', 'Game progress'],
+  started: ['手动记录的游戏进度', 'Manually recorded progress'],
+  imported: ['已导入游戏存档', 'Imported game save'],
 }
 
-const unknownReasons: Record<'unrecorded' | 'originUnknown' | 'runIncomplete', Pair> = {
-  unrecorded: ['本轮尚未记录，入口待核对', 'Run unrecorded, entrance to verify'],
-  originUnknown: ['存档未确定入口来源', 'The save does not establish the entrance'],
-  runIncomplete: ['本轮资料不足，入口待核对', 'Run details incomplete, entrance to verify'],
+const unknownReasons: Record<'originUnknown' | 'runIncomplete', Pair> = {
+  originUnknown: ['存档未注明来路', 'Origin missing from save'],
+  runIncomplete: ['缺少章节记录', 'Chapter history incomplete'],
 }
-export function entryReasonText(reason: EntryReason): Pair {
-  if (reason === 'unrecorded' || reason === 'originUnknown' || reason === 'runIncomplete')
-    return unknownReasons[reason]
+export function entryReasonText(reason: Exclude<EntryReason, 'unrecorded'>): Pair {
+  if (reason === 'originUnknown' || reason === 'runIncomplete') return unknownReasons[reason]
   return messages[reason]
 }
+
+export const chapterAdvice = {
+  active: ['存档停在「{chapter}」，可以继续这一章。', 'Your save is in {chapter}. Continue from there.'],
+  open: ['这次游戏可以进入「{chapter}」。', 'You can enter {chapter} this run.'],
+  used: [
+    '这次游戏已经进入过「{chapter}」。要重走这条路，请加载进入这一章之前的存档。',
+    'You have already entered {chapter} this run. Load a save from before that chapter to take this route again.',
+  ],
+  shared: [
+    '这次游戏已经进入过「{chapter}」，换一条来路也无法再次进入。',
+    'You have already entered {chapter} this run. You cannot revisit it from another chapter.',
+  ],
+  originUnknown: ['存档没有说明你从哪一章来到这里。', 'Your save does not show which chapter led here.'],
+  runIncomplete: [
+    '现有记录无法确定你是否进入过「{chapter}」。',
+    'Your records do not show whether you entered {chapter}.',
+  ],
+  full: ['容器都已带回，接下来是终局。', 'All vessels are back. The finale is next.'],
+  oblivion: ['这次游戏已走向「意识消散」。', 'This run leads to Oblivion.'],
+} satisfies Record<string, Pair>
 
 type PlannerLabel =
   | 'currentNote'
   | 'startToRecord'
+  | 'newGame'
+  | 'confirmStart'
+  | 'importGame'
+  | 'localOnly'
+  | 'viewProgress'
+  | 'backToGuide'
   | 'verifyEntries'
+  | 'byChapter'
   | 'unknownCount'
   | 'possibleEndings'
   | 'pickOrigin'
@@ -39,16 +64,26 @@ type PlannerLabel =
 
 export const plannerLabels: Record<PlannerLabel, Pair> = {
   startToRecord: [
-    '开始新周目或导入存档后可记录本轮。',
-    'Start a new run or import a save to record this run.',
+    '一个周目从「新游戏」开始，到结局结束。记录走过的章节和带回的容器，就能看到这次游戏还能走哪些路线。只想查攻略，可以跳过。',
+    'A run lasts from New Game to an ending. Record the chapters you’ve visited and vessels you’ve brought back to see which routes remain open. You can skip this if you’re just browsing.',
   ],
+  newGame: ['从「新游戏」开始记录', 'Record from New Game'],
+  confirmStart: ['确认开始记录', 'Confirm and start recording'],
+  importGame: ['导入游戏存档', 'Import a game save'],
+  localOnly: [
+    '攻略只在本机保存记录，不会改动游戏存档。',
+    'The guide stores your progress locally and leaves your game saves untouched.',
+  ],
+  viewProgress: ['查看游戏进度', 'View game progress'],
+  backToGuide: ['返回攻略', 'Back to the guide'],
   currentNote: [
-    '本轮交付与容器、记忆和成就的长期收集分别记录。',
-    'This run’s deliveries and long-term collections are recorded separately.',
+    '请在攻略中手动记录带回的容器和空手返回的经历。记忆和成就可跨周目收集。',
+    'Record each vessel and empty return here. Memories and achievements carry over between runs.',
   ],
-  verifyEntries: ['入口待核对', 'Entrances to verify'],
+  verifyEntries: ['存档中无法确认的章节', 'Chapters the save cannot confirm'],
+  byChapter: ['按章节查找', 'By chapter'],
   unknownCount: ['未知', 'Unknown'],
-  possibleEndings: ['条件待核对的结局', 'Endings with conditions to verify'],
+  possibleEndings: ['可能达成的其他结局', 'Other possible endings'],
   pickOrigin: ['选择来源', 'Choose entrance'],
   track: ['在地图追踪', 'Track on map'],
   lookupDelivery: ['查看计划交付', 'View planned delivery'],
@@ -61,18 +96,21 @@ export const plannerLabels: Record<PlannerLabel, Pair> = {
   scopeDone: ['可见范围内的记忆与成就已经收集。', 'All visible memories and achievements are collected.'],
   nextEmptyThreshold: ['下一个空手返回门槛为 {count} 次。', 'The next empty-return milestone is {count}.'],
   unresolvedDeliveries: [
-    '存档中还有 {count} 次交付，形态与位置待核对。',
-    'The save contains {count} more deliveries with forms and positions to verify.',
+    '存档还记录了 {count} 个带回的容器，但没有说明它们的形态和顺序。',
+    'Your save records {count} more vessels but does not specify their forms or order.',
   ],
-  unresolvedDelivery: ['交付详情待核对', 'Delivery details to verify'],
+  unresolvedDelivery: ['存档未注明容器形态', 'Vessel form missing from save'],
 }
 
 const countRules: Record<GoalRunCondition['kind'], Pair> = {
   beforeFirstDelivery: [
-    '在首次交付前接受旁白的奖励。',
+    '在带回第一个容器前接受旁白的奖励。',
     'Accept the Narrator’s reward before your first delivery.',
   ],
-  afterFirstDelivery: ['须先交付至少一个容器。', 'Deliver at least one vessel first.'],
+  afterFirstDelivery: [
+    '先带回一个容器，再回到第一章尝试接受旁白的奖励。',
+    'Bring back a vessel, then return to Chapter I and try to accept the Narrator’s reward.',
+  ],
   emptyReturns: ['需要累计空手返回 {required} 次。', 'Requires {required} empty returns.'],
   cruelBelow: [
     '镜前残酷回应须少于 {required} 次。',
@@ -83,17 +121,27 @@ const countRules: Record<GoalRunCondition['kind'], Pair> = {
     'Requires at least {required} cruel mirror replies.',
   ],
 }
-const knownCount: Pair = ['本轮已知次数为 {count}。', 'Known count this run is {count}.']
-const unknownCount: Pair = ['本轮次数未知。', 'The count for this run is unknown.']
+const vesselCount: Pair = ['这次游戏已带回 {count} 个容器。', 'Vessels brought back this run: {count}.']
+const cruelCount: Pair = ['这次游戏已作出 {count} 次残酷回应。', 'Cruel replies this run: {count}.']
+const progressCounts: Record<GoalRunCondition['kind'], Pair> = {
+  beforeFirstDelivery: vesselCount,
+  afterFirstDelivery: vesselCount,
+  emptyReturns: ['这次游戏已空手返回 {count} 次。', 'Empty returns this run: {count}.'],
+  cruelBelow: cruelCount,
+  cruelAtLeast: cruelCount,
+}
 
-export function runConditionText(condition: GoalRunCondition): Pair {
-  const rule: Pair = countRules[condition.kind]
-  const count: Pair = condition.count === null ? unknownCount : knownCount
+export function runConditionText(condition: GoalRunCondition, hasProgress: boolean): Pair {
+  const { kind, count, required }: GoalRunCondition = condition
+  const rule: Pair = countRules[kind]
+  const requirement: Pair = [
+    rule[0].replace('{required}', String(required)),
+    rule[1].replace('{required}', String(required)),
+  ]
+  if (!hasProgress || count === null) return requirement
+  const current: Pair = progressCounts[kind]
   return [
-    rule[0].replace('{required}', String(condition.required)) +
-      count[0].replace('{count}', String(condition.count)),
-    rule[1].replace('{required}', String(condition.required)) +
-      ' ' +
-      count[1].replace('{count}', String(condition.count)),
+    requirement[0] + current[0].replace('{count}', String(count)),
+    requirement[1] + ' ' + current[1].replace('{count}', String(count)),
   ]
 }

@@ -2,9 +2,9 @@ import { computed } from 'vue'
 import type { ComputedRef } from 'vue'
 import { starAwards, starPoints } from '../domain/map-events.ts'
 import type { Achievement } from '../domain/catalog.ts'
-import { visible, vertices, fromGroup } from '../domain/navigation.ts'
+import { visible, vertices, fromGroup, mapOptionSources } from '../domain/navigation.ts'
 import { mapNote } from '../domain/map-notes.ts'
-import { positionArrow, positionStar } from '../domain/map-positions.ts'
+import { positionStar } from '../domain/map-positions.ts'
 import { view, prefs, progress, hasProgress, preview, inspect } from '../state.ts'
 import type { Target } from '../state.ts'
 import type { StarProgress } from './layout.ts'
@@ -66,8 +66,6 @@ export function openStar(point: number): void {
 export function readableRoutePoint(point: number): boolean {
   return (
     readablePoint(point) ||
-    (visible(point, prefs.level) &&
-      mapNote(point)?.kind === 'voice' &&
-      !!positionArrow(point)?.edges.length)
+    (visible(point, prefs.level) && mapNote(point)?.kind === 'voice' && mapOptionSources(point).length > 0)
   )
 }

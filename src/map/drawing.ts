@@ -14,6 +14,7 @@ import { gates, layoutMap, START_MARK } from './layout.ts'
 import type { LayoutItem, MapLayout, TransformedInk, ViewOptions } from './layout.ts'
 import { clearText } from './text.ts'
 import type { MapRow } from './text.ts'
+import type { BranchHighlight } from './tracking.ts'
 
 export { hitMap } from './layout.ts'
 export type { MapHit, MapLayout, StarProgress } from './layout.ts'
@@ -30,6 +31,7 @@ export interface Paint extends ViewOptions {
   dpr: number
   dark: boolean
   hover: number
+  branch?: BranchHighlight
 }
 
 let strokes: Shape[] = []
@@ -66,6 +68,7 @@ const HATCH_ALPHA: number = 0.32
 const DIM_INK_ALPHA: number = 0.21
 const DIM_LABEL_ALPHA: number = 0.76
 const PATH_WEIGHT: number = 1.68
+const BRANCH_WIDTH: number = 3
 const MASK_BLEED: number = 1.06
 const VIGNETTE_Y: number = -0.16
 const VIGNETTE_INNER: number = 0.64
@@ -198,7 +201,13 @@ function art(ctx: CanvasRenderingContext2D, p: Paint, clip: Box): void {
   })
 }
 
-function drawPart(ctx: CanvasRenderingContext2D, part: Segment, p: Paint, onPath: boolean): void {
+function drawPart(
+  ctx: CanvasRenderingContext2D,
+  part: Segment,
+  p: Paint,
+  onPath: boolean,
+  highlighted: boolean = false,
+): void {
   const [matrix, d, stroke, weight, color, dash]: Segment = part
   let path: Path2D | undefined = glyphs.get(part)
   if (!path) {
@@ -219,6 +228,7 @@ function drawPart(ctx: CanvasRenderingContext2D, part: Segment, p: Paint, onPath
   if (stroke !== 'none') {
     ctx.strokeStyle = onPath ? (p.dark ? DARK_RUST : RUST) : ink(stroke, p.dark)
     ctx.lineWidth = Math.max(weight, STROKE_MIN / p.cam.scale) * (onPath ? PATH_WEIGHT : 1)
+    if (highlighted && !p.mini) ctx.lineWidth = Math.max(ctx.lineWidth, BRANCH_WIDTH / p.cam.scale)
     if (dash) {
       if (!dashes.has(dash)) dashes.set(dash, dash.split(' ').map(Number))
       ctx.setLineDash(dashes.get(dash)!)
@@ -286,8 +296,9 @@ function drawItem(
 ): void {
   const { box, chip, cover, id, image, leader, pin, rows, rule, star }: LayoutItem = item
   const active: boolean = id === p.active
-  const hover: boolean = id === p.hover
-  const focused: boolean = active || hover || id === p.target || id === p.next || id === p.following
+  const hover: boolean = id === p.hover || id === p.branch?.exit.option || id === p.branch?.exit.destination
+  const focused: boolean =
+    active || hover || (!p.branch && (id === p.target || id === p.next || id === p.following))
   const marked: boolean = focused || selected
   const v: Vertex = vertices[id]!
   const color: string = p.dark ? DARK_RUST : RUST
@@ -354,9 +365,11 @@ export function paint(ctx: CanvasRenderingContext2D, p: Paint): MapLayout {
   const { cam, dpr }: Paint = p
   const family: string = p.mini ? '' : mapTypeface(p.lang)
   const layout: MapLayout = layoutMap(ctx, { ...p, family, strokes, imageReady })
-  const { clip, emphasized, endpoints }: MapLayout = layout
-  const selected: Set<number> = new Set([...p.route.nodes, ...endpoints])
-  const routed: boolean = p.route.nodes.some(
+  const { clip, endpoints }: MapLayout = layout
+  // 预览沿用原路线的排版，切换选项时只更新线条和标注的着色。
+  const emphasized: ReadonlySet<number> = p.branch ? new Set(p.branch.route.arrows) : layout.emphasized
+  const selected: Set<number> = new Set(p.branch?.route.nodes ?? [...p.route.nodes, ...endpoints])
+  const routed: boolean = (p.branch?.route ?? p.route).nodes.some(
     (id: number): boolean => visible(id, p.tier) && (p.canSee?.(id) ?? true),
   )
   const scale: number = cam.scale * dpr
@@ -385,7 +398,10 @@ export function paint(ctx: CanvasRenderingContext2D, p: Paint): MapLayout {
     }
   }
   ctx.globalAlpha = 1
-  for (const id of path) strokes[id]!.paths.forEach((part: Segment): void => drawPart(ctx, part, p, true))
+  for (const id of path) {
+    const highlighted: boolean = p.branch?.exit.arrows.includes(id) ?? false
+    strokes[id]!.paths.forEach((part: Segment): void => drawPart(ctx, part, p, true, highlighted))
+  }
   for (let i: number = layout.items.length - 1; i >= 0; i--) {
     const item: LayoutItem = layout.items[i]!
     drawItem(

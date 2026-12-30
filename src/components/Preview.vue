@@ -39,14 +39,16 @@ import { checkRequirement } from '../domain/map-path.ts'
 import { stablePosition } from '../domain/map-positions.ts'
 import { entryOptions } from '../domain/planner.ts'
 import type { EntryAvailability } from '../domain/planner.ts'
-import { albumLabels, eventStatusLabels, replayText, sceneText } from '../i18n/album.ts'
-import { entryReasonText, plannerLabels } from '../i18n/planner.ts'
+import { albumLabels, replayText, sceneText } from '../i18n/album.ts'
+import { plannerLabels } from '../i18n/planner.ts'
+import { entryHint, entryLabel } from '../game-progress.ts'
 import { collectionQuery } from '../map/collection.ts'
 import { reading } from '../reading.ts'
 import {
   ui,
   view,
   run,
+  hasGameProgress,
   runConditions,
   prefs,
   t,
@@ -60,7 +62,7 @@ import {
   trace,
   inspect,
   inspectAction,
-  page,
+  openGameProgress,
   nodeTitle,
   localName,
   closeOverlay,
@@ -68,6 +70,7 @@ import {
 } from '../state.ts'
 import type { Target } from '../state.ts'
 import Glyph from './Glyph.vue'
+import CollectionCondition from './CollectionCondition.vue'
 import ToolButton from './ToolButton.vue'
 import ShareButton from './ShareButton.vue'
 import CheckMark from './CheckMark.vue'
@@ -158,6 +161,18 @@ const entry: ComputedRef<EntryAvailability | undefined> = computed((): EntryAvai
     (candidate: EntryAvailability): boolean => candidate.origin === (origin.value || group.value),
   ),
 )
+const chapterPath: ComputedRef<string | undefined> = computed((): string | undefined => {
+  if (routes.value.length !== 1 || !entry.value || entry.value.origin === group.value) return
+  return bi(albumLabels.chapterPath)
+    .replace('{from}', localName(entry.value.origin))
+    .replace('{to}', localName(group.value))
+})
+const chapterProgress: ComputedRef<string | undefined> = computed((): string | undefined => {
+  const selected: EntryAvailability | undefined = entry.value
+  if (!selected) return
+  if (routes.value.length > 1 && selected.state === 'open' && run.value.active?.key !== selected.key) return
+  return entryHint(selected)
+})
 function changeOrigin(event: Event): void {
   chosenOrigin.value = (event.currentTarget as HTMLSelectElement).value
   chosenAction.value = undefined
@@ -510,35 +525,34 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
           </template>
           <template v-if="(memory || badge) && answerVisible">
             <h3 ref="answerTitle" tabindex="-1">{{ t('unlock') }}</h3>
+            <p v-if="chapterPath" class="preview-via">{{ chapterPath }}</p>
             <p v-if="!mainSite?.action" class="goal-text">{{ bi((memory ?? badge)!.goal) }}</p>
-            <section v-if="routes.length" class="preview-entry">
+            <section v-if="routes.length > 1 || chapterProgress" class="preview-entry">
               <label v-if="routes.length > 1">
                 <span>{{ bi(albumLabels.sourceEntry) }}</span>
                 <select :value="origin" data-preview-entry @change="changeOrigin">
                   <option v-for="candidate in routes" :key="candidate.origin" :value="candidate.origin">
-                    {{ localName(candidate.origin) }} · {{ bi(entryReasonText(candidate.reason)) }}
+                    {{ entryLabel(candidate) }}
                   </option>
                 </select>
               </label>
-              <p v-else-if="entry">
-                <strong>{{ bi(albumLabels.sourceEntry) }}</strong> · {{ localName(entry.origin) }}
-              </p>
-              <p v-if="entry" :data-entry-state="entry.state">{{ bi(entryReasonText(entry.reason)) }}</p>
+              <p v-if="chapterProgress" :data-entry-state="entry?.state">{{ chapterProgress }}</p>
               <button
-                v-if="entry && entry.state !== 'open' && reading.mode === 'full'"
+                v-if="chapterProgress && entry?.state !== 'open' && reading.mode === 'full'"
                 class="small-link"
                 type="button"
-                @click="page('plan')"
+                @click="openGameProgress"
               >
-                {{ bi(albumLabels.seePlans) }} <Glyph name="right" :size="14" />
+                {{ bi(plannerLabels.viewProgress) }} <Glyph name="right" :size="14" />
               </button>
             </section>
-            <section v-if="counter" class="preview-counter" data-empty-returns>
+            <section v-if="hasGameProgress && counter" class="preview-counter" data-empty-returns>
               <h4>{{ bi(albumLabels.emptyReturns) }}</h4>
-              <p>
-                {{ bi(albumLabels.knownCount) }} · {{ counter.current ?? bi(plannerLabels.unknownCount) }} /
+              <p v-if="counter.current !== undefined">
+                {{ bi(albumLabels.knownCount) }} · {{ counter.current }} /
                 {{ counter.required }}
               </p>
+              <p v-else>{{ bi(albumLabels.missingReturns) }}</p>
               <p v-if="nextMilestone !== undefined">
                 {{ bi(albumLabels.nextThreshold) }} · {{ nextMilestone }}
               </p>
@@ -589,9 +603,7 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
                 <p v-if="!site.action && siteGoal(site)">{{ bi(siteGoal(site)!) }}</p>
                 <template v-if="eventConditions(site).length">
                   <p v-for="condition in eventConditions(site)" :key="condition[0]">{{ bi(condition) }}</p>
-                  <small :data-event-status="eventStatus(site, query)">{{
-                    bi(eventStatusLabels[eventStatus(site, query)])
-                  }}</small>
+                  <CollectionCondition :status="eventStatus(site, query)" />
                 </template>
                 <template v-for="point in alternativeActions(site)" :key="point">
                   <p v-if="visiblePoint(point)" :data-preview-action="stablePosition(point)">
@@ -599,13 +611,12 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
                     <button type="button" class="small-link" @click="locate(site, point)">
                       <Glyph name="locate" :size="15" />{{ bi(albumLabels.inspect) }}
                     </button>
-                    <small
+                    <CollectionCondition
                       v-for="condition in actionRequirements(site, point)"
                       :key="condition.name"
-                      :data-action-condition="checkRequirement(runConditions, condition)"
-                      >{{ bi(condition.label) }} ·
-                      {{ bi(eventStatusLabels[checkRequirement(runConditions, condition)]) }}</small
-                    >
+                      :status="checkRequirement(runConditions, condition)"
+                      :condition="condition.label"
+                    />
                   </p>
                 </template>
                 <p v-if="site.saveAt !== undefined && visiblePoint(site.saveAt)" class="relation-save">

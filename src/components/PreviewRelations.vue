@@ -4,10 +4,11 @@ import type { AlbumRelation } from '../domain/album.ts'
 import { eventPoint } from '../domain/map-events.ts'
 import type { EventEntry } from '../domain/map-events.ts'
 import { visible } from '../domain/navigation.ts'
-import { albumLabels, eventStatusLabels, relationLabels } from '../i18n/album.ts'
+import { albumLabels, relationLabels } from '../i18n/album.ts'
 import { bi, enough, goalLabel, localName, nodeTitle, prefs, t } from '../state.ts'
 import type { Target } from '../state.ts'
 import Glyph from './Glyph.vue'
+import CollectionCondition from './CollectionCondition.vue'
 
 interface Props {
   groups: AlbumRelation[]
@@ -74,7 +75,7 @@ function triggerLocation(entry: EventEntry): string | undefined {
               <p v-if="group.relation === 'together' && triggerLocation(entry)">
                 {{ bi(albumLabels.operation) }} · {{ triggerLocation(entry) }}
               </p>
-              <small :data-event-status="entry.status">{{ bi(eventStatusLabels[entry.status]) }}</small>
+              <CollectionCondition v-if="entry.conditions.length" :status="entry.status" />
               <p v-for="condition in entry.conditions" :key="condition[0]">{{ bi(condition) }}</p>
             </template>
             <p

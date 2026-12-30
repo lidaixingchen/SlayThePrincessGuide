@@ -1,110 +1,123 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import type { ComputedRef } from 'vue'
+import { computed, ref } from 'vue'
+import type { ComputedRef, Ref } from 'vue'
 import type { EventEntry } from '../domain/map-events.ts'
-import { checkRequirement } from '../domain/map-path.ts'
-import type { ConditionResult } from '../domain/map-path.ts'
-import type { MapExit, MapExitCondition } from '../domain/navigation.ts'
-import { conditionText, exitReturns, inspectorText as labels } from '../i18n/inspector.ts'
-import { exitInScope, thornAnswerStep, thornReleaseContext } from '../map/inspector.ts'
-import { stepPoint } from '../map/tracking.ts'
-import {
-  bi,
-  inspect,
-  moveToStep,
-  nodeTitle,
-  prefs,
-  routePlan,
-  run,
-  runConditions,
-  steps,
-  view,
-} from '../state.ts'
-import type { Step } from '../domain/catalog.ts'
+import type { MapExit } from '../domain/navigation.ts'
+import { branchItemsText, exitReturns, inspectorText as labels } from '../i18n/inspector.ts'
+import { choicePrompt, exitInScope, thornReleaseContext } from '../map/inspector.ts'
+import type { ForkChoice } from '../map/inspector.ts'
+import { bi, nodeTitle, prefs, routePlan, view } from '../state.ts'
 import Glyph from './Glyph.vue'
+import MapExitConditions from './MapExitConditions.vue'
 import MapItemRow from './MapItemRow.vue'
+import MapThornReview from './MapThornReview.vue'
 
 interface Props {
-  exit: MapExit
-  source: number
+  choice: ForkChoice
   origin: string
   items: readonly EventEntry[]
   atRoute: boolean
-  previewing?: boolean
 }
 const props: Readonly<Props> = defineProps<Props>()
-const emit: (event: 'preview', option: MapExit) => void = defineEmits<{ preview: [option: MapExit] }>()
-const thorn: ComputedRef<ReturnType<typeof thornReleaseContext>> = computed(
-  (): ReturnType<typeof thornReleaseContext> => thornReleaseContext(props.source, props.exit, prefs.level),
-)
-function reviewWitch(point: number): void {
-  const index: number = steps.value.findIndex((step: Step): boolean => step.id === thornAnswerStep)
-  if (index >= 0 && stepPoint(index) === point) moveToStep(steps.value[index]!, index)
-  else inspect(point)
+interface CardEvents {
+  choose: [exit: MapExit, keyboard: boolean]
+  point: [option: number | undefined]
+  focusOption: [option: number | undefined]
 }
-function recorded(condition: MapExitCondition): ConditionResult {
-  return condition.recorded ?? checkRequirement(runConditions.value, condition)
+const emit: <K extends keyof CardEvents>(event: K, ...args: CardEvents[K]) => void =
+  defineEmits<CardEvents>()
+const exit: ComputedRef<MapExit> = computed((): MapExit => props.choice.exit)
+const title: ComputedRef<string> = computed((): string =>
+  bi(props.choice.title).replace(/\n/g, prefs.lang === 'zh' ? '' : ' '),
+)
+const targetPath: ComputedRef<boolean> = computed(
+  (): boolean => props.atRoute && !!view.track && exit.value.recommended,
+)
+const thorn: ComputedRef<ReturnType<typeof thornReleaseContext>> = computed(
+  (): ReturnType<typeof thornReleaseContext> =>
+    thornReleaseContext(exit.value.source, exit.value, prefs.level),
+)
+const expanded: Ref<boolean> = ref(false)
+const counts: ComputedRef<string> = computed((): string => {
+  let memories: number = 0
+  let achievements: number = 0
+  let clues: number = 0
+  for (const entry of props.items) {
+    if (!entry.event.verified || entry.relation === 'clue') clues++
+    else if (entry.item.kind === 'memory') memories++
+    else achievements++
+  }
+  return bi(branchItemsText(memories, achievements, clues))
+})
+
+function point(event: PointerEvent): void {
+  if (event.pointerType !== 'touch') emit('point', exit.value.option)
+}
+function focusOption(event: FocusEvent): void {
+  if (event.currentTarget instanceof HTMLElement && event.currentTarget.matches(':focus-visible')) {
+    emit('focusOption', exit.value.option)
+  }
 }
 </script>
 <template>
   <article
-    v-if="exitInScope(source, exit, prefs.level)"
+    v-if="exitInScope(exit.source, exit, prefs.level)"
     class="map-exit-card"
     :data-exit="exit.option"
-    :data-recommended="atRoute && exit.recommended"
+    :data-recommended="targetPath"
   >
-    <h4>{{ nodeTitle(exit.option) }}</h4>
-    <p v-if="thorn">{{ bi(thorn.skipsKiss ? labels.skippedKiss : labels.kissPath) }}</p>
-    <p v-else-if="exit.destination !== exit.option" class="map-exit-destination">
-      <Glyph name="forward" :size="15" />{{ nodeTitle(exit.destination) }}
-    </p>
-    <ul v-if="exit.conditions.length" class="map-conditions">
-      <li v-for="condition in exit.conditions" :key="condition.label[0]">
-        {{ bi(condition.label) }}
-        <small>
-          {{ bi(labels.readoutExpected) }} · {{ bi(conditionText[condition.status]) }}
-          <template v-if="view.track || run.source !== 'unrecorded'">
-            <br />{{ bi(labels.readoutRecorded) }} ·
-            {{ bi(conditionText[recorded(condition)]) }}
-          </template>
-        </small>
-      </li>
-    </ul>
-    <p
-      v-if="atRoute && view.track && routePlan.target !== source && !exit.recommended && !thorn?.skipsKiss"
-      class="map-item-status"
+    <button
+      type="button"
+      class="map-exit-content"
+      @pointerenter="point"
+      @pointermove="point"
+      @pointerleave="emit('point', undefined)"
+      @pointercancel="emit('point', undefined)"
+      @focus="focusOption"
+      @blur="emit('focusOption', undefined)"
+      @click="emit('choose', exit, !$event.detail)"
     >
-      {{ bi(exitReturns[exit.returnsToTarget]) }}
-    </p>
-    <div class="map-exit-actions">
-      <button
-        v-if="!previewing"
-        type="button"
-        class="small-link"
-        :aria-label="bi(labels.previewExit) + ' · ' + bi(exit.label)"
-        @click="emit('preview', exit)"
+      <span class="map-exit-title">
+        <strong>{{ title }}</strong>
+        <small v-if="targetPath">{{ bi(labels.targetPath) }}</small>
+        <Glyph name="right" :size="16" />
+      </span>
+      <span v-if="thorn" class="map-exit-result">{{
+        bi(thorn.skipsKiss ? labels.skippedKiss : labels.kissPath)
+      }}</span>
+      <span
+        v-else-if="exit.destination !== exit.option && !choicePrompt(exit.destination)"
+        class="map-exit-destination"
       >
-        {{ bi(labels.previewExit) }} <Glyph name="right" :size="15" />
-      </button>
-      <button
-        v-else-if="exit.destination !== exit.option"
-        type="button"
-        class="small-link"
-        @click="inspect(exit.destination)"
+        <Glyph name="forward" :size="15" />
+        <span
+          >{{ nodeTitle(exit.destination)
+          }}<template v-if="choice.leadsTo"> → {{ bi(choice.leadsTo) }}</template></span
+        >
+      </span>
+      <span v-if="choice.voice" class="map-exit-result"
+        >{{ bi(labels.nextVoice) }} · {{ bi(choice.voice) }}</span
       >
-        {{ nodeTitle(exit.destination) }} <Glyph name="right" :size="15" />
+      <MapExitConditions :conditions="choice.conditions" />
+      <span
+        v-if="
+          atRoute &&
+          view.track &&
+          routePlan.target !== exit.source &&
+          !exit.recommended &&
+          !thorn?.skipsKiss
+        "
+        class="map-item-status"
+      >
+        {{ bi(exitReturns[exit.returnsToTarget]) }}
+      </span>
+    </button>
+    <MapThornReview v-if="thorn && !thorn.skipsKiss" :point="thorn.review" />
+    <template v-if="items.length">
+      <button type="button" class="map-exit-count" :aria-expanded="expanded" @click="expanded = !expanded">
+        <Glyph :name="expanded ? 'down' : 'right'" :size="14" />{{ counts }}
       </button>
-    </div>
-    <details v-if="thorn && (!thorn.skipsKiss || previewing)" class="map-disclosure">
-      <summary>{{ bi(labels.reviewWitch) }}</summary>
-      <p>{{ bi(labels.missingKiss) }}</p>
-      <button class="small-link" type="button" @click="reviewWitch(thorn.review)">
-        <Glyph name="locate" :size="15" /> {{ bi(labels.reviewWitch) }}
-      </button>
-    </details>
-    <details v-if="items.length && !previewing" class="map-disclosure">
-      <summary>{{ bi(labels.exitItems) }}</summary>
-      <ul class="map-items">
+      <ul v-if="expanded" class="map-items">
         <MapItemRow
           v-for="item in items"
           :key="item.item.id"
@@ -113,6 +126,6 @@ function recorded(condition: MapExitCondition): ConditionResult {
           show-conditions
         />
       </ul>
-    </details>
+    </template>
   </article>
 </template>

@@ -5,10 +5,13 @@ import { mapRoute, nextRouteBranch, routeExits } from '../src/domain/navigation.
 import { eventsAt, eventTarget } from '../src/domain/map-events.ts'
 import { memories } from '../src/domain/catalog.ts'
 import {
+  branchTrail,
   currentActionLabel,
+  comparisonLocations,
   displayedSteps,
   exitAtPoint,
   exitInScope,
+  forkChoices,
   groupMapItems,
   inspectorNoteRole,
   inspectorItems,
@@ -20,6 +23,80 @@ const thorn = 'thorn_15'
 const kissPoint = 934
 const ordinaryRelease = 512
 const answerWitch = 405
+
+test('剃刀分岔按拿刀状态显示一次情境，操作与下一章声音对应且遵守剧透范围', () => {
+  function fork(target, level) {
+    const route = mapRoute('razor', '', target)
+    const index = route.nodes.indexOf(135)
+    return forkChoices(routeExits(route, index, level), level)
+  }
+  const unarmed = fork(135, allSpoilers)
+  assert.deepEqual(unarmed.context, ['空手进入地下室', 'Entered the basement unarmed'])
+  assert.deepEqual(
+    unarmed.choices.map(({ title, voice }) => [title[0], voice[0]]),
+    [
+      ['继续交谈', '崩坏的声音'],
+      ['靠近公主', '崩坏的声音'],
+      ['转身离开／上楼取刀', '偏执的声音'],
+    ],
+  )
+  assert.ok(unarmed.choices.every((entry) => !entry.conditions.length))
+  assert.ok(fork(135, 2).choices.every((entry) => !entry.voice))
+  const armed = fork(137, allSpoilers)
+  assert.equal(armed.context[0], '持刀进入地下室')
+  assert.equal(armed.choices[0].voice[1], 'Voice of the Stubborn')
+  assert.equal(armed.choices.find(({ exit }) => exit.option === 1036).title[0], '转身离开')
+})
+
+test('分岔预览保留到达分岔前的路线，只点亮所选箭头，不改动追踪路径', () => {
+  const route = mapRoute('thorn', 'witch', undefined, thorn)
+  const fork = nextRouteBranch(route, route.nodes.indexOf(kissPoint), -1, allSpoilers)
+  const alternative = fork.exits.find((exit) => exit.option === ordinaryRelease)
+  const preview = branchTrail(route, fork.index, alternative)
+  assert.deepEqual(preview.nodes.slice(-3), [511, ordinaryRelease, 513])
+  assert.ok(preview.arrows.includes(595))
+  assert.ok(!preview.arrows.includes(1257))
+  assert.deepEqual(route.nodes.slice(-3), [511, 935, kissPoint])
+  assert.ok(route.arrows.includes(1257))
+
+  const blade = mapRoute('razor', '', 135)
+  const index = blade.nodes.indexOf(135)
+  const options = routeExits(blade, index, allSpoilers)
+  for (const [option, arrow] of [
+    [142, 156],
+    [143, 157],
+  ]) {
+    const branch = branchTrail(
+      blade,
+      index,
+      options.find((item) => item.option === option),
+    )
+    assert.deepEqual(branch.nodes.slice(-3), [135, option, 141])
+    assert.deepEqual(branch.arrows, [...blade.arrows, arrow])
+  }
+})
+
+test('同章对照只列出可以辨别的走法，通用标注和范围外结果不参与', () => {
+  for (const point of [135, 133, 134, 137, 139, 66, 70, 68, 857]) {
+    assert.deepEqual(comparisonLocations(point, allSpoilers), [], String(point))
+  }
+  const doors = comparisonLocations(423, allSpoilers)
+  assert.deepEqual(doors, [
+    { point: 321, destination: 322, origin: 'damsel' },
+    { point: 423, destination: 422, origin: 'prisoner' },
+  ])
+  assert.deepEqual(comparisonLocations(321, allSpoilers), doors)
+  assert.deepEqual(comparisonLocations(321, 2), [])
+  assert.deepEqual(
+    comparisonLocations(321, allSpoilers, (id) => id !== 422),
+    [],
+  )
+  assert.deepEqual(comparisonLocations(59, 1), [])
+  assert.deepEqual(
+    comparisonLocations(59, 2).map((row) => row.destination),
+    [350, 28],
+  )
+})
 
 test('共用图元的攻略步骤仅在明确选中时标记为正在查看', () => {
   const key = 'clarity'

@@ -36,6 +36,7 @@ import {
   pin,
   focusAt,
   mapRoute,
+  walkMapRoute,
   locateMapGoal,
   rankRouteOccurrences,
   visible,
@@ -92,12 +93,11 @@ export interface MapActionTarget {
 export interface MapReading {
   scene?: MapActionTarget
   endpoint?: string
-  matchOrder?: string[]
   origin?: string
   stepId?: string
   visit?: number
-  branch?: number
-  option?: string
+  from?: { visit: number; origin: string }
+  trail?: string[]
   back?: { stepId: string; camera: Camera }
   manual?: boolean
 }
@@ -223,6 +223,9 @@ export const prefs: Preferences = reactive(saved.preferences)
 export const view: View = reactive(saved.view)
 export const progress: Ref<Progress> = ref(saved.progress)
 export const run: Ref<Run> = ref(saved.run)
+export const hasGameProgress: ComputedRef<boolean> = computed(
+  (): boolean => run.value.source !== 'unrecorded',
+)
 export const mobile: Ref<boolean> = ref(window.innerWidth <= BREAKPOINT)
 export const ui: Ui = reactive({
   menu: false,
@@ -361,7 +364,7 @@ export const routePlan: ComputedRef<MapRouteResult> = computed((): MapRouteResul
     action: view.track?.action,
   })
   const goalId: string | undefined = view.track?.id
-  if (!goalId) return plan
+  if (!goalId) return walkMapRoute(plan, view.mapReading.trail)
   if (!solutionInScope(goalId, prefs.level, view.origin, view.track?.action)) {
     const finishId: string = 'goal-' + goalId
     return {
@@ -656,6 +659,13 @@ export function home(): void {
     resetCamera()
   })
 }
+export function openGameProgress(): void {
+  travel((): void => {
+    view.page = 'plan'
+    view.planTab = 'currentRun'
+    view.checklist = undefined
+  })
+}
 export function page(p: Page, previewStep?: string): void {
   if (p === view.page) {
     dismiss()
@@ -784,7 +794,7 @@ export function inspect(id: number, reading: MapReading = {}): void {
   }
   const source: ListSource | undefined = ui.list ?? view.source
   travel((): void => {
-    const browsingRoute: boolean = reading.visit !== undefined || reading.branch !== undefined
+    const browsingRoute: boolean = reading.visit !== undefined
     const keep: boolean = !!view.track || !!reading.stepId || browsingRoute
     const endpoint: string | undefined =
       !view.track && browsingRoute ? stablePosition(routePlan.value.target) : undefined
@@ -797,7 +807,8 @@ export function inspect(id: number, reading: MapReading = {}): void {
     }
     const scene: MapActionTarget | undefined =
       browsingRoute && !view.track ? view.mapReading.scene : undefined
-    view.mapReading = { back, endpoint, ...(scene && { scene }), ...reading }
+    const trail: string[] | undefined = browsingRoute ? view.mapReading.trail : undefined
+    view.mapReading = { back, endpoint, trail, ...(scene && { scene }), ...reading }
     view.source = source
     view.checklist = undefined
     view.page = 'map'

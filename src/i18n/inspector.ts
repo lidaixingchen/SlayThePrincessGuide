@@ -7,11 +7,17 @@ export const inspectorText = {
   voice: ['声音说明', 'Voice notes'],
   voiceChange: ['查看声音变化', 'View the voice change'],
   viewing: ['正在查看', 'Viewing'],
-  currentFork: ['当前分岔', 'Current fork'],
-  recommended: ['推荐选项', 'Recommended choice'],
-  otherExits: ['其他出口', 'Other exits'],
-  previewExit: ['预览此出口', 'Preview this exit'],
-  backToFork: ['回看这个分岔', 'Review this fork'],
+  compareRoutes: ['对照走法', 'Compare paths'],
+  currentFork: ['接下来怎么做？', 'What will you do?'],
+  nextStep: ['下一步', 'Next step'],
+  nextChoices: ['查看接下来的选择', 'View the next choices'],
+  nextVoice: ['下一章同行', 'Next chapter'],
+  targetPath: ['目标路线', 'Path to goal'],
+  hoverChoice: ['悬浮预览，点击前进', 'Hover to preview, click to continue'],
+  tapChoice: ['轻触前进', 'Tap to continue'],
+  keyboardChoice: ['聚焦预览，回车前进', 'Focus to preview, Enter to continue'],
+  backToFork: ['返回分岔', 'Back to choices'],
+  backOneStep: ['返回上一步', 'Back one step'],
   saveBefore: ['存档时机', 'Save point'],
   previewGuide: ['在分步攻略中预览', 'Preview in the guide'],
   stepTitle: ['第 {number} 步 · {title}', 'Step {number} · {title}'],
@@ -20,19 +26,13 @@ export const inspectorText = {
   here: ['此处可核对', 'Check at this location'],
   currentTarget: ['当前目标', 'Tracked item'],
   clues: ['相关线索', 'Related clues'],
-  exitItems: ['此出口可核对', 'Check on this branch'],
+  exitItems: ['相关收集', 'Related collectibles'],
   laterDelivery: ['交付时核对', 'Check on delivery'],
   currentChoice: ['当前操作', 'Current action'],
   readoutExpected: ['路线推演', 'Route inference'],
-  readoutRecorded: ['已记录周目', 'Recorded run'],
-  currentRun: ['本轮入口', 'Entrances this run'],
+  readoutRecorded: ['游戏进度', 'Game progress'],
   seeEntries: ['查看可用入口', 'View available entrances'],
   previewParent: ['回看入口章节', 'Preview the previous chapter'],
-  generalRoute: [
-    '如需按此路线达成目标，请读取较早的存档或在另一周目尝试。',
-    'Reload an earlier save or try another run to reach the goal by this route.',
-  ],
-  openPlanner: ['在周目规划中查看', 'Open in run planner'],
   requiresOrigin: ['该目标需要从{chapter}进入。', 'This goal requires the {chapter} entrance.'],
   skippedKiss: ['直接和她一起离开小屋，跳过「亲吻她」。', 'Leave the cabin together, skipping “Kiss her.”'],
   kissPath: [
@@ -67,6 +67,24 @@ export const conditionText: Record<EventStatus, Pair> = {
 
 export const exitReturns: Record<MapExit['returnsToTarget'], Pair> = {
   yes: ['仍可到达目标', 'This route can still reach the goal'],
-  no: ['此出口会绕过目标', 'This exit bypasses the goal'],
+  no: ['会错过目标', 'This choice skips the goal'],
   unknown: ['是否能回到目标待核对', 'Return to the goal is unverified'],
+}
+
+export function branchItemsText(memories: number, achievements: number, clues: number): Pair {
+  const zh: string[] = []
+  const en: string[] = []
+  if (memories) {
+    zh.push(`${memories} 格记忆`)
+    en.push(`${memories} ${memories === 1 ? 'memory' : 'memories'}`)
+  }
+  if (achievements) {
+    zh.push(`${achievements} 项成就`)
+    en.push(`${achievements} ${achievements === 1 ? 'achievement' : 'achievements'}`)
+  }
+  if (clues) {
+    zh.push(`${clues} 条线索`)
+    en.push(`${clues} ${clues === 1 ? 'clue' : 'clues'}`)
+  }
+  return [zh.join(' · '), en.join(' · ')]
 }

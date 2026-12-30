@@ -1,18 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { FocusedAction, Target } from '../state.ts'
 import type { ComputedRef, Ref } from 'vue'
 import { chapter, isStory, saveText } from '../domain/catalog.ts'
 import type { Chapter, Pair, Step, Tier } from '../domain/catalog.ts'
-import { eventPoint, eventsForExit, eventTarget } from '../domain/map-events.ts'
-import type { EventEntry, EventQuery, MapEvent } from '../domain/map-events.ts'
+import { eventPoint, eventTarget } from '../domain/map-events.ts'
+import type { EventEntry, MapEvent } from '../domain/map-events.ts'
 import { mapNote } from '../domain/map-notes.ts'
 import type { MapNote } from '../domain/map-notes.ts'
-import type { PathVisit } from '../domain/map-path.ts'
-import { positionArrow, positionIndex, stablePosition } from '../domain/map-positions.ts'
-import type { PositionBranch } from '../domain/map-positions.ts'
-import { mapRoute, rankRouteOccurrences, visible } from '../domain/navigation.ts'
-import type { MapExit, MapRouteResult, MapStepLocation } from '../domain/navigation.ts'
+import { mapLinksFrom, visible } from '../domain/navigation.ts'
+import type { MapExit, MapStepLocation } from '../domain/navigation.ts'
 import { entryOptions, runStatus } from '../domain/planner.ts'
 import type { EntryAvailability } from '../domain/planner.ts'
 import type { ReadingMode } from '../domain/reading.ts'
@@ -21,31 +18,37 @@ import type { GoalRunCondition } from '../domain/collection.ts'
 import { replayText, sceneText } from '../i18n/album.ts'
 import { conditionText, inspectorText as labels } from '../i18n/inspector.ts'
 import { noteText } from '../i18n/map-notes.ts'
-import { entryReasonText, plannerStatus, runConditionText } from '../i18n/planner.ts'
+import { plannerLabels, plannerStatus, runConditionText } from '../i18n/planner.ts'
+import { entryHint, entryLabel } from '../game-progress.ts'
 import { readText as read } from '../i18n/reading.ts'
 import { walkLabels as walk } from '../i18n/walk.ts'
 import { logo } from '../media.ts'
-import { eventReadable, readablePoint, readableRoutePoint } from '../map/access.ts'
-import { branchQuery, exitItems, here } from '../map/collection.ts'
+import { readablePoint } from '../map/access.ts'
+import { exitItems, here } from '../map/collection.ts'
 import {
+  comparisonLocations,
+  choicePrompt,
   currentActionLabel,
   displayedSteps,
-  exitAtPoint,
+  forkChoices,
   groupMapItems,
   inspectorItems,
   inspectorNoteRole,
+  thornReleaseContext,
 } from '../map/inspector.ts'
-import type { DisplayedStep, ExitPreview } from '../map/inspector.ts'
+import type { ComparisonLocation, DisplayedStep, ExitReading, ForkChoices } from '../map/inspector.ts'
 import {
+  arrival,
+  arrowChoice,
+  backToChoice,
   continueFromMap,
+  enterBranch,
   exits,
   finishOnMap,
   focusKey,
   focusOrigin,
   following,
   followingPoint,
-  previewedExit,
-  previewExit,
   resumeRoute,
   saveHere,
   stepPoint,
@@ -60,11 +63,13 @@ import {
   trace,
   goal,
   goalLabel,
+  hasGameProgress,
   inspect,
   localName,
   mapStepId,
   moveToStep,
   nodeTitle,
+  openGameProgress,
   page,
   prefs,
   preview,
@@ -84,13 +89,29 @@ import Glyph from './Glyph.vue'
 import MapActionDetail from './MapActionDetail.vue'
 import MapActionPicker from './MapActionPicker.vue'
 import MapExitCard from './MapExitCard.vue'
+import MapExitConditions from './MapExitConditions.vue'
+import MapThornReview from './MapThornReview.vue'
 import MapItemRow from './MapItemRow.vue'
 import MapNotes from './MapNotes.vue'
 import ToolButton from './ToolButton.vue'
 import WalkEntry from './WalkEntry.vue'
 
-defineEmits<{ fit: [] }>()
+const emit: (event: 'highlight', option: number | undefined) => void = defineEmits<{
+  highlight: [option: number | undefined]
+}>()
 const revealed: Ref<boolean> = ref(false)
+const pointed: Ref<number | undefined> = ref()
+const focused: Ref<number | undefined> = ref()
+function focusChoice(option: number | undefined): void {
+  if (option !== undefined) pointed.value = undefined
+  focused.value = option
+}
+function clearHighlight(): void {
+  pointed.value = undefined
+  focused.value = undefined
+}
+onMounted((): void => window.addEventListener('blur', clearHighlight))
+onUnmounted((): void => window.removeEventListener('blur', clearHighlight))
 watch(
   [
     (): ReadingMode => reading.mode,
@@ -101,6 +122,7 @@ watch(
   ],
   (): void => {
     revealed.value = false
+    clearHighlight()
   },
 )
 const showRoute: ComputedRef<boolean> = computed((): boolean => reading.mode === 'full' || revealed.value)
@@ -132,61 +154,54 @@ const replayStage: ComputedRef<ReplayStage | undefined> = computed((): ReplaySta
     ? { name: 'finale', point: scene.point }
     : { name: 'delivery', point: scene.finale }
 })
-const same: ComputedRef<number[]> = computed((): number[] => {
-  if (!selected.value || hasNote.value) return []
-  // 切换同名位置时沿用首次查询的顺序，避免跨章后重新排序又跳回首项。
-  const matches: number[] = view.mapReading.matchOrder
-    ? view.mapReading.matchOrder
-        .map(positionIndex)
-        .filter((point: number | undefined): point is number => point !== undefined)
-    : rankRouteOccurrences(selected.value.n, view.key, view.origin, prefs.level, routePlan.value)
-  return matches.filter(readablePoint)
+const comparisons: ComputedRef<ComparisonLocation[]> = computed((): ComparisonLocation[] =>
+  showRoute.value ? comparisonLocations(view.focus, prefs.level, readablePoint) : [],
+)
+const atRoute: ComputedRef<boolean> = computed((): boolean => visitIndex.value >= 0)
+const previousChoice: ComputedRef<ExitReading | undefined> = computed(
+  (): ExitReading | undefined => arrowChoice.value ?? arrival.value,
+)
+const thornReview: ComputedRef<number | undefined> = computed((): number | undefined => {
+  const read: ExitReading | undefined = previousChoice.value
+  if (!read) return
+  const thorn: ReturnType<typeof thornReleaseContext> = thornReleaseContext(
+    read.source.point,
+    read.exit,
+    prefs.level,
+  )
+  if (thorn?.skipsKiss) return thorn.review
 })
-const occurrence: ComputedRef<number> = computed((): number => same.value.indexOf(view.focus))
-function cycle(by: -1 | 1): void {
-  const list: number[] = same.value
-  inspect(list[(occurrence.value + by + list.length) % list.length]!, {
-    matchOrder: list.map((point: number): string => stablePosition(point)!),
+const fork: ComputedRef<ForkChoices> = computed(
+  (): ForkChoices => forkChoices(arrowChoice.value ? [arrowChoice.value.exit] : exits.value, prefs.level),
+)
+const highlightedChoice: ComputedRef<number | undefined> = computed((): number | undefined =>
+  showRoute.value ? (pointed.value ?? focused.value) : undefined,
+)
+watch(highlightedChoice, (option: number | undefined): void => emit('highlight', option))
+function focusAfterNavigation(selector: string): void {
+  void nextTick((): void => {
+    const target: HTMLElement | null = document.querySelector<HTMLElement>('.inspector ' + selector)
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'nearest' })
   })
 }
-const atRoute: ComputedRef<boolean> = computed((): boolean => visitIndex.value >= 0)
-const tracedPreview: ComputedRef<ExitPreview | undefined> = computed((): ExitPreview | undefined => {
-  const index: number | undefined = view.mapReading.branch
-  const exit: MapExit | undefined = previewedExit.value
-  if (index !== undefined && exit) {
-    const source: PathVisit | undefined = routePlan.value.visits[index]
-    if (source) return { index, exit, source }
-  }
-  const read: ExitPreview | undefined = exitAtPoint(routePlan.value, view.focus, prefs.level, {
-    allowed: readableRoutePoint,
-  })
-  if (read) return read
-})
-const exitPreview: ComputedRef<ExitPreview | undefined> = computed((): ExitPreview | undefined => {
-  if (tracedPreview.value) return tracedPreview.value
-  const branches: readonly PositionBranch[] = positionArrow(view.focus)?.edges ?? []
-  for (const branch of branches) {
-    const route: MapRouteResult = mapRoute(focusKey.value, focusOrigin.value, branch.from)
-    const read: ExitPreview | undefined = exitAtPoint(route, view.focus, prefs.level, {
-      allowed: readableRoutePoint,
-    })
-    if (read) return read
-  }
-})
-function backToFork(read: ExitPreview): void {
-  inspect(read.source.point, tracedPreview.value ? { visit: read.index } : {})
+function openChoice(exit: MapExit, keyboard: boolean): void {
+  clearHighlight()
+  enterBranch(exit)
+  if (keyboard) focusAfterNavigation('.inspector-head h2')
+}
+function backToFork(read: ExitReading): void {
+  backToChoice(read)
+  focusAfterNavigation(`[data-exit="${read.exit.option}"] .map-exit-content`)
 }
 const recommended: ComputedRef<MapExit | undefined> = computed((): MapExit | undefined =>
   trackedClue.value || !atRoute.value
     ? undefined
     : exits.value.find((exit: MapExit): boolean => exit.recommended),
 )
-const alternatives: ComputedRef<MapExit[]> = computed((): MapExit[] =>
-  exits.value.filter((exit: MapExit): boolean => exit !== recommended.value),
-)
 const currentChoice: ComputedRef<string | undefined> = computed((): string | undefined => {
   if (reading.mode !== 'first' || showRoute.value || trackedClue.value) return
-  const label: Pair | undefined = currentActionLabel(exitPreview.value?.exit ?? recommended.value)
+  const label: Pair | undefined = currentActionLabel(arrowChoice.value?.exit ?? recommended.value)
   if (label) return bi(label)
 })
 const localSave: ComputedRef<Pair | undefined> = computed((): Pair | undefined => {
@@ -255,24 +270,14 @@ function finishHere(): void {
   finishOnMap()
 }
 
-const previewItems: ComputedRef<EventEntry[]> = computed((): EventEntry[] => {
-  const reading: ExitPreview | undefined = exitPreview.value
-  if (!reading) return []
-  const { exit, source }: ExitPreview = reading
-  const query: EventQuery = branchQuery(exit.outcome, focusOrigin.value)
+const siteItems: ComputedRef<EventEntry[]> = computed((): EventEntry[] => {
+  const read: ExitReading | undefined = previousChoice.value
   const items: Map<string, EventEntry> = new Map(
     here.value.map((item: EventEntry): [string, EventEntry] => [item.item.id, item]),
   )
-  for (const graphic of exit.arrows) {
-    for (const item of eventsForExit([source.point, exit.destination, graphic], query)) {
-      if (eventReadable(item.item)) items.set(item.item.id, item)
-    }
-  }
-  return [...items.values()]
+  if (read) for (const item of exitItems(read.exit)) items.set(item.item.id, item)
+  return inspectorItems([...items.values()], view.track?.id, trackedEvent.value)
 })
-const siteItems: ComputedRef<EventEntry[]> = computed((): EventEntry[] =>
-  inspectorItems(exitPreview.value ? previewItems.value : here.value, view.track?.id, trackedEvent.value),
-)
 function visibleExitItems(exit: MapExit): EventEntry[] {
   return inspectorItems(exitItems(exit), view.track?.id, trackedEvent.value)
 }
@@ -295,11 +300,6 @@ const sharedConditions: ComputedRef<readonly Pair[]> = computed((): readonly Pai
     return []
   return first.conditions.slice(1)
 })
-const singleExit: ComputedRef<MapExit | undefined> = computed((): MapExit | undefined =>
-  !exitPreview.value && !recommended.value && alternatives.value.length === 1
-    ? alternatives.value[0]
-    : undefined,
-)
 const verifiedCount: ComputedRef<number> = computed(
   (): number =>
     siteItems.value.filter(
@@ -332,7 +332,7 @@ const fixedOrigin: ComputedRef<string> = computed((): string => {
   return 'origin' in item ? item.origin : ''
 })
 const entrances: ComputedRef<EntryAvailability[]> = computed((): EntryAvailability[] =>
-  isStory(focusKey.value) ? [] : entryOptions(run.value, focusKey.value),
+  isStory(focusKey.value) || !hasGameProgress.value ? [] : entryOptions(run.value, focusKey.value),
 )
 const currentEntry: ComputedRef<EntryAvailability | undefined> = computed(
   (): EntryAvailability | undefined =>
@@ -342,7 +342,7 @@ const currentEntry: ComputedRef<EntryAvailability | undefined> = computed(
 )
 const runCondition: ComputedRef<GoalRunCondition | undefined> = computed(
   (): GoalRunCondition | undefined => {
-    if (view.track?.kind === 'memory' || view.track?.kind === 'achievement')
+    if (hasGameProgress.value && (view.track?.kind === 'memory' || view.track?.kind === 'achievement'))
       return targetRunCondition(run.value, { kind: view.track.kind, id: view.track.id })
   },
 )
@@ -359,7 +359,19 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
 <template>
   <section v-if="selected && noteRole" class="inspector scrollable" :aria-label="bi(labels.details)">
     <header>
-      <span>{{ bi(labels.details) }}</span>
+      <button
+        v-if="previousChoice && showRoute"
+        type="button"
+        class="small-link"
+        data-back-fork
+        @click="backToFork(previousChoice)"
+      >
+        <Glyph name="left" :size="15" />
+        {{
+          bi(mapLinksFrom(previousChoice.source.point).length > 1 ? labels.backToFork : labels.backOneStep)
+        }}
+      </button>
+      <span v-else>{{ bi(labels.details) }}</span>
       <ToolButton icon="close" :label="t('close')" @click="view.inspect = false" />
     </header>
 
@@ -368,14 +380,40 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
     </div>
     <div v-else class="inspector-head">
       <img v-if="reading.mode === 'full'" :src="logo(focusKey)" alt="" />
-      <h2>{{ localName(focusKey) }}</h2>
+      <h2 tabindex="-1">{{ localName(focusKey) }}</h2>
       <p v-if="focusOrigin">{{ t('from') }} {{ localName(focusOrigin) }}</p>
       <div
-        v-if="!hasNote && selected.n !== location.anchor && (!focusedAction || !showRoute)"
+        v-if="
+          !hasNote &&
+          selected.n !== location.anchor &&
+          (!focusedAction || !showRoute) &&
+          !(showRoute && (arrowChoice || choicePrompt(view.focus)))
+        "
         class="focus-name"
       >
         <strong>{{ nodeTitle(view.focus) }}</strong>
       </div>
+      <details v-if="comparisons.length" class="map-comparison map-disclosure">
+        <summary>{{ bi(labels.compareRoutes) }}</summary>
+        <template v-for="row in comparisons" :key="row.point">
+          <div v-if="row.point === view.focus" aria-current="location">
+            <span>{{ bi(labels.viewing) }}</span>
+            <span v-if="row.origin">{{ localName(row.origin) }} → </span>{{ nodeTitle(row.destination) }}
+          </div>
+          <button
+            v-else
+            type="button"
+            class="small-link"
+            @click="inspect(row.point, { origin: row.origin })"
+          >
+            <span
+              ><template v-if="row.origin">{{ localName(row.origin) }} → </template
+              >{{ nodeTitle(row.destination) }}</span
+            >
+            <Glyph name="right" :size="15" />
+          </button>
+        </template>
+      </details>
       <button
         v-if="view.track && groupedItems.current && (!focusedAction || !showRoute)"
         type="button"
@@ -446,14 +484,14 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
       >
     </p>
 
-    <MapNotes v-if="hasNote && !exitPreview" :point="view.focus" @locate="inspect" />
+    <MapNotes v-if="hasNote && !arrowChoice" :point="view.focus" @locate="inspect" />
 
     <template v-if="!noteOnly">
       <button
         v-if="
           reading.mode !== 'full' &&
           (focusedAction ||
-            exitPreview ||
+            arrowChoice ||
             exits.length ||
             shownSteps.length ||
             siteItems.length ||
@@ -473,21 +511,38 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
         <strong>{{ currentChoice }}</strong>
       </section>
 
-      <section v-if="showRoute && exitPreview" class="map-inspector-block">
-        <h3>{{ bi(walk.browsing) }}</h3>
-        <MapExitCard
-          :exit="exitPreview.exit"
-          :source="exitPreview.source.point"
-          :origin="focusOrigin"
-          :items="siteItems"
-          :at-route="!!tracedPreview && !trackedClue"
-          previewing
-        />
-        <button type="button" class="small-link" @click="backToFork(exitPreview)">
-          <Glyph name="left" :size="15" /> {{ bi(labels.backToFork) }}
-        </button>
+      <MapThornReview v-if="showRoute && thornReview !== undefined" :point="thornReview" />
+      <section v-if="showRoute && fork.choices.length" class="map-inspector-block">
+        <h3 class="map-fork-heading">
+          <span>{{
+            bi(fork.context ?? (fork.choices.length === 1 ? labels.nextStep : labels.currentFork))
+          }}</span>
+          <small v-if="focused !== undefined && pointed === undefined">{{
+            bi(labels.keyboardChoice)
+          }}</small>
+          <template v-else>
+            <small class="map-hover-hint">{{ bi(labels.hoverChoice) }}</small>
+            <small class="map-touch-hint">{{ bi(labels.tapChoice) }}</small>
+          </template>
+        </h3>
+        <p v-if="fork.hint" class="map-fork-hint">{{ bi(fork.hint) }}</p>
+        <MapExitConditions :conditions="fork.shared" />
+        <div class="map-exits">
+          <MapExitCard
+            v-for="choice in fork.choices"
+            :key="choice.exit.option"
+            :class="{ 'is-highlighted': highlightedChoice === choice.exit.option }"
+            :choice="choice"
+            :origin="focusOrigin"
+            :items="arrowChoice ? [] : visibleExitItems(choice.exit)"
+            :at-route="!trackedClue && (arrowChoice ? arrowChoice.route === routePlan : atRoute)"
+            @point="pointed = $event"
+            @focus-option="focusChoice"
+            @choose="openChoice"
+          />
+        </div>
         <details
-          v-if="hasNote"
+          v-if="arrowChoice && hasNote"
           class="map-disclosure"
           :class="{ 'map-exit-voice': note?.kind === 'voice' }"
         >
@@ -496,47 +551,9 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
         </details>
       </section>
 
-      <section
-        v-else-if="showRoute && !singleExit && (recommended || alternatives.length)"
-        class="map-inspector-block"
-      >
-        <h3>{{ bi(alternatives.length ? labels.currentFork : labels.recommended) }}</h3>
-        <p v-if="recommended && alternatives.length" class="map-inspector-subhead">
-          {{ bi(labels.recommended) }}
-        </p>
-        <MapExitCard
-          v-if="recommended"
-          :exit="recommended"
-          :source="view.focus"
-          :origin="focusOrigin"
-          :items="visibleExitItems(recommended)"
-          :at-route="atRoute"
-          @preview="previewExit"
-        />
-        <h4 v-if="alternatives.length" class="map-inspector-subhead">{{ bi(labels.otherExits) }}</h4>
-        <div v-if="alternatives.length" class="map-exits">
-          <MapExitCard
-            v-for="exit in alternatives"
-            :key="exit.option"
-            :exit="exit"
-            :source="view.focus"
-            :origin="focusOrigin"
-            :items="visibleExitItems(exit)"
-            :at-route="atRoute && !trackedClue"
-            @preview="previewExit"
-          />
-        </div>
-      </section>
-
-      <div v-if="same.length > 1" class="occurrences">
-        <ToolButton :label="t('priorMatch')" icon="left" :size="17" @click="cycle(-1)" />
-        <span>{{ t('sameLabel') }} · {{ occurrence + 1 }} / {{ same.length }}</span>
-        <ToolButton :label="t('nextMatch')" icon="right" :size="17" @click="cycle(1)" />
-      </div>
-
       <section v-if="showRoute && siteItems.length" class="map-inspector-block">
         <h3>
-          {{ bi(exitPreview ? labels.exitItems : labels.here) }}
+          {{ bi(arrowChoice ? labels.exitItems : labels.here) }}
           <small v-if="verifiedCount">{{ verifiedCount }}</small>
         </h3>
         <button
@@ -581,14 +598,6 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
         </button>
       </section>
 
-      <button
-        v-if="showRoute && singleExit"
-        type="button"
-        class="small-link map-next-location"
-        @click="previewExit(singleExit)"
-      >
-        <Glyph name="forward" :size="16" />{{ bi(labels.previewExit) }} · {{ bi(singleExit.label) }}
-      </button>
       <section v-if="showRoute && shownSteps.length" class="map-inspector-block map-inspector-steps">
         <h3>{{ t('routeSteps') }}</h3>
         <p v-if="localSteps.length > 1 && !currentStep">{{ bi(labels.pickStep) }}</p>
@@ -665,13 +674,14 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
         v-if="showRoute && (entrances.length || runCondition || routeWarning)"
         class="map-inspector-block"
       >
-        <h3>{{ bi(labels.currentRun) }}</h3>
-        <p>{{ bi(plannerStatus[runStatus(run)]) }}</p>
+        <h3>
+          {{ bi(entrances.length || runCondition ? plannerStatus[runStatus(run)] : labels.targetPath) }}
+        </h3>
         <p v-if="currentEntry" :data-entry-state="currentEntry.state">
-          {{ localName(currentEntry.origin) }} · {{ bi(entryReasonText(currentEntry.reason)) }}
+          {{ entryHint(currentEntry) }}
         </p>
         <p v-if="runCondition" :data-entry-state="runCondition.state">
-          {{ bi(runConditionText(runCondition)) }}
+          {{ bi(runConditionText(runCondition, hasGameProgress)) }}
         </p>
         <p v-if="routeWarning" role="status">{{ bi(routeWarning) }}</p>
         <ul v-if="routePlan.blocked?.conditions.length" class="map-conditions">
@@ -688,17 +698,19 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
         >
           <Glyph name="locate" :size="15" /> {{ bi(labels.reviewCondition) }}
         </button>
-        <template v-if="currentEntry?.state === 'blocked' || runCondition?.state === 'conflict'">
-          <p v-if="!trackedClue">{{ bi(labels.generalRoute) }}</p>
-          <button class="small-link" type="button" @click="page('plan')">
-            <Glyph name="plan" :size="15" /> {{ bi(labels.openPlanner) }}
-          </button>
-        </template>
+        <button
+          v-if="currentEntry?.state === 'blocked' || runCondition?.state === 'conflict'"
+          class="small-link"
+          type="button"
+          @click="openGameProgress"
+        >
+          <Glyph name="plan" :size="15" /> {{ bi(plannerLabels.viewProgress) }}
+        </button>
         <details v-if="entrances.length > 1" class="map-disclosure">
           <summary>{{ bi(labels.seeEntries) }}</summary>
           <ul class="map-conditions">
             <li v-for="entry in entrances" :key="entry.origin" :data-entry-state="entry.state">
-              {{ localName(entry.origin) }} · {{ bi(entryReasonText(entry.reason)) }}
+              {{ entryLabel(entry) }}
               <small v-if="fixedOrigin && entry.origin !== fixedOrigin">
                 {{ bi(labels.requiresOrigin).replace('{chapter}', localName(fixedOrigin)) }}
               </small>

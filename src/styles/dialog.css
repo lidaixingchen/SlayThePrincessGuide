@@ -161,6 +161,11 @@ body:has(dialog[open]) {
 .relation-save {
   gap: 6px;
 }
+.preview-via {
+  margin-block: 0.4em;
+  color: var(--muted);
+  font-size: 0.94em;
+}
 .preview-entry,
 .preview-counter,
 .preview-sites > li,
@@ -204,7 +209,7 @@ body:has(dialog[open]) {
   margin-block-start: 8px;
   padding-block-start: 8px;
 }
-.preview-sites [data-action-condition] {
+.preview-sites .preview-action-condition {
   display: block;
 }
 .preview-sites,

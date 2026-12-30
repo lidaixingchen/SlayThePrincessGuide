@@ -20,16 +20,18 @@ interface AlbumLabels {
   clue: Pair
   note: Pair
   sourceEntry: Pair
-  seePlans: Pair
+  chapterPath: Pair
   galleryChecklist: Pair
   galleryComplete: Pair
   missingInScopeDone: Pair
   endingsChecklist: Pair
   endingsUnavailable: Pair
   endingAvailable: Pair
+  endingPossible: Pair
   endingLater: Pair
   emptyReturns: Pair
   knownCount: Pair
+  missingReturns: Pair
   nextThreshold: Pair
   undo: Pair
 }
@@ -51,8 +53,8 @@ export const albumLabels: AlbumLabels = {
   alternative: ['另一种走法', 'Alternative action'],
   clue: ['附近场景', 'Nearby scene'],
   note: ['相关标注', 'Map note'],
-  sourceEntry: ['路线入口', 'Route entrance'],
-  seePlans: ['在周目规划中查看', 'View in run planner'],
+  sourceEntry: ['从哪一章进入', 'Enter from'],
+  chapterPath: ['从「{from}」进入「{to}」。', 'Reach {to} from {from}.'],
   galleryChecklist: ['记忆缺项清单', 'Missing memories checklist'],
   galleryComplete: [
     '记忆已经集齐，可在游戏中核对成就后单独标记。',
@@ -64,10 +66,15 @@ export const albumLabels: AlbumLabels = {
     '当前剧透范围内没有可显示的结局。',
     'No endings are visible within the current spoiler range.',
   ],
-  endingAvailable: ['本轮可达', 'Reachable this run'],
+  endingAvailable: ['这次游戏可达', 'Reachable this playthrough'],
+  endingPossible: ['可能达成', 'May be reachable'],
   endingLater: ['以后周目', 'Future run'],
   emptyReturns: ['累计空手返回', 'Empty-handed returns'],
-  knownCount: ['本轮已知次数', 'Known count this run'],
+  knownCount: ['这次游戏', 'This playthrough'],
+  missingReturns: [
+    '存档没有记录空手返回的次数。',
+    'This save does not show how often you returned empty-handed.',
+  ],
   nextThreshold: ['下一门槛', 'Next milestone'],
   undo: ['本次收集变更', 'Recent collection changes'],
 }
@@ -80,10 +87,9 @@ export const relationLabels: Record<EventRelation, Pair> = {
   clue: ['待核对的线索', 'Leads to verify'],
 }
 
-export const eventStatusLabels: Record<EventStatus, Pair> = {
+export const eventStatusLabels: Record<Exclude<EventStatus, 'unknown'>, Pair> = {
   satisfied: ['已知条件满足', 'Known requirements met'],
   conflict: ['当前条件冲突', 'Current requirements conflict'],
-  unknown: ['条件待核对', 'Requirements to verify'],
 }
 
 export const replayText = {

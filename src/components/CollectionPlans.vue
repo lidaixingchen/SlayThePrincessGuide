@@ -12,11 +12,13 @@ import { logo } from '../media.ts'
 import { planCollection, stages } from '../domain/collection.ts'
 import type { Stage, ChecklistGroup, ChecklistGoal, GroupGoal } from '../domain/collection.ts'
 import type { EntryAvailability } from '../domain/planner.ts'
-import { plannerLabels, entryReasonText, runConditionText } from '../i18n/planner.ts'
+import { plannerLabels, runConditionText } from '../i18n/planner.ts'
+import { entryLabel, entryHint } from '../game-progress.ts'
 import {
   t,
   bi,
   run,
+  hasGameProgress,
   progress,
   prefs,
   view,
@@ -52,10 +54,18 @@ const label = (item: GroupGoal, key: string): string =>
       : goalLabel(item)
 const groupKey = (group: ChecklistGroup): string => group.key + '/' + group.origin
 const groupHeading = (stage: Stage): string =>
-  stage === 'unknown' ? bi(plannerLabels.verifyEntries) : t(stage === 'later' ? 'nextRuns' : stage)
+  stage === 'unknown'
+    ? bi(hasGameProgress.value ? plannerLabels.verifyEntries : plannerLabels.byChapter)
+    : t(stage === 'later' ? 'nextRuns' : stage)
 function rememberGroup(group: ChecklistGroup, event: Event): void {
   if ((event.currentTarget as HTMLDetailsElement).open) openGroups.add(groupKey(group))
   else openGroups.delete(groupKey(group))
+}
+function groupHint(group: ChecklistGroup): string | undefined {
+  const entry: EntryAvailability | undefined = group.items[0]?.entries.find(
+    (candidate: EntryAvailability): boolean => candidate.origin === (group.origin || group.key),
+  )
+  if (entry && entry.state !== 'open') return entryHint(entry)
 }
 function selectedEntry(item: ChecklistGoal, group: ChecklistGroup): EntryAvailability | undefined {
   const chosen: string | undefined = view.planOrigins[item.id]
@@ -101,6 +111,7 @@ function openTarget(item: ChecklistGoal, group: ChecklistGroup, tracking: boolea
         ><Glyph name="down" :size="16" />
       </summary>
       <div class="collection-content">
+        <p v-if="groupHint(g)" class="fine">{{ groupHint(g) }}</p>
         <p class="fine" v-if="prefs.reading.mode === 'full'">
           <Glyph name="bookmark" :size="15" /> {{ bi(saveText(g.key, g.origin, prefs.level)) }}
         </p>
@@ -124,7 +135,7 @@ function openTarget(item: ChecklistGoal, group: ChecklistGroup, tracking: boolea
                 @change="rememberOrigin(item, $event)"
               >
                 <option v-for="entry in item.entries" :key="entry.origin" :value="entry.origin">
-                  {{ localName(entry.origin) }} · {{ bi(entryReasonText(entry.reason)) }}
+                  {{ entryLabel(entry) }}
                 </option>
               </select>
               <button
@@ -137,14 +148,11 @@ function openTarget(item: ChecklistGoal, group: ChecklistGroup, tracking: boolea
                 <Glyph name="map" :size="15" />
               </button>
             </div>
-            <small v-if="item.entries.length === 1 && item.entries[0]?.state !== 'open'">
-              {{ bi(entryReasonText(item.entries[0]!.reason)) }}
-            </small>
             <small
               v-if="item.condition && prefs.reading.mode === 'full'"
-              :data-condition="item.condition.state"
+              :data-condition="hasGameProgress ? item.condition.state : undefined"
             >
-              {{ bi(runConditionText(item.condition)) }}
+              {{ bi(runConditionText(item.condition, hasGameProgress)) }}
             </small>
           </li>
         </ul>

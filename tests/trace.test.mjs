@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { nextTick } from 'vue'
-import { search, vertices } from '../src/domain/navigation.ts'
+import { mapLinksFrom, originAt, search, vertices } from '../src/domain/navigation.ts'
+import { stablePosition } from '../src/domain/map-positions.ts'
+import { mapChoicePaths } from '../tools/map-forks.mjs'
 
 const saved = new Map()
 const frames = []
@@ -139,8 +141,9 @@ test('回到跟随位置恢复镜头，小窗推进后改为定位最新步骤',
   tracking.visitBranch(previous)
   assert.equal(view.focus, 511)
   assert.equal(tracking.exits.value.find((e) => e.option === 512).returnsToTarget, 'no')
-  tracking.previewExit(tracking.exits.value.find((e) => e.option === 512))
-  assert.equal(view.focus, 512)
+  tracking.enterBranch(tracking.exits.value.find((e) => e.option === 512))
+  assert.equal(view.focus, 513)
+  assert.deepEqual(view.mapReading.trail.slice(-2), [vertices[512].id, vertices[513].id])
   assert.equal(view.track.id, 'thorn_15')
   tracking.resumeRoute()
   assert.deepEqual(view.camera, remembered)
@@ -282,7 +285,7 @@ test('从分步攻略查看另一处后切回原页，选择具体步骤才打�
   assert.equal(view.walkReading.previewId, steps.value[2].id)
 })
 
-test('独立浏览的分岔往返保留原终点和顺序，出口预览也可返回', async () => {
+test('分岔悬浮高亮保留原终点，选定走法后直接前进并可返回', async () => {
   const tracking = await import('../src/map/tracking.ts')
   state.level(4)
   state.closeTrace()
@@ -295,10 +298,168 @@ test('独立浏览的分岔往返保留原终点和顺序，出口预览也可�
   tracking.visitBranch(earlier)
   assert.equal(tracking.afterBranch.value.point, 511)
   tracking.visitBranch(tracking.afterBranch.value)
-  tracking.previewExit(tracking.exits.value.find((exit) => exit.option === 512))
-  assert.equal(tracking.beforeBranch.value.point, 511)
+  const exit = tracking.exits.value.find((exit) => exit.option === 512)
+  const count = frames.length
+  assert.deepEqual(tracking.branchHighlight(exit.option).route.nodes.slice(-3), [511, 512, 513])
+  assert.equal(view.focus, 511)
+  assert.equal(frames.length, count)
   assert.equal(state.routePlan.value.target, 934)
+  tracking.enterBranch(exit)
+  assert.equal(view.focus, 513)
+  assert.equal(frames.length, count + 1)
+  assert.equal(tracking.beforeBranch.value.point, 511)
+  assert.equal(state.routePlan.value.target, 513)
+  assert.equal(tracking.arrival.value.source.point, 511)
+  tracking.backToChoice(tracking.arrival.value)
+  assert.equal(view.focus, 511)
   assert.equal(view.track, null)
+})
+
+test('全图每条可选路线悬浮保留位置，一次前进与高亮走法一致，返回时保持原有顺序', async () => {
+  const tracking = await import('../src/map/tracking.ts')
+  const { exitAtPoint } = await import('../src/map/inspector.ts')
+  prefs.reading.mode = 'full'
+  state.level(4)
+  state.closeTrace()
+  const options = () => tracking.exits.value.map((exit) => exit.option)
+  const key = (point, exit) => [point, exit.option, exit.destination].join('/')
+  const expected = new Set(vertices.flatMap((_, p) => mapLinksFrom(p).map((link) => key(p, link))))
+  const checked = new Set()
+  for (const path of mapChoicePaths()) {
+    const point = path.at(-1)
+    const previous = path.findLast((id) => vertices[id].key !== vertices[point].key)
+    const origin = originAt(point, vertices[previous]?.key)
+    inspect(point, { origin, trail: path.map(stablePosition) })
+    const before = options()
+    assert.ok(before.length, String(point))
+    for (const exit of tracking.exits.value) {
+      const id = key(point, exit)
+      const count = frames.length
+      const preview = tracking.branchHighlight(exit.option)
+      if (exit.option !== exit.destination) {
+        const marked = exitAtPoint(state.routePlan.value, exit.option, prefs.level)
+        assert.equal(marked?.source.point, point, id)
+        assert.equal(marked.exit.destination, exit.destination, id)
+      }
+      assert.equal(preview.route.nodes.at(-1), exit.destination, id)
+      assert.equal(view.focus, point, id)
+      assert.equal(frames.length, count, id)
+      tracking.enterBranch(exit)
+      assert.equal(view.focus, exit.destination, id)
+      assert.equal(frames.length, count + 1, id)
+      assert.deepEqual(state.currentTrail.value.nodes, preview.route.nodes, id)
+      const arrival = tracking.arrival.value
+      assert.equal(arrival?.exit.option, exit.option, id)
+      assert.equal(arrival.source.point, point, id)
+      assert.equal(tracking.arrowChoice.value, undefined, id)
+      tracking.backToChoice(arrival)
+      assert.equal(view.focus, point, id)
+      assert.deepEqual(state.currentTrail.value.nodes, path, id)
+      assert.equal(tracking.focusOrigin.value, origin, id)
+      assert.deepEqual(options(), before, id)
+      checked.add(id)
+    }
+  }
+  assert.deepEqual(checked, expected)
+})
+
+test('从地图直接打开每个选项标注，在适用的周目中点击一次就到达后续地点', async () => {
+  const tracking = await import('../src/map/tracking.ts')
+  const { LAST_EMPTY, record, startRun } = await import('../src/domain/planner.ts')
+  prefs.reading.mode = 'full'
+  state.level(4)
+  state.closeTrace()
+  const saved = state.run.value
+  const pending = new Set()
+  for (const source of vertices.keys()) {
+    for (const { option, destination } of mapLinksFrom(source)) {
+      if (option !== destination) pending.add(option)
+    }
+  }
+  try {
+    const afterWild = record(startRun(), 'wild-joined', 'witch')
+    const emptyEnding = { ...startRun(), empty: LAST_EMPTY }
+    for (const run of [startRun(), afterWild, emptyEnding]) {
+      state.run.value = run
+      for (const point of pending) {
+        inspect(point, { origin: originAt(point) })
+        const choice = tracking.arrowChoice.value
+        if (!choice) continue
+        assert.equal(choice.exit.option, point)
+        tracking.enterBranch(choice.exit)
+        assert.equal(view.focus, choice.exit.destination, String(point))
+        assert.equal(tracking.arrival.value?.exit.option, point)
+        pending.delete(point)
+      }
+    }
+    assert.deepEqual([...pending], [])
+  } finally {
+    state.run.value = saved
+  }
+})
+
+test('亡灵的离开卡片一次进入是否离开的分岔，沿用梦魇入口', async () => {
+  const tracking = await import('../src/map/tracking.ts')
+  state.closeTrace()
+  inspect(210, { origin: 'nightmare' })
+  const count = frames.length
+  tracking.enterBranch(tracking.exits.value[0])
+  assert.equal(view.focus, 488)
+  assert.equal(frames.length, count + 1)
+  assert.equal(tracking.focusOrigin.value, 'nightmare')
+  assert.deepEqual(
+    tracking.exits.value.map((x) => x.option),
+    [490, 491],
+  )
+  tracking.enterBranch(tracking.exits.value.find((e) => e.option === 491))
+  assert.equal(view.focus, 492)
+  assert.deepEqual(state.currentTrail.value.nodes.slice(-4), [210, 488, 491, 492])
+  tracking.backToChoice(tracking.arrival.value)
+  assert.equal(view.focus, 488)
+  assert.equal(tracking.focusOrigin.value, 'nightmare')
+})
+
+test('剃刀两条同终点路线按所选箭头前进，返回后能换走法', async () => {
+  const tracking = await import('../src/map/tracking.ts')
+  state.closeTrace()
+  inspect(135)
+  for (const option of [143, 142]) {
+    const exit = tracking.exits.value.find((e) => e.option === option)
+    tracking.enterBranch(exit)
+    assert.equal(view.focus, 141)
+    assert.deepEqual(state.currentTrail.value.nodes.slice(-3), [135, option, 141])
+    assert.equal(tracking.arrival.value.exit.option, option)
+    tracking.backToChoice(tracking.arrival.value)
+    assert.equal(view.focus, 135)
+  }
+})
+
+test('追踪愤怒时改选死去再返回，仍能在当次搏斗中选择站起来', async () => {
+  const tracking = await import('../src/map/tracking.ts')
+  prefs.reading.mode = 'full'
+  state.level(4)
+  trace({ kind: 'memory', id: 'fury_1', origin: 'adversary' })
+  const fight = 373
+  const stand = 375
+  const die = 374
+  const visits = state.routePlan.value.nodes.flatMap((point, index) => (point === fight ? [index] : []))
+  assert.ok(visits.length > 1)
+  for (const visit of visits.slice(0, -1)) {
+    inspect(fight, { visit })
+    const alternate = tracking.exits.value.find((exit) => exit.option === die)
+    tracking.enterBranch(alternate)
+    assert.equal(view.focus, alternate.destination)
+    tracking.backToChoice(tracking.arrival.value)
+    assert.equal(tracking.visitIndex.value, visit)
+    assert.deepEqual(
+      tracking.exits.value.map((exit) => exit.option),
+      [stand, die],
+    )
+    assert.equal(view.track.id, 'fury_1')
+    tracking.enterBranch(tracking.exits.value[0])
+    assert.equal(tracking.arrival.value.index, visit)
+  }
+  state.closeTrace()
 })
 
 test('明确冲突的终局条件标出读档原因，保留通用走法的两个出口', async () => {
@@ -525,7 +686,9 @@ test('从独立操作位置回看分岔和出口，按该操作的必经点重�
   assert.equal(view.mapReading.scene?.action, 'razor-flirt-armed')
   assert.deepEqual(state.routePlan.value.nodes, path.nodes)
   assert.equal(state.focusedAction.value, undefined)
-  tracking.previewExit(tracking.exits.value.find((exit) => exit.recommended))
+  const chosen = tracking.exits.value.find((exit) => exit.recommended)
+  tracking.enterBranch(chosen)
+  assert.equal(view.focus, chosen.destination)
   assert.equal(view.mapReading.scene?.action, 'razor-flirt-armed')
   assert.deepEqual(state.routePlan.value.nodes, path.nodes)
   inspect(150)

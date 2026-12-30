@@ -1,0 +1,183 @@
+{
+  "comparisons": [
+    ["b1x2vxioTAwWBoZHVmWZF", "vhzVV6llSZgl3upSH-IhC"],
+    ["BwP6zhSBskN0d5BG_CL5J", "V1_Lpt0N55NsQfIKKECzK"],
+    ["mWZ_TO8fiGEOBb3shV65v", "QP2By_6z6uZqMD8g_bDgi"],
+    ["JeNyFDUWViYcMOGKKxOng", "iGKiC6Gk98WtUPbaaRAGr"],
+    ["sq6SFZaJKH8vGpi_6S9_p", "ZD3xlCgsSlKN_nSJxiofo"]
+  ],
+  "choices": {
+    "CV6s8oVLMWfxV5B_dPjRY": {
+      "title": [
+        "追问到第三次简化，在地下室提议留下",
+        "Keep asking until she simplifies three times, then suggest staying downstairs"
+      ]
+    },
+    "GGr5cQoLx6rDPLF5UF5NP": {
+      "title": ["在楼上提议一起生活，坚持留下", "Suggest living together upstairs and insist on staying"]
+    },
+    "X6muGQJx0oghiDkW158Pi": {
+      "title": ["继续交谈", "Keep talking"]
+    },
+    "J4zifVbWVJSmtAhinVNyc": {
+      "title": ["靠近公主", "Approach the Princess"]
+    },
+    "l6fRPbBHrP48TDz7ge0lO": {
+      "title": ["转身离开／上楼取刀", "Turn and leave / Go retrieve the knife upstairs"]
+    },
+    "FD1v6WGFq0dcy61gnLSIL": {
+      "title": ["送公主上路", "Slay the Princess"]
+    },
+    "T4FYPnaCuY4I5a8xxk1ew": {
+      "title": ["转身离开", "Turn and leave"]
+    },
+    "sM78WghOzVbFAk6-QZi4j": {
+      "title": ["靠近公主", "Approach the Princess"]
+    },
+    "b_ZRGhFSIbTeISMx7EVmK": {
+      "title": ["初遇公主时", "When you first meet the Princess"]
+    },
+    "vRHEHcHZRXF_uZpbEjFA7": {
+      "title": ["与公主交谈时", "During your conversation with the Princess"]
+    },
+    "KofrtLa1DbFiKqQewyNxv": {
+      "title": ["告诉她你没有带刀", "Tell her you came without the blade"]
+    },
+    "PZUdGu6E3pLmS08d2ge_y": {
+      "title": ["继续探究其他话题", "Explore other topics"]
+    },
+    "RSwHm4mCEak7qDQ2jwT8U": {
+      "title": ["没能取得她的信任", "She doesn’t trust you"]
+    },
+    "lpknF7VKU0nhjTNZhLTgd": {
+      "title": ["所有声音到齐，手中无刀", "All voices present, unarmed"]
+    },
+    "PJHMz_ueB1gXeWq5M_yPL": {
+      "title": ["所有声音到齐，手中有刀", "All voices present, blade in hand"]
+    },
+    "DJAkfREi9dbamLHsmQkDg": {
+      "title": ["引她出去（怀疑同行）", "Lure her out (with the Skeptic)"]
+    },
+    "tNW-n3DPO9lCDjGukiKro": {
+      "title": ["引她出去（固执同行）", "Lure her out (with the Stubborn)"]
+    },
+    "LsUV-4lBJ5_jIyzW55egD": {
+      "title": ["空手进入地下室", "Enter the basement unarmed"]
+    },
+    "F6ynykibDNPp4ACA2dWlB": {
+      "title": ["继续下楼", "Continue downstairs"]
+    },
+    "-FjSaC1CgD1Q0HYUsgpZb": {
+      "title": ["继续回应她", "Continue the conversation"]
+    },
+    "QBw_aP7iueodG4LaNlvlH": {
+      "title": ["再次选择活下去", "Choose to survive again"]
+    },
+    "eoxkuYkJZ_qCWD4J0wjZH": {
+      "title": ["“你已经掉进我的陷阱里了。”", "“You've fallen right into my trap.”"]
+    },
+    "AopBwhbp6c5Dn6W6J2-jc": {
+      "title": ["拒绝战斗，起身后拿刀逃跑", "Refuse to fight, get up, grab the blade and run"]
+    },
+    "in29O0kUjyGMQw4GyNaIF": {
+      "title": ["问接下来做什么", "Ask what to do next"]
+    },
+    "0KOGhFFtlU0cqOTWUTQgY": {
+      "title": ["问她想要什么，再送她上路", "Ask what she wants, then slay her"]
+    },
+    "lv4GLVLhnSLnDdxUFVeOL": {
+      "title": ["问她想做什么", "Ask what she wants to do"]
+    },
+    "OZsIe7T-opiCeV3UxSFAw": {
+      "title": ["在交谈中选「再近一点」", "Choose “Step closer” during the conversation"]
+    },
+    "Cb1Sl4IA9qLkBYK0_Mk2p": {
+      "title": ["带她离开地下室", "Leave the basement with her"]
+    },
+    "pQ0bbK-N0H9ro1LWlEgkJ": {
+      "title": ["打开门，带她离开小屋", "Open the door and leave the cabin with her"]
+    },
+    "aJr1DMJoVx3iUTSfZr4Z3": {
+      "title": ["用刀杀死她和自己（空手时先拿刀）", "Slay her and yourself (take the blade if needed)"]
+    },
+    "OWNVds0Mu5yxlab4I4GDI": {
+      "title": ["带她上楼，准备离开小屋", "Go upstairs with her to leave the cabin"]
+    },
+    "uQ01sR-a-GwI5XLB22ySi": {
+      "title": ["累计六次空手返回", "Return empty-handed six times"]
+    },
+    "A0RwZYKedJRH0NYn8GYFA": {
+      "title": ["拿起刀", "Take the blade"]
+    },
+    "Ufnk19vftp08BEgB0c_qD": {
+      "title": ["空手进入地下室", "Enter the basement unarmed"]
+    },
+    "H53fXc1Bx5pBLE6_VCsqS": {
+      "title": ["保留手中的刀", "Keep the blade"]
+    },
+    "Es04TvdqOWodHpljskIP2": {
+      "title": ["前往小屋", "Proceed to the cabin"]
+    },
+    "prisoner-descend": {
+      "title": ["带刀下楼", "Enter the basement with the blade"]
+    },
+    "-xJeStgIovTY3sFyiEtBm": {
+      "title": ["留在这里，决定是否拿刀", "Stay and decide whether to take the blade"]
+    },
+    "UmquTEC5HwkPR3loP75qz": {
+      "title": ["先问逆反第三种办法，再逃跑", "Ask the Contrarian about a third option, then flee"]
+    },
+    "RLzA3Q2-anjFPTe7cCTSL": {
+      "title": ["拿起刀，冲向虚无", "Take the blade and charge into oblivion"]
+    },
+    "d9KKurXtRjcOW1u6lqEHe": {
+      "title": ["拿起刀，接受你的命运", "Take the blade and embrace your destiny"]
+    },
+    "bZgOdUbfca1U9N8Dd-nxb": {
+      "title": ["不拿刀", "Leave the blade"]
+    },
+    "meV_Kux9CZS6QDSV4ytPv": {
+      "title": ["和她一起离开小屋", "Leave the cabin with her"]
+    },
+    "zFrFRHjsYDRkpagVr9Gxt": {
+      "title": ["告诉她你很痛，或默默承受", "Tell her she is hurting you or suffer in silence"]
+    },
+    "apotheosis-challenged": {
+      "title": ["继续面对公主", "Face the Princess"]
+    }
+  },
+  "choiceCaption": 19,
+  "voices": {
+    "byCondition": {
+      "razorVoice": "L6ZYRUX6UZhkvXMPjTfpt",
+      "happyVoice": "gGVS_6ebeEwAGPZxsCBj-",
+      "needleVoice": "r-5EUurBxs0fKyYwaXEPC",
+      "denVoice": "SIw5pJ27GByJU6x33RnMX",
+      "thornVoice": "1jSTAFkUoThzct0b8ZvDm"
+    },
+    "byName": {
+      "broken": "tower",
+      "paranoid": "nightmare",
+      "stubborn": "adversary",
+      "cheated": "razor",
+      "smitten": "damsel",
+      "hunted": "beast",
+      "opportunist": "witch",
+      "skeptic": "prisoner"
+    }
+  },
+  "contexts": {
+    "z6vtQRhVgWi1bLcyfPE2D": {
+      "condition": "razorSecondChapterBlade",
+      "on": ["持刀进入地下室", "Entered the basement with the blade"],
+      "off": ["空手进入地下室", "Entered the basement unarmed"]
+    },
+    "cHML6krSXoTHtPtBuAdAj": {
+      "title": ["回到先前的选择", "Return to the previous choice"],
+      "hint": [
+        "「把公主留在地下室里」选项已消失。",
+        "“Leave the Princess in the basement” is no longer available."
+      ]
+    }
+  }
+}

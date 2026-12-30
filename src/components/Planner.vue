@@ -56,17 +56,23 @@ import type {
   ActiveRoute,
   EntryAvailability,
 } from '../domain/planner.ts'
-import { plannerLabels, plannerStatus, entryReasonText } from '../i18n/planner.ts'
+import { plannerLabels, plannerStatus } from '../i18n/planner.ts'
+import { entryHint, entryLabel } from '../game-progress.ts'
 import {
   t,
   bi,
   prefs,
   run,
+  hasGameProgress,
+  hasBack,
+  historyStep,
   view,
   localName,
   progress,
   preview,
   level,
+  openModal,
+  page,
   openReference,
   uiText,
   showGroup,
@@ -122,7 +128,6 @@ const undo: ComputedRef<RunEdit | null> = computed((): RunEdit | null =>
   savedEdit.value?.after === run.value ? savedEdit.value : null,
 )
 const completed: ComputedRef<Forecast> = computed((): Forecast => forecast(run.value))
-const canRecord: ComputedRef<boolean> = computed((): boolean => runStatus(run.value) !== 'unrecorded')
 const status: ComputedRef<Status> = computed((): Status => canUse(run.value, source.value, entry.value))
 const availability: ComputedRef<EntryAvailability> = computed(
   (): EntryAvailability => entryAvailability(run.value, source.value, entry.value),
@@ -186,11 +191,11 @@ function reset(): void {
   else confirm.value = true
 }
 function recordPicked(): void {
-  if (canRecord.value && status.value === 'open' && option.value)
+  if (hasGameProgress.value && status.value === 'open' && option.value)
     replace(record(run.value, option.value.id, source.value))
 }
 function fromEmpty(): void {
-  if (canRecord.value && emptyStatus.value === 'open')
+  if (hasGameProgress.value && emptyStatus.value === 'open')
     replace(reserve(run.value, source.value, entry.value))
 }
 function remove(i: number): void {
@@ -220,7 +225,7 @@ function chooseSuggestion(suggestion: Suggestion): void {
   picked.value = suggestion.id
 }
 function changeCruel(event: Event): void {
-  if (!canRecord.value) return
+  if (!hasGameProgress.value) return
   const choice: string = (event.currentTarget as HTMLSelectElement).value
   replace(setCruelReplies(run.value, choice === '' ? null : Number(choice)))
 }
@@ -245,7 +250,7 @@ function slotInfo(s: Slot): void {
   else if (prefs.reading.mode === 'full') showGroup(s.key, 'guide', s.origin)
 }
 const chapterAvailability = (key: string): string =>
-  bi(entryReasonText(entryAvailability(run.value, source.value, key).reason))
+  entryLabel(entryAvailability(run.value, source.value, key), key)
 const slotOriginLabel = (slot: Slot): string =>
   slot.origin ? localName(slot.origin) : bi(plannerLabels.unknownOrigin)
 watch(
@@ -291,11 +296,33 @@ watch(
         {{ t(tab) }}
       </button>
     </div>
-    <template v-if="view.planTab === 'currentRun'">
+    <section v-if="view.planTab === 'currentRun' && !hasGameProgress" class="progress-setup">
+      <div class="line-heading">
+        <h2 data-run-status="unrecorded">{{ bi(plannerStatus.unrecorded) }}</h2>
+        <button class="small-link" @click="openReference('endingRules')">{{ t('endingRules') }}</button>
+      </div>
+      <p>{{ bi(plannerLabels.startToRecord) }}</p>
+      <div class="row-opts">
+        <button class="action ink" @click="reset">
+          <Glyph name="bookmark" :size="17" />{{
+            bi(confirm ? plannerLabels.confirmStart : plannerLabels.newGame)
+          }}
+        </button>
+        <button v-if="confirm" class="small-link" @click="confirm = false">{{ t('cancel') }}</button>
+        <button v-else class="action" @click="openModal('progress')">
+          <Glyph name="upload" :size="17" />{{ bi(plannerLabels.importGame) }}
+        </button>
+        <button v-if="!confirm" class="small-link" @click="hasBack ? historyStep(-1) : page('map')">
+          {{ bi(plannerLabels.backToGuide) }} <Glyph name="right" :size="14" />
+        </button>
+      </div>
+      <p class="fine">{{ bi(plannerLabels.localOnly) }}</p>
+    </section>
+    <template v-else-if="view.planTab === 'currentRun'">
       <div class="plan-top">
         <div>
           <strong :data-run-status="runStatus(run)">{{ bi(plannerStatus[runStatus(run)]) }}</strong>
-          <p class="fine">{{ bi(canRecord ? plannerLabels.currentNote : plannerLabels.startToRecord) }}</p>
+          <p class="fine">{{ bi(plannerLabels.currentNote) }}</p>
         </div>
         <div class="row-opts">
           <button v-if="undo" class="small-link" @click="restore">
@@ -390,7 +417,7 @@ watch(
                 >{{ t('chapter')
                 }}<select v-model="entry" data-pick="chapter" @change="chooseEntry">
                   <option v-for="g in targets" :key="g.key" :value="g.key">
-                    {{ bi(g.title) }} · {{ chapterAvailability(g.key) }}
+                    {{ chapterAvailability(g.key) }}
                   </option>
                 </select></label
               >
@@ -413,7 +440,7 @@ watch(
               <button
                 class="action ink"
                 data-deliver
-                :disabled="!canRecord || status !== 'open' || !option"
+                :disabled="status !== 'open' || !option"
                 @click="recordPicked"
               >
                 <Glyph name="plus" :size="17" />{{ t(status === 'open' ? 'addVessel' : status) }}
@@ -421,7 +448,7 @@ watch(
               <button
                 class="action"
                 data-return
-                :disabled="!canRecord || emptyStatus !== 'open'"
+                :disabled="emptyStatus !== 'open'"
                 :title="t(emptyStatus)"
                 @click="fromEmpty"
               >
@@ -429,7 +456,7 @@ watch(
               </button>
             </div>
             <p v-if="availability.state === 'unknown'" class="fine" data-entry-availability="unknown">
-              {{ bi(entryReasonText(availability.reason)) }}
+              {{ entryHint(availability) }}
             </p>
             <p class="restriction" v-if="emptyStatus !== 'open'">{{ t(emptyStatus) }}</p>
           </template>
@@ -447,7 +474,7 @@ watch(
           <p v-else-if="run.slots.length && completed.eligible" class="red fine">{{ t('redReady') }}</p>
           <label class="mirror-setting"
             >{{ t('mirror')
-            }}<select :value="cruel ?? ''" :disabled="!canRecord" data-pick="cruel" @change="changeCruel">
+            }}<select :value="cruel ?? ''" data-pick="cruel" @change="changeCruel">
               <option value="">{{ bi(plannerLabels.unknownCount) }}</option>
               <option v-for="n in mirrors" :key="n" :value="n">{{ n }}</option>
             </select></label
@@ -521,7 +548,9 @@ watch(
               >
                 <strong>{{ localName(n.key) }}</strong
                 ><small>{{ localName(n.origin) }} · {{ bi(n.title) }}</small>
-                <small>{{ bi(entryReasonText(entryAvailability(run, n.origin, n.key).reason)) }}</small>
+                <small v-if="entryAvailability(run, n.origin, n.key).state !== 'open'">{{
+                  entryHint(entryAvailability(run, n.origin, n.key))
+                }}</small>
               </button>
               <ToolButton
                 :label="bi(plannerLabels.selectDelivery) + ' · ' + localName(n.key)"

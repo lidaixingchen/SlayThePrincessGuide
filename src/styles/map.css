@@ -213,15 +213,6 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.occurrences {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 13px;
-  color: var(--muted);
-  background: var(--washed);
-  margin-bottom: 10px;
-}
 .inspector .row-opts {
   margin-top: 10px;
   gap: 7px;

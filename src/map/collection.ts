@@ -5,9 +5,9 @@ import type { EventEntry, EventQuery, MapEvent } from '../domain/map-events.ts'
 import { deliveryCount } from '../domain/planner.ts'
 import type { MapExit } from '../domain/navigation.ts'
 import type { MapConditions } from '../domain/map-path.ts'
-import { view, prefs, run, progress, routePlan } from '../state.ts'
+import { view, prefs, run, progress, hasGameProgress } from '../state.ts'
 import { eventReadable, readablePoint } from './access.ts'
-import { visitIndex, focusKey, focusOrigin, previewedExit } from './tracking.ts'
+import { currentConditions, focusKey, focusOrigin } from './tracking.ts'
 
 export function collectionQuery(origin?: string): EventQuery {
   return {
@@ -16,14 +16,12 @@ export function collectionQuery(origin?: string): EventQuery {
     progress: progress.value,
     cruelReplies: run.value.cruel ?? undefined,
     emptyReturns: run.value.empty ?? undefined,
-    deliveries: run.value.source === 'unrecorded' ? undefined : deliveryCount(run.value),
-    firstVessel:
-      run.value.source !== 'unrecorded' && !run.value.unresolvedSlots ? run.value.slots[0]?.key : undefined,
+    deliveries: hasGameProgress.value ? deliveryCount(run.value) : undefined,
+    firstVessel: hasGameProgress.value && !run.value.unresolvedSlots ? run.value.slots[0]?.key : undefined,
   }
 }
 export function branchQuery(
-  conditions: MapConditions | undefined = previewedExit.value?.outcome ??
-    routePlan.value.visits[visitIndex.value]?.conditions,
+  conditions: MapConditions | undefined = currentConditions.value,
   origin?: string,
 ): EventQuery {
   const query: EventQuery = collectionQuery(origin)
@@ -67,7 +65,7 @@ export function exitItems(exit: MapExit): EventEntry[] {
   const entries: Map<string, EventEntry> = new Map()
   const query: EventQuery = branchQuery(exit.outcome)
   for (const arrow of exit.arrows) {
-    for (const entry of eventsForExit([view.focus, exit.destination, arrow], query)) {
+    for (const entry of eventsForExit([exit.source, exit.destination, arrow], query)) {
       if (allowed(entry)) entries.set(entry.item.id, entry)
     }
   }
