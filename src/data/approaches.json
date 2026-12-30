@@ -497,20 +497,20 @@
         "scene": "damsel",
         "anchor": 56,
         "text": [
-          "继续追问，使她简化三次。在地下室提议留下，即可带怀疑之声进入下一章。",
+          "继续追问，直到她第三次简化。在地下室提议留下，让怀疑的声音同行。",
           "Keep asking until she has simplified three times. Propose staying downstairs to bring the Skeptic into the next chapter."
         ]
       },
       {
         "id": "happy-enter-with-skeptic",
         "title": [
-          "怀疑之声加入",
+          "怀疑的声音加入",
           "The Skeptic joins"
         ],
         "scene": "happy",
         "anchor": 61,
         "text": [
-          "继续到从此过上幸福的生活，怀疑之声加入。",
+          "进入「从此过上幸福的生活」，怀疑的声音加入。",
           "Continue to Happily Ever After with the Skeptic."
         ],
         "saveBefore": [
@@ -558,13 +558,13 @@
       {
         "id": "happy-enter-with-opportunist",
         "title": [
-          "投机者之声加入",
+          "投机者的声音加入",
           "The Opportunist joins"
         ],
         "scene": "happy",
         "anchor": 61,
         "text": [
-          "进入从此过上幸福的生活，投机者之声加入。",
+          "进入「从此过上幸福的生活」，投机者的声音加入。",
           "Enter Happily Ever After with the Opportunist."
         ],
         "saveBefore": [

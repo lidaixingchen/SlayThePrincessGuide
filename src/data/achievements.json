@@ -2312,8 +2312,8 @@
       "Win a game with the help of a manipulative voice."
     ],
     "goal": [
-      "和少女到楼上后坚持留下一起生活，带投机者进入。提议玩游戏，听从他的建议获胜。",
-      "Insist on staying together upstairs with the Damsel. Bring the Opportunist, suggest a game and follow his advice to win."
+      "和少女上楼后坚持留下，让投机者的声音同行。吃饭或拒绝款待后，问她接下来做什么。你们会一起玩游戏，你会自动获胜。",
+      "Insist on staying with the Damsel upstairs to bring the Opportunist. Eat or refuse her hospitality, then ask what to do next. You automatically win the game you play together."
     ],
     "cell": "happy_5",
     "grants": "happily_ever_after.rpy:1118",

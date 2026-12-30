@@ -4813,10 +4813,10 @@
         "grants": "damsel_1_encounter.rpy:1489",
         "source": 438,
         "translation": 787,
-        "anchor": 60,
+        "anchor": 484,
         "goal": [
-          "向她提议留下。可以在楼上坚持一起生活，进入下一章。",
-          "Ask her to stay. Insist on living together upstairs and enter the next chapter."
+          "和少女上楼后坚持一起留下。也可以在地下室追问她的愿望，等她第三次简化后提议留下。两条路都能解锁这格记忆。",
+          "Insist on staying together upstairs, or keep asking what she wants in the basement and suggest staying after she simplifies for the third time. Both paths unlock this memory."
         ],
         "target": "happy",
         "origin": "",
@@ -9317,10 +9317,10 @@
         "grants": "happily_ever_after.rpy:1215",
         "source": 563,
         "translation": 1511,
-        "anchor": 351,
+        "anchor": 68,
         "goal": [
-          "和少女到楼上后坚持留下一起生活，带投机者进入。提议玩游戏，听从他的建议获胜。",
-          "Insist on staying together upstairs with the Damsel. Bring the Opportunist, suggest a game and follow his advice to win."
+          "和少女上楼后坚持留下，让投机者的声音同行。吃饭或拒绝款待后，问她接下来做什么。赢下游戏后，继续看完这段剧情。",
+          "Insist on staying with the Damsel upstairs to bring the Opportunist. Eat or refuse her hospitality, then ask what to do next. After winning, continue to the end of the scene."
         ],
         "target": "happy",
         "origin": "",

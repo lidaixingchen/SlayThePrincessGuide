@@ -22,7 +22,7 @@
     ],
     [
       "4ykBvXnzvexgwPAzifim7",
-      "kLGYYCVcCHOYfs8-y4hik"
+      "A0RwZYKedJRH0NYn8GYFA"
     ],
     [
       "-qCJLa9JTXZfRTaVmBLD7",
@@ -34,7 +34,7 @@
     ],
     [
       "iUh-aa7EBY_-pSkaf1mnK",
-      "kLGYYCVcCHOYfs8-y4hik"
+      "Ufnk19vftp08BEgB0c_qD"
     ],
     [
       "Nyk0MRmqqhk1XvBRBMMXR",
@@ -486,7 +486,7 @@
     ],
     [
       "W6MnZ_-zlMmOCosCAgD7a",
-      "YtqWrbNiA7Y5HN13N4tko"
+      "in29O0kUjyGMQw4GyNaIF"
     ],
     [
       "P9ifHkA_lp0zeuyNgb2qK",
@@ -682,7 +682,7 @@
     ],
     [
       "iKP0ccI-hHel70FahdNCS",
-      "Pw20gmrGbeXNTMDJusG2w"
+      "razor-keep-blade"
     ],
     [
       "svJlAf9KYZTRwabm3c3Ns",
@@ -1542,7 +1542,7 @@
     ],
     [
       "C_c9T7neVnL4h82TzLgQz",
-      "Es04TvdqOWodHpljskIP2"
+      "prisoner-descend"
     ],
     [
       "8NBxpmwUYZMhklylVjlQa",
@@ -2590,7 +2590,7 @@
     ],
     [
       "EAMNH3i5Hklj5BCrQZHKJ",
-      "JfnHNZEUWQCYGcETXsjPZ"
+      "uQ01sR-a-GwI5XLB22ySi"
     ],
     [
       "RRLAWeJ2RdyneZ_L0BVss",
@@ -2966,7 +2966,7 @@
     ],
     [
       "x8M1_F7bzOgn1l3crkFUd",
-      "PuoWNfp7NKGCphyfWISgM"
+      "ke3PeOxQhCZ0g0OdKJquA"
     ],
     [
       "OIwltdhqlPZREzCYB11Zz",
@@ -4254,7 +4254,7 @@
     ],
     [
       "iEE-McP6aptDeMGPb_3HH",
-      "pTs5oiXLK7CakgHlkFoDN"
+      "apotheosis-challenged"
     ],
     [
       "xPs9blNwZ4oBXTESWh5eY",
@@ -4286,7 +4286,7 @@
     ],
     [
       "1Kmqvq9irdszYpOj61-fi",
-      "Epzb3Hv9QS7EUm2Xqxc_i"
+      "afbMfDrLTU9bzED-qHWEe"
     ],
     [
       "N_syQmJj04LlUQG5hPvk1",
@@ -5082,11 +5082,11 @@
     ],
     [
       "q1YiTrXiQNUxW9OMK1oWY",
-      "Epzb3Hv9QS7EUm2Xqxc_i"
+      "Mr_n6f1ZUKWpz1C_ABr2s"
     ],
     [
       "qBvDpXQ4t2JmwL2bA-Xmm",
-      "CrnToXarcsl9ozmI0Sz-e"
+      "Q_nLcEcns02rMs9Dz2bc6"
     ],
     [
       "HhIREaoBAFKGDlt2i4BC4",
@@ -5126,7 +5126,7 @@
     ],
     [
       "SIazgNbYHX4aUeycBsnoU",
-      "YZmF1GKQ4i4wK-N1rDnKD"
+      "HEPeOKBpaZVF_KwZ83asV"
     ],
     [
       "IU1P8HpzoAml3DJSr87PC",
@@ -5502,7 +5502,7 @@
     ],
     [
       "E7Y4mg0vAYQt0THpWtNiA",
-      "SXBFtSsG1Mi6TmIErFswA"
+      "beast-heart-blade"
     ],
     [
       "jtd6ydgW2hgpm4kemq9IE",
@@ -5771,6 +5771,18 @@
     [
       "beast-wounded-stubborn",
       "beast-counter-after-wild"
+    ],
+    [
+      "needle-armed-skeptic-route",
+      "needle-armed-skeptic"
+    ],
+    [
+      "adversary-run-take",
+      "adversary-upstairs-take"
+    ],
+    [
+      "adversary-run-leave",
+      "adversary-upstairs-leave"
     ]
   ],
   "arrows": {
@@ -6177,7 +6189,23 @@
     "opening-drop-after-fear": "YUIgmROkWgYYcaCTpKFzS",
     "beast-counter-again": "5-_0r9yFx45Y2QFyr6pxk",
     "KTkGQA381jaxt_2Tqka6d": "GK2WtSeEcZ6sbNmZIcjGL",
-    "beast-counter-after-wild": "beast-wounded-stubborn"
+    "beast-counter-after-wild": "beast-wounded-stubborn",
+    "needle-armed-skeptic": "needle-armed-skeptic-route",
+    "razor-keep-blade": "iKP0ccI-hHel70FahdNCS",
+    "beast-heart-blade": "E7Y4mg0vAYQt0THpWtNiA",
+    "ke3PeOxQhCZ0g0OdKJquA": "x8M1_F7bzOgn1l3crkFUd",
+    "adversary-upstairs-take": "adversary-run-take",
+    "adversary-upstairs-leave": "adversary-run-leave",
+    "A0RwZYKedJRH0NYn8GYFA": "4ykBvXnzvexgwPAzifim7",
+    "Ufnk19vftp08BEgB0c_qD": "iUh-aa7EBY_-pSkaf1mnK",
+    "in29O0kUjyGMQw4GyNaIF": "W6MnZ_-zlMmOCosCAgD7a",
+    "uQ01sR-a-GwI5XLB22ySi": "EAMNH3i5Hklj5BCrQZHKJ",
+    "afbMfDrLTU9bzED-qHWEe": "1Kmqvq9irdszYpOj61-fi",
+    "Mr_n6f1ZUKWpz1C_ABr2s": "q1YiTrXiQNUxW9OMK1oWY",
+    "Q_nLcEcns02rMs9Dz2bc6": "qBvDpXQ4t2JmwL2bA-Xmm",
+    "HEPeOKBpaZVF_KwZ83asV": "SIazgNbYHX4aUeycBsnoU",
+    "prisoner-descend": "C_c9T7neVnL4h82TzLgQz",
+    "apotheosis-challenged": "iEE-McP6aptDeMGPb_3HH"
   },
   "stars": {
     "TZZXteXlUJGou2WQS19J1": [
@@ -6997,6 +7025,48 @@
     "9rgfI8iZEm3j4i88Hl6nR": {
       "type": "option",
       "align": "right"
+    },
+    "beast-heart-blade": {
+      "type": "option"
+    },
+    "ke3PeOxQhCZ0g0OdKJquA": {
+      "type": "option"
+    },
+    "adversary-upstairs-take": {
+      "type": "option"
+    },
+    "adversary-upstairs-leave": {
+      "type": "option"
+    },
+    "A0RwZYKedJRH0NYn8GYFA": {
+      "type": "option"
+    },
+    "Ufnk19vftp08BEgB0c_qD": {
+      "type": "option"
+    },
+    "in29O0kUjyGMQw4GyNaIF": {
+      "type": "option"
+    },
+    "uQ01sR-a-GwI5XLB22ySi": {
+      "type": "option"
+    },
+    "afbMfDrLTU9bzED-qHWEe": {
+      "type": "option"
+    },
+    "Mr_n6f1ZUKWpz1C_ABr2s": {
+      "type": "option"
+    },
+    "Q_nLcEcns02rMs9Dz2bc6": {
+      "type": "option"
+    },
+    "HEPeOKBpaZVF_KwZ83asV": {
+      "type": "option"
+    },
+    "prisoner-descend": {
+      "type": "option"
+    },
+    "apotheosis-challenged": {
+      "type": "option"
     }
   },
   "masks": [

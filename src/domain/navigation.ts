@@ -180,6 +180,13 @@ export function originAt(id: number, preferred: string = ''): string {
     (v: Variant): boolean => arcPath(fromGroup(key, v.origin), id).nodes.length > 0,
   )
   if (reachable.length === 1) return reachable[0]!.origin
+  if (reachable.length > 1) {
+    // 共享章节的两条线可能先汇合，再按入口条件分开。
+    const possible: Variant[] = reachable.filter((v: Variant): boolean =>
+      mapRoute(key, v.origin, id).nodes.includes(id),
+    )
+    if (possible.length === 1) return possible[0]!.origin
+  }
   const evidence: Achievement | undefined = awards.find(
     (a: Achievement): boolean => a.key === key && a.anchor === vertices[id]!.n && !!a.origin,
   )
@@ -302,7 +309,7 @@ interface GoalPath {
   ref: string
 }
 
-interface MapLink {
+export interface MapLink {
   option: number
   destination: number
   segments: PathEdge[]
@@ -339,6 +346,24 @@ const gameplay: Map<number, PathEdge[]> = new Map()
 const incoming: Map<number, PathEdge[]> = new Map()
 const exits: Map<number, MapLink[]> = new Map()
 const annotations: Map<number, number[]> = new Map()
+export function mapLinksFrom(point: number): readonly MapLink[] {
+  return exits.get(point) ?? []
+}
+
+// 同一段选项文字可以连接多个分岔，沿可行走的入边确定它属于哪些选择。
+export function mapOptionSources(point: number): number[] {
+  const sources: number[] = []
+  for (const { from } of incoming.get(point) ?? []) {
+    if (
+      mapLinksFrom(from).some(
+        (link: MapLink): boolean => link.option === point && link.destination !== point,
+      )
+    )
+      sources.push(from)
+  }
+  return sources
+}
+
 function addMapLink(source: number, destination: number, arrow: number, labels: number[]): void {
   const tags: number[] = labels.filter(
     (point: number): boolean => point !== source && point !== destination,
@@ -419,6 +444,17 @@ function firstRouteBlock(path: PathResult | undefined): MapRouteBlock | undefine
 }
 
 const chapterPaths: Map<string, MapRouteResult> = new Map()
+
+function routeStart(key: string, target: number | undefined, goal: string): number {
+  if (target !== undefined && !goal && gameplay.has(target)) {
+    const inbound: PathEdge[] | undefined = incoming.get(target)
+    // 独立场景从自身展开。重开后的第一章从长终之寂接入。
+    if (!inbound) return target
+    if (key === START && inbound.every((edge: PathEdge): boolean => vertices[edge.from]!.key === BETWEEN))
+      return ORIGIN
+  }
+  return key === BETWEEN || key === FINALE ? ORIGIN : OPENING
+}
 export function mapRoute(
   key: string,
   origin: string = '',
@@ -440,7 +476,7 @@ export function mapRoute(
   if (cached) return cached
 
   const gate: number = fromGroup(key, entry.origin)
-  const from: number = key === BETWEEN || key === FINALE ? ORIGIN : OPENING
+  const from: number = routeStart(key, target, goal)
   const site: MapEvent | undefined = eventTarget(goal, entry.origin, undefined, options.action)
   const picked: number | undefined = target ?? eventPoint(site)
   const stages: Set<string> = new Set([vertices[from]!.key, key, entry.origin])
@@ -587,13 +623,62 @@ export interface MapExitCondition extends PathRequirement {
   recorded?: ConditionResult
 }
 
+// 汇合点有多种来路。按实际经过的稳定位置重放条件，沿用此处对应的章节和步骤。
+export function walkMapRoute(route: MapRouteResult, trail?: readonly string[]): MapRouteResult {
+  if (!trail?.length || trail.at(-1) !== vertices[route.target]?.id) return route
+  const { plan }: MapRouteResult = route
+  const nodes: number[] = trail.map(mapPoint)
+  const segments: PathEdge[] = []
+  const visits: PathVisit[] = [
+    advancePathVisit(plan, { point: nodes[0]!, next: 0, conditions: route.visits[0]?.conditions ?? {} }),
+  ]
+  for (const point of nodes.slice(1)) {
+    const visit: PathVisit = visits.at(-1)!
+    const edge: PathEdge | undefined = plan.graph
+      .get(visit.point)
+      ?.find((item: PathEdge): boolean => item.to === point)
+    if (
+      !edge ||
+      edge.rule?.requires?.some(
+        (q: PathRequirement): boolean => checkRequirement(visit.conditions, q) === 'conflict',
+      )
+    )
+      return route
+    segments.push(edge)
+    visits.push(
+      advancePathVisit(plan, {
+        point,
+        next: visit.next,
+        conditions: applyPathRule(visit.conditions, edge.rule),
+      }),
+    )
+  }
+  const waypoints: PathWaypoint[] = plan.waypoints.slice(0, visits.at(-1)!.next)
+  return {
+    ...route,
+    nodes,
+    visits,
+    segments,
+    plan: { ...plan, waypoints },
+    arrows: segments
+      .map((edge: PathEdge): number => edge.arrow)
+      .filter(
+        (arrow: number, index: number, all: number[]): boolean => arrow >= 0 && arrow !== all[index - 1],
+      ),
+    steps: routeSteps(waypoints, visits),
+  }
+}
+
 export interface MapExit {
+  source: number
   option: number
   destination: number
+  via: number[]
   arrows: number[]
   label: Pair
   conditions: MapExitCondition[]
   outcome: MapConditions
+  effects: MapConditions
   recommended: boolean
   returnsToTarget: 'yes' | 'no' | 'unknown'
 }
@@ -615,22 +700,12 @@ function exitState(
   visit: PathVisit,
   link: MapLink,
   recorded?: MapConditions,
-): { visit: PathVisit; conditions: MapExitCondition[]; reachedTarget: boolean } {
+): { visit: PathVisit; via: number[]; conditions: MapExitCondition[]; reachedTarget: boolean } {
   let state: PathVisit = visit
   let reachedTarget: boolean = false
+  const via: number[] = []
   const conditions: MapExitCondition[] = []
   for (const segment of link.segments) {
-    const canRepeat: boolean = repeated.has(state.point)
-    if (canRepeat && !reachedTarget) {
-      const rule: PathRule | undefined = pointRules.get(state.point)
-      if (rule?.count) {
-        const { name, limit }: { name: string; limit: number } = rule.count
-        const current: unknown = state.conditions[name]
-        if (typeof current === 'number' && current < limit) {
-          state = { ...state, conditions: { ...state.conditions, [name]: limit } }
-        }
-      }
-    }
     for (const requirement of segment.rule?.requires ?? [])
       conditions.push({
         ...requirement,
@@ -642,12 +717,22 @@ function exitState(
       next: state.next,
       conditions: applyPathRule(state.conditions, segment.rule),
     })
-    if (plan.targets.includes(state.point) && state.next === plan.waypoints.length) {
-      reachedTarget = true
-      break
+    reachedTarget ||= plan.targets.includes(state.point) && state.next === plan.waypoints.length
+    if (state.point === link.destination) continue
+    via.push(state.point)
+    // 一张选项卡可能包含多次追问，重放走法时需逐次经过计数节点。
+    if (repeated.has(state.point) && segment.rule?.count) {
+      const { name, limit }: { name: string; limit: number } = segment.rule.count
+      const current: unknown = state.conditions[name]
+      if (typeof current === 'number') {
+        for (let count: number = current; count < limit; count++) {
+          via.push(state.point)
+          state = { ...state, conditions: applyPathRule(state.conditions, segment.rule) }
+        }
+      }
     }
   }
-  return { visit: state, conditions, reachedTarget }
+  return { visit: state, via, conditions, reachedTarget }
 }
 
 function returnToTarget(
@@ -689,7 +774,7 @@ export function routeExits(
     allows: (edge: PathEdge): boolean => route.plan.allows(edge) && allowed(edge.to),
   }
   const list: Map<string, MapExit> = new Map()
-  for (const link of exits.get(visit.point) ?? []) {
+  for (const link of mapLinksFrom(visit.point)) {
     if (!link.segments.every((segment: PathEdge): boolean => allowed(segment.to))) continue
     const state: ReturnType<typeof exitState> = exitState(plan, visit, link, options.recorded)
     if (state.conditions.some((condition: MapExitCondition): boolean => condition.status === 'conflict'))
@@ -709,12 +794,15 @@ export function routeExits(
       continue
     }
     list.set(signature, {
+      source: visit.point,
       option,
       destination: link.destination,
+      via: state.via,
       arrows,
       label: captions[position]!,
       conditions: state.conditions,
       outcome: state.visit.conditions,
+      effects: pointRules.get(option)?.set ?? {},
       recommended,
       returnsToTarget: returnToTarget(
         route,

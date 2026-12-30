@@ -1718,7 +1718,7 @@
           "scene": "happy",
           "anchor": 61,
           "text": [
-            "进入从此过上幸福的生活，投机者之声加入。要带怀疑之声，读回解救后的存档，询问她的愿望，追问到第三次简化后在地下室提议留下。",
+            "进入「从此过上幸福的生活」，投机者的声音加入。想让怀疑的声音同行，可以读回解救后的存档，询问她的愿望，追问到第三次简化后在地下室提议留下。",
             "Enter Happily Ever After with the Opportunist. To bring the Skeptic, reload after the rescue, ask what she wants, and suggest staying downstairs after the third stage of simplification."
           ],
           "saveBefore": [
@@ -1735,7 +1735,7 @@
         ]
       },
       "companions": [
-        "坠入情网之声退场。追问到第三次简化后在地下室提议留下，带来怀疑之声。直接走到楼上提议留下，带来投机者之声。",
+        "坠入情网的声音退场。追问到第三次简化后在地下室提议留下，怀疑的声音会加入。上楼后提议留下并坚持这个决定，投机者的声音会加入。",
         "The Smitten is gone. Suggest staying downstairs after the third stage of simplification to bring the Skeptic, or head straight upstairs and suggest staying to bring the Opportunist."
       ]
     }

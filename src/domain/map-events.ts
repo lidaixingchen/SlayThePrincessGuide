@@ -209,7 +209,7 @@ const FULL: Tier = 4
 const TIERS: readonly Tier[] = [1, 2, 3, FULL]
 const CRUEL_LIMIT: number = 2
 
-const conditionText: Record<EventCondition, Pair> = {
+const conditionText: Record<Exclude<EventCondition, 'routeRequirements'>, Pair> = {
   smitten: [
     '需要坠入情网之声同行。女巫追问为何交刀时，称赞她漂亮，或说双方都害怕、都受伤。',
     'Bring the Smitten. When the Witch asks why you gave her the blade, call her beautiful or say you were both scared and hurt.',
@@ -248,8 +248,8 @@ const conditionText: Record<EventCondition, Pair> = {
     'Grab the chain at the door, discuss free will, and then drop her.',
   ],
   towerAvailable: [
-    '本轮尚未进入愤怒，弑神选项仍可选择。',
-    'The Fury has not been entered this run, so the slay option is still available.',
+    '只有在这次游戏中还没进入过「愤怒」，才能选择弑神。',
+    'You can choose to slay her only if you haven’t entered the Fury this run.',
   ],
   towerResisted: [
     '持刀进入塔楼，始终拒绝屈服，持续进行反抗选项。',
@@ -303,10 +303,6 @@ const conditionText: Record<EventCondition, Pair> = {
   adversaryBait: [
     '持刀开战。她让你先出手时，接受诱饵并刺向她。',
     'Fight with the blade. When she offers you the first strike, take the bait and stab her.',
-  ],
-  routeRequirements: [
-    '核对当前周目是否满足这条走法的前置条件。',
-    'Check the prerequisites for this route against the current playthrough.',
   ],
   hasBlade: ['走到选择时需要持刀。', 'Have the blade when you make this choice.'],
   emptyHands: ['走到选择时需要空手。', 'Be unarmed when you make this choice.'],
@@ -677,7 +673,10 @@ export function eventStatus(event: MapEvent, query: EventQuery = {}): EventStatu
 }
 
 export function eventConditions(event: MapEvent): readonly Pair[] {
-  const labels: Pair[] = event.conditions.map((key: EventCondition): Pair => conditionText[key])
+  const labels: Pair[] = []
+  for (const key of event.conditions) {
+    if (key !== 'routeRequirements') labels.push(conditionText[key])
+  }
   for (const requirement of event.requires ?? []) labels.push(requirement.label)
   if (event.count !== undefined) {
     const count: number = event.count

@@ -3,13 +3,14 @@ import test from 'node:test'
 import rules from '../src/data/map-path-rules.json' with { type: 'json' }
 import { achievements, awards, detailSteps, memories, variants } from '../src/domain/catalog.ts'
 import { checkRequirement, findMapPath } from '../src/domain/map-path.ts'
-import { eventPoint, eventTarget } from '../src/domain/map-events.ts'
+import { eventPoint, eventStatus, eventTarget } from '../src/domain/map-events.ts'
 import { routeStepPoint, sharedSteps } from '../src/domain/sharing.ts'
 import {
   arcPath,
   edges,
   fromGroup,
   locateRouteStep,
+  mapLinksFrom,
   mapRoute,
   mapSaveBefore,
   rankRouteOccurrences,
@@ -36,6 +37,52 @@ function inOrder(points, expected, label) {
     assert.ok(last >= 0, label + ' / ' + point)
   }
 }
+
+test('游戏之夜与同章的小游戏记忆只沿楼上提议留下的曲线进入下一章', () => {
+  const upstairs = pointByStableId.get('pgoH0SAzVvD7gT4cm6b5D')
+  const basement = pointByStableId.get('TVjlNu5duPfcxWBNhik9l')
+  const stay = pointByStableId.get('GGr5cQoLx6rDPLF5UF5NP')
+  const wait = pointByStableId.get('CV6s8oVLMWfxV5B_dPjRY')
+  const joint = pointByStableId.get('WLXm6aMbUIgxoM2MZJaIM')
+  const branch = (point) => mapLinksFrom(point).find((link) => link.destination === joint)
+  for (const id of ['ACH_HAPPY_GAMES', 'happy_5']) {
+    const route = mapRoute('happy', 'damsel', undefined, id)
+    const arrows = route.segments.filter((edge) => edge.from === upstairs || edge.to === joint)
+    assert.deepEqual(
+      arrows.map((edge) => edge.arrow),
+      branch(upstairs).segments.map((edge) => edge.arrow),
+      id,
+    )
+    inOrder(route.nodes, [upstairs, stay, joint], id)
+    assert.ok(!route.nodes.includes(wait), id)
+    assert.ok(!route.arrows.includes(branch(basement).segments[0].arrow), id)
+    const choice = routeExits(route, route.nodes.indexOf(upstairs), full).find((exit) => exit.recommended)
+    assert.equal(choice.option, stay)
+  }
+  assert.equal(branch(basement).option, wait)
+})
+
+test('游戏之夜在一起玩游戏时获胜，记忆在随后解锁，两个目标都需要投机者的声音', () => {
+  const game = pointByStableId.get('TWMOHEmbOZrfZJe0rbls4')
+  const skeptic = mapRoute('happy', 'damsel', undefined, 'happy_3').visits.at(-1).conditions
+  assert.equal(skeptic.happyVoice, 'skeptic')
+  for (const id of ['ACH_HAPPY_GAMES', 'happy_5']) {
+    const route = mapRoute('happy', 'damsel', undefined, id)
+    const target = eventTarget(id, 'damsel')
+    assert.equal(route.status, 'complete', id)
+    assert.equal(route.target, game, id)
+    assert.deepEqual(
+      target.items.map((item) => item.id),
+      [id],
+    )
+    assert.equal(eventStatus(target), 'unknown')
+    assert.equal(eventStatus(target, { path: skeptic }), 'conflict')
+    assert.equal(eventStatus(target, { path: route.visits.at(-1).conditions }), 'satisfied')
+  }
+  assert.deepEqual(eventTarget('ACH_HAPPY_GAMES', 'damsel').marks, [
+    pointByStableId.get('iO9HgethGvh2Sp9UvFXFS'),
+  ])
+})
 
 test('先保留汇合处的持刀候选，再完成后续门槛与重复操作', () => {
   const ordinary = (from, to) => ({ from, to, arrow: to })
@@ -223,7 +270,7 @@ test('45 个标注组合使用核实过的操作或保留说明位置', () => {
     ['spectre_11', 'spectre', 184, 188],
     ['spectre_12', 'spectre', 184, 188],
     ['witch_11', '', 618, 400],
-    ['damsel_16', 'damsel', 100, 100],
+    ['damsel_16', 'damsel', 944, 812],
     ['apotheosis_3', 'tower', 654, 788],
     ['apotheosis_4', 'tower', 787, 985],
     ['apotheosis_5', 'tower', 787, 985],

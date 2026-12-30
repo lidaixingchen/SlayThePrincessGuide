@@ -18,8 +18,10 @@
       "Ahrgdr8gEdyomvWzlHQHR"
     ],
     "happy-suggest-staying": [
-      "CV6s8oVLMWfxV5B_dPjRY",
-      "WLXm6aMbUIgxoM2MZJaIM"
+      "GGr5cQoLx6rDPLF5UF5NP"
+    ],
+    "happy-stand-by-staying": [
+      "GGr5cQoLx6rDPLF5UF5NP"
     ],
     "thorn-offer-witch-blade": [
       "rb6TJHyGI-NtX_zecPLoD",
@@ -74,6 +76,10 @@
     [
       "OuBBVIebRnRB1y9r73wWs",
       "lv4GLVLhnSLnDdxUFVeOL"
+    ],
+    [
+      "DAlnbX1DlNYoS4pr7bCO3",
+      "WLXm6aMbUIgxoM2MZJaIM"
     ],
     [
       "EMeLUMUaGjaZ_Plngs3-J",
@@ -252,7 +258,7 @@
       "ids": [
         "damsel_16"
       ],
-      "point": "CV6s8oVLMWfxV5B_dPjRY",
+      "point": "WLXm6aMbUIgxoM2MZJaIM",
       "stopBefore": "happy-enter-happily-ever-after",
       "ref": "damsel_1_encounter:1488-1489"
     },
@@ -451,8 +457,7 @@
         "adversary_6"
       ],
       "through": [
-        "QRJ-ps53BYWGJrM16S1aw",
-        "C_v6eMnlAnBGRm2lulmfp"
+        "QRJ-ps53BYWGJrM16S1aw"
       ],
       "ref": "adversary_1_shared:1195,2023-2052,1370,1404-1405"
     },
@@ -1081,7 +1086,7 @@
       "set": {
         "denVoice": "stubborn"
       },
-      "ref": "beast_1_encounter:777-778,960"
+      "ref": "beast_1_encounter:777-778,960,1037"
     },
     "SIw5pJ27GByJU6x33RnMX": {
       "set": {
@@ -1273,13 +1278,13 @@
       "set": {
         "thornVoice": "smitten"
       },
-      "ref": "witch_1_encounter:430-431,444-445"
+      "ref": "witch_1_encounter:430-431,444-445; witch_2_start:20-23"
     },
     "CZbytUL6jT54nOC4x8UR1": {
       "set": {
         "thornVoice": "cheated"
       },
-      "ref": "witch_1_encounter:426-427,482-483"
+      "ref": "witch_1_encounter:426-427,482-483; witch_2_start:20-23"
     },
     "oLUwE22Y1BlRgmDEomoHZ": {
       "set": {
@@ -1427,13 +1432,15 @@
     },
     "N3y4znBJTmhsLo_R-Vc7H": {
       "set": {
-        "blade": true
+        "blade": true,
+        "towerTookBlade": true
       },
       "ref": "tower_1_start:468-469"
     },
     "GLqi8N7iGKhOLt14N4olg": {
       "set": {
-        "towerSubmitted": true
+        "towerSubmitted": true,
+        "towerTookBlade": false
       },
       "ref": "tower_1_start:481-482"
     },
@@ -1535,19 +1542,6 @@
       },
       "ref": "adversary_1_shared:2010-2017,2067"
     },
-    "OZsIe7T-opiCeV3UxSFAw": {
-      "requires": [
-        {
-          "name": "blade",
-          "value": false,
-          "label": [
-            "需要空手下楼",
-            "Go downstairs unarmed."
-          ]
-        }
-      ],
-      "ref": "adversary_1_shared:256,431,351,911"
-    },
     "nOhxitk1tVQx1W5ih4ZS6": {
       "set": {
         "pacifist": true
@@ -1560,12 +1554,12 @@
           "name": "blade",
           "value": true,
           "label": [
-            "需要在对手章拿刀",
-            "Take the blade in the Adversary."
+            "需要持刀",
+            "You need the blade."
           ]
         }
       ],
-      "ref": "adversary_1_shared:294,310,2067"
+      "ref": "adversary_1_shared:2590-2604"
     },
     "zeNpRIYUSmBxzQKNCeAqu": {
       "set": {
@@ -2370,7 +2364,10 @@
           ]
         }
       ],
-      "ref": "razor_1_start:440-442; razor_1_basement:458-459"
+      "ref": "razor_1_basement:458-459,742",
+      "set": {
+        "razorVoice": "stubborn"
+      }
     },
     "MeT7_Ijs-VaKnlYSyql27": {
       "requires": [
@@ -2408,7 +2405,7 @@
       "set": {
         "razorThirdChapterBlade": false
       },
-      "ref": "razor_2_start:126-136; razor_2_start:13-20,126-136",
+      "ref": "razor_2_start:13-20,126-136",
       "requires": [
         {
           "name": "razorSecondChapterBlade",
@@ -2562,7 +2559,10 @@
           ]
         }
       ],
-      "ref": "razor_1_basement:443-459,620,656; razor_2_start:13-20"
+      "ref": "razor_1_basement:443-450,655",
+      "set": {
+        "razorVoice": "broken"
+      }
     },
     "T4FYPnaCuY4I5a8xxk1ew": {
       "requires": [
@@ -2575,7 +2575,10 @@
           ]
         }
       ],
-      "ref": "razor_1_basement:443-459,620,656; razor_2_start:13-20"
+      "ref": "razor_1_basement:452-453,576-580,659-674",
+      "set": {
+        "razorVoice": "paranoid"
+      }
     },
     "J4zifVbWVJSmtAhinVNyc": {
       "requires": [
@@ -2588,7 +2591,10 @@
           ]
         }
       ],
-      "ref": "razor_1_basement:443-459,620,656; razor_2_start:13-20"
+      "ref": "razor_1_basement:443-450,655",
+      "set": {
+        "razorVoice": "broken"
+      }
     },
     "l6fRPbBHrP48TDz7ge0lO": {
       "requires": [
@@ -2601,7 +2607,10 @@
           ]
         }
       ],
-      "ref": "razor_1_basement:443-459,620,656; razor_2_start:13-20"
+      "ref": "razor_1_basement:452-456,576-580,659-674",
+      "set": {
+        "razorVoice": "paranoid"
+      }
     },
     "VQSka_JQveSx0DeW1wlMO": {
       "requires": [
@@ -2709,7 +2718,23 @@
       ],
       "ref": "felina_cabin_start:148-149; felina_cabin_strange:149-151"
     },
+    "GGr5cQoLx6rDPLF5UF5NP": {
+      "set": {
+        "happyVoice": "opportunist"
+      },
+      "ref": "damsel_1_encounter:1344,1389-1390,1400-1401"
+    },
+    "CV6s8oVLMWfxV5B_dPjRY": {
+      "set": {
+        "damselQuestions": 3,
+        "happyVoice": "skeptic"
+      },
+      "ref": "damsel_1_encounter:651-654,682-685,541-542,556,587-588"
+    },
     "gw6TAkxjr_Un8ZuBkEcUv": {
+      "set": {
+        "happyVoice": "skeptic"
+      },
       "requires": [
         {
           "name": "damselQuestions",
@@ -2723,26 +2748,28 @@
       "ref": "damsel_1_encounter:541-556,587-588"
     },
     "ubRrwg0XyrTpxGITGfGyK": {
+      "set": {
+        "needleVoice": "hunted"
+      },
+      "ref": "adversary_1_shared:1063-1083,1182-1186,1249-1271,1303,1353,1366",
       "requires": [
         {
           "name": "blade",
           "value": true,
           "label": [
-            "需要持刀。",
+            "需要持刀",
             "You need the blade."
           ]
         }
-      ],
-      "set": {
-        "needleVoice": "hunted"
-      },
-      "ref": "adversary_1_shared:1063-1083,1249-1271,1303,1353,1366"
+      ]
     },
     "4u0r5rgH6hLVzoRQxqgIT": {
       "set": {
-        "apotheosisPushed": false
+        "apotheosisPushed": false,
+        "apotheosisChallenged": false,
+        "blade": false
       },
-      "ref": "apotheosis_pristine:1411"
+      "ref": "tower_2:8,34-38;apotheosis_pristine:1411"
     },
     "s6j7lXTi-a5mOdvHPDTth": {
       "set": {
@@ -2904,7 +2931,7 @@
       "set": {
         "denVoice": "stubborn"
       },
-      "ref": "beast_1_encounter:862-863,960"
+      "ref": "beast_1_encounter:862-863,960,1037"
     },
     "opening-drop-after-fear": {
       "set": {
@@ -2940,7 +2967,358 @@
       "set": {
         "denVoice": "stubborn"
       },
-      "ref": "beast_1_encounter:811-814,901-902,924-960"
+      "ref": "beast_1_encounter:811-814,901-902,924-960,1037"
+    },
+    "needle-armed-skeptic": {
+      "ref": "adversary_2_start:950,1253-1276,1289-1291",
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀",
+            "You need the blade."
+          ]
+        },
+        {
+          "name": "needleVoice",
+          "value": "skeptic",
+          "label": [
+            "需要怀疑之声",
+            "You need the Voice of the Skeptic."
+          ]
+        }
+      ]
+    },
+    "razor-keep-blade": {
+      "ref": "razor_2_start:13-20,119-136,281-284",
+      "requires": [
+        {
+          "name": "razorSecondChapterBlade",
+          "value": true,
+          "label": [
+            "在剃刀第二章拿刀",
+            "Take the blade in the Razor’s Chapter II."
+          ]
+        }
+      ]
+    },
+    "RSwHm4mCEak7qDQ2jwT8U": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "空手转身离开。",
+            "Turn to leave without the blade."
+          ]
+        }
+      ],
+      "set": {
+        "thornUnarmedDeparture": true
+      },
+      "ref": "witch_2_start:823-874,1395,1442-1456"
+    },
+    "X6muGQJx0oghiDkW158Pi": {
+      "set": {
+        "razorVoice": "broken"
+      },
+      "ref": "razor_1_basement:67-83,576-580"
+    },
+    "beast-heart-blade": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀",
+            "Requires the blade"
+          ]
+        }
+      ],
+      "ref": "beast_1_encounter:385,408-416"
+    },
+    "jfoeHS8AbeWbUyVbOhfG_": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀",
+            "You need the blade."
+          ]
+        }
+      ],
+      "ref": "adversary_1_shared:1042-1057"
+    },
+    "ke3PeOxQhCZ0g0OdKJquA": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀",
+            "You need the blade."
+          ]
+        }
+      ],
+      "ref": "adversary_1_shared:2606-2614,1142-1161,1019-1039"
+    },
+    "adversary-upstairs-take": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "空手下楼",
+            "Entered the basement unarmed"
+          ]
+        }
+      ],
+      "set": {
+        "blade": true,
+        "needleVoice": "hunted"
+      },
+      "ref": "adversary_1_shared:1063-1083,1182-1186,1249-1271,1303,1353,1366-1367"
+    },
+    "adversary-upstairs-leave": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "空手下楼",
+            "Entered the basement unarmed"
+          ]
+        }
+      ],
+      "ref": "adversary_1_shared:1063-1083,1182-1201,1270,1370-1408"
+    },
+    "w6d__80HRImXPPFN0om6-": {
+      "set": {
+        "prisonerLocked": false
+      },
+      "ref": "prisoner_1_encounter:1-4"
+    },
+    "cHML6krSXoTHtPtBuAdAj": {
+      "set": {
+        "prisonerLocked": true
+      },
+      "ref": "prisoner_1_encounter:12-13,66-69"
+    },
+    "WY2ewqzHWZwKLDtEwDyDP": {
+      "requires": [
+        {
+          "name": "prisonerLocked",
+          "value": false,
+          "label": [
+            "旁白还没锁上地下室",
+            "The Narrator has yet to lock the basement"
+          ]
+        }
+      ],
+      "ref": "prisoner_1_encounter:11-13"
+    },
+    "GT4QLK5pX_Amh_LnlHb-N": {
+      "requires": [
+        {
+          "name": "prisonerLocked",
+          "value": false,
+          "label": [
+            "旁白还没锁上地下室",
+            "The Narrator has yet to lock the basement"
+          ]
+        }
+      ],
+      "ref": "prisoner_1_encounter:605-623"
+    },
+    "y-cefFEGO8wYx0NMfawku": {
+      "set": {
+        "blade": true
+      },
+      "ref": "tower_1_convo:361-366,435-439"
+    },
+    "UmquTEC5HwkPR3loP75qz": {
+      "requires": [
+        {
+          "name": "towerTookBlade",
+          "value": true,
+          "label": [
+            "在「塔楼」持刀下楼，逆反同行",
+            "Enter the Tower’s basement with the blade to bring the Contrarian."
+          ]
+        }
+      ],
+      "ref": "tower_2:34-38,270-273;apotheosis_pristine:54-72,1015"
+    },
+    "RLzA3Q2-anjFPTe7cCTSL": {
+      "requires": [
+        {
+          "name": "towerTookBlade",
+          "value": true,
+          "label": [
+            "在「塔楼」持刀下楼，逆反同行",
+            "Enter the Tower’s basement with the blade to bring the Contrarian."
+          ]
+        }
+      ],
+      "set": {
+        "blade": true
+      },
+      "ref": "tower_2:34-38,270-273;apotheosis_pristine:74-76,119"
+    },
+    "d9KKurXtRjcOW1u6lqEHe": {
+      "requires": [
+        {
+          "name": "towerTookBlade",
+          "value": false,
+          "label": [
+            "在「塔楼」空手下楼，偏执同行",
+            "Enter the Tower’s basement unarmed to bring the Paranoid."
+          ]
+        }
+      ],
+      "set": {
+        "blade": true,
+        "apotheosisChallenged": true
+      },
+      "ref": "tower_2:34-38,270-273;apotheosis_pristine:1102-1114,1144"
+    },
+    "apotheosis-challenged": {
+      "requires": [
+        {
+          "name": "apotheosisChallenged",
+          "value": true,
+          "label": [
+            "已挑战公主",
+            "You challenged the Princess."
+          ]
+        }
+      ],
+      "ref": "apotheosis_pristine:1185,1575"
+    },
+    "zFrFRHjsYDRkpagVr9Gxt": {
+      "requires": [
+        {
+          "name": "apotheosisChallenged",
+          "value": false,
+          "label": [
+            "已接纳你的新女神",
+            "You embraced your new goddess."
+          ]
+        }
+      ],
+      "ref": "apotheosis_pristine:547-584,1009-1013"
+    },
+    "6C3jEZur7ITKca2LMdVlh": {
+      "requires": [
+        {
+          "name": "apotheosisChallenged",
+          "value": false,
+          "label": [
+            "已接纳你的新女神",
+            "You embraced your new goddess."
+          ]
+        }
+      ],
+      "ref": "apotheosis_pristine:616-620,755"
+    },
+    "9UQHCIIKaFXH2pRrdU9mW": {
+      "requires": [
+        {
+          "name": "apotheosisChallenged",
+          "value": true,
+          "label": [
+            "已挑战公主",
+            "You challenged the Princess."
+          ]
+        }
+      ],
+      "ref": "apotheosis_pristine:1575,1712-1715"
+    },
+    "5rWjTNWihojYfvHH5TQ5Y": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "需要空手",
+            "Requires being unarmed"
+          ]
+        }
+      ],
+      "ref": "beast_1_encounter:277"
+    },
+    "kX1mQre8UJKo2AwneVhRd": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "需要空手",
+            "Requires being unarmed"
+          ]
+        }
+      ],
+      "ref": "spectre_hostile:344-345"
+    },
+    "prvxybwNVA8TqiVj9wy89": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀",
+            "You need the blade."
+          ]
+        }
+      ],
+      "ref": "spectre_hostile:278-279"
+    },
+    "0KOGhFFtlU0cqOTWUTQgY": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀",
+            "You need the blade."
+          ]
+        }
+      ],
+      "ref": "damsel_1_encounter:481,1030-1031"
+    },
+    "fPYFqu95FZd7W51iW9Fyw": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": false,
+          "label": [
+            "需要空手下楼",
+            "Go downstairs unarmed."
+          ]
+        }
+      ],
+      "ref": "adversary_1_shared:902-909"
+    },
+    "BveKxMw3WHVYTz1ckHbLz": {
+      "requires": [
+        {
+          "name": "blade",
+          "value": true,
+          "label": [
+            "需要持刀",
+            "You need the blade."
+          ]
+        }
+      ],
+      "ref": "adversary_1_shared:896-900"
+    },
+    "aJr1DMJoVx3iUTSfZr4Z3": {
+      "set": {
+        "blade": true
+      },
+      "ref": "spectre_encounter:1533-1543"
     }
   },
   "stepConsequences": {

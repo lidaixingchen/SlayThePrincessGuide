@@ -45,13 +45,24 @@ test('怀疑之声从解救后的愿望选项开始，在三次简化后于地�
   assert.match(free.saveBefore[0], /选择解救前存档.*解救后.*询问她想做什么.*另存/u)
 })
 
-test('投机者之声使用解救菜单的离开选项，先打开地下室的门再到楼上提议留下', () => {
+test('投机者的声音使用解救菜单的离开选项，先打开地下室的门再到楼上提议留下', () => {
   const track = { kind: 'memory', id: 'happy_5' }
   const context = { key: 'happy', origin: 'damsel', track }
   const [free, stay] = entrySteps(context.key, context.origin, track.id)
   expectMenu(free, context, [...rescue, leaveBasement[0]])
   expectMenu(stay, context, [...leaveBasement.slice(1), ...stayUpstairs])
   assert.match(free.saveBefore[0], /选择解救前存档.*解救后.*询问她想做什么.*另存/u)
+})
+
+test('游戏之夜和对应记忆从镜子前开始，拒绝款待后询问下一步即进入游戏', () => {
+  const picks = [181, 251, 387, 787, 854, 1225].map((line) => `happily_ever_after:${line}`)
+  for (const [kind, id] of [
+    ['memory', 'happy_5'],
+    ['achievement', 'ACH_HAPPY_GAMES'],
+  ]) {
+    const context = { key: 'happy', origin: 'damsel', track: { kind, id } }
+    expectMenu({ id: 'goal-' + id }, context, picks)
+  }
 })
 
 test('烧焦的灰公主从少女桌边拿刀下楼，杀死少女后才回应坠入情网之声', () => {

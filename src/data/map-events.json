@@ -1067,7 +1067,7 @@
       "origins": [
         "damsel"
       ],
-      "node": "CV6s8oVLMWfxV5B_dPjRY",
+      "node": "WLXm6aMbUIgxoM2MZJaIM",
       "items": [
         "damsel_16"
       ],
@@ -2032,15 +2032,44 @@
     {
       "id": "happy-game-with-opportunist",
       "key": "happy",
+      "node": "TWMOHEmbOZrfZJe0rbls4",
       "marks": [
         "iO9HgethGvh2Sp9UvFXFS"
       ],
       "items": [
-        "happy_5",
         "ACH_HAPPY_GAMES"
       ],
-      "kind": "note",
-      "owner": "TWMOHEmbOZrfZJe0rbls4",
+      "requires": [
+        {
+          "name": "happyVoice",
+          "value": "opportunist",
+          "label": [
+            "在楼上坚持留下，让投机者的声音同行。",
+            "Insist on staying upstairs to bring the Opportunist into the next chapter."
+          ]
+        }
+      ],
+      "origins": [
+        "damsel"
+      ]
+    },
+    {
+      "id": "happy-finish-game",
+      "key": "happy",
+      "node": "TWMOHEmbOZrfZJe0rbls4",
+      "items": [
+        "happy_5"
+      ],
+      "requires": [
+        {
+          "name": "happyVoice",
+          "value": "opportunist",
+          "label": [
+            "在投机者的声音陪伴下赢得游戏，继续看完这段剧情。",
+            "Play with the Opportunist and continue to the end of the scene."
+          ]
+        }
+      ],
       "origins": [
         "damsel"
       ]
@@ -3209,13 +3238,23 @@
           "adversary_1_shared:1405"
         ]
       },
-      "edge": [
-        "eIfVO6wJ4pWwdifugY68N",
-        "UMt8wNP7WkduUnMtDgDIp",
-        "8fhopNOv6-WWIJHWN78vt"
-      ],
       "conditions": [
         "emptyHands"
+      ],
+      "marks": [
+        "adversary-upstairs-leave"
+      ],
+      "edges": [
+        [
+          "eIfVO6wJ4pWwdifugY68N",
+          "UMt8wNP7WkduUnMtDgDIp",
+          "8fhopNOv6-WWIJHWN78vt"
+        ],
+        [
+          "XDGsAJ0Jel5y_I-n-lkCX",
+          "UMt8wNP7WkduUnMtDgDIp",
+          "adversary-run-leave"
+        ]
       ]
     },
     {
@@ -4982,11 +5021,6 @@
           "adversary_1_shared:1353"
         ]
       },
-      "edge": [
-        "XDGsAJ0Jel5y_I-n-lkCX",
-        "mdj8wOBl4ctBVyL66FbyU",
-        "P_JgEXWtzk2fM457GlIaT"
-      ],
       "requires": [
         {
           "name": "blade",
@@ -4996,6 +5030,21 @@
             "You need the blade."
           ]
         }
+      ],
+      "marks": [
+        "adversary-upstairs-take"
+      ],
+      "edges": [
+        [
+          "XDGsAJ0Jel5y_I-n-lkCX",
+          "mdj8wOBl4ctBVyL66FbyU",
+          "P_JgEXWtzk2fM457GlIaT"
+        ],
+        [
+          "XDGsAJ0Jel5y_I-n-lkCX",
+          "mdj8wOBl4ctBVyL66FbyU",
+          "adversary-run-take"
+        ]
       ]
     },
     {
