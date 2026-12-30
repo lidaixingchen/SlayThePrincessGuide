@@ -7,6 +7,7 @@ import type { Camera } from '../state.ts'
 import type { Language } from '../domain/catalog.ts'
 import { strokeOwner } from '../domain/map-positions.ts'
 import { onTypefaceChange } from '../typography.ts'
+import illustrationMaskUrl from './illustration-mask.png'
 import { intersects, padBox, viewport } from './geometry.ts'
 import type { Segment, Shape } from './geometry.ts'
 import { gates, layoutMap, START_MARK } from './layout.ts'
@@ -115,7 +116,12 @@ const ink = (color: string, dark: boolean): string => (dark ? (darkInk[color] ??
 const fill = (color: string, dark: boolean): string =>
   dark ? (darkFill[color] ?? '#433e3f') : color === '#ffffff' ? PAPER : color
 const artFiles: Map<string, HTMLImageElement> = new Map()
-const imageReady = (file: string): boolean => !!artFiles.get(file)?.naturalWidth
+const illustrationMask: HTMLImageElement = new Image()
+const featheredImages: WeakMap<HTMLImageElement, HTMLCanvasElement> = new WeakMap()
+const imageReady = (file: string): boolean => {
+  const image: HTMLImageElement | undefined = artFiles.get(file)
+  return !!image?.complete && image.naturalWidth > 0
+}
 
 let mapRepaint: WeakRef<() => void> | undefined
 let mapFontsReady: Promise<void> | undefined
@@ -140,6 +146,8 @@ export function redrawMapText(): void {
 onTypefaceChange(redrawMapText)
 
 export function preload(request: () => void): void {
+  illustrationMask.onload = request
+  if (!illustrationMask.src) illustrationMask.src = illustrationMaskUrl
   const list: string[] = [...ARTS.map((art: Artwork): string => art.src), ...mapImages]
   list.forEach((file: string): void => {
     const img: HTMLImageElement = new Image()
@@ -252,6 +260,23 @@ function rowText(ctx: CanvasRenderingContext2D, row: MapRow, color: string): voi
   ctx.fillText(row.text, row.x, row.y)
 }
 
+function featheredImage(image: HTMLImageElement): HTMLCanvasElement | HTMLImageElement {
+  const cached: HTMLCanvasElement | undefined = featheredImages.get(image)
+  if (cached) return cached
+  if (!illustrationMask.complete || !illustrationMask.naturalWidth) return image
+
+  // 按原图分辨率合成一次笔触蒙版，缩放时复用，避免擦除地图连线。
+  const canvas: HTMLCanvasElement = document.createElement('canvas')
+  canvas.width = image.naturalWidth
+  canvas.height = image.naturalHeight
+  const ctx: CanvasRenderingContext2D = canvas.getContext('2d')!
+  ctx.drawImage(image, 0, 0)
+  ctx.globalCompositeOperation = 'destination-in'
+  ctx.drawImage(illustrationMask, 0, 0, canvas.width, canvas.height)
+  featheredImages.set(image, canvas)
+  return canvas
+}
+
 function drawItem(
   ctx: CanvasRenderingContext2D,
   p: Paint,
@@ -301,10 +326,7 @@ function drawItem(
     ctx.arc(pin.x + pin.w / 2, pin.y + pin.h / 2, pin.w / 2, 0, 2 * Math.PI)
     ctx.fill()
   }
-  if (image) {
-    const img: HTMLImageElement | undefined = artFiles.get(image)
-    if (img?.naturalWidth) ctx.drawImage(img, box.x, box.y, box.w, box.h)
-  }
+  if (image) ctx.drawImage(featheredImage(artFiles.get(image)!), box.x, box.y, box.w, box.h)
   if (rule) movedInk(ctx, p, rule, [rule.stroke], marked)
   if (star) {
     movedInk(ctx, p, star, star.strokes, marked)

@@ -399,6 +399,32 @@ test('场景操作名指向当前图标，不遮住原文与工具，点击可�
   }
 })
 
+test('总览中的剧情插图按原图位置等比显示，图注独立收起', () => {
+  const id = chart.vertices.findIndex((v) => v.image)
+  const vertex = chart.vertices[id]
+  const [x, y] = midpoint(vertex)
+  const cam = { x, y, scale: 0.14 }
+  for (const lang of ['zh', 'en']) {
+    for (const active of [-1, id]) {
+      const layout = render({ cam, lang, active })
+      const image = item(layout, id)
+      assert.equal(image?.image, vertex.image)
+      assert.deepEqual(image.box, vertex)
+      assert.equal(item(layout, 537), undefined)
+      assert.equal(hitMap(layout, x, y)?.id, id)
+      assert.equal(hitMap(layout, x, y, 'touch')?.id, id)
+    }
+  }
+  const pending = render({ cam, imageReady: () => false })
+  assert.equal(item(pending, id), undefined)
+  assert.equal(hitMap(pending, x, y), undefined)
+  for (const options of [{ tier: 3 }, { canSee: (point) => point !== id }, { mini: true }]) {
+    const layout = render({ cam, active: id, ...options })
+    assert.equal(item(layout, id), undefined)
+    assert.equal(hitMap(layout, x, y), undefined)
+  }
+})
+
 test('最终小屋插图可见后接受命中，加载期间图注独立可点', () => {
   const id = chart.vertices.findIndex((v) => v.image)
   const { x, y, w, h } = chart.vertices[id]

@@ -61,15 +61,20 @@ function recordDrawing() {
   const clear = context.clearRect
   const write = context.fillText
   const draw = context.drawImage
+  const imageSources = new WeakMap()
   context.drawImage = function (image, ...args) {
-    if (main(this) && image.src && args.length === 4) {
+    if (image.src && !main(this) && this.globalCompositeOperation === 'source-over')
+      imageSources.set(this.canvas, image)
+    const source = imageSources.get(image) ?? image
+    if (main(this) && source.src && args.length === 4) {
       const [x, y, w, h] = args
       const rect = this.canvas.getBoundingClientRect()
       const transform = this.getTransform()
       const start = transform.transformPoint({ x, y })
       const end = transform.transformPoint({ x: x + w, y: y + h })
       window.drawing.images.push({
-        name: image.src.split('/').at(-1).split('.')[0],
+        name: source.src.split('/').at(-1).split('.')[0],
+        nativeSize: image.width === source.naturalWidth && image.height === source.naturalHeight,
         left: rect.x + start.x / devicePixelRatio,
         top: rect.y + start.y / devicePixelRatio,
         right: rect.x + end.x / devicePixelRatio,
@@ -367,6 +372,7 @@ async function screens() {
   console.log('✓ 旋转、窄屏、手动平移、全图与路线总览恢复')
 }
 const WHEEL_RATE = 0.0015
+const CAMERA_TOLERANCE = 6
 const MAP_SCALES = [0.33, 0.5]
 const LEGEND = { width: 470, height: 850 }
 const mid = ({ x, y, w, h }) => ({ x: x + w / 2, y: y + h / 2 })
@@ -392,7 +398,8 @@ async function arrange(page, point, scale) {
   const { cam } = await drawing(page)
   const dx = (cam.x - point.x) * cam.scale,
     dy = (cam.y - point.y) * cam.scale
-  if (Math.hypot(dx, dy) > TOLERANCE) {
+  // 视角已在容差内时，短距离拖动会被识别成点击。
+  if (Math.hypot(dx, dy) >= CAMERA_TOLERANCE) {
     await page.mouse.down()
     await page.mouse.move(x + dx, y + dy, { steps: 4 })
     await page.mouse.up()
@@ -400,7 +407,7 @@ async function arrange(page, point, scale) {
   const after = await drawing(page)
   assert.ok(Math.abs(after.cam.scale - scale) < 0.002, '设置缩放 ' + scale)
   assert.ok(
-    Math.hypot(after.cam.x - point.x, after.cam.y - point.y) * scale < 6,
+    Math.hypot(after.cam.x - point.x, after.cam.y - point.y) * scale < CAMERA_TOLERANCE,
     '定位视角 ' + JSON.stringify(after.cam),
   )
   return after
@@ -558,6 +565,7 @@ async function annotations() {
 }
 const LARGE = { width: 2059, height: 1247 }
 const LEGEND_SCALE = 0.52
+const CABIN_OVERVIEW_SCALE = 0.14
 const CABIN_SCALE = 0.96
 async function stableLegend() {
   const page = await open(LARGE)
@@ -643,10 +651,27 @@ async function finalCabin() {
   const key = vertices[id].image.split('/').at(-1).split('.')[0]
   for (const lang of ['zh', 'en']) {
     await locate(page, id, lang)
+    const captionTitle = caption(vertices[captionPoint].n, lang).split('\n')[0]
+    await arrange(page, camera, CABIN_OVERVIEW_SCALE)
+    await button(page, '[data-map-clear-selection]')
+    const overview = await drawing(page)
+    const small = overview.images.find((i) => i.name === key)
+    assert.ok(small, '总览中显示最终小屋')
+    assert.ok(Math.abs(small.right - small.left - vertices[id].w * CABIN_OVERVIEW_SCALE) < TOLERANCE)
+    assert.ok(Math.abs(small.bottom - small.top - vertices[id].h * CABIN_OVERVIEW_SCALE) < TOLERANCE)
+    assert.ok(!overview.rows.some((row) => row.text === captionTitle))
+    await shot(page, '最终小屋-' + lang + '-14')
+    await selectAt(
+      page,
+      { x: (small.left + small.right) / 2, y: (small.top + small.bottom) / 2 },
+      id,
+      '触控',
+    )
+    await page.locator('.inspector [data-map-item=zfinale_5]').waitFor()
     const { rows, images } = await arrange(page, camera, CABIN_SCALE)
     const image = images.find((i) => i.name === key)
     assert.ok(image, '终局图片已绘制')
-    const captionTitle = caption(vertices[captionPoint].n, lang).split('\n')[0]
+    assert.ok(image.nativeSize, '插图按原始分辨率合成')
     const title = rows.find((row) => row.text === captionTitle)
     assert.ok(title && title.y - title.height / 2 > image.bottom, captionTitle)
     for (const row of rows) {
@@ -669,7 +694,7 @@ async function finalCabin() {
     await selectAt(page, title, captionPoint, '触控')
   }
   await page.close()
-  console.log('✓ 96% 双语终局内景、图注分别显示与命中')
+  console.log('✓ 14% 与 96% 双语终局内景、图注分别显示与命中')
 }
 async function cancellation() {
   for (const viewport of [DESKTOP, PHONE, NARROW]) {

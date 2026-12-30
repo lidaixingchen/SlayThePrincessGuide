@@ -205,6 +205,12 @@ const positions: readonly Position[] = vertices.map(
 const legendPositions: readonly Position[] = positions.filter(
   (position: Position): boolean => position.layout?.type === 'legend',
 )
+const imagePositions: readonly Position[] = positions.filter(
+  ({ vertex }: Position): boolean => !!vertex.image,
+)
+const labelPositions: readonly Position[] = positions.filter(
+  ({ vertex, layout }: Position): boolean => !vertex.image && layout?.type !== 'legend',
+)
 const legendTextCache: Map<number, { key: string; text: TextLayout | undefined }> = new Map()
 export const legendReadingScale: number = Math.max(
   ...legendPositions.map(({ vertex }: Position): number => LEGEND_LABEL_SIZE / vertex.size),
@@ -725,10 +731,6 @@ function detailOrEntry(p: Placement, position: Position, important: boolean): La
   const size: number = vertex.size * p.readingScale
   const glyph: number = glyphHeight(ctx, family, lang, size) * cam.scale
   const visibleText: boolean = glyph >= MIN_GLYPH
-  if (vertex.image && visibleText) {
-    const ready: boolean = options.imageReady?.(vertex.image) ?? true
-    return { kind: 'node', id, box: bounds, hitBoxes: ready ? [bounds] : [], rows: [], image: vertex.image }
-  }
   const prose: boolean = layout?.type === 'note'
   const firstLine: string = text.split('\n')[0]!
   const excerpt: string | undefined = repeatExcerpt(text)
@@ -836,8 +838,7 @@ export function layoutMap(ctx: MeasureContext, options: LayoutOptions): MapLayou
   const glyphScale: number = mini
     ? 0
     : glyphHeight(ctx, options.family, options.lang, readingScale) * cam.scale
-  const candidates: Position[] = positions.filter((p: Position): boolean => {
-    if (p.layout?.type === 'legend') return false
+  const candidates: Position[] = labelPositions.filter((p: Position): boolean => {
     if (mini && !gates.has(p.id)) return false
     if (!mini && !rank.has(p.id) && !gates.has(p.id)) {
       if (p.stars.length) {
@@ -860,6 +861,15 @@ export function layoutMap(ctx: MeasureContext, options: LayoutOptions): MapLayou
       items.push({ kind: 'node', id, box: dot, hitBoxes: [], rows: [], pin: dot })
     }
   } else {
+    // 剧情插图连接两侧箭头，按图稿边界为它留位，图注单独排版。
+    for (const position of imagePositions) {
+      const { id, vertex, bounds }: Position = position
+      if (!intersects(clip, bounds) || !canSee(id) || !visibleParts(position, canSee)) continue
+      occupied.push(bounds)
+      const image: string = vertex.image!
+      if (options.imageReady?.(image) === false) continue
+      items.push({ kind: 'node', id, box: bounds, hitBoxes: [bounds], rows: [], image })
+    }
     // 图例按图稿坐标排版，工具遮挡仅影响命中，画布边缘只裁去离屏的行。
     for (const position of legendPositions) {
       if (!canSee(position.id)) continue
