@@ -45,12 +45,6 @@ body:has(dialog[open]) {
   flex-shrink: 0;
   align-self: flex-start;
 }
-.dialog-heading .language-link {
-  height: 34px;
-  min-width: 32px;
-  font: 600 14px var(--sans);
-  color: var(--red);
-}
 .dialog-actions {
   border-top: 1px solid var(--line);
   padding: 13px 28px;

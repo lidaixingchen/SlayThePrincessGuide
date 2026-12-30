@@ -65,7 +65,6 @@ import {
   localName,
   closeOverlay,
   returnToSource,
-  changeLanguage,
 } from '../state.ts'
 import type { Target } from '../state.ts'
 import Glyph from './Glyph.vue'
@@ -441,9 +440,6 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
       </div>
       <div class="tools">
         <ShareButton :item="selectedTarget" />
-        <button class="language-link" :aria-label="t('language')" @click="changeLanguage">
-          {{ prefs.lang === 'zh' ? 'EN' : '中' }}
-        </button>
         <template v-if="memory || scope"
           ><ToolButton
             :label="t('previous')"

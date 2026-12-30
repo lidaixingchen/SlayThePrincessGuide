@@ -9,7 +9,6 @@ import {
   closeOverlay,
   preview,
   level,
-  changeLanguage,
   referenceTabs,
   levelLabels,
   openReference,
@@ -138,16 +137,7 @@ onMounted((): void => modal.value?.showModal())
         <h2 id="dialog-title" ref="sharedHeading" :tabindex="temporary ? -1 : undefined">
           {{ ui.modal === 'reading' ? bi(read.reading) : ui.modal === 'art' ? bi(read.tools) : t(title) }}
         </h2>
-        <div class="tools">
-          <button
-            v-if="!temporary"
-            class="language-link"
-            :aria-label="t('language')"
-            @click="changeLanguage"
-          >
-            {{ prefs.lang === 'zh' ? 'EN' : '中' }}</button
-          ><ToolButton :label="t('close')" icon="close" @click="closeOverlay" />
-        </div>
+        <ToolButton :label="t('close')" icon="close" @click="closeOverlay" />
       </header>
       <ProgressPanel v-if="ui.modal === 'progress'" />
       <ReadingPanel v-if="ui.modal === 'reading'" />

@@ -13,7 +13,8 @@ Open **Spoilers** to change modes, limit the chapter range, or adjust reading si
 ## 使用方法 · Using the guide
 
 - **Route map** — Select a chapter to highlight its path. Drag to pan, use the wheel or pinch to zoom, and select a label to inspect it. The guide keeps separate entrances when two chapters lead to the same Princess.
-- **Walkthrough** — Check where to save, then make the quoted choices in the game. Numbers indicate a sequence. Switch the text between English and Chinese or filter by whether you have the blade. Back in the guide, choose **Mark done and continue**. Use **Undo** to correct a mistake. Confirm memories and achievements separately.
+- **Language** — Switch between English and Chinese in the top right of the welcome screen or main window. Your choice applies to both screens, the in-game choices and the companion window.
+- **Walkthrough** — Check where to save, then make the quoted choices in the game. Numbers indicate a sequence. You can filter by whether you have the blade. Back in the guide, choose **Mark done and continue**. Use **Undo** to correct a mistake. Confirm memories and achievements separately.
 - **Preview and share** — Preview a step, open the step list or check the map without losing your place. Choose **Continue from here** to move your bookmark. Share a whole route or a single step, including steps in earlier chapters. **View only this content** keeps your spoiler limit in place.
 - **Game companion** — Choose **Open a small window** to pin your current route. Progress syncs between the two views. You can browse other chapters in the main window and close the companion without changing the page. Each route, entrance and tracked goal has its own progress.
 - **Memories and achievements** — Press `/` and try `Nightmare 2-3`. Rows and columns start at 1, following the in-game gallery. Open a memory or achievement to see its requirements, script references and a direct share link.

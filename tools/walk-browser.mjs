@@ -107,9 +107,10 @@ try {
   await page.locator('.walk-current').waitFor()
   assert.equal(await page.locator('.walk-route').count(), 0)
   await button(page, '显示步骤目录').click()
-  await button(page, '显示英文游戏选项').click()
+  assert.equal(await page.locator('.walk-choice-heading button').count(), 0)
+  await button(page, 'EN').click()
   assert.match(await page.locator('.walk-choice-list').innerText(), /Silently continue to the cabin/)
-  await button(page, '显示中文游戏选项').click()
+  await button(page, '中').click()
   await button(page, '游戏伴随模式').click()
   const dialog = page.locator('.walk-companion[open]')
   await dialog.locator('[data-walk-leave]').click()
@@ -201,10 +202,10 @@ try {
     assert.ok(recipe.includes(required) && !recipe.includes(other), recipe)
   }
   await loadGuide(page, route('razor'))
-  await button(page, '显示英文游戏选项').click()
+  await button(page, 'EN').click()
   await stepPage(page, 3)
   assert.match(await page.locator('.walk-menu-group').first().innerText(), /Take the blade/)
-  await button(page, '显示中文游戏选项').click()
+  await button(page, '中').click()
   assert.match(await page.locator('.walk-menu-group').first().innerText(), /拿起利刃/)
   await loadGuide(page, route('stranger'))
   assert.equal(await page.locator('.walk-choice-list li').count(), 5)
@@ -263,7 +264,7 @@ try {
         .evaluate((n) => getComputedStyle(n).fontFamily),
       /Local KaiTi/,
     )
-    await button(page, '显示英文游戏选项').click()
+    await button(page, 'EN').click()
     assert.match(
       await page
         .locator('.walk-choice-list li')
@@ -271,6 +272,7 @@ try {
         .evaluate((n) => getComputedStyle(n).fontFamily),
       /Local Kelmscott/,
     )
+    await button(page, '中').click()
   }
   await page.setViewportSize(NARROW_VIEWPORT)
   await button(page, '游戏伴随模式').click()
@@ -284,6 +286,10 @@ try {
   await popup.setViewportSize(NARROW_VIEWPORT)
   await popup.locator('.walk-companion-popup[open]').waitFor()
   assert.equal(await popup.locator('#app').count(), 0)
+  await page.locator('.mobile-language').click()
+  assert.match(await popup.locator('.walk-choice-list').innerText(), /Silently continue to the cabin/)
+  await page.locator('.mobile-language').click()
+  assert.match(await popup.locator('.walk-choice-list').innerText(), /默默走向小屋/)
   if (localFonts) {
     const faces = await popup.evaluate(() =>
       [...document.fonts].filter((f) => f.family.includes('Local ')).map((f) => f.family),

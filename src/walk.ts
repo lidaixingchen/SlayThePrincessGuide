@@ -1,7 +1,7 @@
 import { shallowReactive, shallowRef } from 'vue'
 import type { ShallowRef } from 'vue'
 import { atTier } from './domain/catalog.ts'
-import type { Language, Step } from './domain/catalog.ts'
+import type { Step } from './domain/catalog.ts'
 import { moveToStep, prefs, showGroup, stepsFor, targetVisible, trace, ui, view } from './state.ts'
 import type { Target } from './state.ts'
 import {
@@ -25,10 +25,6 @@ import type {
 
 const WALK_STORAGE_KEY: string = 'princess-guide.reading-notes'
 const DISPLAY_STORAGE_PREFIX: string = 'princess-guide.walk-display.'
-export const choiceLanguage: ShallowRef<Language | null> = shallowRef(null)
-export function setChoiceLanguage(language: Language): void {
-  choiceLanguage.value = language
-}
 let savedNotes: string | null = null
 let walkImportUndo: WalkImportChanges | null = null
 

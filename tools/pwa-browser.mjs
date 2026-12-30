@@ -158,12 +158,16 @@ try {
   assert.deepEqual(appManifest.errors, [])
   const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors')
   assert.deepEqual(installabilityErrors, [])
-  await page.locator('dialog .language-link').click()
+  await page.keyboard.press('Escape')
+  await page.locator('.languages button:last-child').click()
   await page.waitForFunction(() =>
     document.querySelector('link[rel=manifest]')?.href.endsWith('.en.webmanifest'),
   )
+  await openPanel(page)
   assert.match(await panel.innerText(), /Install and read offline/)
-  await page.locator('dialog .language-link').click()
+  await page.keyboard.press('Escape')
+  await page.locator('.languages button:first-child').click()
+  await openPanel(page)
   console.log('✓ 项目子路径 Service Worker、安装资格和双语安装清单')
   const bypass = await context.newPage()
   const bypassSession = await context.newCDPSession(bypass)

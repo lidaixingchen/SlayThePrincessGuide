@@ -193,8 +193,7 @@
   .album-page .memory-tile .mark {
     min-height: 44px;
   }
-  .preview-heading .tools .tool,
-  .preview-heading .language-link {
+  .preview-heading .tools .tool {
     min-height: 44px;
   }
   .covered-preview .detail-media .game-quote {

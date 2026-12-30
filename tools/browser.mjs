@@ -417,6 +417,7 @@ async function imports() {
   await tab(p, 'gallery')
   await button(p, '[data-mark=zch1_1]')
   await button(p, '.progress-launch')
+  assert.equal(await p.locator('.modal-progress .dialog-heading button').count(), 1)
   const promise = p.waitForEvent('download')
   await by(p, '导出攻略备份').click()
   const download = await promise
@@ -523,8 +524,8 @@ async function sharing() {
   assert.match(await second.locator('.walk-route').innerText(), /囚徒/)
   await tab(p, 'gallery')
   await button(p, '[data-chapter=thorn]')
+  await button(p, '.languages button:last-child')
   await button(p, '[data-memory=thorn_15]')
-  await button(p, 'dialog .language-link')
   const memory = await getCopy(p, 'dialog')
   assert.match(memory.hash, /memory=thorn_15/)
   assert.match(memory.hash, /lang=en/)
@@ -605,7 +606,9 @@ async function artwork() {
     await p.locator('[data-art-folder]').setInputFiles(resolve(process.env.STP_ART_ROOT ?? 'public/game'))
     await p.locator('[data-unload]').waitFor()
     assert.match(await p.locator('[data-count]').innerText(), /907 \/ 907/)
-    await button(p, '.language-link')
+    await close(p)
+    await button(p, '.languages button:last-child')
+    await button(p, '[data-artwork]')
     assert.equal(await quality.innerText(), 'Local HD')
     await close(p)
     await p.reload()
@@ -649,12 +652,18 @@ async function devices() {
     const p = await open(w, h, w < 800)
     for (const lang of ['zh', 'en']) {
       if (lang === 'en') await button(p, w < 800 ? '.mobile-language' : '.languages button:last-child')
+      assert.equal(await p.locator('html').getAttribute('lang'), lang === 'zh' ? 'zh-CN' : 'en')
+      assert.equal(await p.locator('.top-actions .languages, .mobile-brand .mobile-language').count(), 1)
       for (const section of ['map', 'guide', 'gallery', 'achievements', 'plan']) {
         await tab(p, section)
         await checkSize(p)
         if (w === 390 && lang === 'zh') await shot(p, 'phone-' + section)
         if (section === 'gallery') {
           await button(p, '[data-memory=zch1_2]')
+          assert.equal(
+            await p.locator('[aria-label="切换语言"], [aria-label="Switch language"]').count(),
+            1,
+          )
           await checkSize(p)
           if (w === 390 && lang === 'en') await shot(p, 'phone-dialog')
           await close(p)

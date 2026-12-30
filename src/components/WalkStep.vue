@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { ComputedRef, Ref, ShallowRef } from 'vue'
-import { asPair, atTier, chapters, START, STRANGER, variant } from '../domain/catalog.ts'
-import type { Language, Pair, Step, Tier } from '../domain/catalog.ts'
+import { atTier, chapters, START, STRANGER, variant } from '../domain/catalog.ts'
+import type { Step, Tier } from '../domain/catalog.ts'
 import { getChoices } from '../sections.ts'
 import type { Alternative, ChoiceLookup, ChoiceSet } from '../domain/choices.ts'
 import { actionFor } from '../domain/map-actions.ts'
@@ -16,7 +16,6 @@ import { walkLabels as labels } from '../i18n/walk.ts'
 import { bi, goalLabel, localName, prefs, t } from '../state.ts'
 import { reading } from '../reading.ts'
 import type { ReadingMode } from '../domain/reading.ts'
-import { choiceLanguage, setChoiceLanguage } from '../walk.ts'
 import Glyph from './Glyph.vue'
 
 interface Props {
@@ -38,8 +37,6 @@ const revealResults: Ref<boolean> = ref(false)
 type BladeFilter = BladeState | 'both'
 const bladeFilters: readonly BladeFilter[] = ['both', 'armed', 'unarmed']
 const blade: Ref<BladeFilter> = ref('both')
-const language: ComputedRef<Language> = computed((): Language => choiceLanguage.value ?? prefs.lang)
-const lang: ComputedRef<string> = computed((): string => (language.value === 'zh' ? 'zh-CN' : 'en'))
 const sourceKey: ComputedRef<string> = computed((): string => (props.leaving ? STRANGER : props.source.key))
 const currentScene: ComputedRef<string> = computed((): string => {
   const key: string = props.step.scene ?? props.context.key
@@ -112,9 +109,6 @@ const showResultControl: ComputedRef<boolean> = computed(
 const showResults: ComputedRef<boolean> = computed(
   (): boolean => reading.mode === 'full' || revealResults.value,
 )
-function choiceText(pair: Pair): string {
-  return asPair(pair, language.value)
-}
 function groupTitle(group: MenuGroup): string {
   return group.title ? bi(group.title) : ''
 }
@@ -177,35 +171,12 @@ watch(
     />
     <div v-if="failed" class="walk-choice-heading" role="alert">
       <small>{{ bi(readText.choicesError) }}</small>
-      <button type="button" class="walk-choice-language" data-reload-choices @click="loadOptions">
-        {{ bi(readText.retry) }}
-      </button>
+      <button type="button" data-reload-choices @click="loadOptions">{{ bi(readText.retry) }}</button>
     </div>
     <div v-else-if="!lookup" class="walk-loading" role="status">{{ t('reading') }}</div>
     <template v-if="menu">
       <div class="walk-choice-heading">
         <b>{{ bi(menu.groups[0]?.kind === 'reference' ? labels.reference : labels.inGame) }}</b>
-        <div class="walk-choice-language" role="group" :aria-label="bi(labels.choiceLang)">
-          <small>{{ bi(labels.choiceLang) }}</small>
-          <button
-            type="button"
-            lang="zh-CN"
-            :aria-pressed="language === 'zh'"
-            :aria-label="bi(labels.choicesInChinese)"
-            @click="setChoiceLanguage('zh')"
-          >
-            中文
-          </button>
-          <button
-            type="button"
-            lang="en"
-            :aria-pressed="language === 'en'"
-            :aria-label="bi(labels.choicesInEnglish)"
-            @click="setChoiceLanguage('en')"
-          >
-            EN
-          </button>
-        </div>
       </div>
       <div v-if="hasBladePaths" class="walk-blade-filter" role="group" :aria-label="bi(labels.bladeFilter)">
         <button
@@ -230,18 +201,12 @@ watch(
             bi(labels[group.kind])
           }}</small>
         </h4>
-        <ol class="walk-choice-list" :lang="lang">
+        <ol class="walk-choice-list">
           <li v-for="(option, position) in group.options" :key="position">
             <div class="walk-option-main">
-              <span v-if="option.when" class="walk-condition" :lang="prefs.lang">{{
-                bi(option.when)
-              }}</span>
-              <span class="walk-option-text">{{ choiceText(option.label) }}</span>
-              <p
-                v-if="showResults && option.outcome && resultAllowed(option.outcome)"
-                :lang="prefs.lang"
-                class="walk-outcome"
-              >
+              <span v-if="option.when" class="walk-condition">{{ bi(option.when) }}</span>
+              <span class="walk-option-text">{{ bi(option.label) }}</span>
+              <p v-if="showResults && option.outcome && resultAllowed(option.outcome)" class="walk-outcome">
                 {{ bi(option.outcome.result) }}
               </p>
             </div>
@@ -257,7 +222,7 @@ watch(
         <summary>{{ bi(labels.alternatives) }} · {{ menu.others.length }}</summary>
         <ul>
           <li v-for="item in menu.others" :key="item.option">
-            <strong :lang="lang">{{ choiceText(item.label) }}</strong>
+            <strong>{{ bi(item.label) }}</strong>
             <p v-if="showResults" class="walk-outcome">
               {{ bi(resultAllowed(item) ? item.result : labels.protectedResult) }}
             </p>
