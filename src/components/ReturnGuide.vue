@@ -4,7 +4,7 @@ import type { ComputedRef, Ref } from 'vue'
 import type { Pair } from '../domain/catalog.ts'
 import { memories, START } from '../domain/catalog.ts'
 import { fromGroup } from '../domain/navigation.ts'
-import { deliveryCount, runCount, startRun, LAST_EMPTY } from '../domain/planner.ts'
+import { runCount, startRun, LAST_EMPTY } from '../domain/planner.ts'
 import type { Run } from '../domain/planner.ts'
 import {
   canUndoReturn,
@@ -25,12 +25,12 @@ import {
   initialReturnOptions,
   isReturnGoal,
   repeatReturnOption,
+  reportBlockedReturn,
   returnCandidates,
   returnOption,
   returnExample,
   returnPrompt,
   returnRewards,
-  returnVesselLimit,
   undoReturnOption,
 } from '../domain/return-guide.ts'
 import type { ReturnOption, ReturnRoute } from '../domain/return-guide.ts'
@@ -106,7 +106,8 @@ const candidates: ComputedRef<ReturnRoute[]> = computed((): ReturnRoute[] =>
 )
 const routes: ComputedRef<ReturnRoute[]> = computed((): ReturnRoute[] => {
   const possible: ReturnRoute[] = candidates.value.filter(
-    (route: ReturnRoute): boolean => route.availability.state !== 'blocked',
+    (route: ReturnRoute): boolean =>
+      route.availability.state !== 'blocked' && initialReturnOptions(route).length > 0,
   )
   return possible.sort((a: ReturnRoute, b: ReturnRoute): number => preference(b) - preference(a))
 })
@@ -370,6 +371,7 @@ function confirmReturn(): void {
                   <li v-for="option in selectedOptions" :key="option.id">{{ bi(option.label) }}</li>
                 </ol>
                 <button
+                  v-if="prompt.result !== 'blocked'"
                   class="small-link"
                   :disabled="!canSave"
                   @click="save(undoReturnOption(run), runRevision)"
@@ -380,7 +382,7 @@ function confirmReturn(): void {
               <p v-if="prompt.options.length" class="fine">
                 {{
                   firstReturnOptions.includes(prompt.options[0]!.id)
-                    ? bi(count === null ? labels.unknownResponse : labels.firstResponse)
+                    ? bi(prompt.canConfirm ? labels.unknownResponse : labels.firstResponse)
                     : bi(labels.observedMenu)
                 }}
               </p>
@@ -395,8 +397,27 @@ function confirmReturn(): void {
                 >
                   {{ bi(option.label) }}
                   <small v-if="optionContext(option)">{{ optionContext(option) }}</small>
+                  <small v-if="option.visibility === 'unknown'">{{ bi(labels.checkVisible) }}</small>
                 </button>
               </div>
+              <p
+                v-if="prompt.result === 'blocked'"
+                class="restriction"
+                role="status"
+                :data-return-menu="prompt.menu"
+              >
+                {{ bi(labels.blockedByDelivery) }}
+              </p>
+              <template v-if="prompt.canReportBlocked">
+                <p class="fine">{{ bi(labels.checkAttempt) }}</p>
+                <button
+                  class="action"
+                  :disabled="!canSave"
+                  @click="save(reportBlockedReturn(run), runRevision)"
+                >
+                  {{ bi(labels.reportBlocked) }}
+                </button>
+              </template>
               <template v-if="prompt.canConfirm">
                 <p class="fine">{{ bi(labels.verifyScene) }}</p>
                 <button class="action ink" data-return :disabled="!canSave" @click="confirmReturn">
@@ -461,13 +482,7 @@ function confirmReturn(): void {
             </details>
           </template>
           <p v-else class="restriction">
-            {{
-              bi(
-                deliveryCount(run) >= returnVesselLimit && example
-                  ? labels.blockedByDelivery
-                  : labels.blocked,
-              )
-            }}
+            {{ bi(run.canAttemptFlee === false ? labels.blockedByDelivery : labels.blocked) }}
           </p>
         </template>
       </template>

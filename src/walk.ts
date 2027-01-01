@@ -1,12 +1,15 @@
 import { shallowReactive, shallowRef } from 'vue'
 import type { ShallowRef } from 'vue'
-import { atTier, START, STRANGER, variant } from './domain/catalog.ts'
+import { atTier, BETWEEN, FINALE, START, STRANGER, variant } from './domain/catalog.ts'
 import type { Step } from './domain/catalog.ts'
 import { actionFor } from './domain/map-actions.ts'
 import type { MapAction } from './domain/map-actions.ts'
 import { replayConfirmationText } from './i18n/album.ts'
-import { canConfirmReplay } from './domain/map-replay.ts'
+import { canConfirmReplay, replayMapConditions } from './domain/map-replay.ts'
+import type { MapConditions } from './domain/map-path.ts'
 import { targetRunCondition } from './domain/collection.ts'
+import { runMapConditions } from './domain/planner.ts'
+import { knownFacts } from './domain/route-session.ts'
 import { solutionInScope, visible } from './domain/navigation.ts'
 import { routeStepPoint } from './domain/sharing.ts'
 import { followingSection, sectionWindow } from './domain/walk-section.ts'
@@ -39,6 +42,7 @@ import {
 import {
   branchAtMenu,
   createWalkRoute,
+  walkStepState,
   currentWalkActions,
   confirmWalkAction,
   copyWalkPrefix,
@@ -49,9 +53,16 @@ import type {
   WalkConditions,
   WalkMenuStart,
   WalkRoute,
+  WalkStepState,
 } from './domain/walk-actions.ts'
 import { woodsLeave } from './domain/menu-opening.ts'
-import { readWalkProgress, startWalkAt, walkContextKey, walkSource } from './domain/walk-progress.ts'
+import {
+  previousWalkNote,
+  readWalkProgress,
+  startWalkAt,
+  walkContextKey,
+  walkSource,
+} from './domain/walk-progress.ts'
 import type { WalkContext, WalkProgress, WalkNote, WalkSource } from './domain/walk-progress.ts'
 
 export { walkNotes }
@@ -222,11 +233,18 @@ export function resumeWalkSession(scope?: 'guide' | 'map'): void {
 
 export interface WalkTurn {
   needsDelivery: boolean
+  blocked?: boolean
   replay?: MapAction
   runRevision?: number
   expected: WalkNote | undefined
   route: WalkRoute
   actions: WalkAction[]
+}
+
+function guideFacts(context: WalkContext): MapConditions {
+  return context.key === BETWEEN || context.key === FINALE
+    ? replayMapConditions(run.value)
+    : runMapConditions(run.value, 'beforeActive')
 }
 
 export async function loadWalkTurn(
@@ -251,9 +269,11 @@ export async function loadWalkTurn(
   const atRevision: number | undefined = gated ? runRevision.value : undefined
   const source: WalkSource = walkSource(context, position)
   const lookup: ChoiceLookup = await getChoices(source.key)
-  const route: WalkRoute = createWalkRoute(context, steps, (): ChoiceLookup => lookup)
+  const route: WalkRoute = createWalkRoute(context, steps, (): ChoiceLookup => lookup, guideFacts(context))
   const current: WalkNote | undefined = preview ? startWalkAt(undefined, steps, position) : expected
-  const actions: WalkAction[] = needsDelivery ? [] : currentWalkActions(route, current)
+  const { actions, blocked }: WalkStepState = needsDelivery
+    ? { actions: [], blocked: [] }
+    : walkStepState(route, current)
   if (replay) {
     for (const choice of actions) {
       if (choice.option === 'continue')
@@ -264,6 +284,7 @@ export async function loadWalkTurn(
     route,
     expected,
     actions,
+    blocked: !!blocked.length,
     runRevision: atRevision,
     needsDelivery,
     replay,
@@ -278,8 +299,11 @@ async function loadRoute(context: WalkContext, steps: readonly Step[]): Promise<
     [...sources].map(async (key: string): Promise<[string, ChoiceLookup]> => [key, await getChoices(key)]),
   )
   const catalogs: Map<string, ChoiceLookup> = new Map(pairs)
-  return createWalkRoute(context, steps, (source: WalkSource): ChoiceLookup | undefined =>
-    catalogs.get(source.key),
+  return createWalkRoute(
+    context,
+    steps,
+    (source: WalkSource): ChoiceLookup | undefined => catalogs.get(source.key),
+    guideFacts(context),
   )
 }
 
@@ -444,6 +468,12 @@ export async function startFollowingAt(
   const key: string = walkContextKey(context)
   const before: WalkNote | undefined = walkNotes.value[key]
   const next: WalkNote | undefined = startWalkAt(before, steps, index, anchor)
+  if (next && next !== before)
+    next.start.facts = knownFacts(
+      context.key === BETWEEN || context.key === FINALE
+        ? replayMapConditions(run.value)
+        : runMapConditions(run.value),
+    )
   if (anchor && (!currentWalkActions(await loadRoute(context, steps), next).length || !current()))
     return false
   const destination: WalkContext =
@@ -612,13 +642,7 @@ export async function undoWalk(context: WalkContext, _steps?: readonly Step[]): 
   if (!canUndoWalk(context)) return false
   const key: string = walkContextKey(context)
   const current: WalkNote = walkNotes.value[key]!
-  const recent: WalkNote['history'][number] = current.history.at(-1)!
-  const rest: WalkNote['history'] = current.history.slice(0, -1)
-  const next: WalkNote | undefined =
-    rest.length || current.start.kind === 'manual'
-      ? { ...current, cursor: recent.stepId, history: rest }
-      : undefined
-  return commitWalk(key, current, next)
+  return commitWalk(key, current, previousWalkNote(current))
 }
 
 function isWalkDisplay(value: string | null): value is WalkDisplay {

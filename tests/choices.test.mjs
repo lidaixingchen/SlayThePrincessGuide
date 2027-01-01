@@ -18,9 +18,10 @@ import {
   variant,
   variants,
 } from '../src/domain/catalog.ts'
-import { facts } from '../src/domain/navigation.ts'
+import { facts, vertices } from '../src/domain/navigation.ts'
 import { indexChoices } from '../src/domain/choices.ts'
 import { chapterChoices } from '../tools/sections.mjs'
+import { pointOperations } from '../src/domain/walk-map.ts'
 import { walkSource } from '../src/domain/walk-progress.ts'
 
 const choiceFor = indexChoices(data)
@@ -154,7 +155,7 @@ test('所有容器结果的追踪目标都有可用选项', () => {
   }
 })
 
-test('每条双语选项记录有效且能对应攻略或追踪步骤', () => {
+test('每条双语选项记录有效且能对应地图、攻略或追踪步骤', () => {
   const knownSteps = new Map()
   function register(key, origin, steps) {
     const context = JSON.stringify([key, origin])
@@ -185,6 +186,9 @@ test('每条双语选项记录有效且能对应攻略或追踪步骤', () => {
   const visited = new Set()
   const options = new Set([
     ...conditionalOptions,
+    ...vertices
+      .flatMap((_, point) => pointOperations(point))
+      .filter((ref) => Object.hasOwn(data.options, ref)),
     ...events.replay.opening,
     ...events.replay.advance,
     ...Object.values(entryMenus).flat(),

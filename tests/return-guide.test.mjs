@@ -4,6 +4,7 @@ import {
   beginReturnWalk,
   chooseReturnOption,
   isReturnGoal,
+  reportBlockedReturn,
   returnCandidates,
   returnPrompt,
   returnRewards,
@@ -11,7 +12,9 @@ import {
 } from '../src/domain/return-guide.ts'
 import { blankProgress } from '../src/domain/catalog.ts'
 import { exportNotes, readFileData } from '../src/domain/import.ts'
-import { projectState, startRun } from '../src/domain/planner.ts'
+import { canUse, deliveryKnowledge, projectState, RETURN_LIMIT, startRun } from '../src/domain/planner.ts'
+import { leaveDisposition, leaveSites } from '../src/domain/leave.ts'
+import { recordReturn, undoReturn } from '../src/domain/return-progress.ts'
 
 const FULL = 4
 const pick = (run, key, origin = key) =>
@@ -47,7 +50,7 @@ test('普通第二章的离开顺序和首次回应在刷新后保留', () => {
   assert.equal(returnPrompt(run).canConfirm, false)
 })
 
-test('陌生人要求一次交付，第二次交付后停止提供可跟随入口', () => {
+test('陌生人在零次交付时没有离开选项，一次时可空返，两次时回到树林菜单', () => {
   const initial = startRun()
   assert.equal(pick(initial, 'stranger').availability.reason, 'strangerFirst')
   const delivered = { ...initial, unresolvedSlots: 1 }
@@ -56,15 +59,22 @@ test('陌生人要求一次交付，第二次交付后停止提供可跟随入�
   assert.deepEqual(choices(run), ['stranger_1_start:152'])
   run = chooseReturnOption(run, 'stranger_1_start:152')
   assert.equal(returnPrompt(run).canConfirm, true)
-  const blocked = { ...delivered, unresolvedSlots: 2 }
-  assert.equal(pick(blocked, 'prisoner').availability.reason, 'returnLimit')
-  assert.equal(beginReturnWalk(blocked, pick(blocked, 'prisoner')), blocked)
+  const blocked = { ...delivered, unresolvedSlots: RETURN_LIMIT }
+  assert.equal(canUse(blocked, 'stranger', 'stranger', true), 'returnLimit')
+  run = beginReturnWalk(blocked, pick(blocked, 'stranger'))
+  assert.deepEqual(choices(run), ['stranger_1_start:152'])
+  run = chooseReturnOption(run, 'stranger_1_start:152')
+  assert.equal(returnPrompt(run).menu, 'stranger_1_start:42')
+  assert.equal(returnPrompt(run).result, 'blocked')
+  assert.deepEqual(choices(run), [])
+  assert.equal(recordReturn(run, 'stranger', 'stranger'), run)
+  assert.equal(run.empty, 0)
 })
 
 test('亡灵同时核对来路和已经探究的问法，澄明时分保留等待次序', () => {
   const initial = { ...startRun(), empty: 3 }
   let run = beginReturnWalk(initial, pick(initial, 'wraith', 'spectre'))
-  assert.deepEqual(choices(run), ['wraith_start:269', 'wraith_start:313', 'wraith_start:310'])
+  assert.deepEqual(choices(run), ['wraith_start:269', 'wraith_start:313'])
   run = chooseReturnOption(run, 'wraith_start:269')
   assert.deepEqual(choices(run), ['wraith_start:310'])
   assert.equal(returnPrompt(chooseReturnOption(run, 'wraith_start:310')).canConfirm, true)
@@ -121,4 +131,78 @@ test('次数未知只记录已核对的路线，不推断次序', () => {
   assert.equal(returnPrompt(run).canConfirm, true)
   assert.deepEqual(choices(run), ['caught:154', 'caught:163'])
   assert.equal(run.empty, null)
+})
+
+test('所有林中离开场景区分可见性、成功、拦截、已拦截和未知事实', () => {
+  assert.equal(leaveSites.length, 18)
+  assert.equal(leaveSites.flatMap(({ leave }) => leave).length, 19)
+  for (const site of leaveSites) {
+    for (const [index, id] of site.leave.entries()) {
+      const facts = { canAttemptFlee: true, wraithExplored: index === 0 }
+      const min = site.minimumVessels ?? 0
+      assert.deepEqual(leaveDisposition(id, { ...facts, deliveries: min }), {
+        visibility: 'visible',
+        result: 'emptyReturn',
+        menu: site.blockedMenu ?? site.menu,
+        success: site.success,
+      })
+      assert.equal(leaveDisposition(id, { ...facts, deliveries: RETURN_LIMIT }).visibility, 'visible')
+      assert.equal(leaveDisposition(id, { ...facts, deliveryMinimum: RETURN_LIMIT }).result, 'blocked')
+      assert.equal(
+        leaveDisposition(id, { ...facts, deliveries: min, canAttemptFlee: false }).visibility,
+        'hidden',
+      )
+      assert.equal(leaveDisposition(id, {}).visibility, 'unknown')
+      assert.equal(leaveDisposition(id, { ...facts, deliveryMinimum: min }).result, 'unknown')
+      if (site.explore)
+        assert.equal(
+          leaveDisposition(id, { ...facts, wraithExplored: !facts.wraithExplored }).visibility,
+          'hidden',
+        )
+      for (const source of site.origins) {
+        const origin = source || site.chapter
+        let run = { ...startRun(), unresolvedSlots: RETURN_LIMIT }
+        run = beginReturnWalk(run, pick(run, site.chapter, origin))
+        for (const prepare of site.prepare ?? []) run = chooseReturnOption(run, prepare)
+        if (site.explore && index === 0) run = chooseReturnOption(run, site.explore)
+        assert.ok(choices(run).includes(id))
+        const blocked = chooseReturnOption(run, id)
+        assert.equal(returnPrompt(blocked).menu, site.blockedMenu ?? site.menu)
+        assert.equal(returnPrompt(blocked).canConfirm, false)
+        assert.deepEqual(choices(blocked), [])
+        assert.equal(blocked.canAttemptFlee, false)
+        assert.equal(blocked.active.key, site.chapter)
+        assert.equal(chooseReturnOption(blocked, id), blocked)
+        assert.equal(recordReturn(blocked, origin, site.chapter), blocked)
+      }
+    }
+  }
+})
+
+test('已知至少交付一次的陌生人可以尝试，结果须根据游戏画面确认', () => {
+  const start = projectState({ first_mound: 'wildnerves', mound_can_attempt_flee: true })
+  const route = pick(start, 'stranger')
+  const walking = beginReturnWalk(start, route)
+  assert.equal(returnPrompt(walking).options[0].visibility, 'visible')
+  assert.equal(recordReturn(walking, 'stranger', 'stranger'), walking)
+  const attempted = chooseReturnOption(walking, route.site.leave[0])
+  assert.equal(returnPrompt(attempted).result, 'unknown')
+  assert.equal(returnPrompt(attempted).canReportBlocked, true)
+  const stopped = reportBlockedReturn(attempted)
+  assert.equal(returnPrompt(stopped).menu, route.site.menu)
+  assert.equal(recordReturn(stopped, 'stranger', 'stranger'), stopped)
+  assert.equal(recordReturn(attempted, 'stranger', 'stranger').away.at(-1), 'stranger')
+})
+
+test('陌生人实际空手返回可确认唯一可能的交付次数，撤销后恢复未知', () => {
+  const start = projectState({ mound_can_attempt_flee: true })
+  const route = pick(start, 'stranger')
+  const walking = beginReturnWalk(start, route)
+  assert.equal(returnPrompt(walking).options[0].visibility, 'unknown')
+  const attempted = chooseReturnOption(walking, route.site.leave[0])
+  assert.deepEqual(deliveryKnowledge(attempted), {})
+  const recorded = recordReturn(attempted, 'stranger', 'stranger')
+  assert.deepEqual(deliveryKnowledge(recorded), { deliveries: 1 })
+  assert.deepEqual(recorded.slots, [])
+  assert.deepEqual(undoReturn(recorded), attempted)
 })

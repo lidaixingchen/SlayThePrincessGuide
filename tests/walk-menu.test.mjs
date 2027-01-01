@@ -214,7 +214,7 @@ test('囚徒的座位在同一子菜单，攻击在另外的交谈菜单', () =>
 
 test('巢穴的反击与继续闪避是两种走法，伸手与退缩是同一菜单的两项', () => {
   const counter = 'beast_1_encounter:777'
-  const chase = ['beast_1_encounter:755', 'beast_1_encounter:811', 'beast_1_encounter:898']
+  const chase = [755, 591, 665, 811, 674, 898].map((line) => 'beast_1_encounter:' + line)
   expectGroups(plan('den', chase, [counter], null, 'beast'), [
     ['single', [counter]],
     ['sequence', chase],

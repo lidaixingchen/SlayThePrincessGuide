@@ -16,8 +16,43 @@ import rules from '../src/data/map-path-rules.json' with { type: 'json' }
 import { positionIndex, stablePosition } from '../src/domain/map-positions.ts'
 import { forkChoices, comparisonLocations, branchTrail } from '../src/map/inspector.ts'
 import forks from '../src/data/map-forks.json' with { type: 'json' }
+import links from '../tools/route-links.json' with { type: 'json' }
+import suite from '../tools/route-runs.json' with { type: 'json' }
 
 const full = 4
+
+test('新游戏与两种重开分别进入章内枚举，实际已交付后才能回到奖励菜单', () => {
+  const trails = chapterTrails()
+  const opening = trails.filter((t) => t.entry.includes('start'))
+  const encountered = new Set()
+  assert.deepEqual(
+    new Set(opening.map((t) => t.identity.history)),
+    new Set(['opening', 'empty', 'delivery']),
+  )
+  for (const t of opening) {
+    if (t.identity.history === 'opening') {
+      assert.equal(t.initial.deliveries, 0)
+      assert.ok(!t.path.includes(41))
+    }
+    const chapter = links.entrances[stablePosition(t.end)]
+    if (chapter) {
+      const field = chapter + 'Encountered'
+      assert.equal(t.conditions[field], true, chapter)
+      if (t.identity.history === 'opening') {
+        assert.notEqual(t.initial[field], true, chapter)
+        encountered.add(chapter)
+      }
+    }
+    if (t.identity.history === 'delivery') {
+      assert.equal(t.initial.deliveryMinimum, 1)
+      assert.ok(!t.path.includes(42))
+    }
+  }
+  assert.deepEqual(encountered, new Set(Object.values(links.entrances)))
+  const beast = trails.filter((t) => t.entry.includes('beast_1_start') && t.path.includes(1075))
+  assert.ok(beast.length)
+  assert.ok(!beast.some((t) => t.identity.history === 'opening'))
+})
 
 test('章内路径保留进章条件、汇合前的来路和循环分支', () => {
   const trails = chapterTrails()
@@ -31,8 +66,25 @@ test('章内路径保留进章条件、汇合前的来路和循环分支', () =>
     if (trail.cycle) assert.ok([trail.start, ...trail.path.slice(0, -1)].includes(trail.end))
     if (trail.stop) assert.ok(trails.some((next) => next.start === trail.end))
   }
-  assert.ok(trails.some((trail) => trail.cycle))
+  assert.deepEqual(
+    trails.filter((trail) => trail.cycle),
+    [],
+  )
+  assert.ok(trails.some((trail) => trail.path.filter((point) => point === 532).length > 1))
   assert.ok(trails.some((trail) => Object.keys(trail.initial).length))
+
+  for (const [stage, { positions, entry, event }] of Object.entries(suite.stagePaths)) {
+    const path = positions.map(positionIndex)
+    const matches = trails.filter(
+      (trail) =>
+        trail.entry.includes(entry) &&
+        trail.start === path[0] &&
+        (!trail.stop || trail.stop.includes(event)) &&
+        trail.path.length === path.length - 1 &&
+        trail.path.every((point, index) => point === path[index + 1]),
+    )
+    assert.ok(matches.length, stage)
+  }
 
   // 针眼两种声音在同一处汇合，空手时只有各自对应的出口。
   const skeptic = positionIndex('9tvMqTF0HKKYGVlE09Alj')
@@ -67,6 +119,10 @@ test('遍历全图分岔条件、双语选项和各剧透范围，确保每条�
     vertices.flatMap((_, p) => (mapLinksFrom(p).length > 1 ? [p] : [])),
   )
   assert.deepEqual(report.issues, [])
+  const actionsToCage = (point) =>
+    report.rows.find((row) => row.point === point).options.find((option) => option.point === 889).script
+  assert.deepEqual(actionsToCage(1044), ['prisoner_1_encounter:1701'])
+  assert.deepEqual(actionsToCage(1046), ['prisoner_1_encounter:1701', 'prisoner_1_encounter:1727'])
   const origins = (point) => report.rows.find((row) => row.point === point).entries
   assert.deepEqual(origins(0), ['start'])
   assert.deepEqual(origins(185), ['spectre_pristine_start'])
@@ -136,14 +192,154 @@ function at(key, origin, point, goal = '') {
 }
 
 test('囚徒关门后按交谈阶段区分返回位置，牢笼空手时区分谈及刀与继续探索', () => {
-  const prisoner = at('prisoner', '', 458)
-  assert.deepEqual(
-    prisoner.map((item) => item.title[0]),
-    ['初遇公主时', '与公主交谈时'],
-  )
+  for (const [point, lock, title] of [
+    [326, 457, '初遇公主时'],
+    [330, 459, '与公主交谈时'],
+  ]) {
+    const locked = follow(mapRoute('prisoner', '', point), lock)
+    const exits = routeExits(locked, locked.nodes.length - 1, full)
+    assert.deepEqual(
+      exits.map((exit) => exit.destination),
+      [point],
+    )
+    assert.deepEqual(
+      forkChoices(exits, full).choices.map((choice) => choice.title[0]),
+      [title],
+    )
+  }
   const cage = at('cage', 'prisoner', 447, 'cage_11')
   assert.ok(cage.some((item) => item.title[0].includes('没有带刀')))
   assert.ok(cage.some((item) => item.title[0].includes('探究')))
+})
+
+test('虚假结局亲自动手带偏执进入牢笼，亲手杀死公主仍去灰公主', () => {
+  const trails = chapterTrails()
+  for (const source of [1044, 1046]) {
+    const paths = trails.filter(({ path }) => path.includes(source) && path.includes(889))
+    assert.ok(paths.length)
+    for (const { end, conditions } of paths) {
+      assert.equal(end, 344)
+      assert.equal(conditions.cageVoice, 'paranoid')
+      assert.equal(conditions.cageTossAllowed, false)
+    }
+  }
+  assert.ok(trails.some(({ path, end }) => path.includes(414) && end === 415))
+})
+
+test('少女上楼按小屋拿刀经历显示选项，巢穴回头拿刀只在接近之前', () => {
+  const trails = chapterTrails()
+  for (const taken of [true, false]) {
+    const paths = trails.filter(({ path }) => path.includes(86) && path.includes(195) === taken)
+    assert.deepEqual(
+      new Set(paths.map(({ path }) => path[path.indexOf(86) + 1])),
+      new Set(taken ? [88] : [811, 947]),
+    )
+  }
+  for (const { path } of trails.filter(({ path }) => path.includes(281)))
+    assert.deepEqual(path.slice(path.indexOf(271), path.indexOf(285) + 1), [271, 281, 285])
+  for (const option of [276, 278, 695, positionIndex('den-turn-and-leave')])
+    assert.ok(trails.some(({ path }) => path.includes(271) && path.includes(option)))
+})
+
+test('对手拔刀与解救两种来路在针眼保留各自同行者', () => {
+  const trails = chapterTrails()
+  for (const [choice, voice] of [
+    [942, 'hunted'],
+    [941, 'skeptic'],
+  ]) {
+    const paths = trails.filter(({ path }) => path.includes(choice))
+    assert.ok(paths.length)
+    for (const { end, conditions } of paths) {
+      assert.equal(end, 381)
+      assert.equal(conditions.needleVoice, voice)
+    }
+  }
+})
+
+test('牢笼首次挣脱和二次切割对应不同菜单，切割进度只随操作推进', () => {
+  const paths = chapterTrails().filter(({ path }) => path.includes(976))
+  assert.ok(paths.some(({ path }) => path.includes(979)))
+  assert.ok(paths.some(({ path }) => path.includes(734)))
+  for (const { path, conditions, cycle } of paths) {
+    assert.equal(cycle, false)
+    assert.equal(path.includes(978), conditions.cageVoice === 'paranoid')
+    assert.equal(path.includes(979), conditions.cageVoice !== 'paranoid')
+    if (path.includes(979)) assert.ok(!path.includes(733))
+    if (path.includes(733)) assert.ok(path.includes(731))
+    if (path.includes(734)) {
+      assert.ok(path.includes(733))
+      assert.equal(conditions.cageCutTwice, true)
+    }
+  }
+})
+
+test('第一章的害怕和告知使命是两个事实，解救后的操作保留告知记录', () => {
+  const paths = chapterTrails().filter(
+    (t) => t.entry.includes('start') && t.stop?.includes('tower_1_start'),
+  )
+  for (const ending of [62, 963, 966]) {
+    const rescues = paths.filter((t) => t.path.includes(853) && t.path.includes(ending))
+    assert.ok(rescues.length)
+    for (const t of rescues) assert.equal(t.conditions.basementSharedTask, true)
+  }
+  for (const t of paths.filter((row) => row.path.includes(969)))
+    assert.equal(t.conditions.basementSharedTask, false)
+  for (const [point, fear] of [
+    [1001, true],
+    [1002, false],
+  ]) {
+    const condition = rules.points[stablePosition(point)].requires
+    assert.ok(condition.some((row) => row.name === 'basement1NervesFear' && row.value === fear))
+  }
+})
+
+test('坐近、袭击和坐远保留各自位置，幽灵与女巫进章时已放下刀', () => {
+  const trails = chapterTrails()
+  for (const [point, name, value] of [
+    [327, 'prisonerPosition', 'tooclose'],
+    [456, 'prisonerPosition', 'attack'],
+    [329, 'prisonerPosition', 'close'],
+    [185, 'blade', false],
+    [995, 'blade', false],
+    [178, 'spectreHostile', false],
+    [463, 'spectreHostile', true],
+  ]) {
+    const matching = trails.filter((t) => t.stop && t.path.includes(point))
+    assert.ok(matching.length, String(point))
+    for (const t of matching) assert.equal(t.conditions[name], value, String(point))
+  }
+})
+
+test('野兽登场时楼梯尚可通行，第一次闪避之后才被挡住', () => {
+  const paths = chapterTrails().filter((t) => t.entry.includes('beast_1_start') && t.path.includes(239))
+  assert.ok(paths.length)
+  for (const path of paths) assert.notEqual(path.initial.stairsGuarded, true)
+  assert.equal(rules.points[stablePosition(239)].set.stairsGuarded, true)
+})
+
+test('塔楼先回应跪下命令，再按第一章是否告知任务读取对话', () => {
+  const paths = chapterTrails().filter(({ path }) => path.includes(650) && path.includes(664))
+  for (const task of [true, false]) {
+    for (const blade of [858, 899]) {
+      for (const response of [652, 908]) {
+        const matched = paths.filter(
+          ({ path, initial }) =>
+            initial.basementSharedTask === task && path.includes(blade) && path.includes(response),
+        )
+        assert.ok(matched.length, [task, blade, response].join('/'))
+        for (const { path } of matched) {
+          assert.deepEqual(path.slice(path.indexOf(650), path.indexOf(664) + 2), [
+            650,
+            blade,
+            651,
+            response,
+            664,
+            task ? 665 : 900,
+          ])
+        }
+      }
+    }
+  }
 })
 
 test('剃刀空手下楼后逆反会扔掉刀，第四章两种结局遵循持刀状态', () => {
@@ -297,6 +493,26 @@ function follow(route, option) {
     branchTrail(route, index, exit).nodes.map(stablePosition),
   )
 }
+
+test('回去拿刀时可先向楼下喊话，关门后检查手臂只走对应的出口', () => {
+  const call = positionIndex('call-downstairs')
+  const ambush = positionIndex('arm-after-calling')
+  const options = (route) => routeExits(route, route.nodes.length - 1, full).map((exit) => exit.option)
+  const start = follow(mapRoute('zch1', '', 71), 214)
+  assert.ok(options(start).includes(call))
+  const after = follow(start, call)
+  assert.ok(!options(after).includes(call))
+  for (const [source, check, blocked, stop] of [
+    [start, 922, ambush, 921],
+    [after, ambush, 922, 228],
+  ]) {
+    const arm = follow(follow(source, 926), 216)
+    assert.ok(options(arm).includes(check))
+    assert.ok(!options(arm).includes(blocked))
+    assert.ok(follow(arm, check).nodes.includes(stop))
+    assert.equal(follow(arm, 948).visits.at(-1).conditions.basement1EmptyKnifeHesitate, true)
+  }
+})
 
 test('少女在地下室第三次简化后留下，两种走法都带怀疑的声音，上楼坚持留下带投机者的声音', () => {
   const wishes = mapRoute('damsel', '', 95)

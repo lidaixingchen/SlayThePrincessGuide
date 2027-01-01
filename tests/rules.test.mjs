@@ -8,6 +8,7 @@ import {
   runCount,
   cruelReplyCondition,
   deliveryCount,
+  deliveryKnowledge,
   encountered,
   entryAvailability,
   entryOptions,
@@ -19,8 +20,74 @@ import {
   suggest,
   redRounds,
   projectState,
+  runMapConditions,
 } from '../src/domain/planner.ts'
+import { deliveriesAtLeast } from '../src/domain/leave.ts'
 const runOf = (...ids) => ids.reduce((run, id) => record(run, id), startRun())
+
+test('章节经历在入章后成立，读档阶段无法反推入章前的经历', () => {
+  const first = runMapConditions(startRun(), 'beforeActive')
+  assert.equal(first.strangerEncountered, false)
+  assert.equal(first.damselEncountered, false)
+  assert.equal(runMapConditions(blankRun()).strangerEncountered, undefined)
+  const second = projectState({ stranger_encountered: true, damsel_encountered: false })
+  assert.equal(runMapConditions(second).strangerEncountered, true)
+  assert.equal(runMapConditions(second).damselEncountered, false)
+  assert.equal(runMapConditions(second).razorEncountered, undefined)
+  for (const [key, origin] of [
+    ['grey', 'prisoner'],
+    ['wraith', 'spectre'],
+    ['wild', 'beast'],
+    ['fury', 'tower'],
+  ]) {
+    const fact = `${key}Encountered`
+    const started = startRun()
+    assert.equal(runMapConditions(started)[fact], false)
+    const active = { key, origin, state: '' }
+    const reached = { ...started, active }
+    assert.equal(runMapConditions(reached)[fact], true)
+    assert.equal(runMapConditions(reached, 'beforeActive')[fact], false)
+    const saved = projectState({
+      current_princess: key,
+      [`${key}_source`]: origin,
+      [`${key}_encountered`]: true,
+      mound_can_attempt_flee: false,
+    })
+    assert.equal(runMapConditions(saved)[fact], true)
+    assert.equal(runMapConditions(saved, 'beforeActive')[fact], undefined)
+    assert.equal(runMapConditions(saved).canAttemptFlee, false)
+    assert.equal(runMapConditions(saved, 'beforeActive').canAttemptFlee, undefined)
+    const vessel = branches.find(({ key: chapter, origins }) => chapter === key && origins.includes(origin))
+    assert.equal(runMapConditions(record(reached, vessel.id, origin))[fact], true)
+  }
+})
+
+test('交付总数与可证下界分别投影，空手返回不改变第一次交付判断', () => {
+  assert.deepEqual(deliveryKnowledge(blankRun()), {})
+  assert.deepEqual(deliveryKnowledge(projectState({ loops_destroyed: 1 })), {})
+  assert.deepEqual(deliveryKnowledge(projectState({ loops_finished: 0 })), { deliveries: 0 })
+  assert.deepEqual(deliveryKnowledge(projectState({ first_mound: 'stranger', loops_finished: 2 })), {
+    deliveries: 2,
+  })
+  const lower = projectState({ first_mound: 'stranger' })
+  assert.deepEqual(deliveryKnowledge(lower), { deliveryMinimum: 1 })
+  assert.equal(deliveriesAtLeast(runMapConditions(lower), 1), true)
+  assert.equal(deliveriesAtLeast(runMapConditions(lower), 2), undefined)
+  for (const deliveries of [0, 1]) {
+    for (const empty of [0, 1]) {
+      const run = projectState({
+        loops_finished: deliveries,
+        loops_destroyed: empty,
+        mirror_n_cruel_count: 2,
+      })
+      const facts = runMapConditions(run)
+      assert.equal(deliveriesAtLeast(facts, 1), deliveries > 0)
+      assert.equal(facts.emptyReturns, empty)
+      assert.equal(facts.cruelMirrorReplies, 2)
+    }
+  }
+})
+
 test('周目在记录前、明确开始后和导入后都有明确来源', () => {
   assert.equal(blankRun().source, 'unrecorded')
   assert.equal(runStatus(blankRun()), 'unrecorded')

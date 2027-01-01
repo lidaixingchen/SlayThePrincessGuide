@@ -46,7 +46,9 @@ import {
   solutionInScope,
 } from './domain/navigation.ts'
 import type { Route, Hit, Fact, Vertex, MapRouteResult, MapStepLocation } from './domain/navigation.ts'
-import { encountered } from './domain/planner.ts'
+import { runMapConditions } from './domain/planner.ts'
+import { replayMapConditions } from './domain/map-replay.ts'
+import { FINALE, BETWEEN } from './domain/catalog.ts'
 import type { MapConditions } from './domain/map-path.ts'
 import { messages } from './i18n/messages.ts'
 import type { Label } from './i18n/messages.ts'
@@ -79,6 +81,7 @@ import {
   progress,
   run,
   storageIssue,
+  walkIssues,
   storageStatus,
   walkNotes,
 } from './progress-store.ts'
@@ -111,6 +114,7 @@ export interface MapActionTarget {
   action: string
 }
 export interface MapReading {
+  resumed?: { kind: 'leave' | 'menu' | 'stage'; stops: readonly string[]; facts: MapConditions }
   browsing?: boolean
   scene?: MapActionTarget
   endpoint?: string
@@ -335,13 +339,19 @@ function targetPoint(target: Target): number | undefined {
     (id: number): boolean => visible(id, prefs.level),
   )
 }
-export const runConditions: ComputedRef<MapConditions> = computed(
-  (): MapConditions => ({
-    cruelMirrorReplies: run.value.cruel ?? undefined,
-    emptyReturns: run.value.empty ?? undefined,
-    wildEncountered: encountered(run.value, 'wild'),
-  }),
-)
+export const runConditions: ComputedRef<MapConditions> = computed((): MapConditions => {
+  const record: MapConditions = runMapConditions(run.value, 'beforeActive')
+  const current: MapConditions = replayMapConditions(run.value)
+  const here: string | undefined = vertices[view.focus]?.key ?? view.key
+  if (here === FINALE || here === BETWEEN) return current
+  if (run.value.active?.key !== here) return record
+  return {
+    ...record,
+    canAttemptFlee: current.canAttemptFlee,
+    wraithExplored: current.wraithExplored,
+    clarityWaited: current.clarityWaited,
+  }
+})
 export interface FocusedAction {
   target: MapActionTarget
   site: MapEvent
@@ -512,6 +522,10 @@ export function flash(label: Label): void {
 }
 watch(storageIssue, (issue: typeof storageIssue.value): void => {
   if (issue) flash(issue.status === 'conflict' ? 'progressConflict' : 'progressWriteFailed')
+})
+watch(walkIssues, (issues: typeof walkIssues.value, before: typeof walkIssues.value): void => {
+  if (Object.keys(issues).some((key: string): boolean => issues[key]?.revision !== before[key]?.revision))
+    flash('walkReview')
 })
 watch(storageStatus, (status: typeof storageStatus.value): void => {
   ui.error = status === 'unavailable'

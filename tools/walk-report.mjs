@@ -8,6 +8,8 @@ import { eventTarget, eventsFor } from '../src/domain/map-events.ts'
 import { mapRoute } from '../src/domain/navigation.ts'
 import { sharedRoute, sharedSteps } from '../src/domain/sharing.ts'
 import { indexChoices } from '../src/domain/choices.ts'
+import { walkOutcomeLabel } from '../src/domain/route-reading.ts'
+import { walkState } from '../src/domain/walk-transitions.ts'
 import { startRun } from '../src/domain/planner.ts'
 import { creditOptions, galleryAudit } from '../src/domain/checklist.ts'
 import {
@@ -32,6 +34,8 @@ import {
   createWalkRoute,
   currentWalkActions,
   menuForWalkStep,
+  resolvedWalkActions,
+  walkStepState,
 } from '../src/domain/walk-actions.ts'
 import choices from '../src/data/choices.json' with { type: 'json' }
 import conditional from '../src/data/conditional-menus.json' with { type: 'json' }
@@ -44,10 +48,17 @@ const lookup = indexChoices(choices)
 function signature(route, note) {
   const { cursor, history } = note ?? { cursor: route.steps[0]?.id, history: [] }
   const last = history.at(-1)
+  const move = history.findLast(({ transition }) => transition)?.transition
+  const state = walkState(route, note)
   return JSON.stringify([
     cursor,
     last?.scene,
     last?.after,
+    move?.position,
+    move?.destination,
+    move?.stop,
+    state,
+    history.filter(({ observed }) => observed).map(({ option, observed }) => [option, observed]),
     history.filter(({ option }) => option.startsWith('event:')).map(({ option }) => option),
     history
       .filter(({ stepId }) => stepId === cursor)
@@ -55,8 +66,8 @@ function signature(route, note) {
   ])
 }
 
-function details({ stepId, menu, option }) {
-  return { stepId, menu, option }
+function details({ stepId, menu, option, observed }) {
+  return { stepId, menu, option, ...(observed && { observed }) }
 }
 
 function issuesInAction(action, catalog) {
@@ -106,15 +117,27 @@ export function auditWalkRoute(
   route,
   { catalog = choices.options, stateLimit = STATE_LIMIT, goalAction } = {},
 ) {
-  const queue = [undefined]
-  const pending = new Set([signature(route, undefined)])
-  const result = { states: 0, transitions: 0, merged: 0, terminals: 0, operations: [], issues: [] }
+  const opening = signature(route, undefined)
+  const queue = [{ note: undefined, key: opening }]
+  const pending = new Set([opening])
+  const result = {
+    states: 0,
+    transitions: 0,
+    merged: 0,
+    terminals: 0,
+    checks: 0,
+    operations: [],
+    issues: [],
+  }
   const explored = new Set()
   const peers = separateChoices(route)
   const operations = new Map()
   const problems = new Map()
   const issue = (code, evidence) => problems.set(JSON.stringify([code, evidence]), { code, ...evidence })
   const hasReachableTerminal = new Set()
+  const stopped = new Map()
+  const observations = new Map()
+  const sources = new WeakMap()
   const graph = new Map()
   for (let index = 0; index < queue.length; index++) {
     if (result.states >= stateLimit) {
@@ -122,10 +145,9 @@ export function auditWalkRoute(
       issue('state-limit', { stateLimit })
       break
     }
-    const note = queue[index]
-    const key = signature(route, note)
+    const { note, key } = queue[index]
     result.states++
-    const actions = currentWalkActions(route, note)
+    const { actions, blocked } = walkStepState(route, note)
     if (note?.cursor === null) {
       result.terminals++
       hasReachableTerminal.add(key)
@@ -134,13 +156,26 @@ export function auditWalkRoute(
       continue
     }
     if (!actions.length) {
+      if (blocked.length && note?.history.some((item) => item.observed)) {
+        stopped.set(key, { history: note.history, blocked })
+        continue
+      }
       issue('no-action', {
         stepId: note?.cursor ?? route.steps[0]?.id,
         after: note?.history.at(-1)?.option,
       })
       continue
     }
-    for (const action of actions) {
+    for (const pending of actions.filter((item) => item.outcomes)) {
+      result.checks++
+      if (confirmWalkAction(route, note, pending) !== note) issue('unconfirmed-advance', details(pending))
+      const labels = pending.outcomes.map((item) => walkOutcomeLabel(item.transition, FULL_STORY))
+      if (labels.some((pair) => !pair?.every((part) => part.trim())))
+        issue('missing-outcome-label', details(pending))
+      else if ([0, 1].some((index) => new Set(labels.map((pair) => pair[index])).size !== labels.length))
+        issue('ambiguous-outcome-label', details(pending))
+    }
+    for (const action of resolvedWalkActions(actions)) {
       const info = details(action)
       const operation = JSON.stringify([action.stepId, action.option])
       explored.add(operation)
@@ -191,20 +226,53 @@ export function auditWalkRoute(
       }
       operations.set(JSON.stringify(edge), edge)
       const target = signature(route, next)
+      if (action.observed) {
+        const source = JSON.stringify([key, action.menu, action.option])
+        sources.set(actual, source)
+        const siblings = observations.get(source) ?? new Map()
+        siblings.set(action.observed, target)
+        observations.set(source, siblings)
+      }
       const predecessors = graph.get(target) ?? new Set()
       predecessors.add(key)
       graph.set(target, predecessors)
       if (pending.has(target)) result.merged++
       else {
         pending.add(target)
-        queue.push(next)
+        queue.push({ note: next, key: target })
       }
     }
   }
   for (const key of hasReachableTerminal) {
     for (const predecessor of graph.get(key) ?? []) hasReachableTerminal.add(predecessor)
   }
-  result.nonCompletingStates = result.states - hasReachableTerminal.size
+  // 从首个偏离目标的停点定位分歧。同一来路和选项必须有另一个可完成目标的结果。
+  result.diversions = []
+  const accounted = new Set(hasReachableTerminal)
+  for (const [key, { history, blocked }] of stopped) {
+    const evidence = { after: history.at(-1).option, blocked }
+    for (const selected of history) {
+      if (!selected.observed) continue
+      const siblings = observations.get(sources.get(selected))
+      if (!siblings?.has(selected.observed) || hasReachableTerminal.has(siblings.get(selected.observed)))
+        continue
+      const onward = [...siblings].filter(([, destination]) => hasReachableTerminal.has(destination))
+      if (!onward.length) break
+      result.diversions.push({
+        ...evidence,
+        selection: details(selected),
+        onward: onward.map(([ref]) => ref),
+      })
+      accounted.add(key)
+      break
+    }
+    if (!accounted.has(key)) issue('no-action', evidence)
+  }
+  for (const key of accounted) {
+    for (const predecessor of graph.get(key) ?? []) accounted.add(predecessor)
+  }
+  result.nonCompletingStates = result.states - accounted.size
+  if (!result.terminals) issue('missing-target', {})
   if (result.nonCompletingStates) issue('cannot-reach-terminal', { states: result.nonCompletingStates })
   for (const { stepId, option } of declaredActions(route)) {
     if (!explored.has(JSON.stringify([stepId, option]))) issue('option-unreachable', { stepId, option })
@@ -268,10 +336,27 @@ function auditSpecialTargets() {
     const limited = returnCandidates(limitedRun, FULL_STORY).find(
       ({ key, origin }) => key === route.key && origin === route.origin,
     )
-    if (!limited || beginReturnWalk(limitedRun, limited) !== limitedRun)
-      routeIssues.push('return-delivery-limit')
+    const attempts = new Set()
+    for (const picked of sequences) {
+      const attempt = picked.slice(0, picked.findIndex((id) => site.leave.includes(id)) + 1)
+      if (!limited || !attempt.length || attempts.has(attempt.at(-1))) continue
+      const blocked = attempt.reduce(chooseReturnOption, beginReturnWalk(limitedRun, limited))
+      const prompt = returnPrompt(blocked)
+      if (
+        prompt.result !== 'blocked' ||
+        prompt.menu !== (site.blockedMenu ?? site.menu) ||
+        prompt.canConfirm ||
+        prompt.options.length ||
+        blocked.canAttemptFlee !== false ||
+        blocked.empty !== limitedRun.empty ||
+        recordReturn(blocked, route.origin, route.key) !== blocked
+      )
+        routeIssues.push('return-delivery-limit')
+      attempts.add(attempt.at(-1))
+    }
+    if (attempts.size !== site.leave.length) routeIssues.push('return-attempt-coverage')
     for (const code of new Set(routeIssues)) issues.push({ code, key: route.key, origin: route.origin })
-    episodes.push({ key: route.key, origin: route.origin, sequences })
+    episodes.push({ key: route.key, origin: route.origin, sequences, blocked: [...attempts] })
   }
   let run = startRun()
   const progression = []
@@ -447,6 +532,8 @@ export function buildWalkReport() {
       returnEntries: special.episodes.length,
       specialIssues: special.issues.length,
       transitions: routes.reduce((sum, { transitions = 0 }) => sum + transitions, 0),
+      checks: routes.reduce((sum, { checks = 0 }) => sum + checks, 0),
+      diversions: routes.reduce((sum, { diversions = [] }) => sum + diversions.length, 0),
       mergedStates: routes.reduce((sum, { merged = 0 }) => sum + merged, 0),
       truncated: routes.filter(({ truncated }) => truncated).length,
     },

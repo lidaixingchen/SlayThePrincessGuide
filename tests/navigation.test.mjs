@@ -235,7 +235,8 @@ test('判断能否接回目标时，后续路段也必须在阅读范围内', ()
 test('巢穴坍塌前分别给出空手回去取刀与持刀转身离开的具体动作', () => {
   for (const id of ['den_10', 'den_11', 'ACH_DEN_STARVE']) {
     const route = mapRoute('den', 'beast', undefined, id)
-    const collapse = routeExits(route, route.nodes.indexOf(279), 4).find((exit) => exit.recommended)
+    const collapse = routeExits(route, route.nodes.indexOf(271), 4).find((exit) => exit.recommended)
+    assert.ok(!route.nodes.includes(272))
     assert.equal(collapse?.option, 281, id)
     assert.equal(collapse.destination, 285)
     assert.match(collapse.label[0].replaceAll('\n', ''), /转身去拿刀/)

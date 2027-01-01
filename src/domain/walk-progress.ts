@@ -3,6 +3,9 @@ import { actionFor } from './map-actions.ts'
 import type { Step, Variant } from './catalog.ts'
 import type { WalkActionRecord, WalkConditions, WalkMenuStart } from './walk-actions.ts'
 import type { Target } from '../state.ts'
+import type { RouteAnchor } from './route-session.ts'
+import type { MapConditions } from './map-path.ts'
+import { validRouteFacts } from './route-facts.ts'
 
 export interface WalkSource {
   key: string
@@ -19,7 +22,9 @@ export interface WalkProgress {
 }
 export interface WalkStart {
   stepId: string
-  kind: 'route' | 'manual'
+  kind: 'route' | 'manual' | 'script'
+  at?: RouteAnchor
+  facts?: MapConditions
   anchor?: WalkMenuStart
 }
 export interface WalkNote {
@@ -55,6 +60,9 @@ function isId(value: unknown): value is string {
 function validConditions(value: WalkConditions | undefined): boolean {
   return (
     !!value &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.keys(value).every((key: string): boolean => ['blade', 'hospitality', 'voice'].includes(key)) &&
     (value.blade === undefined || value.blade === 'armed' || value.blade === 'unarmed') &&
     (value.hospitality === undefined || value.hospitality === 'ate' || value.hospitality === 'refused') &&
     (value.voice === undefined || value.voice === 'opportunist' || value.voice === 'skeptic')
@@ -70,7 +78,12 @@ export function parseWalkNotes(value: unknown): WalkNotes {
       !Number.isSafeInteger(note.revision) ||
       note.revision < 0 ||
       !isId(note.start?.stepId) ||
-      (note.start.kind !== 'route' && note.start.kind !== 'manual') ||
+      Object.keys(note.start).some(
+        (key: string): boolean => !['kind', 'stepId', 'at', 'facts', 'anchor'].includes(key),
+      ) ||
+      (note.start.facts !== undefined && (!!note.start.at || !validRouteFacts(note.start.facts))) ||
+      !['route', 'manual', 'script'].includes(note.start.kind) ||
+      (note.start.kind === 'script' && !note.start.at) ||
       (note.start.anchor !== undefined &&
         (note.start.kind !== 'manual' ||
           !isId(note.start.anchor?.menu) ||
@@ -92,16 +105,40 @@ export function parseWalkNotes(value: unknown): WalkNotes {
         !isId(action.option) ||
         action.occurrence !== index ||
         (action.nextStepId !== null && !isId(action.nextStepId)) ||
+        Object.keys(action).some(
+          (key: string): boolean =>
+            ![
+              'stepId',
+              'scene',
+              'origin',
+              'menu',
+              'option',
+              'occurrence',
+              'transition',
+              'observed',
+              'nextStepId',
+              'before',
+              'after',
+            ].includes(key),
+        ) ||
+        (action.observed !== undefined && !isId(action.observed)) ||
         !validConditions(action.before) ||
         !validConditions(action.after)
       ) {
-        throw new Error('steps')
+        throw new Error('steps', { cause: index })
       }
       cursor = action.nextStepId
     }
-    if (cursor !== note.cursor) throw new Error('steps')
+    if (cursor !== note.cursor) throw new Error('steps', { cause: note.history.length })
   }
   return notes
+}
+
+export function previousWalkNote(note: WalkNote): WalkNote {
+  const recent: WalkActionRecord | undefined = note.history.at(-1)
+  if (!recent) return note
+  const history: WalkActionRecord[] = note.history.slice(0, -1)
+  return { ...note, cursor: history.length ? recent.stepId : note.start.stepId, history }
 }
 
 export function readWalkProgress(note: WalkNote | undefined, steps: readonly Step[]): WalkProgress {

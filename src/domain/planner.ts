@@ -1,11 +1,12 @@
 import { branches, outcomes, roots, states, variants } from './catalog.ts'
 import type { Chapter, Outcome, Variant } from './catalog.ts'
 import type { ReturnHistory, ReturnWalk } from './return-progress.ts'
+import type { MapConditions } from './map-path.ts'
 import menus from '../data/conditional-menus.json' with { type: 'json' }
 
 export const CAPACITY: number = 5
 export const LAST_EMPTY: number = 6
-export const RETURN_LIMIT: number = 2
+export const RETURN_LIMIT: number = menus.emptyReturn.vesselLimit
 export const CRUEL_THRESHOLD: number = 2
 export const FIELDS: string[] = [
   'first_mound',
@@ -62,16 +63,24 @@ export interface ActiveRoute extends RouteOrigin {
   clarityWaited?: boolean
 }
 export type RunStatus = 'unrecorded' | 'started' | 'imported'
+export type FirstPrincess = 'gentle' | 'harsh' | 'stranger'
+export function knownPrincess(value: unknown): value is FirstPrincess {
+  return value === 'gentle' || value === 'harsh' || value === 'stranger'
+}
 export interface Run {
   source: RunStatus
   slots: Slot[]
   unresolvedSlots: number
+  deliveryCountComplete?: true
   deliveryLayout?: (string | null)[]
+  firstPrincess?: FirstPrincess
+  finalOffer?: boolean
   away: string[]
   locks: string[]
   knownEncounters: string[]
   empty: number | null
   cruel: number | null
+  canAttemptFlee?: boolean
   active?: ActiveRoute
   returnHistory?: ReturnHistory
   returnWalk?: ReturnWalk
@@ -111,6 +120,19 @@ export const blankRun = (): Run => ({
 })
 export const startRun = (): Run => ({ ...blankRun(), source: 'started', empty: 0, cruel: 0 })
 export const deliveryCount = (run: Run): number => run.slots.length + run.unresolvedSlots
+export interface DeliveryKnowledge {
+  deliveries?: number
+  deliveryMinimum?: number
+}
+
+export function deliveryKnowledge(run: Run): DeliveryKnowledge {
+  if (run.source === 'unrecorded') return {}
+  const count: number = deliveryCount(run)
+  if (run.source === 'started' || run.deliveryCountComplete || count === CAPACITY)
+    return { deliveries: count }
+  return count ? { deliveryMinimum: count } : {}
+}
+
 function deliveryLayout(run: Run): (string | null)[] | undefined {
   const keys: string[] = run.slots.map((slot: Slot): string => slot.key)
   if (!run.unresolvedSlots) return keys
@@ -131,6 +153,13 @@ export function deliveryOrder(run: Run, key: string): number | undefined {
   if (index !== undefined && index >= 0) return index + 1
 }
 export const runStatus = (run: Run): RunStatus => run.source
+export function editSlots(run: Run, slots: Slot[]): Run {
+  const next: Run = { ...run, slots }
+  if (slots[0]?.key !== run.slots[0]?.key && run.slots[0] && deliveryOrder(run, run.slots[0].key) === 1)
+    delete next.firstPrincess
+  delete next.finalOffer
+  return next
+}
 export const runCount = (run: Run, counter: RunCounter): number | null => run[counter]
 function requireRun(run: Run): void {
   if (run.source === 'unrecorded') throw new Error('unrecorded')
@@ -156,6 +185,32 @@ export function encountered(run: Run, key: string): boolean | undefined {
   if (used(run).includes(key) || run.active?.key === key || run.active?.origin === key) return true
   if (run.source === 'started' || run.knownEncounters.includes(key)) return false
   return undefined
+}
+export function runMapConditions(run: Run, timing: 'current' | 'beforeActive' = 'current'): MapConditions {
+  function encounter(key: string): boolean | undefined {
+    // 存档里的活动章节能证明已经进章，无法证明进章前是否已遇到。
+    if (timing === 'beforeActive' && (run.active?.key === key || run.active?.origin === key)) {
+      if (used(run).includes(key)) return true
+      return run.source === 'started' ? false : undefined
+    }
+    return encountered(run, key)
+  }
+  const current: boolean = timing === 'current' || !run.active
+  return {
+    ...deliveryKnowledge(run),
+    ...Object.fromEntries(
+      [...ENCOUNTER_CHAPTERS].map((key: string): [string, boolean | undefined] => [
+        key + 'Encountered',
+        encounter(key),
+      ]),
+    ),
+    cruelMirrorReplies: run.cruel ?? undefined,
+    emptyReturns: run.empty ?? undefined,
+    canAttemptFlee:
+      (current ? run.canAttemptFlee : undefined) ?? (run.source === 'started' ? true : undefined),
+    wraithExplored: current ? run.active?.wraithExplored : undefined,
+    clarityWaited: current ? run.active?.clarityWaited : undefined,
+  }
 }
 export const specialCabin = (run: Run): boolean => deliveryOrder(run, STRANGER) === 1
 export const matchesState = (run: Run, outcome: Outcome): boolean =>
@@ -244,6 +299,7 @@ export function record(run: Run, id: string, origin?: string): Run {
     if (layout) next.deliveryLayout = [...layout, slot.key]
   }
   delete next.active
+  if (run.canAttemptFlee === false) next.canAttemptFlee = true
   return next
 }
 export function reserve(run: Run, origin: string, key: string = origin): Run {
@@ -483,7 +539,14 @@ export function projectState(flags: Flags): Run {
     run.slots.push({ ...route, id: b.id, key, state: b.state, certain, red })
   })
   const finished: number | null = knownCount(flags.loops_finished, CAPACITY)
-  if (finished !== null) run.unresolvedSlots = Math.max(run.unresolvedSlots, finished - run.slots.length)
+  if (finished !== null && finished >= deliveryCount(run)) {
+    run.unresolvedSlots = finished - run.slots.length
+    run.deliveryCountComplete = true
+  }
+  if (typeof flags.mound_can_attempt_flee === 'boolean') run.canAttemptFlee = flags.mound_can_attempt_flee
+  if (flags.first_princess_set === true && knownPrincess(flags.first_princess))
+    run.firstPrincess = flags.first_princess
+  if (full(run) && typeof flags.final_offer === 'boolean') run.finalOffer = flags.final_offer
   if (run.unresolvedSlots) run.deliveryLayout = layout.slice(0, deliveryCount(run))
   // 第一个容器交付前使用另一组镜前选项，残酷回应的计数分支尚未开放。
   if (finished === 0 && !deliveryCount(run) && !Object.hasOwn(flags, 'mirror_n_cruel_count')) run.cruel = 0

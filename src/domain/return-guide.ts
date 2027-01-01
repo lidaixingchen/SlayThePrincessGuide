@@ -1,43 +1,39 @@
 import menuData from '../data/conditional-menus.json' with { type: 'json' }
-import choiceData from '../data/choices.json' with { type: 'json' }
+import { optionLabel } from './route-reading.ts'
 import { atTier } from './catalog.ts'
 import type { Pair, Tier } from './catalog.ts'
-import { deliveryCount, entryAvailability, runCount } from './planner.ts'
+import { entryAvailability, runCount, runMapConditions } from './planner.ts'
 import type { ActiveRoute, EntryAvailability, Run } from './planner.ts'
 import type { ReturnWalk } from './return-progress.ts'
-
-interface ReturnSite {
-  chapter: string
-  origins: readonly string[]
-  menu: string
-  leave: readonly string[]
-  success: string
-  explore?: string
-  prepare?: readonly string[]
-}
+import { deliveriesAtLeast, leaveDisposition, leaveSites } from './leave.ts'
+import type { LeaveResult, LeaveSite, LeaveVisibility } from './leave.ts'
+import type { MapConditions } from './map-path.ts'
 
 export interface ReturnRoute {
   key: string
   origin: string
-  site: ReturnSite
+  site: LeaveSite
   availability: EntryAvailability
+  conditions: MapConditions
   active?: ActiveRoute
 }
 
 export interface ReturnOption {
   id: string
   label: Pair
+  visibility?: LeaveVisibility
 }
 
 interface ReturnPrompt {
   options: ReturnOption[]
   canConfirm: boolean
+  result?: LeaveResult
+  menu?: string
+  canReportBlocked?: boolean
 }
 
 const { emptyReturn }: typeof menuData = menuData
-const sites: readonly ReturnSite[] = emptyReturn.sites
 const menus: Readonly<Record<string, readonly string[]>> = menuData.menus
-const options: Readonly<Record<string, { label: string[] }>> = choiceData.options
 
 export const returnRewards: readonly (readonly string[])[] = [
   ['ACH_VOID1'],
@@ -57,7 +53,7 @@ export const returnVesselLimit: number = emptyReturn.vesselLimit
 const returnChoiceIds: ReadonlySet<string> = new Set([
   ...emptyReturn.secondChapter,
   ...firstReturnOptions,
-  ...sites.flatMap((site: ReturnSite): string[] => [
+  ...leaveSites.flatMap((site: LeaveSite): string[] => [
     ...site.leave,
     ...(site.prepare ?? []),
     ...(site.explore ? [site.explore] : []),
@@ -73,24 +69,37 @@ export function isReturnGoal(id: string): boolean {
 }
 
 export function returnOption(id: string): ReturnOption {
-  const [zh, en]: string[] = options[id]!.label
-  return { id, label: [zh!, en!] }
+  return { id, label: optionLabel(id) }
 }
 
 function routeFor(run: Run, key: string, origin: string): ReturnRoute | undefined {
-  const site: ReturnSite | undefined = sites.find(
-    (candidate: ReturnSite): boolean =>
+  const site: LeaveSite | undefined = leaveSites.find(
+    (candidate: LeaveSite): boolean =>
       candidate.chapter === key &&
       candidate.origins.some((from: string): boolean => (from || key) === origin),
   )
   if (site) {
     const active: ActiveRoute | undefined = run.active?.key === key ? run.active : undefined
-    return { key, origin, site, availability: entryAvailability(run, origin, key, true), active }
+    const time: MapConditions = runMapConditions(run)
+    const conditions: MapConditions = !active && site.explore ? { ...time, wraithExplored: false } : time
+    const entry: EntryAvailability = entryAvailability(run, origin, key)
+    const minimum: boolean | undefined = deliveriesAtLeast(conditions, site.minimumVessels ?? 0)
+    const availability: EntryAvailability =
+      entry.state === 'blocked'
+        ? entry
+        : active?.state
+          ? { key, origin, state: 'blocked', reason: 'stayOnRoute' }
+          : minimum === false
+            ? { key, origin, state: 'blocked', reason: 'strangerFirst' }
+            : minimum === undefined && entry.state === 'open'
+              ? { key, origin, state: 'unknown', reason: 'runIncomplete' }
+              : entry
+    return { key, origin, site, availability, conditions, active }
   }
 }
 
 export function returnCandidates(run: Run, level: Tier): ReturnRoute[] {
-  return sites.flatMap((site: ReturnSite): ReturnRoute[] =>
+  return leaveSites.flatMap((site: LeaveSite): ReturnRoute[] =>
     site.origins.flatMap((from: string): ReturnRoute[] => {
       const origin: string = from || site.chapter
       return atTier(origin, level) && atTier(site.chapter, level)
@@ -104,18 +113,29 @@ export function beginReturnWalk(run: Run, route: ReturnRoute): Run {
   const current: ReturnRoute | undefined = routeFor(run, route.key, route.origin)
   if (run.source === 'unrecorded' || !current || current.availability.state === 'blocked') return run
   if (run.returnWalk?.key === route.key && run.returnWalk.origin === route.origin) return run
+  if (!initialReturnOptions(current).length) return run
   return { ...run, returnWalk: { key: route.key, origin: route.origin, choices: [] } }
 }
 
-export function initialReturnOptions({ site, active }: ReturnRoute): ReturnOption[] {
+export function initialReturnOptions({ site, active, conditions }: ReturnRoute): ReturnOption[] {
+  if (conditions.canAttemptFlee === false) return []
+  const leave: ReturnOption[] = possibleLeaveOptions(site, conditions)
   if (site.explore) {
-    const [explored, direct]: readonly string[] = site.leave
-    if (active?.wraithExplored === true) return [returnOption(explored!)]
-    if (active?.wraithExplored === false) return [site.explore, direct!].map(returnOption)
-    return [site.explore, direct!, explored!].map(returnOption)
+    leave.reverse()
+    if (active?.wraithExplored !== true) leave.unshift(returnOption(site.explore))
+    return leave
   }
   const prepare: string | undefined = active?.clarityWaited ? undefined : site.prepare?.[0]
-  return (prepare ? [prepare] : site.leave).map(returnOption)
+  if (!prepare) return leave
+  const wait: ReturnOption = returnOption(prepare)
+  return active && active.clarityWaited === undefined ? [wait, ...leave] : [wait]
+}
+
+function possibleLeaveOptions(site: LeaveSite, conditions: MapConditions): ReturnOption[] {
+  return site.leave.flatMap((id: string): ReturnOption[] => {
+    const visibility: LeaveVisibility = leaveDisposition(id, conditions)!.visibility
+    return visibility === 'hidden' ? [] : [{ ...returnOption(id), visibility }]
+  })
 }
 
 export function returnExample(route: ReturnRoute): ReturnOption[][] {
@@ -135,29 +155,46 @@ export function returnPrompt(run: Run): ReturnPrompt {
   const route: ReturnRoute | undefined = walk && routeFor(run, walk.key, walk.origin)
   if (!walk || !route || route.availability.state === 'blocked') return { options: [], canConfirm: false }
 
-  const { site }: ReturnRoute = route
+  const { site, conditions }: ReturnRoute = route
   const picked: string[] = walk.choices
-  const prepare: string | undefined = route.active?.clarityWaited
-    ? undefined
-    : site.prepare?.find((id: string): boolean => !picked.includes(id))
-  if (prepare) return { options: [returnOption(prepare)], canConfirm: false }
+  if (conditions.canAttemptFlee === false)
+    return { options: [], canConfirm: false, result: 'blocked', menu: site.blockedMenu ?? site.menu }
+
   if (picked.length === 0) return { options: initialReturnOptions(route), canConfirm: false }
-  if (!picked.some((id: string): boolean => site.leave.includes(id))) {
-    const leave: readonly string[] = site.explore ? site.leave.slice(0, 1) : site.leave
-    return { options: leave.map(returnOption), canConfirm: false }
+  const attempted: string | undefined = picked.find((id: string): boolean => site.leave.includes(id))
+  const menuConditions: MapConditions =
+    site.explore && picked.includes(site.explore) ? { ...conditions, wraithExplored: true } : conditions
+  if (!attempted) {
+    const prepare: string | undefined = route.active?.clarityWaited
+      ? undefined
+      : site.prepare?.find((id: string): boolean => !picked.includes(id))
+    if (prepare) return { options: [returnOption(prepare)], canConfirm: false }
+    return { options: possibleLeaveOptions(site, menuConditions), canConfirm: false }
   }
+  const { result, menu }: NonNullable<ReturnType<typeof leaveDisposition>> = leaveDisposition(
+    attempted,
+    menuConditions,
+  )!
+  if (result === 'blocked') return { options: [], canConfirm: false, result, menu }
+  const canReportBlocked: boolean = result === 'unknown' && picked.at(-1) === attempted
   if (site.success === 'turn_and_leave_join') {
     const next: string | undefined = emptyReturn.secondChapter.find(
       (id: string): boolean => !picked.includes(id),
     )
-    if (next) return { options: [returnOption(next)], canConfirm: false }
+    if (next) return { options: [returnOption(next)], canConfirm: false, result, canReportBlocked }
   }
   const count: number | null = runCount(run, 'empty')
+  const delivered: boolean | undefined = deliveriesAtLeast(conditions, 1)
   const needsFirstResponse: boolean =
-    !deliveryCount(run) && (count === null || count === 0) && !picked.some(isFirstReturnOption)
+    delivered !== true &&
+    !site.minimumVessels &&
+    (count === null || count === 0) &&
+    !picked.some(isFirstReturnOption)
   return {
     options: needsFirstResponse ? firstReturnOptions.map(returnOption) : [],
-    canConfirm: !needsFirstResponse || count === null,
+    canConfirm: !needsFirstResponse || count === null || delivered === undefined,
+    result,
+    canReportBlocked,
   }
 }
 
@@ -169,19 +206,38 @@ export function chooseReturnOption(run: Run, id: string): Run {
   const walk: Run['returnWalk'] = run.returnWalk
   if (!walk || !returnPrompt(run).options.some((option: ReturnOption): boolean => option.id === id))
     return run
-  return { ...run, returnWalk: { ...walk, choices: [...walk.choices, id] } }
+  const next: Run = { ...run, returnWalk: { ...walk, choices: [...walk.choices, id] } }
+  return next.returnWalk && returnPrompt(next).result === 'blocked'
+    ? markFleeBlocked(next, next.returnWalk)
+    : next
+}
+
+function markFleeBlocked(run: Run, walk: ReturnWalk): Run {
+  const site: LeaveSite | undefined = leaveSites.find(
+    ({ chapter }: LeaveSite): boolean => chapter === walk.key,
+  )
+  const existing: ActiveRoute | undefined = run.active?.key === walk.key ? run.active : undefined
+  const active: ActiveRoute = { ...existing, key: walk.key, origin: walk.origin, state: '' }
+  delete active.possibleOrigins
+  if (site?.explore) active.wraithExplored = walk.choices.includes(site.leave[0]!)
+  if (site?.prepare) active.clarityWaited = true
+  return { ...run, active, canAttemptFlee: false }
+}
+
+export function reportBlockedReturn(run: Run): Run {
+  return run.returnWalk && returnPrompt(run).canReportBlocked ? markFleeBlocked(run, run.returnWalk) : run
 }
 
 export function undoReturnOption(run: Run): Run {
   const walk: Run['returnWalk'] = run.returnWalk
-  if (!walk?.choices.length) return run
+  if (!walk?.choices.length || returnPrompt(run).result === 'blocked') return run
   return { ...run, returnWalk: { ...walk, choices: walk.choices.slice(0, -1) } }
 }
 
 export function returnChoicesMatchActive(walk: ReturnWalk, active: ActiveRoute | undefined): boolean {
   if (!active || walk.key !== active.key) return true
-  const site: ReturnSite | undefined = sites.find(
-    ({ chapter }: ReturnSite): boolean => chapter === walk.key,
+  const site: LeaveSite | undefined = leaveSites.find(
+    ({ chapter }: LeaveSite): boolean => chapter === walk.key,
   )
   if (site?.explore && active.wraithExplored !== undefined) {
     const [explored, direct]: readonly string[] = site.leave

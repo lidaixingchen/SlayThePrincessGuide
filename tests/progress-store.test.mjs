@@ -11,22 +11,33 @@ import {
   discardTemporaryWalks,
   readBackup,
   refreshProgress,
+  recoverWalk,
   storageStatus,
+  walkIssues,
   walkNotes,
 } from '../src/progress-store.ts'
+import {
+  beginOpening,
+  confirmScriptTurn,
+  scriptWalkKey,
+  scriptTurns,
+  restoreScriptWalk,
+} from '../src/domain/route-session.ts'
+import { detailSteps } from '../src/domain/catalog.ts'
 
 test('存储恢复后仍显示临时跟随，并允许分别导出库内记录和临时记录', async () => {
   const key = JSON.stringify(['witch', '', null, null])
+  const [cabin, choice] = detailSteps('witch').map((step) => step.id)
   const saved = {
     revision: 2,
-    start: { kind: 'route', stepId: 'witch-cabin' },
-    cursor: 'witch-cabin',
+    start: { kind: 'route', stepId: cabin },
+    cursor: cabin,
     history: [],
   }
   const temporary = {
     revision: 0,
-    start: { kind: 'manual', stepId: 'witch-choice' },
-    cursor: 'witch-choice',
+    start: { kind: 'manual', stepId: choice },
+    cursor: choice,
     history: [],
   }
   storageStatus.value = 'unavailable'
@@ -37,6 +48,12 @@ test('存储恢复后仍显示临时跟随，并允许分别导出库内记录�
     queueMicrotask(() => call.onsuccess())
     return call
   }
+  const start = beginOpening()
+  const first = scriptTurns(restoreScriptWalk(start)).find((turn) => !turn.result.preview)
+  const good = confirmScriptTurn(start, first)
+  const broken = structuredClone(good)
+  broken.history[0].transition.destination = 'other'
+  const script = { key: scriptWalkKey, revision: broken.revision, value: broken }
   globalThis.indexedDB = {
     open() {
       return request({
@@ -45,7 +62,12 @@ test('存储恢复后仍显示临时跟随，并允许分别导出库内记录�
             objectStore() {
               return {
                 get: () => request(undefined),
-                getAll: () => request([{ key, revision: saved.revision, value: saved }]),
+                getAll: () =>
+                  request(structuredClone([{ key, revision: saved.revision, value: saved }, script])),
+                put: (row, id) => {
+                  assert.equal(id, scriptWalkKey)
+                  Object.assign(script, structuredClone(row))
+                },
               }
             },
           }
@@ -57,11 +79,22 @@ test('存储恢复后仍显示临时跟随，并允许分别导出库内记录�
   }
   assert.equal(await refreshProgress(), true)
   assert.deepEqual(walkNotes.value[key], advanced)
+  assert.equal(walkNotes.value[scriptWalkKey], undefined)
+  assert.equal(walkIssues.value[scriptWalkKey].step, 1)
+  assert.deepEqual((await readBackup()).steps[scriptWalkKey], broken)
+  const issue = walkIssues.value[scriptWalkKey]
+  assert.equal(await recoverWalk(scriptWalkKey, issue.revision), true)
+  assert.deepEqual(walkNotes.value[scriptWalkKey].history, [])
+  assert.equal(await recoverWalk(scriptWalkKey, issue.revision), false)
+  script.value = { ...good, revision: ++script.revision }
+  assert.equal(await refreshProgress(), true)
+  assert.deepEqual(walkIssues.value, {})
+  assert.deepEqual(walkNotes.value[scriptWalkKey], script.value)
   assert.deepEqual((await readBackup()).steps[key], saved)
   assert.deepEqual((await readBackup('temporary')).steps[key], advanced)
-  assert.equal(await commitWalk(key, advanced, { ...temporary, cursor: 'witch-cabin' }), true)
+  assert.equal(await commitWalk(key, advanced, { ...saved, revision: 0 }), true)
   assert.deepEqual((await readBackup()).steps[key], saved)
-  assert.equal((await readBackup('temporary')).steps[key].cursor, 'witch-cabin')
+  assert.equal((await readBackup('temporary')).steps[key].cursor, cabin)
   discardTemporaryWalks()
   assert.deepEqual(walkNotes.value[key], saved)
 })

@@ -10,7 +10,7 @@ import {
   variants,
 } from './catalog.ts'
 import type { Progress, Outcome, Chapter, Variant } from './catalog.ts'
-import { CAPACITY, LAST_EMPTY, projectState } from './planner.ts'
+import { CAPACITY, LAST_EMPTY, knownPrincess, projectState } from './planner.ts'
 import type { Run, Slot, Flags, ActiveRoute } from './planner.ts'
 import { inflate, isSlot, readFields, readLog, readPersistentFields } from './renpy.ts'
 import { parseWalkNotes } from './walk-progress.ts'
@@ -197,6 +197,10 @@ function restore(bytes: Uint8Array): Loaded {
     !Number.isInteger(run.unresolvedSlots) ||
     run.unresolvedSlots < 0 ||
     run.slots.length + run.unresolvedSlots > CAPACITY ||
+    (run.deliveryCountComplete !== undefined && run.deliveryCountComplete !== true) ||
+    (run.canAttemptFlee !== undefined && typeof run.canAttemptFlee !== 'boolean') ||
+    (run.firstPrincess !== undefined && !knownPrincess(run.firstPrincess)) ||
+    (run.finalOffer !== undefined && typeof run.finalOffer !== 'boolean') ||
     !validCount(run.empty, LAST_EMPTY) ||
     !validCount(run.cruel)
   )
@@ -232,6 +236,10 @@ function restore(bytes: Uint8Array): Loaded {
     source: run.source,
     slots,
     unresolvedSlots: run.unresolvedSlots,
+    ...(run.deliveryCountComplete && { deliveryCountComplete: true }),
+    ...(run.canAttemptFlee !== undefined && { canAttemptFlee: run.canAttemptFlee }),
+    ...(run.firstPrincess !== undefined && { firstPrincess: run.firstPrincess }),
+    ...(run.finalOffer !== undefined && { finalOffer: run.finalOffer }),
     empty: run.empty,
     cruel: run.cruel,
     away: clean(run.away, validOrigin),
@@ -256,6 +264,10 @@ function restore(bytes: Uint8Array): Loaded {
     restored.source === 'unrecorded' &&
     (restored.slots.length ||
       restored.unresolvedSlots ||
+      restored.deliveryCountComplete ||
+      restored.canAttemptFlee !== undefined ||
+      restored.firstPrincess !== undefined ||
+      restored.finalOffer !== undefined ||
       restored.away.length ||
       restored.locks.length ||
       restored.knownEncounters.length ||

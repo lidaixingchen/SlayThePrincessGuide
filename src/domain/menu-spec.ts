@@ -11,7 +11,6 @@ export interface MenuItem {
   repeat?: number
   bladeAfter?: BladeState
   bladeBefore?: BladeState
-  hospitalityAfter?: 'ate' | 'refused'
   hospitalityBefore?: 'ate' | 'refused' | 'pending' | 'decided'
   voiceAfter?: 'opportunist' | 'skeptic'
   voiceBefore?: 'opportunist' | 'skeptic'
@@ -49,7 +48,6 @@ export interface MenuOption {
   repeat?: number
   bladeAfter?: BladeState
   bladeBefore?: BladeState
-  hospitalityAfter?: 'ate' | 'refused'
   hospitalityBefore?: MenuItem['hospitalityBefore']
   voiceAfter?: 'opportunist' | 'skeptic'
   voiceBefore?: MenuItem['voiceBefore']

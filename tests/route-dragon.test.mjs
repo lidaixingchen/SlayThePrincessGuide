@@ -40,9 +40,14 @@ test('亡灵的幽灵入口拒绝敌对附身', () => {
   assert.deepEqual(result.picks.slice(-2), ['spectre_hostile:90', 'spectre_hostile:199'])
   assert.equal(result.others[0].option, 'spectre_hostile:196')
   const last = row('wraith-enter-from-spectre')
-  assert.deepEqual(last.picks, ['spectre_encounter:1910', 'spectre_encounter:1821'])
+  assert.deepEqual(last.picks, [
+    'spectre_encounter:1910',
+    'spectre_encounter:1776',
+    'spectre_encounter:1821',
+  ])
   const plan = walkMenu(lookup({ id: last.step }, 'wraith', origin), { key: 'wraith', origin, track: null })
-  assert.ok(plan.groups[0].options[1].when)
+  assert.equal(plan.groups[1].kind, 'choose')
+  assert.ok(plan.groups[1].options.every((item) => item.bladeBefore === 'armed'))
 })
 
 test('在身份菜单先执行当前目标的实际选项，普通攻略仍可选择', () => {

@@ -3,6 +3,8 @@ import test from 'node:test'
 import choices from '../src/data/choices.json' with { type: 'json' }
 import { detailSteps, variants } from '../src/domain/catalog.ts'
 import { indexChoices } from '../src/domain/choices.ts'
+import { runMapConditions, startRun } from '../src/domain/planner.ts'
+import { openingContext } from '../src/domain/route-operations.ts'
 import { readShare, shareURL } from '../src/domain/sharing.ts'
 import {
   createWalkRoute,
@@ -14,6 +16,7 @@ import {
 import { validateBackupWalk } from '../src/domain/walk-backup.ts'
 import {
   parseWalkNotes,
+  previousWalkNote,
   readWalkProgress,
   startWalkAt,
   walkContextKey,
@@ -107,6 +110,10 @@ test('两条走法共用菜单时，分享仍能定位到操作，持刀状态�
 })
 
 test('逐章核对本章首项、进入步骤范围、目录序号和实际操作，不把前置算成完成', () => {
+  const first = {
+    ...runMapConditions(startRun(), 'beforeActive'),
+    currentLoop: openingContext().facts.currentLoop,
+  }
   for (const [key, entries] of Object.entries(variants)) {
     for (const { origin } of entries) {
       const steps = detailSteps(key, origin)
@@ -132,11 +139,12 @@ test('逐章核对本章首项、进入步骤范围、目录序号和实际操�
       assert.deepEqual(prior.steps.concat(local.steps), steps)
       assert.equal(prior.steps.at(-1).id, steps[at - 1].id)
       assert.equal(entry.previewId, steps[0].id)
-      const route = createWalkRoute({ key, origin, track: null }, steps, () => lookup)
+      const route = createWalkRoute({ key, origin, track: null }, steps, () => lookup, first)
       let reading = { ...entry, comparison: startWalkAt(undefined, steps, 0) }
       const visited = new Set()
       while (reading.comparison.cursor !== chapter.previewId) {
-        const action = currentWalkActions(route, reading.comparison)[0]
+        const choice = currentWalkActions(route, reading.comparison)[0]
+        const action = choice?.outcomes?.[0] ?? choice
         assert.ok(action, title + ' ' + reading.previewId)
         assert.equal(action.stepId, reading.previewId)
         const next = advanceComparison(route, reading, action)
@@ -156,6 +164,36 @@ test('逐章核对本章首项、进入步骤范围、目录序号和实际操�
       )
       assert.deepEqual(progress.complete, [])
     }
+  }
+})
+
+test('对照亡灵入口时能撤回已确认的分流结果，保留之前的菜单和起点', () => {
+  const key = 'wraith'
+  const origin = 'spectre'
+  const steps = detailSteps(key, origin)
+  const route = createWalkRoute({ key, origin, track: null }, steps, () => lookup)
+  let reading = { ...sectionStart(key, steps, 'entry'), comparison: startWalkAt(undefined, steps, 0) }
+  assert.equal(previousWalkNote(reading.comparison), reading.comparison)
+  const seen = new Set()
+  while (true) {
+    const [choice] = currentWalkActions(route, reading.comparison)
+    assert.ok(choice && !seen.has(choice.option), choice?.option)
+    seen.add(choice.option)
+    if (choice.option === 'spectre_hostile:199') {
+      const before = structuredClone(reading.comparison)
+      const back = choice.outcomes.find((item) => item.observed === 'spectre_hostile:126')
+      const detour = advanceComparison(route, reading, back)
+      assert.deepEqual(currentWalkActions(route, detour.comparison), [])
+      const restored = previousWalkNote(detour.comparison)
+      assert.deepEqual(restored, before)
+      assert.deepEqual(reading.comparison, before)
+      const onward = choice.outcomes.find((item) => item.observed === 'spectre_encounter:1747')
+      const next = advanceComparison(route, { ...reading, comparison: restored }, onward)
+      assert.equal(currentWalkActions(route, next.comparison)[0].option, 'spectre_encounter:1910')
+      break
+    }
+    const accept = choice.outcomes?.find((item) => item.observed === 'basement_1_knife:1203') ?? choice
+    reading = advanceComparison(route, reading, accept)
   }
 })
 

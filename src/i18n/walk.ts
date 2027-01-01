@@ -1,6 +1,18 @@
 import type { Pair } from '../domain/catalog.ts'
 
 export const walkLabels = {
+  checkOutcome: ['核对选择后的场景', 'Check what followed'],
+  nextMenu: ['下个菜单中有「{option}」', 'The next menu includes “{option}”'],
+  observedOutcome: [
+    '选择后，你在游戏里看到了什么？选中实际结果后才会记下这一步。',
+    'What appeared in your game? Select the result you saw to save this step.',
+  ],
+  compareOutcome: ['选择想查看的后续情节。', 'Choose which outcome to read.'],
+  moreOutcomes: ['其他结果超出了当前剧透范围。', 'Other results are outside your spoiler level.'],
+  changedPath: [
+    '这条走法已离开当前攻略。请回到上一步，或从游戏里看到的菜单重新跟随。',
+    'Your path has left this guide. Go back one step or resume at the menu you see in the game.',
+  ],
   showIndex: ['显示步骤目录', 'Show step list'],
   hideIndex: ['收起步骤目录', 'Hide step list'],
   index: ['步骤目录', 'Step list'],

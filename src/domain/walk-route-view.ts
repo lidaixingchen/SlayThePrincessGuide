@@ -5,12 +5,55 @@ import type { EventEntry, EventQuery } from './map-events.ts'
 import { originAt, routeExits, visible, vertices } from './navigation.ts'
 import type { MapExit, MapRouteResult, MapStepLocation } from './navigation.ts'
 import type { ReadingMode } from './reading.ts'
-import type { WalkActionIdentity, WalkActionRecord } from './walk-actions.ts'
+import type { WalkActionIdentity, WalkActionRecord, WalkRoute } from './walk-actions.ts'
+import { walkState, guideAnchor } from './walk-transitions.ts'
+import type { WalkState } from './walk-transitions.ts'
+import { menuOperations } from './route-bindings.ts'
+import type { LocatedOperation } from './route-bindings.ts'
+import { phaseFor } from './route-operations.ts'
+import type { RouteContext } from './route-operations.ts'
+import { readableActions } from './route-reading.ts'
 import { exitForAction } from './walk-map.ts'
-import type { WalkContext } from './walk-progress.ts'
+import type { WalkContext, WalkNote } from './walk-progress.ts'
 
 const eventPrefix: string = 'event:'
 const gameEvents: readonly string[] = conditionalMenus.gameNight.goals
+
+// 攻略可概括中间对话。接续时优先展示上一项确认后的第一个实际菜单。
+export function walkMenus(
+  route: WalkRoute,
+  note: WalkNote | undefined,
+  actions: readonly WalkActionIdentity[],
+  level: Tier,
+): RouteContext[] {
+  const state: WalkState = walkState(route, note)
+  const menus: Map<string, RouteContext> = new Map()
+  if (state.menu && state.position) {
+    const matches: LocatedOperation[] = menuOperations(state.menu).filter(
+      (entry: LocatedOperation): boolean => entry.from === state.position,
+    )
+    const current: LocatedOperation | undefined =
+      matches.find((entry: LocatedOperation): boolean => entry.origin === state.origin) ?? matches[0]
+    if (current) {
+      const context: RouteContext = {
+        menu: state.menu,
+        position: state.position,
+        origin: current.origin,
+        facts: state.facts,
+        phase: phaseFor(current.origin),
+        occurrence: 1,
+      }
+      if (readableActions(context, level).length) menus.set(state.menu, context)
+    }
+  }
+  for (const action of actions) {
+    const move: WalkActionIdentity['transition'] = action.transition
+    if (!move || menus.has(move.menu)) continue
+    const context: RouteContext = { ...guideAnchor(move, state.facts, action.before), occurrence: 1 }
+    if (readableActions(context, level).length) menus.set(move.menu, context)
+  }
+  return [...menus.values()]
+}
 
 interface ChoiceInput<T extends WalkActionIdentity> {
   plan: MapRouteResult
@@ -117,11 +160,12 @@ interface EventInput extends EventQuery {
 }
 
 export function verifiedWalkEvents(
-  history: readonly Pick<WalkActionRecord, 'option'>[],
+  history: readonly Pick<WalkActionRecord, 'option' | 'transition'>[],
 ): ReadonlySet<string> {
   return new Set(
-    history.flatMap(({ option }: Pick<WalkActionRecord, 'option'>): string[] =>
-      option.startsWith(eventPrefix) ? [option.slice(eventPrefix.length)] : [],
+    history.flatMap(
+      ({ option, transition }: Pick<WalkActionRecord, 'option' | 'transition'>): readonly string[] =>
+        option.startsWith(eventPrefix) ? [option.slice(eventPrefix.length)] : (transition?.events ?? []),
     ),
   )
 }

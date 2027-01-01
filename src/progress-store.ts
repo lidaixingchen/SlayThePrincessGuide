@@ -12,6 +12,9 @@ import type { CollectionRow } from './domain/collection.ts'
 import { blankRun } from './domain/planner.ts'
 import type { Run } from './domain/planner.ts'
 import type { WalkNote, WalkNotes } from './domain/walk-progress.ts'
+import { parseWalkNotes } from './domain/walk-progress.ts'
+import { validateBackupWalk } from './domain/walk-backup.ts'
+import { getChoices } from './sections.ts'
 import type { Loaded } from './domain/import.ts'
 import { reconcileReturnSave, rewindReturnSave } from './domain/return-progress.ts'
 
@@ -50,6 +53,13 @@ const stored: ShallowRef<Snapshot> = shallowRef({
 export const storageStatus: ShallowRef<StorageStatus> = shallowRef('loading')
 export const storageIssue: ShallowRef<{ status: Failure } | null> = shallowRef(null)
 export const walkNotes: ShallowRef<WalkNotes> = shallowRef({})
+export interface WalkIssue {
+  revision: number
+  kind: 'record' | 'load'
+  step?: number
+  prefix?: WalkNote
+}
+export const walkIssues: ShallowRef<Record<string, WalkIssue>> = shallowRef({})
 const temporaryWalks: ShallowRef<Map<string, WalkRow>> = shallowRef(new Map())
 export const temporaryWalkStatus: ComputedRef<{ active: boolean; exportable: boolean }> = computed(
   (): { active: boolean; exportable: boolean } => ({
@@ -130,6 +140,7 @@ function collectWalk(rows: Record<string, WalkRow>): WalkNotes {
 
 function showWalk(rows: Record<string, WalkRow>): void {
   const visible: WalkNotes = collectWalk(rows)
+  for (const key of Object.keys(walkIssues.value)) delete visible[key]
   for (const [key, row] of temporaryWalks.value) {
     if (row.value) visible[key] = row.value
     else delete visible[key]
@@ -142,7 +153,44 @@ export function discardTemporaryWalks(): void {
   showWalk(stored.value.walk)
 }
 
-function publish(snapshot: Snapshot, sequence: number): void {
+async function inspectWalk(row: WalkRow): Promise<WalkIssue | undefined> {
+  const { key, revision, value }: WalkRow = row
+  if (!value) return
+  const prior: WalkIssue | undefined = walkIssues.value[key]
+  if (stored.value.walk[key]?.revision === revision && prior?.kind !== 'load') return prior
+  try {
+    parseWalkNotes({ [key]: value })
+    await validateBackupWalk(key, value, getChoices)
+  } catch (error) {
+    if (!(error instanceof Error) || (error.message !== 'steps' && !(error instanceof SyntaxError)))
+      return { revision, kind: 'load' }
+    const issue: WalkIssue = { revision, kind: 'record' }
+    if (typeof error.cause !== 'number') return issue
+    const count: number = error.cause
+    issue.step = count + 1
+    const history: WalkNote['history'] = value.history.slice(0, count)
+    const cursor: string | null = history.length ? history.at(-1)!.nextStepId : value.start.stepId
+    const prefix: WalkNote = { ...value, history, cursor }
+    try {
+      parseWalkNotes({ [key]: prefix })
+      issue.prefix = await validateBackupWalk(key, prefix, getChoices)
+    } catch {
+      // 起点或上一步指向的菜单已经变化，不能据此续走。
+    }
+    return issue
+  }
+}
+
+async function publish(snapshot: Snapshot, sequence: number): Promise<void> {
+  if (sequence < shown) return
+  // 章节数据按需读取。事务完成后再重放，等待期间以最后完成的较新快照为准。
+  const issues: Record<string, WalkIssue> = {}
+  await Promise.all(
+    Object.values(snapshot.walk).map(async (row: WalkRow): Promise<void> => {
+      const issue: WalkIssue | undefined = await inspectWalk(row)
+      if (issue) issues[row.key] = issue
+    }),
+  )
   if (sequence < shown) return
   shown = sequence
   const previous: Snapshot = stored.value
@@ -155,11 +203,15 @@ function publish(snapshot: Snapshot, sequence: number): void {
   }
   const keys: string[] = Object.keys(snapshot.walk)
   if (
+    Object.keys(walkIssues.value).length ||
+    Object.keys(issues).length ||
     keys.length !== Object.keys(previous.walk).length ||
     keys.some((key: string): boolean => previous.walk[key]?.revision !== snapshot.walk[key]?.revision) ||
     storageStatus.value !== 'ready'
-  )
+  ) {
+    walkIssues.value = issues
     showWalk(snapshot.walk)
+  }
   stored.value = snapshot
   storageStatus.value = 'ready'
 }
@@ -233,7 +285,7 @@ async function transact<T>(mode: IDBTransactionMode, update: (snapshot: Snapshot
       }
     }
     if (!(await finished)) throw new Error('aborted')
-    publish(after, sequence)
+    await publish(after, sequence)
     if (changed.collections.length || changed.reset || changed.run || changed.walk.length) {
       try {
         channel?.postMessage(changed)
@@ -428,6 +480,21 @@ export async function commitWalk(
     return saved(undefined)
   })
   return result.status === 'saved'
+}
+
+export async function recoverWalk(key: string, revision: number): Promise<boolean> {
+  const row: WalkRow | undefined = stored.value.walk[key]
+  const issue: WalkIssue | undefined = walkIssues.value[key]
+  if (
+    !row ||
+    row.revision !== revision ||
+    issue?.revision !== revision ||
+    issue.kind !== 'record' ||
+    temporaryWalks.value.has(key) ||
+    storageStatus.value !== 'ready'
+  )
+    return false
+  return commitWalk(key, row.value, issue.prefix)
 }
 
 interface ResetUndo {

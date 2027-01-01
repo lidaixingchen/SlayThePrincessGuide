@@ -15,11 +15,27 @@ import {
   mapSaveBefore,
   rankRouteOccurrences,
   routeExits,
+  walkMapRoute,
   vertices,
 } from '../src/domain/navigation.ts'
 
 const full = 4
 const pointByStableId = new Map(vertices.map((vertex, index) => [vertex.id, index]))
+
+test('按稳定位置恢复来路只接受条件允许且能唯一定位的图线', () => {
+  const route = mapRoute('beast', '', 301)
+  const track = route.nodes.map((point) => vertices[point].id)
+  const end = route.segments.at(-1)
+  const graph = new Map(route.plan.graph)
+  const conflict = { ...end, rule: { ref: 'other', requires: [{ name: 'beastDigs', max: 0 }] } }
+  const copy = { ...route, plan: { ...route.plan, graph } }
+  graph.set(end.from, [conflict, ...route.plan.graph.get(end.from)])
+  const replay = walkMapRoute(copy, track)
+  assert.notEqual(replay, copy)
+  assert.equal(replay.segments.at(-1), end)
+  graph.set(end.from, [{ ...end, arrow: -1 }, ...route.plan.graph.get(end.from)])
+  assert.equal(walkMapRoute(copy, track), copy)
+})
 const indexEdges = (segments, side) => {
   const result = new Map()
   for (const edge of segments) {
@@ -352,7 +368,11 @@ test('全部目标与入口组合的红线与步骤均保留原方向、连通�
     ...rules.goals.flatMap(({ point, through = [] }) => (point ? [point, ...through] : through)),
   ]
   for (const stable of stablePoints) assert.ok(pointByStableId.has(stable), stable)
-  authored.add('96/96/-1')
+  for (const stable of rules.repeatPoints) {
+    const point = pointByStableId.get(stable)
+    assert.ok(rules.points[stable]?.count, stable)
+    authored.add([point, point, -1].join('/'))
+  }
 
   let count = 0
   for (const item of [...memories.values(), ...awards]) {
@@ -419,7 +439,7 @@ test('追踪、事件详情与分享末步指向同一操作，完整画廊和�
 
 test('塔楼弑神要始终反抗，到达操作即达成该路线目标', () => {
   for (const id of ['tower_8', 'tower_9', 'tower_10', 'ACH_TOWER_SLAY']) {
-    const path = mapRoute('tower', '', undefined, id)
+    const path = mapRoute('tower', '', undefined, id, { conditions: { furyEncountered: false } })
     inOrder(path.nodes, [383, 899, 656, 943], id)
     assert.equal(path.status, 'complete')
     assert.ok(!path.nodes.includes(858))
@@ -451,6 +471,20 @@ test('徒手对手两次起身后进入逆反路线，主动选择死亡通向�
   inOrder(mapRoute('adversary', '', undefined, 'ACH_ADV_UNARMED').nodes, [375, 375, 376], '结束铃声尚未响')
   inOrder(mapRoute('fury', 'adversary', undefined, 'fury_16').nodes, [359, 374, 380], '崩坏')
   inOrder(mapRoute('adversary', '', undefined, 'adversary_7').nodes, [356, 361, 367], '携刀')
+})
+
+test('塔楼进入愤怒后空手直接解体，持刀可以反击或交谈后屈服', () => {
+  const heart = mapRoute('fury', 'tower', undefined, 'ACH_FURY_HEART')
+  const battle = mapRoute('fury', 'tower', undefined, 'ACH_FURY_TOWER')
+  const submit = mapRoute('fury', 'tower', 841)
+  const section = (path) => path.nodes.slice(path.nodes.indexOf(838))
+  assert.deepEqual(section(heart), [838, 839, 601, 602, 600])
+  assert.deepEqual(section(battle).slice(0, 5), [838, 843, 833, 840, 842])
+  assert.deepEqual(section(submit), [838, 843, 833, 841])
+  assert.deepEqual(
+    routeExits(battle, battle.nodes.indexOf(833), full).map((exit) => exit.option),
+    [840, 841],
+  )
 })
 
 test('愤怒的三个来源分别保留战斗、解构和拾刀所需的前提', () => {

@@ -58,7 +58,7 @@ test('同起止点的两个选项各自拥有箭头，交付说明保留独立�
     [213, 'Vn6guaiIQ8gJrtGU_jMGG', 248, 765, 468],
     [469, '3mTYHjuBAhHJctADenSpk', 546, 765, 468],
     [471, 'WgTe1Iot8bqYg1_YjuQBV', 548, 470, 472],
-    [281, 'z5oCttt2NNu2_QTXo5_Pt', 327, 279, 285],
+    [281, 'z5oCttt2NNu2_QTXo5_Pt', 327, 271, 285],
     [positionIndex('den-turn-and-leave'), 'den-collapse-armed', 1441, 271, 285],
   ]) {
     const arrow = positionArrow(index)
@@ -70,6 +70,31 @@ test('同起止点的两个选项各自拥有箭头，交付说明保留独立�
     assert.equal(label.containerId ?? label.customData.mapArrow, id)
   }
   assert.deepEqual(positionArrow(560), { elementId: 'riZEg48YWacPjzHzPjT-1', stroke: 667, edges: [] })
+})
+
+test('图表和双语图稿中每个文字图元都有独立的区域', async () => {
+  const english = structuredClone(scene)
+  await localizeDrawing(english)
+  const textBoxes = (drawing) =>
+    drawing.elements
+      .filter((element) => element.type === 'text' && !element.isDeleted)
+      .map(({ x, y, width, height, id }) => ({ x, y, w: width, h: height, id }))
+  const sources = {
+    chart: chart.vertices.filter((point) => !point.image),
+    zh: textBoxes(scene),
+    en: textBoxes(english),
+  }
+  const collisions = []
+  for (const [edition, boxes] of Object.entries(sources)) {
+    boxes.sort((a, b) => a.x - b.x)
+    for (const [i, a] of boxes.entries()) {
+      for (let j = i + 1; j < boxes.length && boxes[j].x < a.x + a.w; j++) {
+        const b = boxes[j]
+        if (a.y < b.y + b.h && b.y < a.y + a.h) collisions.push([edition, a.id, b.id])
+      }
+    }
+  }
+  assert.deepEqual(collisions, [])
 })
 
 test('地图选项文字框贴近各自的路线箭头', () => {

@@ -46,7 +46,12 @@ test('同一菜单同时两次提交只确认一次，撤销只影响当前路�
   assert.equal(walk.canUndoWalk(goal), false, '复制已有经历不产生新的撤销资格')
   assert.equal(await walk.undoWalk(chapter), true)
   assert.equal(walk.canUndoWalk(chapter), false)
-  assert.equal(walk.walkNotes.value[walkContextKey(chapter)], undefined)
+  const restored = walk.walkNotes.value[walkContextKey(chapter)]
+  assert.deepEqual(restored.history, [])
+  assert.equal(restored.cursor, current.start.stepId)
+  assert.deepEqual(restored.start, current.start)
+  const changed = { ...route, facts: { deliveries: 4, currentLoop: 5 } }
+  assert.deepEqual(currentWalkActions(changed, restored), currentWalkActions(route))
   assert.deepEqual(walk.walkNotes.value[walkContextKey(goal)].history, other.history)
 })
 

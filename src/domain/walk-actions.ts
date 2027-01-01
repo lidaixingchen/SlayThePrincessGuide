@@ -4,6 +4,14 @@ import type { BladeState, MenuGroup, MenuItem, MenuPlan } from './menu-spec.ts'
 import { walkMenu } from './walk-menu.ts'
 import { walkSource, startWalkAt } from './walk-progress.ts'
 import type { WalkContext, WalkNote, WalkSource } from './walk-progress.ts'
+import type { RecordedTransition } from './route-session.ts'
+import { applyTransition, knownFacts, sameTransition } from './route-session.ts'
+import conditionalMenus from '../data/conditional-menus.json' with { type: 'json' }
+import { guideAnchor, walkState, walkOutcomes } from './walk-transitions.ts'
+import type { WalkState } from './walk-transitions.ts'
+import { optionOperations } from './route-bindings.ts'
+import { positionBinding, positionIndex } from './map-positions.ts'
+import type { MapConditions, MapValue } from './map-path.ts'
 
 const continueId: string = 'continue'
 export const walkContinueLabel: Pair = ['继续', 'Continue']
@@ -15,6 +23,8 @@ export interface WalkConditions {
 }
 
 export interface WalkActionIdentity {
+  transition?: RecordedTransition
+  observed?: string
   stepId: string
   scene: string
   origin: string
@@ -30,6 +40,7 @@ export interface WalkActionRecord extends WalkActionIdentity {
 }
 
 export interface WalkAction extends WalkActionIdentity {
+  outcomes?: readonly WalkAction[]
   item: MenuItem
   after: WalkConditions
   completesStep: boolean
@@ -47,6 +58,7 @@ interface MenuSlot {
 type WalkPath = readonly MenuSlot[]
 
 export interface WalkRoute {
+  facts: MapConditions
   context: WalkContext
   steps: readonly Step[]
   choices: (source: WalkSource) => ChoiceLookup | undefined
@@ -56,8 +68,9 @@ export function createWalkRoute(
   context: WalkContext,
   steps: readonly Step[],
   choices: WalkRoute['choices'],
+  facts: MapConditions = {},
 ): WalkRoute {
-  return { context, steps, choices }
+  return { context, steps, choices, facts }
 }
 
 export function menuForWalkStep(route: WalkRoute, index: number): MenuPlan | undefined {
@@ -80,6 +93,7 @@ function slots(group: MenuGroup, before: WalkConditions): MenuSlot[] {
         item.bladeBefore && item.bladeBefore === before.blade ? { ...item, optional: false } : item,
     )
   if (group.kind === 'choose') {
+    if (!items.length) return []
     const menu: string | undefined = items[0]?.menu ?? items[0]?.id
     return [
       {
@@ -218,7 +232,9 @@ export function walkMenuStart(group: MenuGroup, item: MenuItem): WalkMenuStart {
     menu,
     option: item.id,
     conditions: {
-      ...(group.blade && item.id !== item.menu && { blade: group.blade }),
+      ...(group.blade &&
+        item.id !== item.menu &&
+        group.options[0]?.id === item.id && { blade: group.blade }),
       ...(hospitality === 'ate' || hospitality === 'refused' ? { hospitality } : {}),
     },
   }
@@ -255,24 +271,37 @@ function equalConditions(a: WalkConditions, b: WalkConditions): boolean {
 function sameActualAction(a: WalkActionIdentity, b: WalkActionIdentity): boolean {
   return (
     a.option === b.option &&
+    a.observed === b.observed &&
     a.menu === b.menu &&
     a.scene === b.scene &&
     a.origin === b.origin &&
     a.occurrence === b.occurrence &&
+    sameTransition(a.transition, b.transition) &&
     equalConditions(a.before, b.before)
   )
 }
 
 export function currentWalkActions(route: WalkRoute, note?: WalkNote): WalkAction[] {
+  return walkStepState(route, note).actions
+}
+
+export interface WalkStepState {
+  actions: WalkAction[]
+  blocked: string[]
+}
+
+export function walkStepState(route: WalkRoute, note?: WalkNote): WalkStepState {
   const cursor: string | undefined = note ? (note.cursor ?? undefined) : route.steps[0]?.id
   const index: number = route.steps.findIndex((step: Step): boolean => !!cursor && step.id === cursor)
-  if (!cursor || index < 0) return []
+  if (!cursor || index < 0) return { actions: [], blocked: [] }
   const step: Step = route.steps[index]!
   const source: WalkSource = walkSource(route.context, index)
-  if (!route.choices(source)) return []
+  if (!route.choices(source)) return { actions: [], blocked: [] }
   const scene: string = step.scene ?? source.key
   const origin: string = scene === route.context.key ? route.context.origin : source.origin
   const history: readonly WalkActionRecord[] = note?.history ?? []
+  const state: WalkState = walkState(route, note)
+  const facts: MapConditions = state.facts
   const last: WalkActionRecord | undefined = history.at(-1)
   const previous: WalkActionRecord[] = history.filter(
     (action: WalkActionRecord): boolean => action.stepId === cursor,
@@ -288,6 +317,7 @@ export function currentWalkActions(route: WalkRoute, note?: WalkNote): WalkActio
   const event: string = step.action ?? cursor
   const paths: WalkPath[] = actionPaths(menuForWalkStep(route, index), initial)
   const actions: Map<string, WalkAction> = new Map()
+  const blocked: Set<string> = new Set()
   for (const full of paths) {
     const path: WalkPath | undefined = startInMenu(full, anchor)
     const active: MenuSlot[] | undefined = path && activePath(path, previous, event, anchor)
@@ -295,47 +325,85 @@ export function currentWalkActions(route: WalkRoute, note?: WalkNote): WalkActio
     for (const [slot, { items }] of active.entries()) {
       for (const item of items) {
         if (!allowsItem(item, before, previous, anchor)) continue
+        const moves: RecordedTransition[] = walkOutcomes(item, origin, before, state, history)
+        if (!moves.length && optionOperations(item.id).length) {
+          blocked.add(item.id)
+          continue
+        }
         const menu: string = item.menu ?? item.id
-        const after: WalkConditions = {
-          ...before,
-          ...(item.bladeAfter && { blade: item.bladeAfter }),
-          ...(item.hospitalityAfter && { hospitality: item.hospitalityAfter }),
-          ...(item.voiceAfter && { voice: item.voiceAfter }),
+        const choice: (transition?: RecordedTransition) => WalkAction = (
+          transition?: RecordedTransition,
+        ): WalkAction => {
+          const after: WalkConditions = {
+            ...before,
+            ...(item.bladeAfter && { blade: item.bladeAfter }),
+            ...(typeof transition?.set.blade === 'boolean' && {
+              blade: transition.set.blade ? ('armed' as const) : ('unarmed' as const),
+            }),
+            ...(item.voiceAfter && { voice: item.voiceAfter }),
+          }
+          if (transition?.stop?.ref === 'happy_start') {
+            const voice: MapValue | undefined = applyTransition(facts, transition).happyVoice
+            if (voice === 'opportunist' || voice === 'skeptic') after.voice = voice
+          }
+          if (transition?.menu === conditionalMenus.gameNight.hospitality) {
+            const meal: MapConditions = applyTransition(facts, transition)
+            if (meal.happyEaten) after.hospitality = 'ate'
+            else if (meal.happyRefusedFood) after.hospitality = 'refused'
+          }
+          if (transition?.cleared.includes('blade')) delete after.blade
+          const nextScene: string | undefined = route.steps[index + 1]?.scene
+          const arrived: boolean =
+            transition?.stop?.kind === 'chapter' &&
+            !!nextScene &&
+            nextScene !== scene &&
+            positionBinding(positionIndex(transition.destination)!)?.key === nextScene
+          const completesStep: boolean =
+            !item.stayInMenu &&
+            (arrived ||
+              item.id === continueId ||
+              !active
+                .slice(slot + 1)
+                .some(
+                  (later: MenuSlot): boolean =>
+                    later.items.some((item: MenuItem): boolean => item.id !== continueId) &&
+                    (!later.after ||
+                      later.after === item.id ||
+                      previous.some(
+                        (operation: WalkActionRecord): boolean => operation.option === later.after,
+                      )),
+                ))
+          return {
+            ...(transition && { transition }),
+            ...(moves.length > 1 && transition && { observed: transition.stop!.ref }),
+            stepId: cursor,
+            scene,
+            origin,
+            menu,
+            option: item.id,
+            occurrence: history.length,
+            before,
+            after,
+            item,
+            completesStep,
+          }
         }
-        const completesStep: boolean =
-          !item.stayInMenu &&
-          (item.id === continueId ||
-            !active
-              .slice(slot + 1)
-              .some(
-                (later: MenuSlot): boolean =>
-                  later.items.some((item: MenuItem): boolean => item.id !== continueId) &&
-                  (!later.after ||
-                    later.after === item.id ||
-                    previous.some(
-                      (operation: WalkActionRecord): boolean => operation.option === later.after,
-                    )),
-              ))
-        const action: WalkAction = {
-          stepId: cursor,
-          scene,
-          origin,
-          menu,
-          option: item.id,
-          occurrence: history.length,
-          before,
-          after,
-          item,
-          completesStep,
-        }
+        const action: WalkAction =
+          moves.length > 1
+            ? { ...choice(), outcomes: moves.map((move: RecordedTransition): WalkAction => choice(move)) }
+            : choice(moves[0])
         const key: string = JSON.stringify([menu, item.id])
         const prior: WalkAction | undefined = actions.get(key)
-        if (!prior || !completesStep) actions.set(key, action)
+        if (!prior || !action.completesStep) actions.set(key, action)
       }
       if (items[0]?.optional !== true) break
     }
   }
-  return [...actions.values()]
+  return { actions: [...actions.values()], blocked: actions.size ? [] : [...blocked] }
+}
+
+export function resolvedWalkActions(actions: readonly WalkAction[]): WalkAction[] {
+  return actions.flatMap((action: WalkAction): readonly WalkAction[] => action.outcomes ?? [action])
 }
 
 export function confirmWalkAction(
@@ -343,7 +411,7 @@ export function confirmWalkAction(
   note: WalkNote | undefined,
   expected: WalkActionIdentity,
 ): WalkNote | undefined {
-  const action: WalkAction | undefined = currentWalkActions(route, note).find(
+  const action: WalkAction | undefined = resolvedWalkActions(currentWalkActions(route, note)).find(
     (candidate: WalkAction): boolean =>
       candidate.stepId === expected.stepId && sameActualAction(candidate, expected),
   )
@@ -352,11 +420,21 @@ export function confirmWalkAction(
   const nextStepId: string | null = action.completesStep
     ? (route.steps[index + 1]?.id ?? null)
     : action.stepId
-  const { item: _item, completesStep: _completesStep, ...identity }: WalkAction = action
+  const {
+    item: _item,
+    completesStep: _completesStep,
+    outcomes: _outcomes,
+    ...identity
+  }: WalkAction = action
   const entry: WalkActionRecord = { ...identity, nextStepId }
+  const start: WalkNote['start'] = { ...(note?.start ?? { stepId: action.stepId, kind: 'route' }) }
+  if (!start.at && action.transition) {
+    start.at = guideAnchor(action.transition, start.facts ?? route.facts, action.before)
+    delete start.facts
+  } else if (!start.at && !start.facts) start.facts = knownFacts(route.facts)
   return {
     revision: note?.revision ?? 0,
-    start: note?.start ?? { stepId: action.stepId, kind: 'route' },
+    start,
     cursor: nextStepId,
     history: [...(note?.history ?? []), entry],
   }
@@ -411,7 +489,7 @@ export function copyWalkPrefix(source: WalkRoute, note: WalkNote, target: WalkRo
         history: [],
       }
       if (
-        currentWalkActions(target, start).some(
+        resolvedWalkActions(currentWalkActions(target, start)).some(
           (action: WalkAction): boolean =>
             sameActualAction(first, action) && equalConditions(first.after, action.after),
         )
@@ -422,7 +500,7 @@ export function copyWalkPrefix(source: WalkRoute, note: WalkNote, target: WalkRo
     copy = starts[0]
   }
   for (const entry of note.history) {
-    const compatible: WalkAction | undefined = currentWalkActions(target, copy).find(
+    const compatible: WalkAction | undefined = resolvedWalkActions(currentWalkActions(target, copy)).find(
       (action: WalkAction): boolean =>
         sameActualAction(entry, action) && equalConditions(entry.after, action.after),
     )

@@ -286,6 +286,83 @@
   font-size: 0.88em;
 }
 
+.route-choices {
+  margin-block: 1em;
+  border-block: 1px solid var(--line);
+  font-family: var(--sans);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.route-choices > summary {
+  font-size: 1em;
+  font-family: var(--serif);
+  font-weight: 700;
+  padding-block: 0.8em;
+}
+.route-choices-body,
+.route-choices-list,
+.route-choices-results,
+.route-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.55em;
+}
+.route-choices-body {
+  padding-block: 0.25em 1em;
+}
+.route-choices-body p {
+  margin: 0;
+}
+.route-choices-note,
+.route-choices-body small {
+  display: block;
+  font-size: 0.9em;
+  color: var(--muted);
+}
+.route-choices-head,
+.route-choices-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.45em 1em;
+  flex-wrap: wrap;
+}
+.route-choices-head {
+  justify-content: space-between;
+  padding-block-start: 0.3em;
+}
+.route-choices-list > button,
+.route-confirm {
+  line-height: 1.45;
+  white-space: normal;
+  min-block-size: 44px;
+  padding: 0.62em 0.75em;
+  text-align: start;
+  border: 1px solid var(--line);
+  border-radius: 0.25em;
+  background: var(--soft);
+}
+.route-choices-list > button:is(:hover, [aria-pressed='true']) {
+  border-color: var(--red);
+  box-shadow: inset 3px 0 var(--red);
+}
+.route-result {
+  background: var(--soft);
+  border-inline-start: 2px solid var(--red);
+  padding: 0.8em;
+}
+.route-confirm {
+  background: var(--accent);
+  color: var(--paper);
+  border-color: var(--accent);
+}
+.route-history {
+  margin: 0;
+  padding-inline-start: 1.6em;
+}
+.route-history li {
+  margin-block-end: 0.5em;
+}
+
 .map-items,
 .map-step-list {
   list-style: none;

@@ -11,6 +11,7 @@ import {
   walkChoiceExits,
   routeStepEvents,
   verifiedWalkEvents,
+  walkMenus,
 } from '../src/domain/walk-route-view.ts'
 import { pointOperations, confirmedMapRoute } from '../src/domain/walk-map.ts'
 
@@ -23,6 +24,18 @@ const table = steps[1]
 const point = routeStepPoint(START, '', '', table, 1)
 const visit = confirmWalkAction(following, undefined, currentWalkActions(following)[0])
 const actions = currentWalkActions(following, visit)
+
+test('攻略接续先展示上一操作后的真实菜单，保留起点已确认事实', () => {
+  const [crossing] = walkMenus(following, visit, actions, 4)
+  assert.equal(crossing.menu, visit.history.at(-1).transition.stop.ref)
+  assert.equal(crossing.menu, 'script:2071')
+  const blade = actions.find((item) => item.option === 'script:2125')
+  const armed = confirmWalkAction(following, visit, blade)
+  const [room] = walkMenus(following, armed, currentWalkActions(following, armed), 4)
+  assert.equal(room.facts.blade, true)
+  assert.equal(room.menu, 'script:2122')
+  assert.ok(verifiedWalkEvents(visit.history).has('zch1_2'))
+})
 
 test('林间小路的分支包含沿途触发的记忆，只提示当前选项对应的操作与去向', () => {
   const choices = currentWalkActions(following)

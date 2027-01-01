@@ -1,0 +1,1059 @@
+[
+  {
+    "position": "QjLMiyvvkYJLjaDPXmAjt",
+    "menu": "adversary_1_blade:37",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:38",
+      "basement_1_knife:94",
+      "basement_1_knife:187",
+      "basement_1_knife:370",
+      "basement_1_knife:660",
+      "adversary_1_start:244",
+      "adversary_1_start:290",
+      "adversary_1_start:458",
+      "adversary_1_start:469",
+      "adversary_1_shared:294"
+    ],
+    "option": "adversary_1_blade:426",
+    "arrival": "adversary_2_start",
+    "events": [
+      "adversary_15"
+    ],
+    "state": {
+      "trait_hunted": true
+    },
+    "voices": [
+      "hunted",
+      "stubborn"
+    ]
+  },
+  {
+    "position": "UnAYXO0l3ouTqXj2hUEFK",
+    "menu": "adversary_1_shared:1126",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:38",
+      "basement_1_knife:94",
+      "basement_1_knife:187",
+      "basement_1_knife:370",
+      "basement_1_knife:660",
+      "adversary_1_start:244",
+      "adversary_1_start:290",
+      "adversary_1_start:458",
+      "adversary_1_start:469",
+      "adversary_1_shared:256",
+      "adversary_1_shared:409",
+      "adversary_1_shared:351",
+      "adversary_1_shared:590",
+      "adversary_1_shared:925"
+    ],
+    "option": "adversary_1_shared:1129",
+    "arrival": "fury_start",
+    "events": [],
+    "state": {
+      "fury_source": "death_downstairs"
+    },
+    "voices": [
+      "broken",
+      "stubborn"
+    ]
+  },
+  {
+    "position": "UnAYXO0l3ouTqXj2hUEFK",
+    "menu": "adversary_1_shared:1126",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:38",
+      "basement_1_knife:94",
+      "basement_1_knife:187",
+      "basement_1_knife:370",
+      "basement_1_knife:660",
+      "adversary_1_start:244",
+      "adversary_1_start:290",
+      "adversary_1_start:469",
+      "adversary_1_shared:256",
+      "adversary_1_shared:409",
+      "adversary_1_shared:351",
+      "adversary_1_shared:590",
+      "adversary_1_shared:925"
+    ],
+    "option": "adversary_1_shared:1147",
+    "arrival": "fury_start",
+    "events": [],
+    "state": {
+      "fury_source": "death_downstairs"
+    },
+    "voices": [
+      "broken",
+      "stubborn"
+    ]
+  },
+  {
+    "position": "wBcscXGMDcGnO0Z6xFCrY",
+    "menu": "adversary_1_shared:1872",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:38",
+      "basement_1_knife:94",
+      "basement_1_knife:187",
+      "basement_1_knife:370",
+      "basement_1_knife:660",
+      "adversary_1_start:244",
+      "adversary_1_start:290",
+      "adversary_1_start:469",
+      "adversary_1_shared:256",
+      "adversary_1_shared:409",
+      "adversary_1_shared:351",
+      "adversary_1_shared:911",
+      "adversary_1_shared:1544",
+      "adversary_1_shared:1798"
+    ],
+    "option": "adversary_1_shared:1875",
+    "arrival": "fury_start",
+    "events": [
+      "adversary_16",
+      "adversary_17",
+      "ACH_ADV_PACIFISM"
+    ],
+    "state": {
+      "fury_source": "pacifism"
+    },
+    "voices": [
+      "cold",
+      "stubborn"
+    ]
+  },
+  {
+    "position": "wBcscXGMDcGnO0Z6xFCrY",
+    "menu": "adversary_1_shared:1872",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:38",
+      "basement_1_knife:94",
+      "basement_1_knife:187",
+      "basement_1_knife:370",
+      "basement_1_knife:660",
+      "adversary_1_start:244",
+      "adversary_1_start:290",
+      "adversary_1_start:469",
+      "adversary_1_shared:256",
+      "adversary_1_shared:409",
+      "adversary_1_shared:351",
+      "adversary_1_shared:911",
+      "adversary_1_shared:1544",
+      "adversary_1_shared:1798"
+    ],
+    "option": "adversary_1_shared:1883",
+    "arrival": "fury_start",
+    "events": [
+      "adversary_16",
+      "adversary_17",
+      "ACH_ADV_PACIFISM"
+    ],
+    "state": {
+      "fury_source": "pacifism"
+    },
+    "voices": [
+      "cold",
+      "stubborn"
+    ]
+  },
+  {
+    "position": "wBcscXGMDcGnO0Z6xFCrY",
+    "menu": "adversary_1_shared:1872",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:38",
+      "basement_1_knife:94",
+      "basement_1_knife:187",
+      "basement_1_knife:370",
+      "basement_1_knife:660",
+      "adversary_1_start:244",
+      "adversary_1_start:290",
+      "adversary_1_start:469",
+      "adversary_1_shared:256",
+      "adversary_1_shared:409",
+      "adversary_1_shared:351",
+      "adversary_1_shared:911",
+      "adversary_1_shared:1544",
+      "adversary_1_shared:1798"
+    ],
+    "option": "adversary_1_shared:1891",
+    "arrival": "fury_start",
+    "events": [
+      "adversary_16",
+      "adversary_17",
+      "ACH_ADV_PACIFISM"
+    ],
+    "state": {
+      "fury_source": "pacifism"
+    },
+    "voices": [
+      "cold",
+      "stubborn"
+    ]
+  },
+  {
+    "position": "wBcscXGMDcGnO0Z6xFCrY",
+    "menu": "adversary_1_shared:1872",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:38",
+      "basement_1_knife:94",
+      "basement_1_knife:187",
+      "basement_1_knife:370",
+      "basement_1_knife:660",
+      "adversary_1_start:244",
+      "adversary_1_start:290",
+      "adversary_1_start:469",
+      "adversary_1_shared:256",
+      "adversary_1_shared:409",
+      "adversary_1_shared:351",
+      "adversary_1_shared:911",
+      "adversary_1_shared:1544",
+      "adversary_1_shared:1798"
+    ],
+    "option": "adversary_1_shared:1899",
+    "arrival": "fury_start",
+    "events": [
+      "adversary_16",
+      "adversary_17",
+      "ACH_ADV_PACIFISM"
+    ],
+    "state": {
+      "fury_source": "pacifism"
+    },
+    "voices": [
+      "cold",
+      "stubborn"
+    ]
+  },
+  {
+    "position": "AJjOPlWf-VM19Ckb8dh9p",
+    "menu": "adversary_1_shared:2744",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:38",
+      "basement_1_knife:94",
+      "basement_1_knife:187",
+      "basement_1_knife:370",
+      "basement_1_knife:660",
+      "adversary_1_start:244",
+      "adversary_1_start:290",
+      "adversary_1_start:458",
+      "adversary_1_start:469",
+      "adversary_1_shared:128",
+      "adversary_1_shared:208",
+      "adversary_1_shared:364",
+      "adversary_1_shared:2709"
+    ],
+    "option": "adversary_1_shared:2779",
+    "arrival": "adversary_2_start",
+    "events": [
+      "adversary_14"
+    ],
+    "state": {
+      "trait_skeptic": true
+    },
+    "voices": [
+      "skeptic",
+      "stubborn"
+    ]
+  },
+  {
+    "position": "UnAYXO0l3ouTqXj2hUEFK",
+    "menu": "adversary_1_shared:986",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:38",
+      "basement_1_knife:94",
+      "basement_1_knife:187",
+      "basement_1_knife:370",
+      "basement_1_knife:660",
+      "adversary_1_start:244",
+      "adversary_1_start:290",
+      "adversary_1_start:469",
+      "adversary_1_shared:354"
+    ],
+    "option": "adversary_1_shared:989",
+    "arrival": "fury_start",
+    "events": [],
+    "state": {
+      "fury_source": "death_downstairs"
+    },
+    "voices": [
+      "broken",
+      "stubborn"
+    ]
+  },
+  {
+    "position": "b29awi7HrfmDoLq8_2Za8",
+    "menu": "basement_1_empty:1581",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2139",
+      "basement_1_empty:57",
+      "basement_1_empty:119",
+      "basement_1_empty:414",
+      "basement_1_empty:489",
+      "basement_1_empty:520"
+    ],
+    "option": "basement_1_empty:1584",
+    "arrival": "nightmare_1_start",
+    "events": [],
+    "state": {},
+    "voices": [
+      "paranoid"
+    ]
+  },
+  {
+    "position": "b29awi7HrfmDoLq8_2Za8",
+    "menu": "basement_1_empty:1581",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2139",
+      "basement_1_empty:57",
+      "basement_1_empty:119",
+      "basement_1_empty:572",
+      "basement_1_empty:1525",
+      "basement_1_empty:1533"
+    ],
+    "option": "basement_1_empty:1588",
+    "arrival": "nightmare_1_start",
+    "events": [],
+    "state": {},
+    "voices": [
+      "paranoid"
+    ]
+  },
+  {
+    "position": "b29awi7HrfmDoLq8_2Za8",
+    "menu": "basement_1_empty:1581",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2139",
+      "basement_1_empty:57",
+      "basement_1_empty:119",
+      "basement_1_empty:414",
+      "basement_1_empty:489",
+      "basement_1_empty:520"
+    ],
+    "option": "basement_1_empty:1592",
+    "arrival": "nightmare_1_start",
+    "events": [],
+    "state": {},
+    "voices": [
+      "paranoid"
+    ]
+  },
+  {
+    "position": "b29awi7HrfmDoLq8_2Za8",
+    "menu": "basement_1_empty:1581",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2139",
+      "basement_1_empty:57",
+      "basement_1_empty:119",
+      "basement_1_empty:572",
+      "basement_1_empty:1525",
+      "basement_1_empty:1533"
+    ],
+    "option": "basement_1_empty:1596",
+    "arrival": "nightmare_1_start",
+    "events": [],
+    "state": {},
+    "voices": [
+      "paranoid"
+    ]
+  },
+  {
+    "position": "b29awi7HrfmDoLq8_2Za8",
+    "menu": "basement_1_empty:1581",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2139",
+      "basement_1_empty:57",
+      "basement_1_empty:119",
+      "basement_1_empty:414",
+      "basement_1_empty:489",
+      "basement_1_empty:520"
+    ],
+    "option": "basement_1_empty:1604",
+    "arrival": "nightmare_1_start",
+    "events": [],
+    "state": {},
+    "voices": [
+      "paranoid"
+    ]
+  },
+  {
+    "position": "7VuspTjo9nVwHKUa3Vy9m",
+    "menu": "basement_1_empty:2000",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2139",
+      "basement_1_empty:57",
+      "basement_1_empty:119",
+      "basement_1_empty:572",
+      "basement_1_empty:1713",
+      "basement_1_empty:1791",
+      "basement_1_empty:1990"
+    ],
+    "option": "basement_1_empty:2003",
+    "arrival": "beast_1_start",
+    "events": [],
+    "state": {},
+    "voices": [
+      "hunted"
+    ]
+  },
+  {
+    "position": "DV7tLPH-1NSt9FdmkPn1z",
+    "menu": "basement_1_knife:1203",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:38",
+      "basement_1_knife:159",
+      "basement_1_knife:370",
+      "basement_1_knife:845",
+      "basement_1_knife:1029",
+      "basement_1_knife:1074",
+      "basement_1_knife:1121",
+      "basement_1_knife:1206"
+    ],
+    "option": "basement_1_knife:1218",
+    "arrival": "spectre_1_start",
+    "events": [],
+    "state": {},
+    "voices": [
+      "cold"
+    ]
+  },
+  {
+    "position": "DV7tLPH-1NSt9FdmkPn1z",
+    "menu": "basement_1_knife:1203",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:38",
+      "basement_1_knife:159",
+      "basement_1_knife:370",
+      "basement_1_knife:845",
+      "basement_1_knife:1029",
+      "basement_1_knife:1074",
+      "basement_1_knife:1121"
+    ],
+    "option": "basement_1_knife:1283",
+    "arrival": "spectre_1_start",
+    "events": [],
+    "state": {},
+    "voices": [
+      "cold"
+    ]
+  },
+  {
+    "position": "Kl4QJf5ZAGmT959h8QS3t",
+    "menu": "basement_1_knife:2018",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:46",
+      "basement_1_knife:105",
+      "basement_1_knife:172",
+      "basement_1_knife:1661",
+      "basement_1_knife:1676",
+      "basement_1_knife:1814",
+      "basement_1_knife:1875",
+      "basement_1_knife:1918",
+      "basement_1_knife:1959",
+      "basement_1_knife:1984"
+    ],
+    "option": "basement_1_knife:2021",
+    "arrival": "tower_1_start",
+    "events": [],
+    "state": {},
+    "voices": [
+      "broken"
+    ]
+  },
+  {
+    "position": "Kl4QJf5ZAGmT959h8QS3t",
+    "menu": "basement_1_knife:2018",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:46",
+      "basement_1_knife:105",
+      "basement_1_knife:172",
+      "basement_1_knife:1661",
+      "basement_1_knife:1676",
+      "basement_1_knife:1814",
+      "basement_1_knife:1875",
+      "basement_1_knife:1918",
+      "basement_1_knife:1959",
+      "basement_1_knife:1984"
+    ],
+    "option": "basement_1_knife:2024",
+    "arrival": "tower_1_start",
+    "events": [],
+    "state": {},
+    "voices": [
+      "broken"
+    ]
+  },
+  {
+    "position": "XAvoC5w_lkWU0cjaMlgLu",
+    "menu": "basement_1_knife:395",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:38",
+      "basement_1_knife:159",
+      "basement_1_knife:242",
+      "basement_1_knife:370"
+    ],
+    "option": "basement_1_knife:398",
+    "arrival": "razor_1_start",
+    "events": [],
+    "state": {},
+    "voices": [
+      "cheated"
+    ]
+  },
+  {
+    "position": "XAvoC5w_lkWU0cjaMlgLu",
+    "menu": "basement_1_knife:395",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:38",
+      "basement_1_knife:159",
+      "basement_1_knife:242",
+      "basement_1_knife:370"
+    ],
+    "option": "basement_1_knife:437",
+    "arrival": "razor_1_start",
+    "events": [],
+    "state": {},
+    "voices": [
+      "cheated"
+    ]
+  },
+  {
+    "position": "DGpRPHrFvfgICbElUvP5E",
+    "menu": "basement_1_knife:863",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:38",
+      "basement_1_knife:159",
+      "basement_1_knife:370",
+      "basement_1_knife:849"
+    ],
+    "option": "basement_1_knife:866",
+    "arrival": "razor_1_start",
+    "events": [],
+    "state": {},
+    "voices": [
+      "cheated"
+    ]
+  },
+  {
+    "position": "DGpRPHrFvfgICbElUvP5E",
+    "menu": "basement_1_knife:863",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:38",
+      "basement_1_knife:159",
+      "basement_1_knife:370",
+      "basement_1_knife:849"
+    ],
+    "option": "basement_1_knife:891",
+    "arrival": "razor_1_start",
+    "events": [],
+    "state": {},
+    "voices": [
+      "cheated"
+    ]
+  },
+  {
+    "position": "beast-dodge",
+    "menu": "beast_1_encounter:1092",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2139",
+      "basement_1_empty:57",
+      "basement_1_empty:605",
+      "basement_1_empty:653",
+      "basement_1_empty:726",
+      "basement_1_empty:1229",
+      "basement_1_empty:1306",
+      "basement_1_empty:1322",
+      "beast_1_start:207",
+      "beast_1_start:252",
+      "beast_1_start:427",
+      "beast_1_encounter:60",
+      "beast_1_encounter:647",
+      "beast_1_encounter:656",
+      "beast_1_encounter:780",
+      "beast_1_encounter:755",
+      "beast_1_encounter:681"
+    ],
+    "option": "beast_1_encounter:1095",
+    "arrival": "beast_2_start",
+    "events": [
+      "ACH_BEAST_DODGE",
+      "beast_14",
+      "beast_12"
+    ],
+    "state": {
+      "trait_hunted": true,
+      "trait_skeptic": true
+    },
+    "voices": [
+      "hunted",
+      "skeptic"
+    ],
+    "delivery": [
+      "wild",
+      "witch"
+    ]
+  },
+  {
+    "position": "GGr5cQoLx6rDPLF5UF5NP",
+    "menu": "damsel_1_encounter:1371",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2139",
+      "basement_1_empty:57",
+      "basement_1_empty:605",
+      "basement_1_empty:653",
+      "basement_1_empty:726",
+      "basement_1_empty:789",
+      "basement_1_empty:842",
+      "basement_1_empty:1010",
+      "basement_1_empty:1105",
+      "damsel_1_start:214",
+      "damsel_1_start:273",
+      "damsel_1_start:463",
+      "damsel_1_encounter:213",
+      "damsel_1_encounter:481",
+      "damsel_1_encounter:800",
+      "damsel_1_encounter:986",
+      "damsel_1_encounter:1021",
+      "damsel_1_encounter:1206",
+      "damsel_1_encounter:1315",
+      "damsel_1_encounter:1344"
+    ],
+    "option": "damsel_1_encounter:1374",
+    "arrival": "happy_start",
+    "events": [
+      "damsel_16"
+    ],
+    "state": {
+      "trait_opportunist": true,
+      "trait_smitten": true
+    },
+    "voices": [
+      "opportunist"
+    ]
+  },
+  {
+    "position": "GGr5cQoLx6rDPLF5UF5NP",
+    "menu": "damsel_1_encounter:1371",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2139",
+      "basement_1_empty:57",
+      "basement_1_empty:605",
+      "basement_1_empty:653",
+      "basement_1_empty:726",
+      "basement_1_empty:789",
+      "basement_1_empty:842",
+      "basement_1_empty:1010",
+      "basement_1_empty:1105",
+      "damsel_1_start:214",
+      "damsel_1_start:273",
+      "damsel_1_start:463",
+      "damsel_1_encounter:213",
+      "damsel_1_encounter:1060",
+      "damsel_1_encounter:1206",
+      "damsel_1_encounter:1315",
+      "damsel_1_encounter:1344"
+    ],
+    "option": "damsel_1_encounter:1399",
+    "arrival": "happy_start",
+    "events": [
+      "damsel_16"
+    ],
+    "state": {
+      "trait_opportunist": true,
+      "trait_smitten": true
+    },
+    "voices": [
+      "opportunist"
+    ]
+  },
+  {
+    "position": "Efd-ws8DZn9iTTXdoULU7",
+    "menu": "damsel_1_encounter:321",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2139",
+      "basement_1_empty:57",
+      "basement_1_empty:605",
+      "basement_1_empty:653",
+      "basement_1_empty:726",
+      "basement_1_empty:789",
+      "basement_1_empty:842",
+      "basement_1_empty:1010",
+      "basement_1_empty:1105",
+      "damsel_1_start:214",
+      "damsel_1_start:273",
+      "damsel_1_start:442",
+      "damsel_1_start:463",
+      "damsel_1_encounter:216"
+    ],
+    "option": "damsel_1_encounter:324",
+    "arrival": "grey_start",
+    "events": [],
+    "state": {
+      "trait_smitten": true
+    },
+    "voices": [
+      "cold",
+      "smitten"
+    ]
+  },
+  {
+    "position": "Efd-ws8DZn9iTTXdoULU7",
+    "menu": "damsel_1_encounter:321",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2139",
+      "basement_1_empty:57",
+      "basement_1_empty:605",
+      "basement_1_empty:653",
+      "basement_1_empty:726",
+      "basement_1_empty:789",
+      "basement_1_empty:842",
+      "basement_1_empty:1010",
+      "basement_1_empty:1105",
+      "damsel_1_start:214",
+      "damsel_1_start:273",
+      "damsel_1_start:442",
+      "damsel_1_start:463",
+      "damsel_1_encounter:216"
+    ],
+    "option": "damsel_1_encounter:329",
+    "arrival": "grey_start",
+    "events": [],
+    "state": {
+      "trait_smitten": true
+    },
+    "voices": [
+      "cold",
+      "smitten"
+    ]
+  },
+  {
+    "position": "Efd-ws8DZn9iTTXdoULU7",
+    "menu": "damsel_1_encounter:321",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2139",
+      "basement_1_empty:57",
+      "basement_1_empty:605",
+      "basement_1_empty:653",
+      "basement_1_empty:726",
+      "basement_1_empty:789",
+      "basement_1_empty:842",
+      "basement_1_empty:1010",
+      "basement_1_empty:1105",
+      "damsel_1_start:214",
+      "damsel_1_start:273",
+      "damsel_1_start:442",
+      "damsel_1_start:463",
+      "damsel_1_encounter:216"
+    ],
+    "option": "damsel_1_encounter:336",
+    "arrival": "grey_start",
+    "events": [],
+    "state": {
+      "trait_smitten": true
+    },
+    "voices": [
+      "cold",
+      "smitten"
+    ]
+  },
+  {
+    "position": "gWJRLTk3rYzJWkDYf3eps",
+    "menu": "nightmare_encounter:1303",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2139",
+      "basement_1_empty:57",
+      "basement_1_empty:119",
+      "basement_1_empty:414",
+      "basement_1_empty:489",
+      "basement_1_empty:520",
+      "basement_1_empty:1584",
+      "nightmare_1_start:235",
+      "nightmare_1_start:274",
+      "nightmare_1_start:464",
+      "nightmare_1_start:483",
+      "nightmare_1_start:577",
+      "nightmare_1_start:777",
+      "nightmare_encounter:504",
+      "nightmare_encounter:612",
+      "nightmare_encounter:841"
+    ],
+    "option": "nightmare_encounter:1470",
+    "arrival": "wraith_start",
+    "events": [],
+    "state": {
+      "trait_paranoid": true,
+      "wraith_bonus_voice": "opportunist",
+      "wraith_source": "nightmare"
+    },
+    "voices": [
+      "opportunist",
+      "paranoid"
+    ]
+  },
+  {
+    "position": "eXVuFEmEBorwO6ME9qhNe",
+    "menu": "spectre_encounter:1773",
+    "prefix": [
+      "script:1625",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:55",
+      "basement_1_knife:159",
+      "basement_1_knife:370",
+      "basement_1_knife:845",
+      "basement_1_knife:1029",
+      "basement_1_knife:1074",
+      "basement_1_knife:1121",
+      "basement_1_knife:1283",
+      "spectre_1_start:221",
+      "spectre_1_start:258",
+      "spectre_1_start:422",
+      "spectre_1_start:433",
+      "spectre_encounter:113",
+      "spectre_encounter:1008",
+      "spectre_encounter:1910"
+    ],
+    "option": "spectre_encounter:1776",
+    "arrival": "wraith_start",
+    "events": [
+      "spectre_9",
+      "spectre_10",
+      "ACH_SPECTRE_HEART"
+    ],
+    "state": {
+      "trait_cheated": true
+    },
+    "voices": [
+      "cheated",
+      "cold"
+    ]
+  },
+  {
+    "position": "eXVuFEmEBorwO6ME9qhNe",
+    "menu": "spectre_encounter:1773",
+    "prefix": [
+      "script:1625",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:55",
+      "basement_1_knife:159",
+      "basement_1_knife:370",
+      "basement_1_knife:845",
+      "basement_1_knife:1029",
+      "basement_1_knife:1074",
+      "basement_1_knife:1121",
+      "basement_1_knife:1283",
+      "spectre_1_start:221",
+      "spectre_1_start:258",
+      "spectre_1_start:422",
+      "spectre_1_start:433",
+      "spectre_encounter:113",
+      "spectre_encounter:1008",
+      "spectre_encounter:1910"
+    ],
+    "option": "spectre_encounter:1821",
+    "arrival": "wraith_start",
+    "events": [
+      "spectre_9",
+      "spectre_10",
+      "ACH_SPECTRE_HEART"
+    ],
+    "state": {
+      "trait_paranoid": true
+    },
+    "voices": [
+      "cold",
+      "paranoid"
+    ]
+  },
+  {
+    "position": "uTqPjYgtLGIyr0zLJLLbi",
+    "menu": "tower_1_convo:208",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2125",
+      "script:2139",
+      "basement_1_knife:38",
+      "basement_1_knife:94",
+      "basement_1_knife:187",
+      "basement_1_knife:370",
+      "basement_1_knife:603",
+      "tower_1_start:235",
+      "tower_1_start:296",
+      "tower_1_start:480",
+      "tower_1_start:540",
+      "tower_1_start:636",
+      "tower_1_convo:113",
+      "tower_1_convo:165"
+    ],
+    "option": "tower_1_convo:284",
+    "arrival": "tower_2_start",
+    "events": [
+      "tower_5"
+    ],
+    "state": {},
+    "voices": [
+      "broken",
+      "paranoid"
+    ]
+  },
+  {
+    "position": "SLOUxzhHI5bYoQE-uvk6t",
+    "menu": "witch_1_encounter:1917",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2139",
+      "basement_1_empty:57",
+      "basement_1_empty:119",
+      "basement_1_empty:572",
+      "basement_1_empty:1713",
+      "basement_1_empty:1724",
+      "witch_1_start:245",
+      "witch_1_start:286",
+      "witch_1_start:474",
+      "witch_1_start:521",
+      "witch_1_encounter:565"
+    ],
+    "option": "witch_1_encounter:1981",
+    "arrival": "wild_start",
+    "events": [],
+    "state": {
+      "trait_opportunist": true,
+      "wild_bonus_voice": "paranoid",
+      "wild_source": "witch"
+    },
+    "voices": [
+      "opportunist",
+      "paranoid"
+    ]
+  },
+  {
+    "position": "CZbytUL6jT54nOC4x8UR1",
+    "menu": "witch_1_encounter:423",
+    "prefix": [
+      "script:1615",
+      "script:2074",
+      "script:2139",
+      "basement_1_empty:57",
+      "basement_1_empty:119",
+      "basement_1_empty:572",
+      "basement_1_empty:1713",
+      "basement_1_empty:1724",
+      "witch_1_start:245",
+      "witch_1_start:286",
+      "witch_1_start:459",
+      "witch_1_start:474",
+      "witch_1_start:521",
+      "witch_1_encounter:319",
+      "witch_1_encounter:342"
+    ],
+    "option": "witch_1_encounter:465",
+    "arrival": "witch_2_start",
+    "events": [
+      "ACH_WITCH_SACRIFICE"
+    ],
+    "state": {
+      "trait_opportunist": true,
+      "witch_2_voice": "cheated"
+    },
+    "voices": [
+      "cheated",
+      "opportunist"
+    ]
+  }
+]

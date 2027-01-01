@@ -1,4 +1,28 @@
 {
+  "visibilityScopes": [
+    {
+      "entries": [
+        "felina_fight_staging"
+      ],
+      "fields": [
+        "felina_round",
+        "first_mound"
+      ]
+    },
+    {
+      "entries": [
+        "prisoner_1_start",
+        "grey_start"
+      ],
+      "fields": [
+        "current_loop",
+        "current_princess",
+        "prisoner_encountered",
+        "prisoner_slain_by_player",
+        "grey_source"
+      ]
+    }
+  ],
   "slots": [
     "first_mound",
     "second_mound",
@@ -45,6 +69,44 @@
       "start": "quiet_2_start",
       "option": "quiet_2:122",
       "effect": "quiet_2:123"
+    },
+    "stranger_1_start:152": {
+      "delivery": [
+        "grey",
+        "damsel"
+      ]
+    },
+    "beast_1_encounter:1095": {
+      "delivery": [
+        "wild",
+        "witch"
+      ],
+      "prefix": [
+        "script:1615",
+        "script:2074",
+        "script:2139",
+        "basement_1_empty:57",
+        "basement_1_empty:605",
+        "basement_1_empty:653",
+        "basement_1_empty:726",
+        "basement_1_empty:1229",
+        "basement_1_empty:1306",
+        "basement_1_empty:1322",
+        "beast_1_start:207",
+        "beast_1_start:252",
+        "beast_1_start:427",
+        "beast_1_encounter:60",
+        "beast_1_encounter:647",
+        "beast_1_encounter:656",
+        "beast_1_encounter:780",
+        "beast_1_encounter:755",
+        "beast_1_encounter:681"
+      ]
+    },
+    "felina_fight_0_staging:391": {
+      "start": "mirror_finale",
+      "option": "mirror:276",
+      "effect": "mirror:258"
     }
   },
   "voices": {
@@ -92,6 +154,69 @@
           "adversary_1_shared:2709",
           "adversary_1_shared:2779"
         ]
+      },
+      "vMxAJ3zxJ9xrxRRQTDF4E": {
+        "facts": {
+          "prisoner_slain_by_player": false,
+          "prisoner_heart_stop": false,
+          "prisoner_give_skeptic_blade": false
+        }
+      },
+      "qZoo89xOspmDiXnFuI2VP": {
+        "facts": {
+          "prisoner_slain_by_player": false,
+          "prisoner_heart_stop": false,
+          "prisoner_give_skeptic_blade": false
+        },
+        "prior": {
+          "prisoner_1_encounter:1727": {
+            "prisoner_happy_menu_suggestion_explore": true
+          }
+        }
+      },
+      "flt4CujLip7CsTPRRtesP": {
+        "facts": {
+          "prisoner_slain_by_player": false,
+          "prisoner_heart_stop": false,
+          "prisoner_give_skeptic_blade": false
+        },
+        "prior": {
+          "prisoner_1_encounter:1695": {
+            "prisoner_post_happy_no_other_way": true
+          }
+        }
+      },
+      "2ixeux8U_QmtQhUz8IgO3": {
+        "facts": {
+          "prisoner_slain_by_player": false,
+          "prisoner_heart_stop": false,
+          "prisoner_give_skeptic_blade": false
+        },
+        "prior": {
+          "prisoner_1_encounter:1695": {
+            "prisoner_post_happy_no_other_way": true
+          }
+        }
+      },
+      "v_-YE4beKTqiTNDVY9Qz0": {
+        "facts": {
+          "prisoner_slain_by_player": false,
+          "prisoner_heart_stop": false,
+          "prisoner_give_skeptic_blade": false
+        }
+      },
+      "haS7eoSHTPZyh8JK7xf9G": {
+        "facts": {
+          "prisoner_slain_by_player": false,
+          "prisoner_heart_stop": false,
+          "prisoner_give_skeptic_blade": false
+        }
+      },
+      "beast-dodge": {
+        "facts": {
+          "beast_fled": true,
+          "beast_player_wounded": false
+        }
       }
     }
   },
@@ -221,6 +346,73 @@
       "facts": {
         "blade_held": true
       }
+    },
+    "prisoner_1_encounter:1701": {
+      "facts": {
+        "prisoner_slain_by_player": false
+      }
+    },
+    "tower_1_convo:284": {
+      "facts": {
+        "tower_1_cabin_blade_taken": false,
+        "tower_resist_count": 2
+      }
+    },
+    "beast_1_encounter:1095": {
+      "facts": {
+        "beast_fled": true,
+        "wild_encountered": true
+      }
+    },
+    "adversary_1_shared:1129": {
+      "facts": {
+        "blade_held": true
+      }
+    },
+    "prisoner_1_encounter:1727": {
+      "from": "prisoner_1_encounter:1614"
     }
+  },
+  "menuPrefixes": {
+    "damsel_1_encounter:556": [
+      "script:1625",
+      "script:2074",
+      "script:2139",
+      "basement_1_empty:64",
+      "basement_1_empty:605",
+      "basement_1_empty:668",
+      "basement_1_empty:726",
+      "basement_1_empty:789",
+      "basement_1_empty:842",
+      "basement_1_empty:1010",
+      "basement_1_empty:1105",
+      "damsel_1_start:214",
+      "damsel_1_start:273",
+      "damsel_1_start:463",
+      "damsel_1_encounter:213",
+      "damsel_1_encounter:481",
+      "damsel_1_encounter:620",
+      "damsel_1_encounter:651",
+      "damsel_1_encounter:682"
+    ],
+    "beast_1_encounter:332": [
+      "script:1625",
+      "script:2074",
+      "script:2139",
+      "basement_1_empty:64",
+      "basement_1_empty:605",
+      "basement_1_empty:668",
+      "basement_1_empty:726",
+      "basement_1_empty:1229",
+      "basement_1_empty:1306",
+      "basement_1_empty:1322",
+      "beast_1_start:207",
+      "beast_1_start:252",
+      "beast_1_start:416",
+      "beast_1_start:427",
+      "beast_1_encounter:52",
+      "beast_1_encounter:309",
+      "beast_1_encounter:309"
+    ]
   }
 }

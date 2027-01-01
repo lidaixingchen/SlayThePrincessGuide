@@ -35,9 +35,15 @@ export const returnLabels = {
     'The current record has no route to an empty return. Review an earlier save or see a route from a new game.',
   ],
   blockedByDelivery: [
-    '已交付两个容器，离开时会被拦下。请核对第二次交付前的存档。',
-    'After two deliveries, you will be stopped when you try to leave. Check a save from before your second delivery.',
+    '尝试离开后会被拦下，回到本章菜单。请在游戏中从该菜单继续。',
+    'The attempt to leave is stopped. Continue from the chapter menu in the game.',
   ],
+  checkAttempt: [
+    '交付记录尚不完整。请核对游戏是继续离开，还是回到了本章菜单。',
+    'The delivery count is incomplete. Check whether the game lets you leave or returns you to the chapter menu.',
+  ],
+  reportBlocked: ['游戏回到了本章菜单', 'The game returned to the chapter menu'],
+  checkVisible: ['请确认游戏显示这项选择', 'Check that the game shows this option'],
   record: ['记录这次空手返回', 'Record this empty return'],
   recorded: ['已记录这次空手返回', 'Empty return recorded'],
   verifyScene: [

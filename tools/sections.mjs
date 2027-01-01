@@ -13,7 +13,8 @@ import {
   variants,
 } from '../src/domain/catalog.ts'
 import { actionLabels, mapActions } from '../src/domain/map-actions.ts'
-import { captions, fromGroup, vertices } from '../src/domain/navigation.ts'
+import { captions, fromGroup, mapRoute, originAt, vertices, visible } from '../src/domain/navigation.ts'
+import { operationsAt } from '../src/domain/route-bindings.ts'
 import { positionIndex } from '../src/domain/map-positions.ts'
 import { sharedRoute, sharedSteps, routeStepPoint } from '../src/domain/sharing.ts'
 import { walkMenu } from '../src/domain/walk-menu.ts'
@@ -46,6 +47,10 @@ export function chapterChoices(data, key, index = []) {
   const rows = data.routes.filter((row) => row.chapter === key)
   const ids = new Set(rows.flatMap((row) => [...row.picks, ...row.others.map((item) => item.option)]))
   for (const row of index) if (row.key === key || row.destination.id === key) ids.add(row.option)
+  for (const vertex of vertices) {
+    if (vertex.key !== key) continue
+    for (const action of operationsAt(vertex.id)) for (const option of action.options) ids.add(option)
+  }
   if (key === gameNight.chapter)
     for (const menu of [gameNight.parlor, gameNight.hospitality]) {
       for (const id of menus[menu]) ids.add(id)
@@ -266,6 +271,30 @@ export function indexOptions(data) {
   const placement = { key: FINALE, point: positionIndex(mapEvents.replay.position) }
   for (const option of replayReferences)
     add(finale, replay, option, option, undefined, undefined, undefined, undefined, placement)
+  // 只在图上出现的操作定位到同一来路上最近的攻略步骤，保留具体选项的位置和菜单。
+  const indexed = new Set([...result.values()].map((row) => row.option))
+  for (const [point, vertex] of vertices.entries()) {
+    const actions = operationsAt(vertex.id)
+    const missing = actions.filter((action) => action.options.some((id) => !indexed.has(id)))
+    if (!missing.length) continue
+    const origin = originAt(point)
+    const context = routeFor(vertex.key, origin, '')
+    const plan = mapRoute(vertex.key, origin, point)
+    const nearest = plan.steps.findLast((step) => step.scene === vertex.key)
+    let index = context.steps.findIndex((step) => step.id === nearest?.id)
+    if (index < 0) index = context.steps.findIndex((step) => step.scene === vertex.key)
+    if (index < 0) index = context.steps.length - 1
+    const level = [1, 2, 3, 4].find((tier) => visible(point, tier))
+    for (const action of missing) {
+      for (const option of action.options) {
+        if (indexed.has(option)) continue
+        add(context, index, option, action.menu, captions[vertex.n], undefined, undefined, level, {
+          key: vertex.key,
+          point,
+        })
+      }
+    }
+  }
   return [...result.values()]
 }
 

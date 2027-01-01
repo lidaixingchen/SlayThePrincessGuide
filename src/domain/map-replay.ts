@@ -3,8 +3,18 @@ import { branches, outcomes } from './catalog.ts'
 import type { Outcome, Pair } from './catalog.ts'
 import { actionLabels, mapActions } from './map-actions.ts'
 import type { MapAction } from './map-actions.ts'
-import { CAPACITY, deliveryCount, deliveryOrder, entryOptions, full } from './planner.ts'
+import type { MapConditions, MapValue } from './map-path.ts'
+import {
+  CAPACITY,
+  FIELDS,
+  deliveryCount,
+  deliveryOrder,
+  entryOptions,
+  full,
+  runMapConditions,
+} from './planner.ts'
 import type { EntryAvailability, Run, Slot } from './planner.ts'
+import graph from '../data/route-stops.json' with { type: 'json' }
 
 export type ReplayOrder = { kind: 'skipped' | 'other' } | { kind: 'round'; order: number; round: number }
 export type ReplayRequirement =
@@ -29,6 +39,21 @@ export const replayChoices: { opening: Pair[]; advance: Pair } = {
   advance: actionLabels[replay.advance[0]!]!,
 }
 
+const replayFields: Readonly<Record<string, string>> = graph.replayFields
+
+function possibleOutcomes(slot: Slot): Outcome[] {
+  if (slot.certain) return [outcomes.get(slot.id)!]
+  return branches.filter(
+    (outcome: Outcome): boolean =>
+      outcome.state === slot.state &&
+      (!slot.red || outcome.red) &&
+      (slot.origin
+        ? outcome.origins.includes(slot.origin)
+        : !slot.possibleOrigins?.length ||
+          slot.possibleOrigins.some((origin: string): boolean => outcome.origins.includes(origin))),
+  )
+}
+
 export function replayRequirement(run: Run, action: MapAction, origin: string = ''): ReplayRequirement {
   const first: Outcome | undefined = outcomes.get(action.outcomes?.[0] ?? '')
   if (!first || run.source === 'unrecorded') return { kind: 'guide', canConfirm: false }
@@ -45,18 +70,8 @@ export function replayRequirement(run: Run, action: MapAction, origin: string = 
   if (order === 1 && slot.state === replay.skipIfFirst) return { kind: 'skipped', canConfirm: false }
 
   // 存档可能只保留容器形态。只有所有可能结局指向同一回放时，才能给出回合。
-  const candidates: string[] = slot.certain
-    ? [slot.id]
-    : branches
-        .filter(
-          (outcome: Outcome): boolean =>
-            outcome.state === slot.state &&
-            (slot.origin
-              ? outcome.origins.includes(slot.origin)
-              : !slot.possibleOrigins?.length ||
-                slot.possibleOrigins.some((origin: string): boolean => outcome.origins.includes(origin))),
-        )
-        .map((outcome: Outcome): string => outcome.id)
+  const candidates: string[] = possibleOutcomes(slot).map((outcome: Outcome): string => outcome.id)
+  if (!candidates.length) return { kind: 'checkOutcome', choices: [], canConfirm: false }
   const matching: MapAction | undefined = mapActions.find(
     (path: MapAction): boolean =>
       path.mode === 'replay' &&
@@ -96,4 +111,26 @@ export function replayOrder(run: Run, action: MapAction): ReplayOrder | undefine
 
 export function canConfirmReplay(run: Run, action: MapAction): boolean {
   return replayRequirement(run, action).canConfirm
+}
+
+export function replayMapConditions(run: Run): MapConditions {
+  const facts: Partial<Record<string, MapValue>> = { ...runMapConditions(run) }
+  if (run.firstPrincess !== undefined) {
+    facts.firstPrincess = run.firstPrincess
+    facts.firstPrincessSet = true
+  }
+  if (run.finalOffer !== undefined) facts.finalOffer = run.finalOffer
+  for (const slot of run.slots) {
+    const order: number | undefined = deliveryOrder(run, slot.key)
+    if (order !== undefined) facts[replayFields[FIELDS[order - 1]!]!] = slot.state
+    // 巢穴的两种击杀共用一个脚本结局。只有候选都指向同一赋值才可代入交锋。
+    const candidates: Outcome[] = possibleOutcomes(slot)
+    const first: Outcome | undefined = candidates[0]
+    if (
+      first?.flag &&
+      candidates.every((item: Outcome): boolean => item.flag === first.flag && item.value === first.value)
+    )
+      facts[replayFields[first.flag]!] = first.value
+  }
+  return facts
 }

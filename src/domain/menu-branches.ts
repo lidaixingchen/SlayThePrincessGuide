@@ -24,8 +24,8 @@ function gameNightMenu({ choices, context, labels, resolve }: MenuQuery): MenuPl
   )
   if (firstDinner < 0) return
   const hospitality: MenuOption[] = [
-    { id: refuseFood, hospitalityAfter: 'refused', menu: gameNight.hospitality },
-    { id: offerFood, hospitalityAfter: 'ate', menu: gameNight.hospitality },
+    { id: refuseFood, menu: gameNight.hospitality },
+    { id: offerFood, menu: gameNight.hospitality },
   ]
   const afterDinner: MenuOption[] = [
     { id: ateQuestion, hospitalityBefore: 'ate', menu: gameNight.parlor },

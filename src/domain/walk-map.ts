@@ -1,6 +1,5 @@
-import links from '../../tools/route-links.json' with { type: 'json' }
-import { stablePosition } from './map-positions.ts'
-import { chapterOneBasement, chapterOneBlade } from './menu-opening.ts'
+import { operationsAt, pointOperations } from './route-bindings.ts'
+import type { RouteOperation } from './route-bindings.ts'
 import type { Tier } from './catalog.ts'
 import { mapLinksFrom, routeThroughChoice, routeExits, vertices } from './navigation.ts'
 import type { MapExit, MapRouteResult, MapStepLocation, MapLink } from './navigation.ts'
@@ -8,23 +7,23 @@ import type { PathEdge } from './map-path.ts'
 import type { WalkNote } from './walk-progress.ts'
 import type { WalkAction, WalkActionIdentity } from './walk-actions.ts'
 
-const operations: Record<string, string | string[]> = links.operations
-
-export function pointOperations(point: number): readonly string[] {
-  const position: string | undefined = stablePosition(point)
-  const options: string | string[] | undefined = position && operations[position]
-  return typeof options === 'string' ? [options] : (options ?? [])
-}
+export { pointOperations } from './route-bindings.ts'
 
 function matchesChoice(points: readonly number[], action: WalkActionIdentity): boolean {
-  const sequence: (readonly string[])[] = points
-    .map(pointOperations)
-    .filter((ids: readonly string[]): boolean => ids.length > 0)
-  // 同一条连线先拿刀再下楼。回到桌边后，「走进地下室」必须沿已经选过的方向。
-  if (action.option === chapterOneBasement && action.before.blade === 'armed') {
-    return !!sequence[0]?.includes(chapterOneBlade) && !!sequence[1]?.includes(action.option)
-  }
-  return sequence[0]?.includes(action.option) ?? false
+  const move: WalkActionIdentity['transition'] = action.transition
+  if (!move?.operationId) return false
+  return points.some(
+    (point: number): boolean =>
+      vertices[point]!.id === move.position &&
+      operationsAt(move.position).some(
+        (item: RouteOperation): boolean =>
+          item.id === move.operationId &&
+          item.from === move.from &&
+          item.menu === move.menu &&
+          item.origin === move.origin &&
+          item.options.includes(action.option),
+      ),
+  )
 }
 
 export function actionForExit(exit: MapExit, actions: readonly WalkAction[]): WalkAction | undefined {

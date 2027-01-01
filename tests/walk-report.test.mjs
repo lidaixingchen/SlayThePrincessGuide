@@ -2,6 +2,28 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { auditWalkRoute, buildWalkReport } from '../tools/walk-report.mjs'
 import { createWalkRoute } from '../src/domain/walk-actions.ts'
+import { indexChoices } from '../src/domain/choices.ts'
+import { sharedRoute, sharedSteps } from '../src/domain/sharing.ts'
+import choices from '../src/data/choices.json' with { type: 'json' }
+
+test('镜前来路相同，表明目标与继续倾听的事实分别走到末步', () => {
+  const track = { kind: 'memory', id: 'zfinale_2' }
+  const reader = sharedRoute({ ...track, origin: '' })
+  const lookup = indexChoices(choices)
+  const route = createWalkRoute(
+    { key: reader.key, origin: reader.origin, track },
+    sharedSteps(reader),
+    () => lookup,
+  )
+  const audit = auditWalkRoute(route)
+  const mirrors = audit.operations.filter(({ option }) => option === 'mirror:395')
+  const responses = audit.operations.filter(({ menu }) => menu === 'felina_start:169')
+  assert.deepEqual(
+    responses.map(({ option }) => option),
+    ['felina_start:169', 'felina_start:214'],
+  )
+  assert.equal(audit.terminals, mirrors.length * responses.length)
+})
 
 test('验收报告记录丢失的原文与不存在的操作路径', () => {
   const route = createWalkRoute({ key: 'zch1', origin: '', track: null }, [{ id: 'demo' }], () => () => ({
@@ -29,6 +51,18 @@ test('全量报告包含目录目标、正式地图来路与实际操作记录',
   assert.equal(summary.checkedRoutes, summary.ordinaryOrigins + summary.alternateActions)
   assert.equal(summary.completedRoutes, summary.checkedRoutes)
   assert.equal(summary.nonCompletingStates, 0)
+  assert.ok(summary.checks > 0)
+  assert.ok(summary.diversions > 0)
+  assert.ok(
+    routes.some((route) =>
+      route.diversions?.some(
+        ({ selection, blocked }) =>
+          selection.option === 'script:1840' &&
+          selection.observed === 'caught_start' &&
+          blocked.includes('script:1862'),
+      ),
+    ),
+  )
   assert.equal(summary.locationTotals.complete, 573)
   assert.equal(summary.locationTotals.note, 30)
   assert.equal(summary.locationTotals.partial, 4)

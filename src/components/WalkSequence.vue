@@ -3,13 +3,15 @@ import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { ComputedRef, Ref, ShallowRef } from 'vue'
 import { saveText, STRANGER, TURN_AWAY, variant } from '../domain/catalog.ts'
 import type { Pair, Step } from '../domain/catalog.ts'
-import { startWalkAt, walkContextKey, walkSource } from '../domain/walk-progress.ts'
+import { previousWalkNote, startWalkAt, walkContextKey, walkSource } from '../domain/walk-progress.ts'
 import { advanceComparison, switchSection, sectionWindow } from '../domain/walk-section.ts'
 import type { SectionPosition, WalkSection } from '../domain/walk-section.ts'
-import { currentWalkActions, locateWalkMenu } from '../domain/walk-actions.ts'
+import { currentWalkActions, locateWalkMenu, walkStepState } from '../domain/walk-actions.ts'
+import { walkMenus } from '../domain/walk-route-view.ts'
+import type { RouteContext } from '../domain/route-operations.ts'
 import type { StepLocation } from '../domain/sharing.ts'
 import type { WalkContext, WalkProgress, WalkSource, WalkNote } from '../domain/walk-progress.ts'
-import type { WalkAction, WalkMenuStart } from '../domain/walk-actions.ts'
+import type { WalkAction, WalkMenuStart, WalkStepState } from '../domain/walk-actions.ts'
 import { chapterOneBlade } from '../domain/menu-opening.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
 import { reading } from '../reading.ts'
@@ -51,6 +53,7 @@ import WalkStep from './WalkStep.vue'
 import WalkIndex from './WalkIndex.vue'
 import WalkFinish from './WalkFinish.vue'
 import WalkRouteDetails from './WalkRouteDetails.vue'
+import RouteChoices from './RouteChoices.vue'
 import '../styles/companion.css'
 
 interface Props {
@@ -124,7 +127,9 @@ const turn: ComputedRef<WalkTurn | null> = computed((): WalkTurn | null => {
   const current: WalkTurn | null = loadedTurn.value
   if (!current || !comparing.value) return current
   const expected: WalkNote | undefined = position.value.comparison
-  return { ...current, expected, actions: arrived.value ? [] : currentWalkActions(current.route, expected) }
+  if (arrived.value) return { ...current, expected, actions: [], blocked: false }
+  const { actions, blocked }: WalkStepState = walkStepState(current.route, expected)
+  return { ...current, expected, actions, blocked: !!blocked.length }
 })
 const previewStep: ComputedRef<number> = computed((): number =>
   position.value.previewId
@@ -202,6 +207,10 @@ const actions: ComputedRef<readonly WalkAction[]> = computed((): readonly WalkAc
     ? []
     : (turn.value?.actions ?? []),
 )
+const guideMenus: ComputedRef<RouteContext[]> = computed((): RouteContext[] => {
+  if (!turn.value || loading.value || previewing.value || !note.value) return []
+  return walkMenus(turn.value.route, note.value, actions.value, prefs.level)
+})
 const sharedMenu: ComputedRef<WalkMenuStart | undefined> = computed((): WalkMenuStart | undefined => {
   const menu: string | undefined = position.value.menu
   if (!menu || !turn.value || loading.value || comparing.value) return
@@ -328,6 +337,18 @@ function compare(choice: WalkAction): void {
     choice,
   )
   browse({ ...next, positions })
+  void showStart()
+}
+function undoComparison(): void {
+  const prior: WalkNote | undefined = position.value.comparison
+  if (!comparing.value || !prior?.history.length) return
+  const comparison: WalkNote = previousWalkNote(prior)
+  browse({
+    section: 'entry',
+    comparison,
+    previewId: comparison.cursor!,
+    positions: position.value.positions,
+  })
   void showStart()
 }
 function viewChapter(): void {
@@ -586,6 +607,14 @@ watch(
                   {{ bi(labels.visitChapter) }}
                 </button>
                 <p v-else>{{ bi(labels.compareHint) }}</p>
+                <button
+                  v-if="position.comparison?.history.length"
+                  type="button"
+                  data-entry-undo
+                  @click="undoComparison"
+                >
+                  <Glyph name="undo" :size="16" />{{ bi(labels.undoAction) }}
+                </button>
                 <button type="button" @click="browse({ ...position, overview: true })">
                   {{ bi(labels.showWholeStep) }}
                 </button>
@@ -692,5 +721,9 @@ watch(
         </div>
       </details>
     </div>
+    <RouteChoices
+      v-if="routeDetails && !compact && reading.mode === 'full' && !position.pickOrigin"
+      :guide-menus="guideMenus"
+    />
   </section>
 </template>

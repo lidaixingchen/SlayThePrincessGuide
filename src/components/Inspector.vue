@@ -10,6 +10,7 @@ import { mapNote } from '../domain/map-notes.ts'
 import type { MapNote } from '../domain/map-notes.ts'
 import { mapLinksFrom, solutionInScope, visible } from '../domain/navigation.ts'
 import type { WalkAction } from '../domain/walk-actions.ts'
+import WalkOutcomes from './WalkOutcomes.vue'
 import type { MapExit, MapStepLocation } from '../domain/navigation.ts'
 import { entryOptions, runStatus } from '../domain/planner.ts'
 import type { EntryAvailability } from '../domain/planner.ts'
@@ -41,6 +42,7 @@ import {
 import type { ComparisonLocation, DisplayedStep, ExitReading, ForkChoices } from '../map/inspector.ts'
 import {
   arrival,
+  currentConditions,
   arrowChoice,
   backToChoice,
   continueFromMap,
@@ -97,6 +99,7 @@ import Glyph from './Glyph.vue'
 import MapActionDetail from './MapActionDetail.vue'
 import MapActionPicker from './MapActionPicker.vue'
 import MapExitCard from './MapExitCard.vue'
+import RouteChoices from './RouteChoices.vue'
 import MapExitConditions from './MapExitConditions.vue'
 import MapThornReview from './MapThornReview.vue'
 import MapItemRow from './MapItemRow.vue'
@@ -578,6 +581,17 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
       </section>
 
       <MapThornReview v-if="showRoute && thornReview !== undefined" :point="thornReview" />
+      <p v-if="showRoute && view.mapReading.resumed" class="map-fork-hint" role="status">
+        {{
+          bi(
+            view.mapReading.resumed.kind === 'leave'
+              ? labels.leaveStopped
+              : view.mapReading.resumed.kind === 'menu'
+                ? labels.revisitMenu
+                : labels.revisitStage,
+          )
+        }}
+      </p>
       <section v-if="showRoute && fork.choices.length" class="map-inspector-block">
         <h3 class="map-fork-heading">
           <span>{{
@@ -618,6 +632,12 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
         </details>
       </section>
 
+      <RouteChoices
+        v-if="showRoute && !trackedClue && prefs.reading.mode === 'full'"
+        :point="view.focus"
+        :facts="currentConditions"
+        :resumed="view.mapReading.resumed"
+      />
       <section
         v-if="showRoute && (deliveryRewards.length || finaleRewards.length || clues.length)"
         class="map-inspector-block"
@@ -720,21 +740,32 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
           <p v-if="additionalActions[0]?.item.voiceUnknown" class="map-walk-prompt">
             {{ bi(walk.confirmGameVoice) }}
           </p>
-          <button
-            v-for="action in additionalActions"
-            :key="action.menu + ':' + action.option"
-            :data-walk-action="action.option"
-            type="button"
-            class="action ink"
-            :disabled="mapSaving"
-            data-map-finish
-            @click="finishOnMap(action)"
-          >
-            <span
-              ><small v-if="action.item.when" class="map-action-when">{{ bi(action.item.when) }}</small
-              >{{ bi(action.item.label) }}</span
+          <p v-if="mapTurn?.blocked && currentStep.following" class="map-walk-prompt" data-walk-blocked>
+            {{ bi(walk.changedPath) }}
+          </p>
+          <template v-for="action in additionalActions" :key="action.menu + ':' + action.option">
+            <WalkOutcomes
+              v-if="action.outcomes"
+              :choice="action"
+              :pending="mapSaving"
+              on-map
+              @select="finishOnMap"
+            />
+            <button
+              v-else
+              :data-walk-action="action.option"
+              type="button"
+              class="action ink"
+              :disabled="mapSaving"
+              data-map-finish
+              @click="finishOnMap(action)"
             >
-          </button>
+              <span
+                ><small v-if="action.item.when" class="map-action-when">{{ bi(action.item.when) }}</small
+                >{{ bi(action.item.label) }}</span
+              >
+            </button>
+          </template>
           <button type="button" class="small-link" data-map-open-guide @click="openGuide">
             <Glyph name="guide" :size="17" /> {{ bi(labels.previewGuide) }}
           </button>

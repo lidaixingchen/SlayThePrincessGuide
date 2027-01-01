@@ -45,6 +45,7 @@ import {
   runCount,
   setCruelReplies,
   entryAvailability,
+  editSlots,
 } from '../domain/planner.ts'
 import type {
   Ending,
@@ -215,13 +216,13 @@ function recordPicked(): void {
 }
 function remove(i: number): void {
   const slots: Slot[] = run.value.slots.filter((_: Slot, index: number): boolean => i !== index)
-  replace({ ...run.value, slots })
+  replace(editSlots(run.value, slots))
 }
 function move(i: number, by: number): void {
   const slots: Slot[] = run.value.slots.slice()
   const slot: Slot = slots.splice(i, 1)[0]!
   slots.splice(i + by, 0, slot)
-  replace({ ...run.value, slots })
+  replace(editSlots(run.value, slots))
 }
 function chooseOrigin(): void {
   entry.value =

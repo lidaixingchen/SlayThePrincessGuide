@@ -4,17 +4,50 @@ import { blankProgress, branches } from '../src/domain/catalog.ts'
 import { exportNotes, readFileData } from '../src/domain/import.ts'
 import { mapActions, actionLabels, visibleChoices } from '../src/domain/map-actions.ts'
 import { eventTarget, eventStatus } from '../src/domain/map-events.ts'
-import { CAPACITY, FIELDS, blankRun, projectState, record, startRun } from '../src/domain/planner.ts'
+import {
+  CAPACITY,
+  FIELDS,
+  blankRun,
+  editSlots,
+  projectState,
+  record,
+  startRun,
+} from '../src/domain/planner.ts'
 import {
   replayOrder,
   replayChoices,
   canConfirmReplay,
   replayRequirement,
+  replayMapConditions,
 } from '../src/domain/map-replay.ts'
+import graph from '../src/data/route-stops.json' with { type: 'json' }
 import game from '../src/data/map-events.json' with { type: 'json' }
 
 const replays = mapActions.filter((action) => action.mode === 'replay')
 const actionFor = (id) => eventTarget(id).action
+
+test('所有交付位和有条件的结局在脚本中都有对应事实，手工换位后重新判断小屋', () => {
+  for (const key of [...FIELDS, ...new Set(branches.map((outcome) => outcome.flag).filter(Boolean))])
+    assert.ok(Object.hasOwn(graph.defaults, graph.replayFields[key]), key)
+  const run = projectState({
+    first_mound: 'witch',
+    second_mound: 'den',
+    beast_2_end: 'slay',
+    loops_finished: 5,
+    first_princess: 'gentle',
+    first_princess_set: true,
+    final_offer: true,
+  })
+  const original = replayMapConditions(run)
+  assert.equal(original.beast2End, 'slay')
+  assert.equal(original.witchEnd, undefined)
+  assert.equal(original.firstPrincess, 'gentle')
+  assert.equal(original.finalOffer, true)
+  const changed = replayMapConditions(editSlots(run, run.slots.toReversed()))
+  assert.equal(changed.firstMound, 'den')
+  assert.equal(changed.firstPrincess, undefined)
+  assert.equal(changed.finalOffer, undefined)
+})
 
 test('终局解锁展示需核对的事实和同一格的实际走法', () => {
   const needle = actionFor('needle_20')

@@ -26,9 +26,14 @@ import {
 import type { Language, Pair, Tier, Chapter, Achievement, Memory, Step, Variant } from './catalog.ts'
 import type { ReadingMode } from './reading.ts'
 import { advancePathVisit, applyPathRule, checkRequirement, findMapPath } from './map-path.ts'
+import { leaveExit } from './leave.ts'
+import type { LeaveExit } from './leave.ts'
+import { historyExit } from './map-history.ts'
+import type { HistoryExit } from './map-history.ts'
 import type {
   ConditionResult,
   MapConditions,
+  MapValue,
   PathEdge,
   PathPlan,
   PathRequirement,
@@ -342,6 +347,8 @@ const saveHints: Map<number, Pair> = new Map(
 const semanticLinks: Set<string> = new Set(
   mapRules.semanticLinks.map((edge: string[]): string => edge.map(mapPoint).join('/')),
 )
+const connections: Readonly<Record<string, Record<string, PathRule>>> =
+  mapRules.connections as unknown as Record<string, Record<string, PathRule>>
 const gameplay: Map<number, PathEdge[]> = new Map()
 const incoming: Map<number, PathEdge[]> = new Map()
 const exits: Map<number, MapLink[]> = new Map()
@@ -379,7 +386,9 @@ function addMapLink(source: number, destination: number, arrow: number, labels: 
   const segments: PathEdge[] = []
   let from: number = source
   for (const to of [...tags, destination]) {
-    const segment: PathEdge = { from, to, arrow, rule: pointRules.get(to) }
+    const rule: PathRule | undefined =
+      connections[vertices[from]!.id]?.[vertices[to]!.id] ?? pointRules.get(to)
+    const segment: PathEdge = { from, to, arrow, rule }
     const forward: PathEdge[] = gameplay.get(from) ?? []
     forward.push(segment)
     gameplay.set(from, forward)
@@ -430,7 +439,8 @@ function firstRouteBlock(path: PathResult | undefined): MapRouteBlock | undefine
   if (!path) return
   for (let index: number = 0; index < path.segments.length; index++) {
     const edge: PathEdge = path.segments[index]!
-    const available: MapConditions = path.visits[index]!.conditions
+    const visit: PathVisit = path.visits[index]!
+    const available: MapConditions = visit.beforeChoice ?? visit.conditions
     const conditions: MapExitCondition[] = (edge.rule?.requires ?? [])
       .map(
         (rule: PathRequirement): MapExitCondition => ({
@@ -438,7 +448,10 @@ function firstRouteBlock(path: PathResult | undefined): MapRouteBlock | undefine
           status: checkRequirement(available, rule),
         }),
       )
-      .filter((condition: MapExitCondition): boolean => condition.status !== 'satisfied')
+      .filter(
+        (condition: MapExitCondition): boolean =>
+          condition.status === 'conflict' || (condition.status === 'unknown' && !condition.preview),
+      )
     if (conditions.length) return { from: edge.from, point: edge.to, conditions }
   }
 }
@@ -488,22 +501,22 @@ export function mapRoute(
   const replay: boolean = !!evidence && 'replay' in evidence && evidence.replay
   const clue: boolean = site?.verified === false
   const waypoints: PathWaypoint[] = []
+  function addCheckpoint(id?: string): void {
+    if (!id) return
+    const point: number = mapPoint(id)
+    waypoints.push({ id: '', scene: vertices[point]!.key, points: [point] })
+  }
   if (!collection && !(goal && (key === START || key === BETWEEN))) {
     for (const step of detailSteps(key, entry.origin, goal, site?.action?.id)) {
       waypoints.push(waypoint(step, key, goalPath))
-      const consequence: string | undefined = stepConsequences[step.id ?? '']
-      if (consequence) {
-        const point: number = mapPoint(consequence)
-        waypoints.push({ id: '', scene: vertices[point]!.key, points: [point] })
-      }
+      addCheckpoint(stepConsequences[step.id ?? ''])
     }
   }
   const menu: string[] = menuByEnd.get(goalPath?.menuEnd ?? '') ?? []
   const menuStops: string[] = menu.flatMap((choice: string): string[] =>
     menuPoints[choice] === undefined ? [] : [menuPoints[choice]!],
   )
-  for (const point of [...menuStops, ...(site?.action?.through ?? goalPath?.through ?? [])].map(mapPoint))
-    waypoints.push({ id: '', scene: vertices[point]!.key, points: [point] })
+  for (const id of [...menuStops, ...(site?.action?.through ?? goalPath?.through ?? [])]) addCheckpoint(id)
 
   const last: PathWaypoint | undefined = waypoints.at(-1)
   const endsAtStep: boolean =
@@ -638,16 +651,15 @@ export function walkMapRoute(route: MapRouteResult, trail?: readonly string[]): 
   ]
   for (const point of nodes.slice(1)) {
     const visit: PathVisit = visits.at(-1)!
-    const edge: PathEdge | undefined = plan.graph
-      .get(visit.point)
-      ?.find((item: PathEdge): boolean => item.to === point)
-    if (
-      !edge ||
-      edge.rule?.requires?.some(
-        (q: PathRequirement): boolean => checkRequirement(visit.conditions, q) === 'conflict',
-      )
+    const matches: PathEdge[] = (plan.graph.get(visit.point) ?? []).filter(
+      (item: PathEdge): boolean =>
+        item.to === point &&
+        !item.rule?.requires?.some(
+          (q: PathRequirement): boolean => checkRequirement(visit.conditions, q) === 'conflict',
+        ),
     )
-      return route
+    if (matches.length !== 1) return route
+    const edge: PathEdge = matches[0]!
     segments.push(edge)
     visits.push(
       advancePathVisit(plan, {
@@ -674,6 +686,9 @@ export function walkMapRoute(route: MapRouteResult, trail?: readonly string[]): 
 }
 
 export interface MapExit {
+  leave?: LeaveExit
+  history?: HistoryExit
+  segments: readonly PathEdge[]
   source: number
   option: number
   destination: number
@@ -705,7 +720,7 @@ function exitState(
   link: MapLink,
   recorded?: MapConditions,
 ): { visit: PathVisit; via: number[]; conditions: MapExitCondition[]; reachedTarget: boolean } {
-  let state: PathVisit = visit
+  let state: PathVisit = visit.beforeChoice ? { ...visit, conditions: visit.beforeChoice } : visit
   let reachedTarget: boolean = false
   const via: number[] = []
   const conditions: MapExitCondition[] = []
@@ -818,10 +833,34 @@ export function routeExits(
     if (state.conditions.some((condition: MapExitCondition): boolean => condition.status === 'conflict'))
       continue
     const option: number = link.option
+    const before: MapConditions = visit.beforeChoice ?? visit.conditions
+    const leave: LeaveExit | undefined = leaveExit(vertices[visit.point]!.id, vertices[option]!.id, before)
+    if (leave?.visibility === 'hidden') continue
+    const history: HistoryExit | undefined = historyExit(
+      vertices[visit.point]!.id,
+      vertices[option]!.id,
+      before,
+    )
+    if (history?.kind === 'hidden') continue
+    const redirect: HistoryExit | undefined =
+      history?.kind === 'menu' || history?.kind === 'stage' ? history : undefined
+    const blocked: boolean = leave?.result === 'blocked' || !!redirect
+    const destination: number = redirect
+      ? mapPoint(redirect.destination)
+      : blocked
+        ? visit.point
+        : link.destination
+    if (!allowed(destination)) continue
     const position: number = vertices[option]!.n
     const recommended: boolean = !route.clue && link.segments.includes(route.segments[index]!)
     const effects: [string, unknown][] = Object.entries(state.visit.conditions).sort()
-    const signature: string = JSON.stringify([position, link.destination, state.conditions, effects])
+    const signature: string = JSON.stringify([
+      option,
+      link.destination,
+      state.via,
+      state.conditions,
+      effects,
+    ])
     const existing: MapExit | undefined = list.get(signature)
     const arrows: number[] = [...new Set(link.segments.map((edge: PathEdge): number => edge.arrow))].filter(
       (arrow: number): boolean => arrow >= 0,
@@ -832,24 +871,34 @@ export function routeExits(
       continue
     }
     list.set(signature, {
+      leave,
+      history,
+      segments: blocked ? [] : link.segments,
       source: visit.point,
       option,
-      destination: link.destination,
-      via: state.via,
-      arrows,
+      destination,
+      via: blocked ? [] : state.via,
+      arrows: blocked ? [] : arrows,
       label: captions[position]!,
       conditions: state.conditions,
-      outcome: state.visit.conditions,
-      effects: pointRules.get(option)?.set ?? {},
-      recommended,
-      returnsToTarget: returnToTarget(
-        route,
-        plan,
-        state.visit,
-        state.conditions,
-        link,
-        state.reachedTarget,
-      ),
+      outcome: redirect?.after ?? (blocked ? { ...before, canAttemptFlee: false } : state.visit.conditions),
+      effects: redirect
+        ? Object.fromEntries(
+            Object.entries(redirect.after).filter(
+              ([key, value]: [string, MapValue | undefined]): boolean => value !== before[key],
+            ),
+          )
+        : blocked
+          ? { canAttemptFlee: false }
+          : (pointRules.get(option)?.set ?? {}),
+      recommended:
+        recommended &&
+        !history &&
+        (!leave || (leave.result === 'emptyReturn' && leave.visibility === 'visible')),
+      returnsToTarget:
+        history || (leave && leave.result !== 'emptyReturn')
+          ? 'unknown'
+          : returnToTarget(route, plan, state.visit, state.conditions, link, state.reachedTarget),
     })
   }
   return [...list.values()].sort(

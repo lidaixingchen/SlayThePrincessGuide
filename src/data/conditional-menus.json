@@ -224,6 +224,7 @@
         "chapter": "clarity",
         "origins": ["nightmare"],
         "menu": "nightmare_2_start:284",
+        "blockedMenu": "nightmare_2_start:120",
         "leave": ["nightmare_2_start:290"],
         "success": "caught_late_join",
         "prepare": ["nightmare_2_start:246"]

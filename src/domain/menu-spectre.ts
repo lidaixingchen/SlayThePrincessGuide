@@ -47,16 +47,12 @@ const hostileMeeting: readonly string[] = [
   hostileRequest,
 ]
 const spectreLastSilence: string = 'spectre_encounter:1910'
-const spectreAcceptDeath: string = 'spectre_encounter:1821'
-const spectreDeathOptions: readonly (string | MenuOption)[] = [
-  spectreLastSilence,
-  {
-    id: spectreAcceptDeath,
-    optional: true,
-    bladeBefore: 'armed',
-    when: ['还持刀并出现下一次选择时', 'If you still have the blade and another choice appears'],
-  },
-]
+const spectreHeart: readonly string[] = ['spectre_encounter:1776', 'spectre_encounter:1821']
+const heartChoice: MenuGroupSpec = {
+  kind: 'choose',
+  title: ['仍持刀时，在她捏碎心脏前选择', 'If armed, choose before she crushes your heart'],
+  options: spectreHeart.map((id: string): MenuOption => ({ id, bladeBefore: 'armed', optional: true })),
+}
 const spectreFriendlyGoals: ReadonlySet<string> = new Set([
   'spectre_6',
   'spectre_7',
@@ -110,6 +106,11 @@ const dragonIdentityTitle: Pair = ['来人走到面前时', 'When the visitor re
 const repeatedIdentityQuestion: number = 5
 
 export const spectreRules: readonly MenuRule[] = [
+  {
+    picks: [spectreBasement, spectreWait, ...friendlyPossession],
+    required: [spectreBlade],
+    groups: [...spectreCabin, { kind: 'sequence', options: [spectreWait, ...friendlyPossession] }],
+  },
   {
     picks: ['dragon:192', 'dragon:240', 'dragon:608', 'dragon:360'],
     groups: [
@@ -178,12 +179,15 @@ export const spectreRules: readonly MenuRule[] = [
     ],
   },
   {
-    picks: [spectreLastSilence, spectreAcceptDeath],
-    groups: [{ kind: 'sequence', options: spectreDeathOptions }],
+    picks: [spectreLastSilence, ...spectreHeart],
+    groups: [{ kind: 'single', options: [spectreLastSilence] }, heartChoice],
   },
   {
-    picks: [hostileRequest, hostileRefusal, spectreLastSilence, spectreAcceptDeath],
-    groups: [{ kind: 'sequence', options: [hostileRequest, hostileRefusal, ...spectreDeathOptions] }],
+    picks: [hostileRequest, hostileRefusal, spectreLastSilence, ...spectreHeart],
+    groups: [
+      { kind: 'sequence', options: [hostileRequest, hostileRefusal, spectreLastSilence] },
+      heartChoice,
+    ],
   },
   ...(
     [

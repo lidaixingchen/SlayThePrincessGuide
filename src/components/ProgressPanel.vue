@@ -20,6 +20,8 @@ import { blankRun, deliveryCount } from '../domain/planner.ts'
 import type { Run, Slot } from '../domain/planner.ts'
 import { reconcileReturnSave, returnPhase, returnTally } from '../domain/return-progress.ts'
 import type { WalkNotes } from '../domain/walk-progress.ts'
+import { scriptWalkKey } from '../domain/route-session.ts'
+import { routeChoiceText } from '../i18n/route-choices.ts'
 import {
   applyProgress,
   canUndoReset,
@@ -28,6 +30,7 @@ import {
   importUndo,
   previewProgress,
   readBackup,
+  recoverWalk,
   refreshProgress,
   resetCollections,
   sameWalkContent,
@@ -35,6 +38,7 @@ import {
   temporaryWalkStatus,
   undoImport,
   undoReset,
+  walkIssues,
 } from '../progress-store.ts'
 import type { ImportPreview, ImportSelection } from '../progress-store.ts'
 import { bi, flash, goalLabel, localName, prefs, progress, t, targetVisible, uiText } from '../state.ts'
@@ -51,6 +55,8 @@ const reading: Ref<boolean> = ref(false)
 const busy: Ref<boolean> = ref(false)
 const message: Ref<Label | null> = ref(null)
 const affectedImport: Ref<string> = ref('')
+const walkErrorIndex: Ref<number | undefined> = ref()
+const review: Ref<{ key: string; revision: number } | undefined> = ref()
 const compareSave: Ref<boolean> = ref(false)
 const confirmDiscard: Ref<boolean> = ref(false)
 const preview: Ref<ImportPreview | null> = ref(null)
@@ -201,7 +207,15 @@ type PathIdentity = [
   branch?: string,
 ]
 function pathLabel(identifier: string, index: number): string {
-  const [key, origin, kind, id, , branch]: PathIdentity = JSON.parse(identifier)
+  if (identifier === scriptWalkKey) return bi(routeChoiceText.open)
+  let parts: PathIdentity
+  try {
+    parts = JSON.parse(identifier)
+  } catch {
+    return t('protectedRoute')
+  }
+  if (!Array.isArray(parts)) return t('protectedRoute')
+  const [key, origin, kind, id, , branch]: PathIdentity = parts
   if (!chapters.has(key) || !atTier(key, prefs.level) || (origin && !atTier(origin, prefs.level)))
     return t('protectedRoute')
   const route: string =
@@ -243,8 +257,12 @@ async function choose(event: Event): Promise<void> {
     paths.value = []
     pending.value = loaded
   } catch (error) {
-    message.value =
-      error instanceof Error && error.message === 'backup-format' ? 'backupFormat' : 'importError'
+    if (error instanceof Error && error.message === 'steps') {
+      message.value = 'walkBackupError'
+      walkErrorIndex.value = typeof error.cause === 'number' ? error.cause + 1 : undefined
+    } else
+      message.value =
+        error instanceof Error && error.message === 'backup-format' ? 'backupFormat' : 'importError'
   } finally {
     input.value = ''
     reading.value = false
@@ -399,6 +417,22 @@ function discardTemporary(): void {
   confirmDiscard.value = false
 }
 
+function reviewStep(step?: number): string {
+  return step === undefined ? t('walkReviewStart') : t('walkReviewStep').replace('{step}', String(step))
+}
+
+async function repair(key: string, revision: number): Promise<void> {
+  if (busy.value) return
+  if (review.value?.key !== key || review.value.revision !== revision) {
+    review.value = { key, revision }
+    return
+  }
+  busy.value = true
+  message.value = (await recoverWalk(key, revision)) ? 'done' : 'progressReviewAgain'
+  review.value = undefined
+  busy.value = false
+}
+
 async function retry(): Promise<void> {
   if (busy.value) return
   busy.value = true
@@ -412,6 +446,28 @@ async function retry(): Promise<void> {
       {{ t('progressUnavailable') }}
       <button class="small-link" :disabled="busy" @click="retry">{{ t('retryProgress') }}</button>
     </p>
+    <section v-if="Object.keys(walkIssues).length" class="import-check" data-walk-review>
+      <p>{{ t('walkReviewHelp') }}</p>
+      <div v-for="(issue, key, index) in walkIssues" :key="key">
+        <strong>{{ pathLabel(key, index) }}</strong>
+        <template v-if="issue.kind === 'load'">
+          {{ t('walkReviewLoad') }}
+          <button class="small-link" :disabled="busy" @click="retry">{{ t('retryProgress') }}</button>
+        </template>
+        <template v-else>
+          {{ reviewStep(issue.step) }}
+          <button class="small-link" :disabled="busy || !ready" @click="repair(key, issue.revision)">
+            {{
+              review?.key === key && review.revision === issue.revision
+                ? t('walkConfirmRepair')
+                : issue.prefix
+                  ? t('walkKeepPrefix')
+                  : t('walkRestart')
+            }}
+          </button>
+        </template>
+      </div>
+    </section>
     <section v-if="temporaryWalkStatus.active" class="import-check" data-temporary-walks>
       <h3>{{ bi(['临时跟随', 'Temporary walkthroughs']) }}</h3>
       <p>
@@ -595,6 +651,7 @@ async function retry(): Promise<void> {
       data-progress-message
     >
       {{ t(message) }}
+      <span v-if="message === 'walkBackupError'">{{ reviewStep(walkErrorIndex) }}</span>
       <span v-if="message === 'importUndoConflict' && affectedImport">{{ affectedImport }}</span>
     </p>
     <section v-if="pending" class="import-check" data-import-preview>

@@ -1,6 +1,16 @@
-import { canUse, deliveryCount, LAST_EMPTY, reserve, used } from './planner.ts'
+import {
+  canUse,
+  deliveryCount,
+  LAST_EMPTY,
+  reserve,
+  RETURN_LIMIT,
+  runMapConditions,
+  used,
+} from './planner.ts'
 import type { ActiveRoute, Run, Slot } from './planner.ts'
-import { returnChoicesMatchActive } from './return-guide.ts'
+import { returnChoicesMatchActive, returnPrompt } from './return-guide.ts'
+import { deliveriesAtLeast, leaveSites } from './leave.ts'
+import type { LeaveSite } from './leave.ts'
 
 export interface ReturnWalk {
   key: string
@@ -41,6 +51,10 @@ const returnHistory = (run: Run): ReturnHistory => run.returnHistory ?? { report
 const carriedSlots = (run: Run): string[] =>
   run.slots.map((slot: Slot): string => [slot.id, slot.origin].join('/'))
 
+function confirmedMinimum(note: ReturnNote): number {
+  return leaveSites.find(({ chapter }: LeaveSite): boolean => chapter === note.key)?.minimumVessels ?? 0
+}
+
 export function returnTally(run: Run): ReturnTally {
   const history: ReturnHistory = returnHistory(run)
   return { reported: history.reported, pending: history.pending.length }
@@ -56,8 +70,26 @@ function nextCount(reported: number | null, pending: number): number | null {
 }
 
 export function recordReturn(run: Run, origin: string, key: string): Run {
-  if (run.source === 'unrecorded' || canUse(run, origin, key, true) !== 'open') return run
-  if (run.returnWalk && (run.returnWalk.key !== key || run.returnWalk.origin !== origin)) return run
+  if (run.source === 'unrecorded' || run.canAttemptFlee === false) return run
+  const site: LeaveSite | undefined = leaveSites.find(
+    (candidate: LeaveSite): boolean =>
+      candidate.chapter === key &&
+      candidate.origins.some((from: string): boolean => (from || key) === origin),
+  )
+  if (!site) return run
+  const walk: ReturnWalk | undefined = run.returnWalk
+  if (walk && (walk.key !== key || walk.origin !== origin || !returnPrompt(run).canConfirm)) return run
+  const minimum: number = site.minimumVessels ?? 0
+  const inferred: boolean = !!walk && deliveriesAtLeast(runMapConditions(run), minimum) === undefined
+  const confirmed: Run = inferred
+    ? {
+        ...run,
+        unresolvedSlots: minimum,
+        deliveryLayout: Array<null>(minimum).fill(null),
+        deliveryCountComplete: minimum === RETURN_LIMIT - 1 ? true : undefined,
+      }
+    : run
+  if (canUse(confirmed, origin, key, true) !== 'open') return run
   const history: ReturnHistory = returnHistory(run)
   const undo: ReturnUndo = {
     locks: run.locks,
@@ -68,7 +100,7 @@ export function recordReturn(run: Run, origin: string, key: string): Run {
   if (run.active) undo.active = run.active
   if (run.returnWalk) undo.walk = run.returnWalk
   const pending: ReturnNote[] = [...history.pending, { key, origin, undo }]
-  const next: Run = reserve(run, origin, key)
+  const next: Run = reserve(confirmed, origin, key)
   next.empty = nextCount(history.reported, pending.length)
   next.returnHistory = { ...history, pending }
   if (next.empty === LAST_EMPTY) next.returnHistory.phase = 'awaitingChoice'
@@ -84,7 +116,7 @@ export function canUndoReturn(run: Run): boolean {
   if (phase === 'dissolved' || phase === 'completed' || run.returnHistory?.repeats) return false
   const locks: string[] = note.key === note.origin ? undo.locks : [...undo.locks, note.key]
   return (
-    undo.delivered === deliveryCount(run) &&
+    Math.max(undo.delivered, confirmedMinimum(note)) === deliveryCount(run) &&
     undo.cruel === run.cruel &&
     JSON.stringify(locks) === JSON.stringify(run.locks) &&
     JSON.stringify(undo.slots) === JSON.stringify(carriedSlots(run))
@@ -104,6 +136,11 @@ export function undoReturn(run: Run): Run {
   }
   if (pending.length) next.returnHistory = { reported: history.reported, pending }
   else delete next.returnHistory
+  if (undo.delivered < deliveryCount(run)) {
+    next.unresolvedSlots = undo.delivered
+    delete next.deliveryCountComplete
+    delete next.deliveryLayout
+  }
   if (undo.active) next.active = undo.active
   if (undo.walk) next.returnWalk = undo.walk
   return next
@@ -271,10 +308,12 @@ export function reconcileReturnSave(current: Run, incoming: Run): Reconciliation
     if (current.active && savedActive && !staleActive && !compatibleActive(current.active, savedActive))
       return { status: 'mismatch' }
     if (!continued.active && current.active) continued.active = current.active
+    if (current.canAttemptFlee === false && continued.active?.key === current.active?.key)
+      continued.canAttemptFlee = false
     const walk: ReturnWalk | undefined = current.returnWalk
     if (walk) {
       if (
-        canUse(continued, walk.origin, walk.key, true) !== 'open' ||
+        canUse(continued, walk.origin, walk.key) !== 'open' ||
         !returnChoicesMatchActive(walk, continued.active)
       )
         return { status: 'mismatch' }

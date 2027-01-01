@@ -300,6 +300,21 @@ export const messages = {
   saveGalleryMenuUnknown: ['主菜单画廊状态待核对。', 'Main menu gallery status is unknown.'],
   replaceRun: ['将替换当前规划的周目。', 'This will replace the run in the planner.'],
   reading: ['正在读取…', 'Reading…'],
+  walkReview: ['有跟随记录需要核对，请查看进度管理。', 'Review saved walkthroughs in Progress.'],
+  walkReviewStep: ['请核对第 {step} 步。', 'Check step {step}.'],
+  walkReviewStart: ['请核对跟随起点。', 'Check the starting point.'],
+  walkReviewLoad: ['暂时无法读取该章节的选项。', 'This chapter’s choices could not be loaded.'],
+  walkBackupError: [
+    '备份中的跟随记录与当前路线不一致。',
+    'A saved walkthrough in this backup differs from the current route.',
+  ],
+  walkKeepPrefix: ['只保留核对通过的步骤', 'Keep verified steps only'],
+  walkRestart: ['重置这条跟随记录', 'Reset this walkthrough'],
+  walkConfirmRepair: ['确认覆盖这条记录', 'Confirm replacement'],
+  walkReviewHelp: [
+    '原记录仍在备份中。建议先导出备份，再选择保留的步骤。',
+    'The backup still includes the original record. Export it before replacing any steps.',
+  ],
   importError: [
     '无法识别文件。请选择该游戏的 persistent、.save 或本攻略导出的 JSON。',
     'Unsupported file. Select this game’s persistent, a .save or a JSON backup from this guide.',

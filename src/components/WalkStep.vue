@@ -9,6 +9,7 @@ import type { Alternative } from '../domain/choices.ts'
 import { actionFor } from '../domain/map-actions.ts'
 import type { MapAction } from '../domain/map-actions.ts'
 import MapActionDetail from './MapActionDetail.vue'
+import WalkOutcomes from './WalkOutcomes.vue'
 import type { MenuGroup, MenuItem, MenuPlan } from '../domain/walk-menu.ts'
 import { replayText } from '../i18n/album.ts'
 import { readText } from '../i18n/reading.ts'
@@ -132,7 +133,7 @@ const hospitalityStarts: ComputedRef<HospitalityStart[]> = computed((): Hospital
     }
   }
   const meal: MenuGroup | undefined = menu.value?.groups.find((group: MenuGroup): boolean =>
-    group.options.some((item: MenuItem): boolean => !!item.hospitalityAfter),
+    group.options.some((item: MenuItem): boolean => item.menu === conditionalMenus.gameNight.hospitality),
   )
   if (meal?.options[0])
     possible.push({ label: 'pendingMeal', anchor: walkMenuStart(meal, meal.options[0]) })
@@ -329,7 +330,15 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
       <span v-if="voice">{{ voice }}</span>
     </div>
     <p
-      v-if="
+      v-if="turn?.blocked && (!preview || comparing) && !finished"
+      class="walk-instruction"
+      role="status"
+      data-walk-blocked
+    >
+      {{ bi(labels.changedPath) }}
+    </p>
+    <p
+      v-else-if="
         !finished && ((!comparing && (preview || !actions.length)) || actions[0]?.option === 'continue')
       "
       class="walk-instruction"
@@ -396,7 +405,15 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
       </div>
       <ul class="walk-action-cards" :aria-busy="pending">
         <li v-for="choice in actions" :key="choice.menu + ':' + choice.option">
+          <WalkOutcomes
+            v-if="choice.outcomes"
+            :choice="choice"
+            :pending="pending"
+            :comparing="comparing"
+            @select="comparing ? emit('compare', $event) : emit('confirm', $event)"
+          />
           <button
+            v-else
             type="button"
             class="walk-action-card"
             :data-walk-option="comparing ? undefined : choice.option"

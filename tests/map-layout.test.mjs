@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import chart from '../src/data/chart.json' with { type: 'json' }
 import strokes from '../src/data/strokes.json' with { type: 'json' }
-import { positionArrow, positionRule, positionStar } from '../src/domain/map-positions.ts'
+import { positionArrow, positionIndex, positionRule, positionStar } from '../src/domain/map-positions.ts'
 import { hitMap, layoutMap, mapLegendBounds } from '../src/map/layout.ts'
 import { proseText } from '../src/map/text.ts'
 
@@ -42,6 +42,28 @@ function render(options = {}) {
 
 const item = (layout, id) => layout.items.find((entry) => entry.id === id)
 const midpoint = (box) => [box.x + box.w / 2, box.y + box.h / 2]
+
+test('逐条定位连线标注，中英文文字或收起后的星标都命中本项', () => {
+  const labels = new Set(chart.edges.flatMap(([, , , ...tags]) => tags))
+  const stars = new Map(
+    chart.vertices.flatMap((_, i) => (positionStar(i) ? [[i, { collected: 0, total: 1 }]] : [])),
+  )
+  const scales = [0.33, 0.5, 1]
+  for (const id of labels) {
+    const [x, y] = midpoint(chart.vertices[id])
+    for (const lang of ['zh', 'en']) {
+      for (const scale of scales) {
+        const layout = render({ cam: { x, y, scale }, lang, stars, active: id })
+        const label = item(layout, id)
+        const box = label?.rows[0]?.box ?? label?.star?.box
+        const where = `${chart.vertices[id].id} · ${lang} · ${scale}`
+        assert.ok(box, where)
+        for (const pointer of ['mouse', 'touch'])
+          assert.equal(hitMap(layout, ...midpoint(box), pointer)?.id, id, `${where} · ${pointer}`)
+      }
+    }
+  }
+})
 
 test('选中同名箭头时只突出其归属的线、来源及去向', () => {
   for (const scale of [0.33, 0.5]) {
@@ -283,14 +305,19 @@ test('布局命中仅依据当前可用区域，小地图绘制不会改动主�
   assert.deepEqual(hitMap(layout, ...coords), { kind: 'star', id: 765 })
 })
 
-test('检查手臂只画一根可交互的连线，遮线与隐藏的分岔不参与布局', () => {
+test('检查手臂按喊话经历各画一根连线，隐藏分岔时一同隐藏', () => {
   const cam = { x: 7220, y: 5635, scale: 0.5 }
-  const stroke = positionArrow(922).stroke
-  const layout = render({ cam })
-  assert.ok(layout.strokes.includes(stroke))
-  for (const i of [1241, 1242]) assert.ok(!layout.strokes.includes(i))
+  const arms = [922, positionIndex('arm-after-calling')]
+  const arrows = arms.map((id) => positionArrow(id).stroke)
+  assert.equal(new Set(arrows).size, arms.length)
+  for (const lang of ['zh', 'en']) {
+    const layout = render({ cam, lang })
+    for (const stroke of arrows) assert.ok(layout.strokes.includes(stroke))
+    for (const id of arms) assert.equal(hitMap(layout, ...midpoint(item(layout, id).box))?.id, id)
+    for (const i of [1241, 1242]) assert.ok(!layout.strokes.includes(i))
+  }
   const hidden = render({ cam, canSee: (i) => i !== 217 })
-  assert.ok(!hidden.strokes.includes(stroke))
+  for (const stroke of arrows) assert.ok(!hidden.strokes.includes(stroke))
 })
 
 test('图例窄行将句末标点和闭引号留在上一字旁，开引号随下一个字排版', () => {

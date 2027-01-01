@@ -3,7 +3,8 @@ import type { ComputedRef, ShallowRef } from 'vue'
 import { readableRoutePoint } from './access.ts'
 import { branchTrail, exitAtPoint } from './inspector.ts'
 import type { ExitReading } from './inspector.ts'
-import type { MapConditions } from '../domain/map-path.ts'
+import type { MapConditions, PathVisit } from '../domain/map-path.ts'
+import type { HistoryExit } from '../domain/map-history.ts'
 import { readWalkProgress, walkContextKey } from '../domain/walk-progress.ts'
 import type { WalkProgress, WalkNote } from '../domain/walk-progress.ts'
 import type { Step, Pair } from '../domain/catalog.ts'
@@ -36,6 +37,7 @@ import {
 import type { WalkTurn } from '../walk.ts'
 import type { WalkContext } from '../domain/walk-progress.ts'
 import type { WalkAction } from '../domain/walk-actions.ts'
+import { resolvedWalkActions } from '../domain/walk-actions.ts'
 import { actionForExit, exitForAction } from '../domain/walk-map.ts'
 import {
   view,
@@ -99,12 +101,23 @@ const workingPlan: ComputedRef<MapRouteResult> = computed(
 const localVisit: ComputedRef<number> = computed((): number =>
   visitIndex.value < 0 ? workingPlan.value.nodes.lastIndexOf(view.focus) : visitIndex.value,
 )
-export const exits: ComputedRef<MapExit[]> = computed((): MapExit[] =>
-  routeExits(workingPlan.value, localVisit.value, prefs.level, {
+export const exits: ComputedRef<MapExit[]> = computed((): MapExit[] => {
+  const plan: MapRouteResult = workingPlan.value
+  const resumed: MapConditions | undefined = view.mapReading.resumed?.facts
+  const current: MapRouteResult = resumed
+    ? {
+        ...plan,
+        visits: plan.visits.map(
+          (visit: PathVisit, index: number): PathVisit =>
+            index === localVisit.value ? { ...visit, conditions: resumed, beforeChoice: resumed } : visit,
+        ),
+      }
+    : plan
+  return routeExits(current, localVisit.value, prefs.level, {
     allowed: readableRoutePoint,
     recorded: runConditions.value,
-  }),
-)
+  })
+})
 export const saveHere: ComputedRef<Pair | undefined> = computed((): Pair | undefined =>
   mapSaveBefore(workingPlan.value, localVisit.value),
 )
@@ -142,7 +155,9 @@ export const arrowChoice: ComputedRef<ExitReading | undefined> = computed((): Ex
 })
 export const currentConditions: ComputedRef<MapConditions | undefined> = computed(
   (): MapConditions | undefined =>
-    arrowChoice.value?.exit.outcome ?? workingPlan.value.visits[localVisit.value]?.conditions,
+    view.mapReading.resumed?.facts ??
+    arrowChoice.value?.exit.outcome ??
+    workingPlan.value.visits[localVisit.value]?.conditions,
 )
 export interface BranchHighlight {
   route: Route
@@ -190,6 +205,26 @@ export function enterBranch(exit: MapExit): void {
   const from: { visit: number; origin: string } = {
     visit: arrow?.index ?? localVisit.value,
     origin: arrow ? originAt(exit.source, arrow.route.origin) : focusOrigin.value,
+  }
+  const redirect: HistoryExit | undefined = exit.history
+  if (redirect?.kind === 'menu' || redirect?.kind === 'stage') {
+    inspect(exit.destination, {
+      origin: from.origin,
+      trail:
+        redirect.kind === 'menu'
+          ? route.nodes.slice(0, from.visit + 1).map((point: number): string => vertices[point]!.id)
+          : undefined,
+      resumed: { kind: redirect.kind, stops: redirect.stops, facts: exit.outcome },
+    })
+    return
+  }
+  if (exit.leave?.result === 'blocked') {
+    inspect(exit.source, {
+      origin: from.origin,
+      trail: route.nodes.slice(0, from.visit + 1).map((point: number): string => vertices[point]!.id),
+      resumed: { kind: 'leave', stops: [exit.leave.menu], facts: exit.outcome },
+    })
+    return
   }
   const { nodes }: Route = branchTrail(route, from.visit, exit)
   const visit: number = nodes.length - 1
@@ -352,7 +387,7 @@ export async function continueFromMap(): Promise<void> {
 
 export async function finishOnMap(action: WalkAction): Promise<void> {
   const turn: WalkTurn | undefined = mapTurn.value
-  if (!turn?.actions.includes(action) || view.mapReading.browsing) return
+  if (!turn || !resolvedWalkActions(turn.actions).includes(action) || view.mapReading.browsing) return
   await recordMapAction(
     (): Promise<boolean> => confirmCurrentWalkAction(turn, action),
     (): void => {

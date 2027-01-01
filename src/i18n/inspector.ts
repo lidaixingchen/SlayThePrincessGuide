@@ -12,6 +12,39 @@ export const inspectorText = {
   nextStep: ['下一步', 'Next step'],
   nextChoices: ['查看接下来的选择', 'View the next choices'],
   nextVoice: ['下一章同行', 'Next chapter'],
+  leaveBlocked: [
+    '会被拦下，回到本章菜单。本章不能再次尝试。',
+    'You will be stopped and returned to this menu. You cannot try again this chapter.',
+  ],
+  leaveStopped: [
+    '已回到选择处，空返次数不变。',
+    'Back at the menu. The empty return count stays the same.',
+  ],
+  returnsHere: [
+    '本轮已经历过对应章节，会回到这里重新选择。',
+    'You have visited the shared chapter this run. Choose again here.',
+  ],
+  toMirror: [
+    '本轮已经历过对应章节，会直接前往镜子。',
+    'You have visited the shared chapter this run. You go straight to the mirror.',
+  ],
+  checkHistory: [
+    '先核对本轮经历。点选可预览首次进入的走法。',
+    'Check your history this run. Select to preview a first visit.',
+  ],
+  checkVisit: [
+    '请核对本轮是否到过「{chapter}」。点选可预览首次进入的走法。',
+    'Have you visited {chapter} this run? Select to preview a first visit.',
+  ],
+  revisitMenu: [
+    '已回到选择处，按这次操作后的条件继续预览。',
+    'Back at the menu. The preview uses the result of that choice.',
+  ],
+  revisitStage: ['已抵达镜子，可继续查看会面过程。', 'At the mirror. Continue to the meeting.'],
+  leaveUnknown: [
+    '先核对能否离开。交付满两个容器会被拦下，点击可预览成功的走法。',
+    'Check whether you can leave. Two deliveries block the attempt. Select to preview a successful return.',
+  ],
   targetPath: ['目标路线', 'Path to goal'],
   hoverChoice: ['悬浮预览，点击前进', 'Hover to preview, click to continue'],
   tapChoice: ['轻触前进', 'Tap to continue'],

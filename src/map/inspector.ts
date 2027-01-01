@@ -131,8 +131,12 @@ export function describeChoice(exit: MapExit, level: Tier): ForkChoice {
       : choicePrompt(exit.option)
         ? inspectorText.nextChoices
         : exit.label,
-    voice: nextVoice(exit, level),
-    leadsTo: nextChapter(exit, level),
+    voice:
+      exit.history?.kind === 'menu' || exit.history?.kind === 'stage' ? undefined : nextVoice(exit, level),
+    leadsTo:
+      exit.history?.kind === 'menu' || exit.history?.kind === 'stage'
+        ? undefined
+        : nextChapter(exit, level),
     conditions: exit.conditions,
   }
 }

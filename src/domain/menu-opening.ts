@@ -34,7 +34,7 @@ const firstMeeting: readonly MenuGroupSpec[] = [
     blade: 'armed',
     after: armedConversation,
     title: ['若选择交谈，再决定是否放下刀', 'If you choose to talk, decide whether to drop the blade'],
-    options: [{ id: 'basement_1_knife:172', bladeAfter: 'unarmed' }, 'basement_1_knife:187'],
+    options: ['basement_1_knife:172', 'basement_1_knife:187'],
   },
   {
     kind: 'single',

@@ -5783,6 +5783,74 @@
     [
       "adversary-run-leave",
       "adversary-upstairs-leave"
+    ],
+    [
+      "prisoner-paranoid-cage",
+      "qZoo89xOspmDiXnFuI2VP"
+    ],
+    [
+      "damsel-blade-left-behind",
+      "9n9WU1betKOa-hWkTnMTX"
+    ],
+    [
+      "cage-cut-attempt",
+      "cage-attempt-cut"
+    ],
+    [
+      "cage-greet-talk",
+      "cage-after-greeting"
+    ],
+    [
+      "tower-accept-command",
+      "tower-accept"
+    ],
+    [
+      "tower-refuse-command",
+      "tower-refuse"
+    ],
+    [
+      "tower-share-motive",
+      "tower-tell-mission"
+    ],
+    [
+      "tower-last-advance",
+      "tower-push-forward"
+    ],
+    [
+      "stranger-stay-route",
+      "stranger-stay"
+    ],
+    [
+      "beast-stairs-route",
+      "FYJRMA2SJaBWxTf9uu7Li"
+    ],
+    [
+      "beast-dodge-route",
+      "beast-dodge"
+    ],
+    [
+      "beast-stairs-eaten",
+      "beast-stairs-caught"
+    ],
+    [
+      "beast-still-first",
+      "beast-stand-first"
+    ],
+    [
+      "beast-still-second",
+      "beast-stand-second"
+    ],
+    [
+      "beast-still-last",
+      "beast-stand-last"
+    ],
+    [
+      "knife-return-call",
+      "call-downstairs"
+    ],
+    [
+      "knife-return-ambush",
+      "arm-after-calling"
     ]
   ],
   "arrows": {
@@ -6205,7 +6273,21 @@
     "Q_nLcEcns02rMs9Dz2bc6": "qBvDpXQ4t2JmwL2bA-Xmm",
     "HEPeOKBpaZVF_KwZ83asV": "SIazgNbYHX4aUeycBsnoU",
     "prisoner-descend": "C_c9T7neVnL4h82TzLgQz",
-    "apotheosis-challenged": "iEE-McP6aptDeMGPb_3HH"
+    "apotheosis-challenged": "iEE-McP6aptDeMGPb_3HH",
+    "cage-attempt-cut": "cage-cut-attempt",
+    "cage-after-greeting": "cage-greet-talk",
+    "tower-accept": "tower-accept-command",
+    "tower-refuse": "tower-refuse-command",
+    "tower-tell-mission": "tower-share-motive",
+    "tower-push-forward": "tower-last-advance",
+    "stranger-stay": "stranger-stay-route",
+    "beast-dodge": "beast-dodge-route",
+    "beast-stairs-caught": "beast-stairs-eaten",
+    "beast-stand-first": "beast-still-first",
+    "beast-stand-second": "beast-still-second",
+    "beast-stand-last": "beast-still-last",
+    "call-downstairs": "knife-return-call",
+    "arm-after-calling": "knife-return-ambush"
   },
   "stars": {
     "TZZXteXlUJGou2WQS19J1": [

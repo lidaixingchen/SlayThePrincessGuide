@@ -7,6 +7,15 @@
     ["sq6SFZaJKH8vGpi_6S9_p", "ZD3xlCgsSlKN_nSJxiofo"]
   ],
   "choices": {
+    "qZoo89xOspmDiXnFuI2VP": {
+      "title": ["亲自结束生命，带偏执之声进入牢笼", "End your life yourself and bring the Paranoid to the Cage"]
+    },
+    "pgoH0SAzVvD7gT4cm6b5D": {
+      "title": ["已放下刀，继续交谈", "Continue the conversation after putting down the blade"]
+    },
+    "8VGhQt3_DhY5NPECfmUNv": {
+      "title": ["放下刀，向她靠近", "Drop the blade and approach her"]
+    },
     "CV6s8oVLMWfxV5B_dPjRY": {
       "title": [
         "追问到第三次简化，在地下室提议留下",
@@ -68,7 +77,7 @@
       "title": ["继续下楼", "Continue downstairs"]
     },
     "-FjSaC1CgD1Q0HYUsgpZb": {
-      "title": ["继续回应她", "Continue the conversation"]
+      "title": ["每轮都以暴力回应，进入最后的抉择", "Answer violently in every round to reach the final choice"]
     },
     "QBw_aP7iueodG4LaNlvlH": {
       "title": ["再次选择活下去", "Choose to survive again"]
@@ -149,6 +158,7 @@
   "choiceCaption": 19,
   "voices": {
     "byCondition": {
+      "cageVoice": "NWqWAC_F4g_3_9XtZBDjO",
       "razorVoice": "L6ZYRUX6UZhkvXMPjTfpt",
       "happyVoice": "gGVS_6ebeEwAGPZxsCBj-",
       "needleVoice": "r-5EUurBxs0fKyYwaXEPC",

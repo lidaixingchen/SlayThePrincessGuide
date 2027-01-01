@@ -4,10 +4,12 @@ import type { ComputedRef, Ref } from 'vue'
 import type { EventEntry } from '../domain/map-events.ts'
 import type { WalkAction } from '../domain/walk-actions.ts'
 import type { MapExit } from '../domain/navigation.ts'
+import { atTier } from '../domain/catalog.ts'
+import { encounterKey } from '../domain/route-reading.ts'
 import { branchItemsText, exitReturns, inspectorText as labels } from '../i18n/inspector.ts'
 import { choicePrompt, exitInScope, thornReleaseContext } from '../map/inspector.ts'
 import type { ForkChoice } from '../map/inspector.ts'
-import { bi, nodeTitle, prefs, routePlan, view } from '../state.ts'
+import { bi, localName, nodeTitle, prefs, routePlan, view } from '../state.ts'
 import Glyph from './Glyph.vue'
 import MapExitConditions from './MapExitConditions.vue'
 import MapItemRow from './MapItemRow.vue'
@@ -29,6 +31,10 @@ interface CardEvents {
 const emit: <K extends keyof CardEvents>(event: K, ...args: CardEvents[K]) => void =
   defineEmits<CardEvents>()
 const exit: ComputedRef<MapExit> = computed((): MapExit => props.choice.exit)
+const visitedChapter: ComputedRef<string | undefined> = computed((): string | undefined => {
+  const key: string | undefined = encounterKey(exit.value.history?.field ?? '')
+  if (key && atTier(key, prefs.level)) return localName(key)
+})
 const title: ComputedRef<string> = computed((): string =>
   bi(props.action?.item.label ?? props.choice.title).replace(/\n/g, prefs.lang === 'zh' ? '' : ' '),
 )
@@ -85,7 +91,22 @@ function focusOption(event: FocusEvent): void {
         <small v-if="targetPath">{{ bi(labels.targetPath) }}</small>
         <Glyph name="right" :size="16" />
       </span>
-      <span v-if="thorn" class="map-exit-result">{{
+      <span v-if="exit.leave?.result === 'blocked'" class="map-exit-result">{{
+        bi(labels.leaveBlocked)
+      }}</span>
+      <span
+        v-else-if="exit.leave && (exit.leave.result === 'unknown' || exit.leave.visibility === 'unknown')"
+        class="map-exit-result"
+        >{{ bi(labels.leaveUnknown) }}</span
+      >
+      <span
+        v-else-if="exit.history?.kind === 'menu' || exit.history?.kind === 'stage'"
+        class="map-exit-result"
+      >
+        <template v-if="visitedChapter">{{ visitedChapter }} · </template>
+        {{ bi(exit.history.kind === 'menu' ? labels.returnsHere : labels.toMirror) }}
+      </span>
+      <span v-else-if="thorn" class="map-exit-result">{{
         bi(thorn.skipsKiss ? labels.skippedKiss : labels.kissPath)
       }}</span>
       <span
@@ -101,6 +122,13 @@ function focusOption(event: FocusEvent): void {
       <span v-if="choice.voice" class="map-exit-result"
         >{{ bi(labels.nextVoice) }} · {{ bi(choice.voice) }}</span
       >
+      <span v-if="exit.history?.kind === 'unknown'" class="map-exit-result">
+        {{
+          visitedChapter
+            ? bi(labels.checkVisit).replace('{chapter}', visitedChapter)
+            : bi(labels.checkHistory)
+        }}
+      </span>
       <MapExitConditions :conditions="choice.conditions" />
       <span
         v-if="

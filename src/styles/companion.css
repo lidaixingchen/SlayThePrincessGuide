@@ -818,6 +818,27 @@
 .walk-action-card .walk-outcome {
   margin: 0;
 }
+.walk-observation,
+.walk-observation-list {
+  display: grid;
+  min-width: 0;
+  gap: 0.55rem;
+}
+.walk-observation-list {
+  padding-inline-start: 0.8rem;
+  border-inline-start: 2px solid currentColor;
+  text-align: start;
+}
+.walk-observation-list p {
+  margin: 0;
+}
+.walk-observation-list button {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
 .walk-checkpoint {
   display: flex;
   flex-wrap: wrap;

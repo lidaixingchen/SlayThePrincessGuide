@@ -1,0 +1,2034 @@
+{
+  "deliveries": {
+    "witch": {
+      "vessel": "witch",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2139",
+        "basement_1_empty:64",
+        "basement_1_empty:605",
+        "basement_1_empty:668",
+        "basement_1_empty:726",
+        "basement_1_empty:1229",
+        "basement_1_empty:1306",
+        "basement_1_empty:1358",
+        "witch_1_start:245",
+        "witch_1_start:286",
+        "witch_1_start:474",
+        "witch_1_start:521",
+        "witch_1_encounter:203",
+        "witch_1_encounter:234",
+        "witch_1_encounter:312",
+        "witch_1_encounter:1093",
+        "witch_1_encounter:1109",
+        "witch_1_encounter:1137",
+        "witch_1_encounter:1396"
+      ]
+    },
+    "damsel": {
+      "vessel": "damsel",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2139",
+        "basement_1_empty:64",
+        "basement_1_empty:605",
+        "basement_1_empty:668",
+        "basement_1_empty:726",
+        "basement_1_empty:789",
+        "basement_1_empty:842",
+        "basement_1_empty:1010",
+        "basement_1_empty:1105",
+        "damsel_1_start:214",
+        "damsel_1_start:273",
+        "damsel_1_start:463",
+        "damsel_1_encounter:213",
+        "damsel_1_encounter:1060",
+        "damsel_1_encounter:1206",
+        "damsel_1_encounter:1315",
+        "damsel_1_encounter:1512"
+      ]
+    },
+    "beast-after-witch": {
+      "vessel": "beast",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2139",
+        "basement_1_empty:57",
+        "basement_1_empty:119",
+        "basement_1_empty:414",
+        "basement_1_empty:472",
+        "basement_1_empty:653",
+        "basement_1_empty:726",
+        "basement_1_empty:1229",
+        "basement_1_empty:1306",
+        "basement_1_empty:1322",
+        "beast_1_start:207",
+        "beast_1_start:252",
+        "beast_1_start:427",
+        "beast_1_encounter:52",
+        "beast_1_encounter:379"
+      ]
+    },
+    "adversary": {
+      "vessel": "adversary",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2125",
+        "script:2139",
+        "basement_1_knife:55",
+        "basement_1_knife:147",
+        "basement_1_knife:187",
+        "basement_1_knife:370",
+        "basement_1_knife:660",
+        "adversary_1_start:244",
+        "adversary_1_start:290",
+        "adversary_1_start:458",
+        "adversary_1_start:469",
+        "adversary_1_shared:294",
+        "adversary_1_blade:40",
+        "adversary_1_blade:114",
+        "adversary_1_blade:420",
+        "adversary_1_blade:842",
+        "adversary_1_blade:798",
+        "adversary_1_blade:981",
+        "adversary_1_blade:996"
+      ]
+    },
+    "tower": {
+      "vessel": "tower",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2125",
+        "script:2139",
+        "basement_1_knife:55",
+        "basement_1_knife:147",
+        "basement_1_knife:187",
+        "basement_1_knife:370",
+        "basement_1_knife:603",
+        "tower_1_start:235",
+        "tower_1_start:296",
+        "tower_1_start:480",
+        "tower_1_start:540",
+        "tower_1_start:665",
+        "tower_1_convo:124",
+        "tower_1_convo:368",
+        "tower_1_convo:1184",
+        "tower_1_convo:1233"
+      ]
+    },
+    "stranger": {
+      "vessel": "stranger",
+      "choices": [
+        "script:1628",
+        "script:1745",
+        "script:1840",
+        "script:1862",
+        "script:1970",
+        "stranger_1_start:141",
+        "stranger_1_start:231",
+        "stranger_1_cabin:248",
+        "stranger_1_cabin:309",
+        "stranger_1_cabin:1140",
+        "stranger_1_cabin:1346",
+        "stranger_1_cabin:1512"
+      ]
+    },
+    "beast": {
+      "vessel": "beast",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2139",
+        "basement_1_empty:64",
+        "basement_1_empty:605",
+        "basement_1_empty:668",
+        "basement_1_empty:726",
+        "basement_1_empty:1229",
+        "basement_1_empty:1306",
+        "basement_1_empty:1322",
+        "beast_1_start:207",
+        "beast_1_start:252",
+        "beast_1_start:427",
+        "beast_1_encounter:52",
+        "beast_1_encounter:379"
+      ]
+    },
+    "razor": {
+      "vessel": "razor",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2125",
+        "script:2139",
+        "basement_1_knife:55",
+        "basement_1_knife:159",
+        "basement_1_knife:370",
+        "basement_1_knife:849",
+        "basement_1_knife:891",
+        "razor_1_start:237",
+        "razor_1_start:279",
+        "razor_1_start:440",
+        "razor_1_start:453",
+        "razor_1_basement:458",
+        "razor_2_start:209",
+        "razor_2_start:229",
+        "razor_2_nexus:869",
+        "razor_2_nexus:1074",
+        "razor_final:255",
+        "razor_final:271",
+        "razor_final:500"
+      ],
+      "meeting": [
+        "mirror_intro_join:475",
+        "begin_quiet:45",
+        "begin_quiet:79",
+        "quiet_1:483",
+        "quiet_1:693"
+      ]
+    },
+    "needle": {
+      "vessel": "needle",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2125",
+        "script:2139",
+        "basement_1_knife:55",
+        "basement_1_knife:147",
+        "basement_1_knife:187",
+        "basement_1_knife:370",
+        "basement_1_knife:660",
+        "adversary_1_start:244",
+        "adversary_1_start:290",
+        "adversary_1_start:458",
+        "adversary_1_start:469",
+        "adversary_1_shared:354",
+        "adversary_1_shared:1059",
+        "adversary_2_start:181",
+        "adversary_2_start:250",
+        "adversary_2_start:354",
+        "adversary_2_start:372",
+        "adversary_2_start:419",
+        "adversary_2_start:536",
+        "adversary_2_start:691",
+        "adversary_2_start:1558"
+      ]
+    },
+    "den": {
+      "vessel": "den",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2139",
+        "basement_1_empty:64",
+        "basement_1_empty:605",
+        "basement_1_empty:668",
+        "basement_1_empty:726",
+        "basement_1_empty:1229",
+        "basement_1_empty:1306",
+        "basement_1_empty:1322",
+        "beast_1_start:207",
+        "beast_1_start:252",
+        "beast_1_start:416",
+        "beast_1_start:427",
+        "beast_1_encounter:60",
+        "beast_1_encounter:647",
+        "beast_1_encounter:656",
+        "beast_1_encounter:777",
+        "beast_2:186",
+        "beast_2:281",
+        "beast_2:345",
+        "beast_2:363",
+        "beast_2:411",
+        "beast_2:496",
+        "beast_2:540",
+        "den_pristine:84"
+      ]
+    },
+    "dereal": {
+      "vessel": "dereal",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2139",
+        "basement_1_empty:64",
+        "basement_1_empty:605",
+        "basement_1_empty:668",
+        "basement_1_empty:726",
+        "basement_1_empty:789",
+        "basement_1_empty:842",
+        "basement_1_empty:1010",
+        "basement_1_empty:1105",
+        "damsel_1_start:214",
+        "damsel_1_start:273",
+        "damsel_1_start:463",
+        "damsel_1_encounter:213",
+        "damsel_1_encounter:481",
+        "damsel_1_encounter:620",
+        "damsel_1_encounter:651",
+        "damsel_1_encounter:682",
+        "damsel_1_encounter:706"
+      ]
+    },
+    "cage": {
+      "vessel": "cage",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2125",
+        "script:2139",
+        "basement_1_knife:55",
+        "basement_1_knife:147",
+        "basement_1_knife:172",
+        "basement_1_knife:1661",
+        "basement_1_knife:1676",
+        "basement_1_knife:1824",
+        "basement_1_knife:1875",
+        "basement_1_knife:1918",
+        "basement_1_knife:1959",
+        "basement_1_knife:2141",
+        "basement_1_knife:2310",
+        "prisoner_1_start:241",
+        "prisoner_1_start:284",
+        "prisoner_1_start:451",
+        "prisoner_1_start:464",
+        "prisoner_1_encounter:71",
+        "prisoner_1_encounter:92",
+        "prisoner_1_encounter:405",
+        "prisoner_1_encounter:574",
+        "prisoner_1_encounter:1013",
+        "prisoner_1_encounter:1139",
+        "prisoner_1_encounter:1542",
+        "prisoner_1_encounter:1587",
+        "prisoner_1_encounter:1614",
+        "prisoner_1_encounter:1622",
+        "prisoner_1_encounter:1701",
+        "cage:427",
+        "cage:490",
+        "cage:594",
+        "cage:709",
+        "cage:802",
+        "cage:1023",
+        "cage:1136",
+        "cage:2418"
+      ]
+    },
+    "spectre": {
+      "choices": [
+        "script:1615",
+        "script:2074",
+        "script:2125",
+        "script:2139",
+        "basement_1_knife:38",
+        "basement_1_knife:159",
+        "basement_1_knife:370",
+        "basement_1_knife:845",
+        "basement_1_knife:1029",
+        "basement_1_knife:1074",
+        "basement_1_knife:1121",
+        "basement_1_knife:1283",
+        "spectre_1_start:221",
+        "spectre_1_start:258",
+        "spectre_1_start:433",
+        "spectre_encounter:75",
+        "spectre_hostile:90",
+        "spectre_hostile:196",
+        "spectre_encounter:1287",
+        "spectre_encounter:1545",
+        "spectre_encounter:1575"
+      ],
+      "vessel": "spectre"
+    },
+    "nightmare": {
+      "choices": [
+        "script:1615",
+        "script:2074",
+        "script:2139",
+        "basement_1_empty:57",
+        "basement_1_empty:119",
+        "basement_1_empty:414",
+        "basement_1_empty:489",
+        "basement_1_empty:520",
+        "basement_1_empty:1584",
+        "nightmare_1_start:235",
+        "nightmare_1_start:274",
+        "nightmare_1_start:483",
+        "nightmare_1_start:577",
+        "nightmare_1_start:777",
+        "nightmare_encounter:504",
+        "nightmare_encounter:881",
+        "nightmare_encounter:990"
+      ],
+      "vessel": "nightmare",
+      "meeting": [
+        "mirror_intro_join:411",
+        "mirror_intro_join:475",
+        "begin_quiet:45",
+        "begin_quiet:79",
+        "quiet_2:122",
+        "quiet_2:332"
+      ]
+    },
+    "prisonerhead": {
+      "choices": [
+        "script:1615",
+        "script:2074",
+        "script:2125",
+        "script:2139",
+        "basement_1_knife:38",
+        "basement_1_knife:94",
+        "basement_1_knife:172",
+        "basement_1_knife:1661",
+        "basement_1_knife:1676",
+        "basement_1_knife:1814",
+        "basement_1_knife:1875",
+        "basement_1_knife:1918",
+        "basement_1_knife:1959",
+        "basement_1_knife:2141",
+        "basement_1_knife:2310",
+        "prisoner_1_start:241",
+        "prisoner_1_start:284",
+        "prisoner_1_start:451",
+        "prisoner_1_start:464",
+        "prisoner_1_encounter:113",
+        "prisoner_1_encounter:1428",
+        "prisoner_1_encounter:1013",
+        "prisoner_1_encounter:1147",
+        "prisoner_1_encounter:1192"
+      ],
+      "vessel": "prisonerhead"
+    },
+    "thorn": {
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2139",
+        "basement_1_empty:64",
+        "basement_1_empty:119",
+        "basement_1_empty:572",
+        "basement_1_empty:1713",
+        "basement_1_empty:1724",
+        "witch_1_start:245",
+        "witch_1_start:286",
+        "witch_1_start:459",
+        "witch_1_start:474",
+        "witch_1_start:521",
+        "witch_1_encounter:319",
+        "witch_1_encounter:342",
+        "witch_1_encounter:426",
+        "witch_2_start:242",
+        "witch_2_start:306",
+        "witch_2_start:393",
+        "witch_2_start:431",
+        "witch_2_start:456",
+        "witch_2_start:520",
+        "witch_2_start:867",
+        "witch_2_start:1493"
+      ],
+      "vessel": "thorn"
+    },
+    "fury": {
+      "choices": [
+        "script:1615",
+        "script:2074",
+        "script:2125",
+        "script:2139",
+        "basement_1_knife:38",
+        "basement_1_knife:94",
+        "basement_1_knife:187",
+        "basement_1_knife:370",
+        "basement_1_knife:660",
+        "adversary_1_start:244",
+        "adversary_1_start:290",
+        "adversary_1_start:469",
+        "adversary_1_shared:334",
+        "adversary_1_shared:2207",
+        "adversary_1_shared:2316",
+        "adversary_1_shared:2386",
+        "fury_start:301",
+        "fury_start:371",
+        "fury_start:594",
+        "fury_start:659",
+        "fury_start:793",
+        "fury_start:894",
+        "fury_pristine:1466",
+        "fury_pristine:1549",
+        "fury_pristine:1626",
+        "fury_pristine:1709",
+        "fury_pristine:1761"
+      ],
+      "vessel": "fury"
+    },
+    "wraith": {
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2125",
+        "script:2139",
+        "basement_1_knife:55",
+        "basement_1_knife:159",
+        "basement_1_knife:370",
+        "basement_1_knife:845",
+        "basement_1_knife:1029",
+        "basement_1_knife:1074",
+        "basement_1_knife:1121",
+        "basement_1_knife:1283",
+        "spectre_1_start:221",
+        "spectre_1_start:258",
+        "spectre_1_start:433",
+        "spectre_encounter:75",
+        "spectre_hostile:90",
+        "spectre_hostile:158",
+        "spectre_hostile:199",
+        "spectre_encounter:1910",
+        "wraith_start:305",
+        "wraith_start:410",
+        "wraith_start:513",
+        "wraith_start:551",
+        "wraith_start:725",
+        "wraith_start:829"
+      ],
+      "vessel": "wraith"
+    },
+    "happy": {
+      "choices": [
+        "script:1615",
+        "script:2074",
+        "script:2139",
+        "basement_1_empty:57",
+        "basement_1_empty:605",
+        "basement_1_empty:653",
+        "basement_1_empty:726",
+        "basement_1_empty:789",
+        "basement_1_empty:842",
+        "basement_1_empty:1010",
+        "basement_1_empty:1105",
+        "damsel_1_start:214",
+        "damsel_1_start:273",
+        "damsel_1_start:463",
+        "damsel_1_encounter:213",
+        "damsel_1_encounter:1060",
+        "damsel_1_encounter:1206",
+        "damsel_1_encounter:1315",
+        "damsel_1_encounter:1344",
+        "damsel_1_encounter:1389",
+        "happily_ever_after:181",
+        "happily_ever_after:251",
+        "happily_ever_after:387",
+        "happily_ever_after:787",
+        "happily_ever_after:854",
+        "happily_ever_after:615",
+        "happily_ever_after:1228",
+        "happily_ever_after:1519",
+        "happily_ever_after:1761",
+        "happily_ever_after:1810"
+      ],
+      "vessel": "happy"
+    },
+    "wildwound": {
+      "choices": [
+        "script:1615",
+        "script:2074",
+        "script:2139",
+        "basement_1_empty:57",
+        "basement_1_empty:119",
+        "basement_1_empty:572",
+        "basement_1_empty:1713",
+        "basement_1_empty:1724",
+        "witch_1_start:245",
+        "witch_1_start:286",
+        "witch_1_start:474",
+        "witch_1_start:521",
+        "witch_1_encounter:565",
+        "witch_1_encounter:1981",
+        "wild_start:489",
+        "wild_start:506",
+        "wild_start:565",
+        "wild_start:781"
+      ],
+      "vessel": "wildwound"
+    },
+    "dragon": {
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2125",
+        "script:2139",
+        "basement_1_knife:55",
+        "basement_1_knife:159",
+        "basement_1_knife:370",
+        "basement_1_knife:845",
+        "basement_1_knife:1029",
+        "basement_1_knife:1074",
+        "basement_1_knife:1121",
+        "basement_1_knife:1283",
+        "spectre_1_start:221",
+        "spectre_1_start:258",
+        "spectre_1_start:422",
+        "spectre_1_start:433",
+        "spectre_encounter:113",
+        "spectre_encounter:431",
+        "spectre_encounter:569",
+        "spectre_encounter:1284",
+        "dragon:132",
+        "dragon:230",
+        "dragon:421",
+        "dragon:640",
+        "dragon:834",
+        "dragon:743",
+        "dragon:962",
+        "dragon:1045",
+        "dragon:1143",
+        "dragon:1259",
+        "dragon:2294",
+        "dragon:2337",
+        "dragon:2520",
+        "dragon:2089"
+      ],
+      "vessel": "dragon"
+    },
+    "greydamsel": {
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2139",
+        "basement_1_empty:64",
+        "basement_1_empty:605",
+        "basement_1_empty:668",
+        "basement_1_empty:726",
+        "basement_1_empty:789",
+        "basement_1_empty:842",
+        "basement_1_empty:1010",
+        "basement_1_empty:1105",
+        "damsel_1_start:214",
+        "damsel_1_start:273",
+        "damsel_1_start:442",
+        "damsel_1_start:463",
+        "damsel_1_encounter:216",
+        "damsel_1_encounter:324",
+        "grey_start:321",
+        "grey_start:490",
+        "grey_start:616",
+        "grey_start:644",
+        "grey_start:668",
+        "grey_start:758",
+        "grey_start:1037"
+      ],
+      "vessel": "greydamsel"
+    },
+    "clarity": {
+      "choices": [
+        "script:1615",
+        "script:2074",
+        "script:2139",
+        "basement_1_empty:57",
+        "basement_1_empty:119",
+        "basement_1_empty:414",
+        "basement_1_empty:489",
+        "basement_1_empty:520",
+        "basement_1_empty:1584",
+        "nightmare_1_start:235",
+        "nightmare_1_start:274",
+        "nightmare_1_start:483",
+        "nightmare_1_start:577",
+        "nightmare_1_start:777",
+        "nightmare_encounter:410",
+        "nightmare_2_start:243",
+        "nightmare_2_start:397",
+        "nightmare_2_start:439",
+        "nightmare_2_start:470",
+        "nightmare_2_start:636"
+      ],
+      "vessel": "clarity",
+      "meeting": [
+        "mirror_intro_join:6",
+        "mirror_intro_join:49",
+        "begin_quiet:45",
+        "begin_quiet:79",
+        "quiet_3:311"
+      ]
+    },
+    "tower-mirror-questions": {
+      "choices": [
+        "script:1615",
+        "script:2074",
+        "script:2125",
+        "script:2139",
+        "basement_1_knife:38",
+        "basement_1_knife:159",
+        "basement_1_knife:230",
+        "basement_1_knife:370",
+        "tower_1_start:235",
+        "tower_1_start:296",
+        "tower_1_start:480",
+        "tower_1_start:540",
+        "tower_1_start:636",
+        "tower_1_convo:124",
+        "tower_1_convo:368",
+        "tower_1_convo:1184",
+        "tower_1_convo:1233"
+      ],
+      "vessel": "tower",
+      "meeting": [
+        "mirror_intro_join:411",
+        "mirror_intro_join:475",
+        "mirror:58",
+        "mirror:395",
+        "mirror:406",
+        "mirror:427",
+        "mirror:293",
+        "mirror:307",
+        "mirror:436",
+        "mirror:450",
+        "mirror:461",
+        "mirror:472",
+        "mirror:1106",
+        "mirror:1203"
+      ]
+    },
+    "stranger-window": {
+      "choices": [
+        "script:1628",
+        "script:1745",
+        "script:1840",
+        "script:1862",
+        "script:1970",
+        "stranger_1_start:141",
+        "stranger_1_start:231",
+        "stranger_1_cabin:184",
+        "stranger_1_cabin:205",
+        "stranger_1_cabin:225",
+        "stranger_1_cabin:248",
+        "stranger_1_cabin:309",
+        "stranger_1_cabin:1140",
+        "stranger_1_cabin:1350",
+        "stranger_1_cabin:1512"
+      ],
+      "vessel": "stranger"
+    },
+    "tower-fates": {
+      "vessel": "tower",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2125",
+        "script:2139",
+        "basement_1_knife:55",
+        "basement_1_knife:147",
+        "basement_1_knife:187",
+        "basement_1_knife:370",
+        "basement_1_knife:603",
+        "tower_1_start:235",
+        "tower_1_start:296",
+        "tower_1_start:480",
+        "tower_1_start:540",
+        "tower_1_start:665",
+        "tower_1_convo:124",
+        "tower_1_convo:368",
+        "tower_1_convo:1184",
+        "tower_1_convo:1233"
+      ],
+      "meeting": [
+        "mirror_intro_join:411",
+        "mirror_intro_join:475",
+        "mirror:58",
+        "mirror:537",
+        "mirror:557",
+        "mirror:276",
+        "mirror:1067",
+        "mirror:1098"
+      ]
+    }
+  },
+  "meetings": [
+    [
+      "mirror_intro_join:206",
+      "mirror_intro_join:258",
+      "mirror_intro_join:475",
+      "begin_quiet:45",
+      "begin_quiet:79",
+      "quiet_1:483",
+      "quiet_1:693"
+    ],
+    [
+      "mirror_intro_join:411",
+      "mirror_intro_join:475",
+      "begin_quiet:45",
+      "begin_quiet:79",
+      "quiet_2:332"
+    ],
+    [
+      "mirror_intro_join:411",
+      "mirror_intro_join:475",
+      "begin_quiet:45",
+      "begin_quiet:79",
+      "quiet_3:311"
+    ],
+    [
+      "mirror_intro_join:411",
+      "mirror_intro_join:475",
+      "begin_quiet:45",
+      "begin_quiet:79",
+      "quiet_4:325"
+    ],
+    [
+      "mirror_intro_join:411",
+      "mirror_intro_join:475",
+      "mirror:58",
+      "mirror:395",
+      "mirror:1067",
+      "mirror:1098"
+    ]
+  ],
+  "cruelReply": "mirror_intro_join:271",
+  "runs": {
+    "ordinary": {
+      "deliveries": [
+        "witch",
+        "damsel",
+        "beast-after-witch",
+        "adversary",
+        "tower"
+      ],
+      "cruel": 0,
+      "outcomes": [
+        "ordinary-losing",
+        "ordinary-draw",
+        "ordinary-winning",
+        "ordinary-resistance-one",
+        "ordinary-resistance-three",
+        "gentle-talk"
+      ]
+    },
+    "ordinary-stranger": {
+      "deliveries": [
+        "stranger",
+        "damsel",
+        "beast",
+        "adversary",
+        "tower"
+      ],
+      "cruel": 0,
+      "outcomes": [
+        "ordinary-stranger",
+        "stranger-window"
+      ]
+    },
+    "violent": {
+      "deliveries": [
+        "razor",
+        "needle",
+        "den",
+        "dereal",
+        "cage"
+      ],
+      "cruel": 0,
+      "outcomes": [
+        "violent-ordinary-offer",
+        "violent-ordinary-destroy",
+        "violent-four-fallback"
+      ]
+    },
+    "violent-stranger": {
+      "deliveries": [
+        "stranger",
+        "needle",
+        "den",
+        "dereal",
+        "cage"
+      ],
+      "cruel": 0,
+      "outcomes": [
+        "violent-stranger-offer",
+        "violent-stranger-destroy"
+      ]
+    },
+    "cruel-1": {
+      "deliveries": [
+        "witch",
+        "damsel",
+        "beast-after-witch",
+        "adversary",
+        "tower"
+      ],
+      "cruel": 1,
+      "outcomes": [
+        "cruel-ending-1"
+      ]
+    },
+    "cruel-2": {
+      "deliveries": [
+        "witch",
+        "damsel",
+        "beast-after-witch",
+        "adversary",
+        "tower"
+      ],
+      "cruel": 2,
+      "outcomes": [
+        "cruel-ending-2"
+      ]
+    },
+    "hostile-cabin": {
+      "deliveries": [
+        "spectre",
+        "nightmare",
+        "prisonerhead",
+        "thorn",
+        "fury"
+      ],
+      "cruel": 0,
+      "outcomes": [
+        "hostile-cabin"
+      ]
+    },
+    "stranger-later": {
+      "deliveries": [
+        "wraith",
+        "stranger-window",
+        "happy",
+        "fury",
+        "wildwound"
+      ],
+      "cruel": 0,
+      "outcomes": [
+        "stranger-later"
+      ]
+    },
+    "mirror-questions": {
+      "deliveries": [
+        "dragon",
+        "greydamsel",
+        "clarity",
+        "adversary",
+        "tower-mirror-questions"
+      ],
+      "cruel": 0,
+      "outcomes": [
+        "mirror-questions"
+      ]
+    },
+    "cruel-stranger": {
+      "deliveries": [
+        "stranger",
+        "damsel",
+        "beast",
+        "adversary",
+        "tower"
+      ],
+      "cruel": 2,
+      "outcomes": [
+        "cruel-stranger-slay"
+      ]
+    },
+    "mirror-fates": {
+      "deliveries": [
+        "witch",
+        "damsel",
+        "beast-after-witch",
+        "adversary",
+        "tower-fates"
+      ],
+      "cruel": 0,
+      "outcomes": [
+        "fates-reply"
+      ]
+    }
+  },
+  "outcomes": {
+    "ordinary-losing": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:169",
+        "felina_fight_1:3327",
+        "felina_fight_1:3463",
+        "felina_fight_1:594",
+        "felina_fight_1:598",
+        "felina_fight_1:1066",
+        "felina_fight_1:1070",
+        "felina_fight_1:1814",
+        "felina_fight_1:3727",
+        "felina_fight_1:3743"
+      ],
+      "stop": "felina_fight_0_staging:356",
+      "facts": {
+        "felina_round": 6,
+        "felina_violence_counter": 0,
+        "felina_fight_effective_resistance": -1,
+        "final_offer": false,
+        "final_ending": "",
+        "blade_held": false,
+        "stranger_felina_blade_thrown": false,
+        "first_mound": "witch",
+        "second_mound": "damsel",
+        "third_mound": "beast",
+        "fourth_mound": "adversary",
+        "fifth_mound": "tower",
+        "first_princess": "gentle",
+        "mirror_n_cruel_count": 0
+      },
+      "grants": [
+        "tower_13",
+        "adversary_20",
+        "beast_17",
+        "damsel_20",
+        "witch_20",
+        "zfinale_2"
+      ]
+    },
+    "ordinary-draw": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:169",
+        "felina_fight_1:3327",
+        "felina_fight_1:3506",
+        "felina_fight_1:594",
+        "felina_fight_1:598",
+        "felina_fight_1:1066",
+        "felina_fight_1:1070",
+        "felina_fight_1:1814",
+        "felina_fight_1:3727",
+        "felina_fight_1:3731"
+      ],
+      "stop": "felina_fight_0_staging:356",
+      "facts": {
+        "felina_round": 6,
+        "felina_violence_counter": 0,
+        "felina_fight_effective_resistance": 2,
+        "final_offer": false,
+        "final_ending": "",
+        "blade_held": false,
+        "stranger_felina_blade_thrown": false,
+        "first_mound": "witch",
+        "second_mound": "damsel",
+        "third_mound": "beast",
+        "fourth_mound": "adversary",
+        "fifth_mound": "tower",
+        "first_princess": "gentle",
+        "mirror_n_cruel_count": 0
+      },
+      "grants": [
+        "tower_13",
+        "adversary_20",
+        "beast_17",
+        "damsel_20",
+        "witch_20",
+        "zfinale_2"
+      ]
+    },
+    "ordinary-winning": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:169",
+        "felina_fight_1:3327",
+        "felina_fight_1:3506",
+        "felina_fight_1:594",
+        "felina_fight_1:598",
+        "felina_fight_1:1066",
+        "felina_fight_1:1079",
+        "felina_fight_1:1795",
+        "felina_fight_1:3727",
+        "felina_fight_1:3731"
+      ],
+      "stop": "felina_fight_0_staging:356",
+      "facts": {
+        "felina_round": 6,
+        "felina_violence_counter": 0,
+        "felina_fight_effective_resistance": 4,
+        "final_offer": false,
+        "final_ending": "",
+        "blade_held": false,
+        "stranger_felina_blade_thrown": false,
+        "first_mound": "witch",
+        "second_mound": "damsel",
+        "third_mound": "beast",
+        "fourth_mound": "adversary",
+        "fifth_mound": "tower",
+        "first_princess": "gentle",
+        "mirror_n_cruel_count": 0
+      },
+      "grants": [
+        "tower_13",
+        "adversary_20",
+        "beast_17",
+        "damsel_20",
+        "witch_20",
+        "zfinale_2"
+      ]
+    },
+    "ordinary-resistance-one": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:169",
+        "felina_fight_1:3327",
+        "felina_fight_1:3463",
+        "felina_fight_1:594",
+        "felina_fight_1:598",
+        "felina_fight_1:1066",
+        "felina_fight_1:1070",
+        "felina_fight_1:1795",
+        "felina_fight_1:3727",
+        "felina_fight_1:3731"
+      ],
+      "stop": "felina_fight_0_staging:356",
+      "facts": {
+        "felina_round": 6,
+        "felina_violence_counter": 0,
+        "felina_fight_effective_resistance": 1,
+        "final_offer": false,
+        "final_ending": "",
+        "blade_held": false,
+        "stranger_felina_blade_thrown": false,
+        "first_mound": "witch",
+        "second_mound": "damsel",
+        "third_mound": "beast",
+        "fourth_mound": "adversary",
+        "fifth_mound": "tower",
+        "first_princess": "gentle",
+        "mirror_n_cruel_count": 0
+      },
+      "grants": [
+        "tower_13",
+        "adversary_20",
+        "beast_17",
+        "damsel_20",
+        "witch_20",
+        "zfinale_2"
+      ]
+    },
+    "ordinary-resistance-three": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:169",
+        "felina_fight_1:3327",
+        "felina_fight_1:3506",
+        "felina_fight_1:594",
+        "felina_fight_1:598",
+        "felina_fight_1:1066",
+        "felina_fight_1:1070",
+        "felina_fight_1:1795",
+        "felina_fight_1:3727",
+        "felina_fight_1:3731"
+      ],
+      "stop": "felina_fight_0_staging:356",
+      "facts": {
+        "felina_round": 6,
+        "felina_violence_counter": 0,
+        "felina_fight_effective_resistance": 3,
+        "final_offer": false,
+        "final_ending": "",
+        "blade_held": false,
+        "stranger_felina_blade_thrown": false,
+        "first_mound": "witch",
+        "second_mound": "damsel",
+        "third_mound": "beast",
+        "fourth_mound": "adversary",
+        "fifth_mound": "tower",
+        "first_princess": "gentle",
+        "mirror_n_cruel_count": 0
+      },
+      "grants": [
+        "tower_13",
+        "adversary_20",
+        "beast_17",
+        "damsel_20",
+        "witch_20",
+        "zfinale_2"
+      ]
+    },
+    "ordinary-stranger": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:169",
+        "felina_fight_1:3327",
+        "felina_fight_1:3463",
+        "felina_fight_1:594",
+        "felina_fight_1:598",
+        "felina_fight_1:1066",
+        "felina_fight_1:1070",
+        "felina_fight_1:1814"
+      ],
+      "stop": "felina_fight_0_staging:356",
+      "facts": {
+        "felina_round": 5,
+        "felina_violence_counter": 0,
+        "felina_fight_effective_resistance": -1,
+        "final_offer": false,
+        "final_ending": "",
+        "blade_held": false,
+        "stranger_felina_blade_thrown": false,
+        "first_mound": "stranger",
+        "second_mound": "damsel",
+        "third_mound": "beast",
+        "fourth_mound": "adversary",
+        "fifth_mound": "tower",
+        "first_princess": "stranger",
+        "mirror_n_cruel_count": 0
+      },
+      "grants": [
+        "tower_13",
+        "adversary_20",
+        "beast_17",
+        "damsel_20",
+        "zfinale_2"
+      ]
+    },
+    "stranger-window": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:169",
+        "felina_fight_1:3327",
+        "felina_fight_1:3463",
+        "felina_fight_1:594",
+        "felina_fight_1:598",
+        "felina_fight_1:1066",
+        "felina_fight_1:1070",
+        "felina_fight_1:1814",
+        "felina_fight_0_staging:403",
+        "felina_fight_0_staging:462",
+        "felina_fight_0_staging:553",
+        "felina_cabin_strange:149",
+        "felina_cabin_strange:177"
+      ],
+      "stop": "felina_cabin_strange:38",
+      "facts": {
+        "felina_round": 5,
+        "felina_violence_counter": 0,
+        "felina_fight_effective_resistance": -1,
+        "final_offer": false,
+        "final_ending": "",
+        "blade_held": false,
+        "stranger_felina_blade_thrown": true,
+        "first_mound": "stranger",
+        "second_mound": "damsel",
+        "third_mound": "beast",
+        "fourth_mound": "adversary",
+        "fifth_mound": "tower",
+        "first_princess": "stranger",
+        "mirror_n_cruel_count": 0
+      },
+      "grants": [
+        "tower_13",
+        "adversary_20",
+        "beast_17",
+        "damsel_20",
+        "zfinale_2",
+        "ACH_STRANGE_END",
+        "zfinale_11"
+      ]
+    },
+    "violent-ordinary-offer": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:169",
+        "felina_fight_1:5702",
+        "felina_fight_1:1653",
+        "felina_fight_1:1368",
+        "felina_fight_1:868",
+        "felina_fight_1:2567",
+        "felina_violence:114",
+        "felina_fight_0_staging:462",
+        "felina_fight_0_staging:553"
+      ],
+      "stop": "felina_cabin_start:65",
+      "facts": {
+        "felina_round": 5,
+        "felina_violence_counter": 5,
+        "felina_fight_effective_resistance": 5,
+        "final_offer": true,
+        "final_ending": "",
+        "blade_held": false,
+        "stranger_felina_blade_thrown": false,
+        "felina_violence_broken": false,
+        "first_mound": "razor",
+        "second_mound": "needle",
+        "third_mound": "den",
+        "fourth_mound": "dereal",
+        "fifth_mound": "cage",
+        "first_princess": "harsh",
+        "razor_end": "fight",
+        "adversary_2_end": "fight_succeed",
+        "beast_2_end": "slay",
+        "damsel_end": "dereal",
+        "cage_end": "slay"
+      },
+      "grants": [
+        "cage_20",
+        "damsel_20",
+        "den_20",
+        "needle_20",
+        "razor_20",
+        "zfinale_20",
+        "zfinale_5"
+      ]
+    },
+    "violent-ordinary-destroy": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:169",
+        "felina_fight_1:5702",
+        "felina_fight_1:1653",
+        "felina_fight_1:1368",
+        "felina_fight_1:868",
+        "felina_fight_1:2567",
+        "felina_violence:137"
+      ],
+      "stop": "credits",
+      "facts": {
+        "felina_round": 5,
+        "felina_violence_counter": 5,
+        "felina_fight_effective_resistance": 5,
+        "final_offer": false,
+        "final_ending": "annihilation",
+        "blade_held": false,
+        "stranger_felina_blade_thrown": false,
+        "felina_violence_broken": false,
+        "first_mound": "razor",
+        "second_mound": "needle",
+        "third_mound": "den",
+        "fourth_mound": "dereal",
+        "fifth_mound": "cage",
+        "first_princess": "harsh",
+        "razor_end": "fight",
+        "adversary_2_end": "fight_succeed",
+        "beast_2_end": "slay",
+        "damsel_end": "dereal",
+        "cage_end": "slay"
+      },
+      "grants": [
+        "cage_20",
+        "damsel_20",
+        "den_20",
+        "needle_20",
+        "razor_20",
+        "zfinale_16",
+        "zfinale_17",
+        "zfinale_18",
+        "zfinale_19",
+        "ACH_ALONE"
+      ]
+    },
+    "violent-four-fallback": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:169",
+        "felina_fight_1:5702",
+        "felina_fight_1:1653",
+        "felina_fight_1:1368",
+        "felina_fight_1:868",
+        "felina_fight_1:2573",
+        "felina_fight_1:2585"
+      ],
+      "stop": "felina_fight_0_staging:356",
+      "facts": {
+        "felina_round": 6,
+        "felina_violence_counter": 4,
+        "felina_fight_effective_resistance": 5,
+        "final_offer": false,
+        "final_ending": "",
+        "blade_held": false,
+        "stranger_felina_blade_thrown": false,
+        "felina_violence_broken": true,
+        "first_mound": "razor",
+        "second_mound": "needle",
+        "third_mound": "den",
+        "fourth_mound": "dereal",
+        "fifth_mound": "cage",
+        "first_princess": "harsh",
+        "razor_end": "fight",
+        "adversary_2_end": "fight_succeed",
+        "beast_2_end": "slay",
+        "damsel_end": "dereal",
+        "cage_end": "slay"
+      },
+      "grants": [
+        "cage_20",
+        "damsel_20",
+        "den_20",
+        "needle_20",
+        "razor_20",
+        "zfinale_2"
+      ]
+    },
+    "violent-stranger-offer": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:169",
+        "felina_fight_1:5702",
+        "felina_fight_1:1653",
+        "felina_fight_1:1368",
+        "felina_fight_1:868",
+        "felina_violence:114",
+        "felina_fight_0_staging:462",
+        "felina_fight_0_staging:553"
+      ],
+      "stop": "felina_cabin_strange:38",
+      "facts": {
+        "felina_round": 4,
+        "felina_violence_counter": 4,
+        "felina_fight_effective_resistance": 4,
+        "final_offer": true,
+        "final_ending": "",
+        "blade_held": false,
+        "stranger_felina_blade_thrown": false,
+        "felina_violence_broken": false,
+        "first_mound": "stranger",
+        "second_mound": "needle",
+        "third_mound": "den",
+        "fourth_mound": "dereal",
+        "fifth_mound": "cage",
+        "first_princess": "stranger",
+        "adversary_2_end": "fight_succeed",
+        "beast_2_end": "slay",
+        "damsel_end": "dereal",
+        "cage_end": "slay"
+      },
+      "grants": [
+        "cage_20",
+        "damsel_20",
+        "den_20",
+        "needle_20",
+        "zfinale_20",
+        "ACH_STRANGE_END",
+        "zfinale_11"
+      ]
+    },
+    "violent-stranger-destroy": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:169",
+        "felina_fight_1:5702",
+        "felina_fight_1:1653",
+        "felina_fight_1:1368",
+        "felina_fight_1:868",
+        "felina_violence:137"
+      ],
+      "stop": "credits",
+      "facts": {
+        "felina_round": 4,
+        "felina_violence_counter": 4,
+        "felina_fight_effective_resistance": 4,
+        "final_offer": false,
+        "final_ending": "annihilation",
+        "blade_held": false,
+        "stranger_felina_blade_thrown": false,
+        "felina_violence_broken": false,
+        "first_mound": "stranger",
+        "second_mound": "needle",
+        "third_mound": "den",
+        "fourth_mound": "dereal",
+        "fifth_mound": "cage",
+        "first_princess": "stranger",
+        "adversary_2_end": "fight_succeed",
+        "beast_2_end": "slay",
+        "damsel_end": "dereal",
+        "cage_end": "slay"
+      },
+      "grants": [
+        "cage_20",
+        "damsel_20",
+        "den_20",
+        "needle_20",
+        "zfinale_16",
+        "zfinale_17",
+        "zfinale_18",
+        "zfinale_19",
+        "ACH_ALONE"
+      ]
+    },
+    "cruel-ending-1": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:169",
+        "felina_fight_1:3327",
+        "felina_fight_1:3463",
+        "felina_fight_1:594",
+        "felina_fight_1:598",
+        "felina_fight_1:1066",
+        "felina_fight_1:1070",
+        "felina_fight_1:1814",
+        "felina_fight_1:3727",
+        "felina_fight_1:3743",
+        "felina_fight_0_staging:387",
+        "felina_fight_0_staging:462",
+        "felina_fight_0_staging:553",
+        "felina_cabin_start:148",
+        "felina_cabin_start:157",
+        "felina_cabin_start:210",
+        "felina_cabin_gentle:46",
+        "felina_slain:134",
+        "felina_slain:180",
+        "felina_slain:203"
+      ],
+      "stop": "credits",
+      "facts": {
+        "felina_round": 6,
+        "felina_violence_counter": 0,
+        "felina_fight_effective_resistance": -1,
+        "final_offer": false,
+        "final_ending": "slay",
+        "blade_held": true,
+        "stranger_felina_blade_thrown": false,
+        "first_mound": "witch",
+        "second_mound": "damsel",
+        "third_mound": "beast",
+        "fourth_mound": "adversary",
+        "fifth_mound": "tower",
+        "first_princess": "gentle",
+        "mirror_n_cruel_count": 1
+      },
+      "grants": [
+        "tower_13",
+        "adversary_20",
+        "beast_17",
+        "damsel_20",
+        "witch_20",
+        "zfinale_2",
+        "zfinale_5",
+        "zfinale_8",
+        "zfinale_15",
+        "ACH_END_SLAY"
+      ]
+    },
+    "cruel-ending-2": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:169",
+        "felina_fight_1:3327",
+        "felina_fight_1:3463",
+        "felina_fight_1:594",
+        "felina_fight_1:598",
+        "felina_fight_1:1066",
+        "felina_fight_1:1070",
+        "felina_fight_1:1814",
+        "felina_fight_1:3727",
+        "felina_fight_1:3743",
+        "felina_fight_0_staging:387",
+        "felina_fight_0_staging:462",
+        "felina_fight_0_staging:553",
+        "felina_cabin_start:148",
+        "felina_cabin_start:157",
+        "felina_cabin_start:210",
+        "felina_cabin_gentle:46",
+        "felina_slain:134",
+        "felina_slain:180",
+        "felina_slain:203"
+      ],
+      "stop": "credits",
+      "facts": {
+        "felina_round": 6,
+        "felina_violence_counter": 0,
+        "felina_fight_effective_resistance": -1,
+        "final_offer": false,
+        "final_ending": "slay_whoops",
+        "blade_held": true,
+        "stranger_felina_blade_thrown": false,
+        "first_mound": "witch",
+        "second_mound": "damsel",
+        "third_mound": "beast",
+        "fourth_mound": "adversary",
+        "fifth_mound": "tower",
+        "first_princess": "gentle",
+        "mirror_n_cruel_count": 2
+      },
+      "grants": [
+        "tower_13",
+        "adversary_20",
+        "beast_17",
+        "damsel_20",
+        "witch_20",
+        "zfinale_2",
+        "zfinale_5",
+        "zfinale_8",
+        "zfinale_15",
+        "ACH_END_SLAY_ALT"
+      ]
+    },
+    "hostile-cabin": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:192",
+        "felina_fight_1:4332",
+        "felina_fight_1:4117",
+        "felina_fight_1:2471",
+        "felina_fight_1:2016",
+        "felina_fight_1:2925",
+        "felina_fight_0_staging:387",
+        "felina_fight_0_staging:462",
+        "felina_fight_0_staging:553",
+        "felina_cabin_start:157",
+        "felina_cabin_start:210",
+        "felina_cabin_hostile:47",
+        "felina_cabin_hostile:82",
+        "felina_cabin_hostile:93",
+        "felina_cabin_hostile:176",
+        "felina_cabin_hostile:191",
+        "felina_cabin_hostile:202",
+        "felina_cabin_hostile:217",
+        "felina_cabin_hostile:244",
+        "felina_cabin_hostile:255",
+        "felina_cabin_hostile:277",
+        "felina_cabin_hostile:313",
+        "felina_cabin_hostile:327",
+        "felina_cabin_hostile:394",
+        "felina_leave_cabin_ending:46",
+        "felina_leave_cabin_ending:257"
+      ],
+      "stop": "credits",
+      "facts": {
+        "felina_round": 6,
+        "felina_violence_counter": 0,
+        "felina_fight_effective_resistance": 0,
+        "final_offer": false,
+        "final_ending": "leave",
+        "blade_held": false,
+        "stranger_felina_blade_thrown": false,
+        "first_mound": "spectre",
+        "second_mound": "nightmare",
+        "third_mound": "prisonerhead",
+        "fourth_mound": "thorn",
+        "fifth_mound": "fury",
+        "first_princess": "harsh",
+        "mirror_n_cruel_count": 0,
+        "quiet_threaten_count": 1,
+        "felina_leave_count": 9
+      },
+      "grants": [
+        "fury_20",
+        "thorn_19",
+        "prisoner_17",
+        "nightmare_19",
+        "spectre_18",
+        "zfinale_2",
+        "zfinale_5",
+        "zfinale_6",
+        "zfinale_9",
+        "ACH_END_CABIN",
+        "zfinale_10"
+      ]
+    },
+    "stranger-later": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:214",
+        "felina_fight_1:4792",
+        "felina_fight_1:4332",
+        "felina_fight_1:5607",
+        "felina_fight_1:3115",
+        "felina_fight_1:5029"
+      ],
+      "stop": "felina_fight_0_staging:356",
+      "facts": {
+        "felina_round": 6,
+        "felina_violence_counter": 0,
+        "felina_fight_effective_resistance": 0,
+        "final_offer": false,
+        "final_ending": "",
+        "blade_held": false,
+        "stranger_felina_blade_thrown": false,
+        "first_mound": "wraith",
+        "second_mound": "stranger",
+        "third_mound": "happy",
+        "fourth_mound": "fury",
+        "fifth_mound": "wildwound",
+        "first_princess": "harsh",
+        "mirror_n_cruel_count": 0,
+        "quiet_threaten_count": 0,
+        "felina_leave_count": 0
+      },
+      "grants": [
+        "wild_12",
+        "fury_20",
+        "happy_19",
+        "stranger_12",
+        "wraith_11",
+        "zfinale_2"
+      ]
+    },
+    "mirror-questions": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:169",
+        "felina_fight_1:3636",
+        "felina_fight_1:726",
+        "felina_fight_1:2203",
+        "felina_fight_1:4545",
+        "felina_fight_1:5301"
+      ],
+      "stop": "felina_fight_0_staging:356",
+      "facts": {
+        "felina_round": 6,
+        "felina_violence_counter": 0,
+        "felina_fight_effective_resistance": 0,
+        "final_offer": false,
+        "final_ending": "",
+        "blade_held": false,
+        "stranger_felina_blade_thrown": false,
+        "first_mound": "dragon",
+        "second_mound": "greydamsel",
+        "third_mound": "clarity",
+        "fourth_mound": "adversary",
+        "fifth_mound": "tower",
+        "first_princess": "harsh",
+        "mirror_n_cruel_count": 0,
+        "quiet_threaten_count": 0,
+        "felina_leave_count": 0
+      },
+      "grants": [
+        "tower_13",
+        "adversary_20",
+        "clarity_14",
+        "grey_19",
+        "dragon_20",
+        "zfinale_2"
+      ]
+    },
+    "gentle-talk": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:169",
+        "felina_fight_1:3327",
+        "felina_fight_1:3463",
+        "felina_fight_1:594",
+        "felina_fight_1:598",
+        "felina_fight_1:1066",
+        "felina_fight_1:1070",
+        "felina_fight_1:1814",
+        "felina_fight_1:3727",
+        "felina_fight_1:3743",
+        "felina_fight_0_staging:387",
+        "felina_fight_0_staging:462",
+        "felina_fight_0_staging:553",
+        "felina_cabin_start:157",
+        "felina_cabin_start:210",
+        "felina_cabin_gentle:53",
+        "felina_cabin_gentle:87",
+        "felina_cabin_gentle:98",
+        "felina_cabin_gentle:140",
+        "felina_cabin_gentle:151",
+        "felina_cabin_gentle:174",
+        "felina_cabin_gentle:189",
+        "felina_cabin_gentle:204",
+        "felina_cabin_gentle:236",
+        "felina_cabin_gentle:247",
+        "felina_cabin_gentle:268",
+        "felina_cabin_gentle:286",
+        "felina_cabin_gentle:300",
+        "felina_cabin_gentle:376",
+        "felina_leave_cabin_ending:46",
+        "felina_leave_cabin_ending:257"
+      ],
+      "stop": "credits",
+      "facts": {
+        "felina_round": 6,
+        "felina_violence_counter": 0,
+        "felina_fight_effective_resistance": -1,
+        "final_offer": false,
+        "final_ending": "leave",
+        "blade_held": false,
+        "stranger_felina_blade_thrown": false,
+        "first_mound": "witch",
+        "second_mound": "damsel",
+        "third_mound": "beast",
+        "fourth_mound": "adversary",
+        "fifth_mound": "tower",
+        "first_princess": "gentle",
+        "mirror_n_cruel_count": 0,
+        "quiet_threaten_count": 0,
+        "felina_leave_count": 9
+      },
+      "grants": [
+        "tower_13",
+        "adversary_20",
+        "beast_17",
+        "damsel_20",
+        "witch_20",
+        "zfinale_2",
+        "zfinale_5",
+        "zfinale_6",
+        "zfinale_9",
+        "ACH_END_CABIN",
+        "zfinale_10"
+      ]
+    },
+    "cruel-stranger-slay": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:163",
+        "felina_fight_1:3327",
+        "felina_fight_1:3463",
+        "felina_fight_1:594",
+        "felina_fight_1:598",
+        "felina_fight_1:1066",
+        "felina_fight_1:1070",
+        "felina_fight_1:1814",
+        "felina_fight_0_staging:387",
+        "felina_fight_0_staging:505",
+        "felina_fight_0_staging:553",
+        "felina_cabin_strange:149",
+        "felina_cabin_strange:194",
+        "felina_cabin_strange:250",
+        "felina_cabin_strange:312",
+        "felina_slain:134",
+        "felina_slain:180",
+        "felina_slain:203"
+      ],
+      "stop": "credits",
+      "facts": {
+        "felina_round": 5,
+        "felina_violence_counter": 0,
+        "felina_fight_effective_resistance": -1,
+        "final_offer": false,
+        "final_ending": "slay_whoops",
+        "blade_held": true,
+        "stranger_felina_blade_thrown": false,
+        "first_mound": "stranger",
+        "second_mound": "damsel",
+        "third_mound": "beast",
+        "fourth_mound": "adversary",
+        "fifth_mound": "tower",
+        "first_princess": "stranger",
+        "mirror_n_cruel_count": 2
+      },
+      "grants": [
+        "tower_13",
+        "adversary_20",
+        "beast_17",
+        "damsel_20",
+        "zfinale_2",
+        "ACH_STRANGE_END",
+        "zfinale_11",
+        "zfinale_14",
+        "zfinale_15",
+        "ACH_END_SLAY_ALT"
+      ]
+    },
+    "fates-reply": {
+      "choices": [
+        "felina_start:95",
+        "felina_start:169",
+        "felina_fight_1:3327",
+        "felina_fight_1:3506",
+        "felina_fight_1:594",
+        "felina_fight_1:598",
+        "felina_fight_1:1066",
+        "felina_fight_1:1070",
+        "felina_fight_1:1814",
+        "felina_fight_1:3727",
+        "felina_fight_1:3731",
+        "felina_fight_0_staging:391"
+      ],
+      "stop": "felina_fight_0_staging:453",
+      "facts": {
+        "felina_round": 6,
+        "felina_violence_counter": 0,
+        "felina_fight_effective_resistance": 2,
+        "final_offer": false,
+        "final_ending": "",
+        "blade_held": false,
+        "stranger_felina_blade_thrown": false,
+        "first_mound": "witch",
+        "second_mound": "damsel",
+        "third_mound": "beast",
+        "fourth_mound": "adversary",
+        "fifth_mound": "tower",
+        "first_princess": "gentle",
+        "mirror_n_cruel_count": 0,
+        "mirror_fates_worse_than_death": true,
+        "felina_stated_goal": "slay"
+      },
+      "grants": [
+        "tower_13",
+        "adversary_20",
+        "beast_17",
+        "damsel_20",
+        "witch_20",
+        "zfinale_2"
+      ]
+    }
+  },
+  "leaves": [
+    {
+      "chapter": "adversary",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2125",
+        "script:2139",
+        "basement_1_knife:55",
+        "basement_1_knife:147",
+        "basement_1_knife:187",
+        "basement_1_knife:370",
+        "basement_1_knife:660",
+        "adversary_1_start:247",
+        "script:1745",
+        "script:1840"
+      ]
+    },
+    {
+      "chapter": "tower",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2125",
+        "script:2139",
+        "basement_1_knife:55",
+        "basement_1_knife:147",
+        "basement_1_knife:187",
+        "basement_1_knife:370",
+        "basement_1_knife:603",
+        "tower_1_start:238",
+        "script:1745",
+        "script:1840"
+      ]
+    },
+    {
+      "chapter": "spectre",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2125",
+        "script:2139",
+        "basement_1_knife:55",
+        "basement_1_knife:159",
+        "basement_1_knife:370",
+        "basement_1_knife:845",
+        "basement_1_knife:1029",
+        "basement_1_knife:1074",
+        "basement_1_knife:1121",
+        "basement_1_knife:1283",
+        "spectre_1_start:224",
+        "script:1745",
+        "script:1840"
+      ]
+    },
+    {
+      "chapter": "nightmare",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2139",
+        "basement_1_empty:64",
+        "basement_1_empty:119",
+        "basement_1_empty:535",
+        "basement_1_empty:489",
+        "basement_1_empty:520",
+        "basement_1_empty:1604",
+        "nightmare_1_start:238",
+        "script:1745",
+        "script:1840"
+      ]
+    },
+    {
+      "chapter": "razor",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2125",
+        "script:2139",
+        "basement_1_knife:55",
+        "basement_1_knife:159",
+        "basement_1_knife:370",
+        "basement_1_knife:849",
+        "basement_1_knife:891",
+        "razor_1_start:240",
+        "script:1745",
+        "script:1840"
+      ]
+    },
+    {
+      "chapter": "beast",
+      "choices": [
+        "script:1625",
+        "script:2074",
+        "script:2139",
+        "basement_1_empty:64",
+        "basement_1_empty:605",
+        "basement_1_empty:668",
+        "basement_1_empty:726",
+        "basement_1_empty:1229",
+        "basement_1_empty:1306",
+        "basement_1_empty:1322",
+        "beast_1_start:210",
+        "script:1745",
+        "script:1840"
+      ]
+    }
+  ],
+  "firstFlee": [
+    "caught:154"
+  ],
+  "lastFlee": [
+    "caught:257",
+    "caught:261"
+  ],
+  "stagePaths": {
+    "E1": {
+      "entry": "mirror_start",
+      "event": "felina_start",
+      "positions": [
+        "uplAi_6BnFyDIHyGt-ubi",
+        "1mb2xLQv9RUHf5-eAHXtM",
+        "jEereQzksX5KSMlyjdQpA",
+        "XcVXpi-Ogh4jYvffgM3vz",
+        "4K2O3o5YlwrzChpflBZca"
+      ]
+    },
+    "E2": {
+      "entry": "mirror_start",
+      "event": "start",
+      "positions": [
+        "uplAi_6BnFyDIHyGt-ubi",
+        "pDjelCuWGnRvpRCGhuHlC",
+        "z1wglYSb_qnkYlp4o2dAX"
+      ]
+    },
+    "E3": {
+      "entry": "mirror_start",
+      "event": "quiet_1_start",
+      "positions": [
+        "uplAi_6BnFyDIHyGt-ubi",
+        "4VGAduNnxTVbGSE_exdbL"
+      ]
+    },
+    "E4": {
+      "entry": "caught_start",
+      "event": "credits",
+      "positions": [
+        "uplAi_6BnFyDIHyGt-ubi",
+        "fD8vEYnEM-XHCI3Da-7fm",
+        "0qzYdAK39oTaoJSc4os57"
+      ]
+    },
+    "E5": {
+      "entry": "caught_start",
+      "event": "start",
+      "positions": [
+        "JfnHNZEUWQCYGcETXsjPZ",
+        "z1wglYSb_qnkYlp4o2dAX"
+      ]
+    },
+    "E6": {
+      "entry": "caught_start",
+      "event": "credits",
+      "positions": [
+        "JfnHNZEUWQCYGcETXsjPZ",
+        "uQ01sR-a-GwI5XLB22ySi",
+        "0qzYdAK39oTaoJSc4os57"
+      ]
+    }
+  },
+  "finales": {
+    "IJ2cpk5HXroXHIAxYBnVB": "liberation",
+    "TJczV7jPvPzRe_I3U3Aqg": "leave",
+    "wbgAc_P7L_NXw4mD3Skm3": "loop",
+    "ZwV-lBF1LQsmS8u7TJ_c0": "slay",
+    "5o_ZJMDnkV9N7BUcbiW99": "slay_whoops",
+    "gaWaRjjCQSN_YlLjAXwd6": "annihilation"
+  }
+}

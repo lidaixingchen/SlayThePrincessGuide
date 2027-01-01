@@ -437,6 +437,30 @@ test('从地图直接打开每个选项标注，在适用的周目中点击一�
   }
 })
 
+test('已遇灰公主时，地图袭击后回到初遇位置，关闭重试且保留原周目记录', async () => {
+  const tracking = await import('../src/map/tracking.ts')
+  const { record, startRun } = await import('../src/domain/planner.ts')
+  const saved = state.run.value
+  state.closeTrace()
+  state.level(4)
+  try {
+    await setRun(record(startRun(), 'grey-burn', 'damsel'))
+    const revision = store.runRevision.value
+    inspect(326)
+    const attack = tracking.exits.value.find((exit) => exit.option === 456)
+    assert.equal(attack.history.kind, 'menu')
+    tracking.enterBranch(attack)
+    assert.equal(view.focus, 326)
+    assert.deepEqual(view.mapReading.resumed.stops, ['prisoner_1_encounter:8'])
+    assert.equal(tracking.currentConditions.value.prisonerCanSlayAttempt, false)
+    assert.ok(!tracking.exits.value.some((exit) => exit.option === 456))
+    assert.ok(tracking.exits.value.some((exit) => exit.option === 329))
+    assert.equal(store.runRevision.value, revision)
+  } finally {
+    await setRun(saved)
+  }
+})
+
 test('亡灵的离开卡片一次进入是否离开的分岔，沿用梦魇入口', async () => {
   const tracking = await import('../src/map/tracking.ts')
   state.closeTrace()

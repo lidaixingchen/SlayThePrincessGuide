@@ -1,8 +1,11 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chapter, variants } from '../src/domain/catalog.ts'
-import { applyPathRule, checkRequirement } from '../src/domain/map-path.ts'
+import { encounterInputs, phaseFor } from '../src/domain/route-operations.ts'
+import { runMapConditions, startRun } from '../src/domain/planner.ts'
+import { routeDependencies, traceStates, stepState, routeStateKey } from './route-dependencies.mjs'
 import { stablePosition } from '../src/domain/map-positions.ts'
+import { branchOperations, operationsAt } from '../src/domain/route-bindings.ts'
 import {
   captions,
   mapLinksFrom,
@@ -14,7 +17,7 @@ import {
 } from '../src/domain/navigation.ts'
 import { branchTrail, comparisonLocations, forkChoices } from '../src/map/inspector.ts'
 import links from './route-links.json' with { type: 'json' }
-import scenarios from './route-scenarios.json' with { type: 'json' }
+import pathRules from '../src/data/map-path-rules.json' with { type: 'json' }
 
 const levels = [1, 2, 3, 4]
 const full = levels.at(-1)
@@ -48,62 +51,72 @@ function scriptEntries(point) {
   return [...labels]
 }
 
-// 反向传播仍会影响后续分岔的条件。途中被覆盖的值无需带入下一轮遍历。
-function neededConditions(observed = Object.keys(scenarios.menuConditions)) {
-  const needs = new Map([...graph.keys()].map((point) => [point, new Set()]))
-  for (const point of forks) {
-    for (const name of observed) needs.get(point).add(name)
-  }
-  let changed
-  do {
-    changed = false
-    for (const [source, edges] of graph) {
-      const names = needs.get(source)
-      const before = names.size
-      for (const { to, rule } of edges) {
-        for (const { name } of rule?.requires ?? []) names.add(name)
-        for (const name of needs.get(to) ?? []) if (rule?.set?.[name] === undefined) names.add(name)
-      }
-      if (names.size !== before) changed = true
+function readsAt(point) {
+  const fields = new Set()
+  function read(test) {
+    if (!test || typeof test !== 'object') return
+    if (test.name) fields.add(test.name)
+    if (test.left) {
+      fields.add(test.left)
+      fields.add(test.above)
     }
-  } while (changed)
-  return needs
+    if (test.not) read(test.not)
+    for (const term of test.all ?? test.any ?? []) read(term)
+  }
+  for (const link of mapLinksFrom(point)) {
+    for (const operation of branchOperations(stablePosition(link.option), stablePosition(point))) {
+      read(operation.locate)
+      read(pathRules.transitions[operation.id].when)
+      for (const field of encounterInputs(operation.id)) fields.add(field)
+    }
+  }
+  return fields
+}
+
+const needs = routeDependencies(graph, new Map(sources.map((point) => [point, readsAt(point)])))
+const starts = new Map()
+for (const point of sources) {
+  const id = stablePosition(point)
+  const chapter = chapterEntry(id)
+  const labels = chapter ? [chapter] : links.stages[id]
+  if (labels) starts.set(point, labels)
+}
+
+function routeIdentity(point, previous) {
+  const id = stablePosition(point)
+  const before = previous?.identity
+  const start = starts.get(point)
+  const history = start?.includes('start')
+    ? !before
+      ? 'opening'
+      : before.entry?.includes('mirror_start')
+        ? 'delivery'
+        : 'empty'
+    : before?.history
+  const actions = operationsAt(id).filter((action) => action.role !== 'guide')
+  const ordered = actions.filter((action) => action.order > 1)
+  const first = actions.filter((action) => !action.order || action.order === 1)
+  return {
+    history,
+    origin: start ? before?.entry : before?.origin,
+    entry: start ?? before?.entry,
+    phase: phaseFor(vertices[point].key),
+    last: first.length ? first.map((a) => a.id) : before?.last,
+    pending: ordered.length ? ordered.map((a) => a.id) : undefined,
+  }
 }
 
 function routeStates() {
-  const needs = neededConditions()
-  const queue = []
-  const visited = new Set()
-  const reached = new Set()
   const roots = new Set(entries.map((route) => route.nodes[0]))
   const standalone = sources.filter((p) => !incoming.has(p) && !roots.has(p))
-  function add(point, input, previous, unconfirmed) {
-    const conditions = Object.fromEntries(
-      Object.entries(input)
-        .filter(([name]) => needs.get(point)?.has(name))
-        .sort(),
-    )
-    const id = JSON.stringify([point, conditions, unconfirmed])
-    if (visited.has(id)) return
-    visited.add(id)
-    queue.push({ point, conditions, previous, unconfirmed })
+  function enter(state) {
+    if (!starts.get(state.point)?.includes('start')) return state
+    if (state.identity.history === 'opening') return { ...state, conditions: runMapConditions(startRun()) }
+    if (state.identity.history === 'delivery')
+      return { ...state, conditions: { deliveryMinimum: 1, canAttemptFlee: true } }
+    return { ...state, conditions: { canAttemptFlee: true } }
   }
-  for (const point of roots) add(point, {}, undefined, false)
-  for (const point of standalone) add(point, {}, undefined, true)
-  for (const state of queue) {
-    for (const edge of graph.get(state.point) ?? []) {
-      const checks = edge.rule?.requires?.map((rule) => checkRequirement(state.conditions, rule)) ?? []
-      if (checks.includes('conflict')) continue
-      reached.add(edge)
-      add(
-        edge.to,
-        applyPathRule(state.conditions, edge.rule),
-        state,
-        state.unconfirmed || checks.includes('unknown'),
-      )
-    }
-  }
-  return { states: Map.groupBy(queue, (row) => row.point), standalone, reached }
+  return traceStates(graph, needs, roots, standalone, routeIdentity, enter)
 }
 
 function walkTo(state) {
@@ -120,10 +133,12 @@ export function* mapChoicePaths() {
 }
 
 function viewAt(state) {
-  const { point, conditions } = state
+  const { point } = state
+  const conditions = { ...state.conditions, ...state.assumptions }
   const route = entries.find((entry) => entry.key === vertices[point].key)
   return {
     ...route,
+    clue: true,
     target: point,
     nodes: [point],
     visits: [{ point, conditions, next: 0 }],
@@ -144,49 +159,81 @@ function atPoint(point) {
 // 每次进章保留会影响本章选择的条件。章内只截断当前来路中重复的状态，汇合后仍分别走完全程。
 export function chapterTrails() {
   const { states } = routeStates()
-  const needs = neededConditions([])
-  const stages = new Map()
-  for (const point of sources) {
-    const id = stablePosition(point)
-    const chapter = chapterEntry(id)
-    const labels = chapter ? [chapter] : links.stages[id]
-    if (labels) stages.set(point, labels)
-  }
   const trails = []
-  function walk(trail, point, conditions, visited) {
-    const key = JSON.stringify([point, Object.entries(conditions).sort()])
+
+  function walk(trail, state, visited) {
+    const { point, conditions } = state
+    const key = routeStateKey(state, needs)
     const cycle = visited.has(key)
-    const stop = trail.path.length ? stages.get(point) : undefined
-    const exits = cycle || stop ? [] : routeExits(viewAt({ point, conditions }), 0, full)
+    const stop = trail.path.length ? starts.get(point) : undefined
+    const exits = cycle || stop ? [] : routeExits(viewAt(state), 0, full)
     if (!exits.length) {
       trails.push({ ...trail, end: point, conditions, stop, cycle })
       return
     }
     visited.add(key)
-    const fork = mapLinksFrom(point).length > 1
-    for (const exit of exits) {
-      const { option, via, destination, outcome } = exit
-      const unknown = exit.conditions.filter((item) => item.status === 'unknown').map((item) => item.name)
+    const links = mapLinksFrom(point)
+    for (const { option, via, destination, segments, conditions: checks, history } of exits) {
+      if (!segments.length) continue
+      let cursor = state
+      for (const segment of segments) {
+        cursor = stepState(cursor, segment)
+        if (!cursor) break
+        if (via.includes(segment.to)) {
+          const repetitions = via.filter((step) => step === segment.to).length
+          if (repetitions > 1) {
+            const repeats = graph
+              .get(segment.to)
+              .filter((edge) => edge.to === segment.to && edge.rule?.count)
+            if (repeats.length !== 1)
+              throw new Error('重复操作缺少唯一计数规则 ' + stablePosition(segment.to))
+            for (let count = 1; count < repetitions && cursor; count++)
+              cursor = stepState(cursor, repeats[0])
+          }
+        }
+        if (!cursor) break
+      }
+      if (!cursor) continue
+      const unknown = checks.filter((item) => item.status === 'unknown').map((item) => item.name)
       const next = {
         ...trail,
         path: [...trail.path, ...via, destination],
-        forks: fork ? [...trail.forks, [point, option]] : trail.forks,
+        forks: links.length > 1 ? [...trail.forks, [point, option]] : trail.forks,
         unknown: [...trail.unknown, ...unknown],
+        firstVisits:
+          history?.kind === 'unknown'
+            ? [...new Set([...trail.firstVisits, history.field])]
+            : trail.firstVisits,
       }
-      walk(next, destination, outcome, visited)
+      cursor.identity = routeIdentity(destination, { identity: routeIdentity(option, state) })
+      walk(next, cursor, visited)
     }
     visited.delete(key)
   }
-  for (const [start, entry] of stages) {
+  for (const [start, entry] of starts) {
     const seen = new Set()
-    for (const { conditions } of states.get(start) ?? []) {
-      const initial = Object.fromEntries(
-        Object.entries(conditions).filter(([k]) => needs.get(start)?.has(k)),
-      )
-      const key = JSON.stringify(initial)
+    for (const state of states.get(start) ?? []) {
+      const key = routeStateKey(state, needs)
       if (seen.has(key)) continue
       seen.add(key)
-      walk({ start, entry, initial, path: [], forks: [], unknown: [] }, start, initial, new Set())
+      const prefix = walkTo(state).map(stablePosition)
+      walk(
+        {
+          start,
+          entry,
+          prefix,
+          identity: state.identity,
+          initial: state.conditions,
+          assumptions: state.assumptions,
+          constraints: state.constraints,
+          path: [],
+          forks: [],
+          unknown: [],
+          firstVisits: [],
+        },
+        state,
+        new Set(),
+      )
     }
   }
   return trails
@@ -289,8 +336,9 @@ export function auditForks() {
     if (!origins.length) issues.push({ kind: '分岔缺少章节入口', point })
     const options = mapLinksFrom(point).map(({ option, destination, segments }) => {
       const id = stablePosition(option)
-      const script = [links.operations[id] ?? []].flat()
-      const scene = [links.scenes[id] ?? []].flat()
+      const actions = branchOperations(id, stablePosition(point))
+      const script = actions.map((operation) => operation.options[0])
+      const scene = [...(links.checkpoints[id] ?? []), ...(links.scenes[id] ?? [])]
       const rules = [...new Set(segments.flatMap(({ rule }) => (rule ? [rule.ref] : [])))]
       if (!script.length && !scene.length && !rules.length)
         issues.push({ kind: '缺少脚本出处', point, option })
@@ -301,6 +349,11 @@ export function auditForks() {
         destination,
         arrows: [...new Set(segments.map((edge) => edge.arrow).filter((id) => id >= 0))],
         script,
+        operations: operationsAt(id)
+          .filter(
+            (action) => action.role === 'guide' || action.role === 'follow' || actions.includes(action),
+          )
+          .map((action) => action.id),
         scene,
         rules,
         reached: false,
@@ -311,6 +364,10 @@ export function auditForks() {
     const optionsByPoint = new Map(options.map((item) => [item.point, item]))
     const contexts = visits.map((state) => ({
       conditions: state.conditions,
+      identity: state.identity,
+      prefix: walkTo(state).map(stablePosition),
+      assumptions: state.assumptions,
+      constraints: state.constraints,
       unconfirmed: state.unconfirmed,
       options: auditState(state, issues, displays, optionsByPoint),
     }))

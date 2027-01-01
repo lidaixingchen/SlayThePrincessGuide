@@ -16,6 +16,7 @@ import {
 import type { WalkActionRecord, WalkConditions, WalkMenuStart, WalkRoute } from './walk-actions.ts'
 import { walkContextKey, walkSource } from './walk-progress.ts'
 import type { WalkContext, WalkNote, WalkSource } from './walk-progress.ts'
+import { restoreScriptWalk, scriptWalkKey, validAnchor } from './route-session.ts'
 
 export type LoadWalkChoices = (key: string) => ChoiceLookup | Promise<ChoiceLookup>
 type WalkKey = [
@@ -50,16 +51,32 @@ function verifiedAnchor(route: WalkRoute, index: number, anchor: WalkMenuStart):
   }
 }
 
-function replay(route: WalkRoute, incoming: WalkNote): WalkNote | undefined {
+function replay(route: WalkRoute, incoming: WalkNote): WalkNote | number | undefined {
   const index: number = route.steps.findIndex((step: Step): boolean => step.id === incoming.start.stepId)
   if (index < 0 || (incoming.start.kind === 'route' && index !== 0)) return
   const revision: number = incoming.revision
+  const at: WalkNote['start']['at'] = incoming.start.at
+  if (at && (!validAnchor(at) || at.opening || incoming.start.facts)) return
+  const first: WalkActionRecord | undefined = incoming.history.find(
+    (row: WalkActionRecord): boolean => !!row.transition,
+  )
+  if (
+    first &&
+    (!at ||
+      at.menu !== first.transition?.menu ||
+      at.origin !== first.transition.origin ||
+      at.phase !== first.transition.phase ||
+      at.position !== first.transition.from)
+  )
+    return incoming.history.indexOf(first)
   const requested: WalkMenuStart | undefined = incoming.start.anchor
   const anchor: WalkMenuStart | undefined = requested && verifiedAnchor(route, index, requested)
   if (requested && !anchor) return
   const start: WalkNote['start'] = {
     stepId: incoming.start.stepId,
     kind: incoming.start.kind,
+    ...(at && { at }),
+    ...(incoming.start.facts && { facts: incoming.start.facts }),
     ...(anchor && { anchor }),
   }
   let live: WalkNote = { revision, start, cursor: start.stepId, history: [] }
@@ -74,10 +91,11 @@ function replay(route: WalkRoute, incoming: WalkNote): WalkNote | undefined {
       confirmed.nextStepId !== entry.nextStepId ||
       !conditionsMatch(confirmed.after, entry.after)
     )
-      return
+      return live.history.length
     live = next
   }
   if (live.cursor === incoming.cursor) return live
+  return live.history.length
 }
 
 function visibleAt(route: SharedRoute, tier: Tier): boolean {
@@ -94,6 +112,11 @@ export async function validateBackupWalk(
   incoming: WalkNote,
   load?: LoadWalkChoices,
 ): Promise<WalkNote> {
+  if (identifier === scriptWalkKey || incoming.start.kind === 'script') {
+    if (identifier !== scriptWalkKey || incoming.start.kind !== 'script') throw new Error('steps')
+    restoreScriptWalk(incoming)
+    return incoming
+  }
   const [key, origin, kind, id, action, branch]: WalkKey = JSON.parse(identifier)
   const destination: Destination = {
     kind: kind ?? 'route',
@@ -113,6 +136,7 @@ export async function validateBackupWalk(
   if (!route || route.key !== key || route.origin !== origin || walkContextKey(context) !== identifier)
     throw new Error('steps')
   const seen: Set<string> = new Set()
+  let matched: number | undefined
   for (const tier of tiers) {
     if (!visibleAt(route, tier)) continue
     const steps: Step[] = sharedSteps(route, tier)
@@ -134,13 +158,14 @@ export async function validateBackupWalk(
           )
         : [],
     )
-    const verified: WalkNote | undefined = replay(
+    const verified: WalkNote | number | undefined = replay(
       createWalkRoute(context, steps, (source: WalkSource): ChoiceLookup | undefined =>
         catalogs.get(source.key),
       ),
       incoming,
     )
-    if (verified) return verified
+    if (typeof verified === 'number') matched = Math.max(matched ?? 0, verified)
+    else if (verified) return verified
   }
-  throw new Error('steps')
+  throw new Error('steps', { cause: matched })
 }

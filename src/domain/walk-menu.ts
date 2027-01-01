@@ -27,8 +27,19 @@ export type { BladeState, MenuGroup, MenuItem, MenuPlan } from './menu-spec.ts'
 const towerAttacks: readonly string[] = ['tower_1_convo:643', 'tower_1_convo:735', 'tower_1_convo:901']
 const denChase: readonly string[] = [
   'beast_1_encounter:755',
+  'beast_1_encounter:591',
+  'beast_1_encounter:665',
   'beast_1_encounter:811',
+  'beast_1_encounter:674',
   'beast_1_encounter:898',
+]
+const beastWoods: readonly string[] = ['beast_1_start:207', 'beast_1_start:252']
+const beastBlade: string = 'beast_1_start:416'
+const beastBasement: string = 'beast_1_start:427'
+const beastDodge: readonly string[] = [
+  'beast_1_encounter:60',
+  'beast_1_encounter:647',
+  'beast_1_encounter:656',
 ]
 const denCounter: string = 'beast_1_encounter:777'
 const denWoods: readonly string[] = ['beast_2:186', 'beast_2:189']
@@ -36,6 +47,8 @@ const denBlade: string = 'beast_2:345'
 const denMirror: string = 'beast_2:363'
 const denWipe: string = 'beast_2:405'
 const denEncounter: readonly string[] = ['beast_2:540', 'beast_2:543']
+const lureOpening: readonly string[] = ['beast_2:189', 'beast_2:281']
+const lureChase: readonly string[] = [denMirror, denWipe, 'beast_2:496', 'beast_2:543']
 
 const needleFree: readonly string[] = [
   'adversary_1_shared:128',
@@ -107,6 +120,15 @@ const rules: readonly MenuRule[] = [
     help: towerHelp,
   },
 
+  {
+    picks: [...beastWoods, beastBasement, ...beastDodge],
+    required: [beastBlade],
+    groups: [
+      { kind: 'sequence', options: beastWoods },
+      ...bladeGroups(beastBlade, beastBasement),
+      { kind: 'sequence', options: beastDodge },
+    ],
+  },
   {
     picks: denChase,
     required: [denCounter],
@@ -279,10 +301,6 @@ const rulesByAlternatives: Map<string, readonly MenuGroupSpec[]> = new Map(
     ]),
 )
 const referencePicksTitle: Pair = ['可对照的原文', 'Game dialogue for reference']
-const happyVoiceChoices: ReadonlyMap<string, NonNullable<MenuItem['voiceAfter']>> = new Map([
-  ['damsel_1_encounter:556', 'skeptic'],
-  ['damsel_1_encounter:1389', 'opportunist'],
-])
 
 export function walkMenu(choices: ChoiceSet, context: WalkContext): MenuPlan {
   const alternatives: Map<string, Alternative> = new Map(
@@ -319,9 +337,8 @@ export function walkMenu(choices: ChoiceSet, context: WalkContext): MenuPlan {
             repeat: item.repeat,
             bladeAfter: item.bladeAfter,
             bladeBefore: item.bladeBefore,
-            hospitalityAfter: item.hospitalityAfter,
             hospitalityBefore: item.hospitalityBefore,
-            voiceAfter: item.voiceAfter ?? happyVoiceChoices.get(item.id),
+            voiceAfter: item.voiceAfter,
             voiceBefore: item.voiceBefore,
             voiceUnknown: item.voiceUnknown,
             requiresOption: item.requiresOption,
@@ -362,6 +379,14 @@ export function walkMenu(choices: ChoiceSet, context: WalkContext): MenuPlan {
   const picksKey: string = menuKey(choices.pickIds)
 
   const query: MenuQuery = { context, choices, picksKey, labels, alternatives, resolve }
+  if (picksKey === menuKey([...lureOpening, ...lureChase]) && labels.has(denBlade)) {
+    const armed: boolean = context.track?.id === 'den_8' || context.track?.id === 'ACH_DEN_COUP'
+    return resolve(
+      [{ kind: 'sequence', options: [...lureOpening, ...(armed ? [denBlade] : []), ...lureChase] }],
+      undefined,
+      [denBlade],
+    )
+  }
   const path: MenuPlan | undefined =
     razorMenu(query) ?? prisonerMenu(query) ?? spectreMenu(query) ?? branchMenu(query)
   if (path) return path
