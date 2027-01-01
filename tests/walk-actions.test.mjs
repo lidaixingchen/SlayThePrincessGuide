@@ -10,9 +10,13 @@ import {
   confirmWalkAction,
   copyWalkPrefix,
 } from '../src/domain/walk-actions.ts'
-import { readWalkProgress, startWalkAt, parseWalkNotes } from '../src/domain/walk-progress.ts'
+import {
+  readWalkProgress,
+  startWalkAt,
+  parseWalkNotes,
+  walkContextKey,
+} from '../src/domain/walk-progress.ts'
 import { validateBackupWalk } from '../src/domain/walk-backup.ts'
-import { walkContextKey } from '../src/domain/walk-progress.ts'
 
 const lookup = indexChoices(data)
 const context = { key: START, origin: '', track: null }
@@ -449,7 +453,7 @@ test('从实际出现的未款待火炬选项进入晚餐，同一句在款待�
   }
 })
 
-test('从款待或已开局接续时，声音未知先核对，已知怀疑时不会给出获胜操作', () => {
+test('从款待或已开局接续时先核对声音，重载后仍按已知声音提供操作', async () => {
   const context = { key: 'happy', origin: 'damsel', track: { kind: 'achievement', id: 'ACH_HAPPY_GAMES' } }
   const steps = sharedSteps({
     ...context,
@@ -457,6 +461,7 @@ test('从款待或已开局接续时，声音未知先核对，已知怀疑时�
     targetId: context.track.id,
   })
   const route = createWalkRoute(context, steps, () => lookup)
+  const key = walkContextKey(context)
   const award = 'event:ACH_HAPPY_GAMES'
   const afterDinner = startWalkAt(undefined, steps, steps.length - 1, {
     menu: 'happily_ever_after:498',
@@ -481,13 +486,11 @@ test('从款待或已开局接续时，声音未知先核对，已知怀疑时�
       const recorded = confirmWalkAction(route, note, verify)
       assert.equal(recorded.cursor, note.cursor)
       assert.equal(recorded.history.at(-1).after.voice, voice)
+      const saved = parseWalkNotes(JSON.parse(JSON.stringify({ [key]: recorded })))[key]
+      const restored = await validateBackupWalk(key, saved, () => lookup)
       assert.deepEqual(
-        currentWalkActions(route, recorded).map(({ option }) => option),
+        currentWalkActions(route, restored).map(({ option }) => option),
         voice === 'opportunist' ? [award] : [],
-      )
-      assert.deepEqual(
-        currentWalkActions(route, parseWalkNotes({ saved: recorded }).saved),
-        currentWalkActions(route, recorded),
       )
     }
   }

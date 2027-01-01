@@ -100,7 +100,15 @@ export const walkLabels = {
   ],
   browsing: ['正在预览', 'Preview'],
   previewOnly: ['预览不会更改跟随进度。', 'Previewing keeps your place.'],
+  followingElsewhere: [
+    '正在查阅本章，仍在跟随「{target}」。',
+    'Viewing this chapter. Still following “{target}”.',
+  ],
   sharedMenu: ['链接中的菜单', 'Shared menu'],
+  sharedMenuMissing: [
+    '分享链接中的菜单已失效，可从这一步开头继续。',
+    'The shared menu is unavailable. You can continue from the start of this step.',
+  ],
   followMenu: ['从这个菜单跟随', 'Follow from this menu'],
   route: ['普通路线', 'Chapter route'],
   cabinArrival: ['抵达小屋', 'Reach the cabin'],

@@ -5,7 +5,8 @@ import type { EventEntry, EventQuery } from './map-events.ts'
 import { originAt, routeExits, visible, vertices } from './navigation.ts'
 import type { MapExit, MapRouteResult, MapStepLocation } from './navigation.ts'
 import type { ReadingMode } from './reading.ts'
-import type { WalkActionIdentity, WalkActionRecord, WalkRoute } from './walk-actions.ts'
+import { resolvedWalkActions } from './walk-actions.ts'
+import type { WalkAction, WalkActionIdentity, WalkActionRecord, WalkRoute } from './walk-actions.ts'
 import { walkState, guideAnchor } from './walk-transitions.ts'
 import type { WalkState } from './walk-transitions.ts'
 import { menuOperations } from './route-bindings.ts'
@@ -23,7 +24,7 @@ const gameEvents: readonly string[] = conditionalMenus.gameNight.goals
 export function walkMenus(
   route: WalkRoute,
   note: WalkNote | undefined,
-  actions: readonly WalkActionIdentity[],
+  actions: readonly WalkAction[],
   level: Tier,
 ): RouteContext[] {
   const state: WalkState = walkState(route, note)
@@ -40,16 +41,21 @@ export function walkMenus(
         position: state.position,
         origin: current.origin,
         facts: state.facts,
+        constraints: state.constraints,
         phase: phaseFor(current.origin),
         occurrence: 1,
       }
       if (readableActions(context, level).length) menus.set(state.menu, context)
     }
   }
-  for (const action of actions) {
+  for (const action of resolvedWalkActions(actions)) {
     const move: WalkActionIdentity['transition'] = action.transition
     if (!move || menus.has(move.menu)) continue
-    const context: RouteContext = { ...guideAnchor(move, state.facts, action.before), occurrence: 1 }
+    const context: RouteContext = {
+      ...guideAnchor(move, state.facts, action.before),
+      constraints: state.constraints,
+      occurrence: 1,
+    }
     if (readableActions(context, level).length) menus.set(move.menu, context)
   }
   return [...menus.values()]

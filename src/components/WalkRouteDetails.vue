@@ -18,7 +18,7 @@ import type { WalkContext, WalkNote } from '../domain/walk-progress.ts'
 import { readableRoutePoint } from '../map/access.ts'
 import { branchQuery } from '../map/collection.ts'
 import { reading } from '../reading.ts'
-import { bi, goalLabel, prefs, preview, runConditions } from '../state.ts'
+import { bi, chapterConditions, goalLabel, prefs, preview } from '../state.ts'
 import type { Target } from '../state.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
 import CollectionIcon from './CollectionIcon.vue'
@@ -48,7 +48,7 @@ const location: ComputedRef<StepLocation | undefined> = computed((): StepLocatio
   const base: MapRouteResult = confirmedMapRoute(
     mapRoute(key, origin, undefined, track?.id, {
       action: track?.action,
-      conditions: runConditions.value,
+      conditions: chapterConditions(key),
     }),
     props.note,
   )
@@ -80,7 +80,7 @@ const location: ComputedRef<StepLocation | undefined> = computed((): StepLocatio
 
 function itemsAt(point: number, exit?: MapExit): WalkEventRow[] {
   return routeStepEvents({
-    ...branchQuery(exit?.outcome ?? runConditions.value),
+    ...branchQuery(exit?.outcome ?? chapterConditions(props.context.key)),
     context: props.context,
     point,
     mode: reading.mode,

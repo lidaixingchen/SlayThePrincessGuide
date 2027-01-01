@@ -48,14 +48,27 @@ async function snapshot(page) {
   return { ...progress, walks }
 }
 
-async function open(viewport) {
-  const page = await browser.newPage({ viewport, locale: 'zh-CN', reducedMotion: 'reduce' })
+function observe(page) {
   page.setDefaultTimeout(18000)
   page.on('pageerror', (error) => errors.push(error.message))
+  return page
+}
+
+function contextOptions(viewport) {
+  return { viewport, locale: 'zh-CN', reducedMotion: 'reduce' }
+}
+
+async function open(viewport, mode = 'full', context) {
+  const page = observe(context ? await context.newPage() : await browser.newPage(contextOptions(viewport)))
   await page.goto(entry, { waitUntil: 'commit' })
-  await page.locator('[data-welcome] [data-reading-mode="full"]').click()
+  await page.locator(`[data-welcome] [data-reading-mode="${mode}"]`).click()
   await page.locator('[data-page="guide"]').click()
   return page
+}
+
+async function openShare(page, location) {
+  const url = new URL(shareURL({ origin: '', page: 'guide', lang: 'zh', ...location }))
+  await page.goto(entry + url.hash, { waitUntil: 'commit' })
 }
 
 async function guideStart(page) {
@@ -324,14 +337,18 @@ async function chapterSections() {
 }
 
 async function denMenus(armed) {
-  const page = await open(desktop)
+  const context = await browser.newContext(contextOptions(desktop))
+  const page = await open(desktop, 'full', context)
   const reader = await open(desktop)
   const menu = 'beast_2:405'
   const option = (id) => page.locator('[data-walk-option="' + id + '"]')
   try {
     await chooseChapter(page, 'den')
     await page.locator('[data-walk-here]').click()
-    for (const id of ['beast_2:189', 'beast_2:281']) await option(id).click()
+    await option('beast_2:189').click()
+    await option('beast_2:281').waitFor()
+    assert.equal(await page.locator('[data-walk-outcome]').count(), 0)
+    await option('beast_2:281').click()
     if (armed) await option('beast_2:345').click()
     await option('beast_2:363').click()
     await option(menu).waitFor()
@@ -380,11 +397,47 @@ async function denMenus(armed) {
     await reader.locator('[data-walk-here]').click()
     await reader.locator('[data-walk-option="' + menu + '"]').waitFor()
     assert.deepEqual(await snapshot(page), original)
+    if (new URL(entry).origin !== 'null') {
+      const tab = observe(await context.newPage())
+      try {
+        const nextMenu = 'beast_2:496'
+        await openShare(tab, {
+          kind: 'route',
+          id: 'den',
+          origin: 'beast',
+          stepId: 'den-descend',
+          section: 'chapter',
+          menu: nextMenu,
+        })
+        await tab.locator(`[data-shared-menu="${nextMenu}"]`).waitFor()
+        assert.equal(await tab.locator('[data-walk-option]').count(), 0)
+        assert.deepEqual(await snapshot(tab), original)
+        assert.deepEqual(await snapshot(page), original)
+        await tab.locator('[data-walk-here]').click()
+        await tab.locator(`[data-walk-option="${nextMenu}"]`).waitFor()
+        const resumed = await snapshot(tab)
+        assert.equal(resumed.walks.length, original.walks.length + 1)
+        assert.deepEqual(
+          resumed.walks.filter((row) => original.walks.some((saved) => saved.key === row.key)),
+          original.walks,
+        )
+        assert.deepEqual(resumed.progress, original.progress)
+        assert.deepEqual(resumed.run, original.run)
+        assert.deepEqual(await snapshot(page), resumed)
+        await option(menu).waitFor()
+      } finally {
+        await tab.close()
+      }
+    }
+
     await page.goto(entry + url.hash, { waitUntil: 'commit' })
     await page.locator('[data-shared-menu="' + menu + '"]').waitFor()
     await page.locator('[data-walk-here]').click()
     await option(menu).waitFor()
-    assert.deepEqual(await snapshot(page), original)
+    assert.deepEqual(
+      (await snapshot(page)).walks.filter((row) => original.walks.some((saved) => saved.key === row.key)),
+      original.walks,
+    )
     await option(menu).click()
     await option('beast_2:496').click()
     await option('beast_2:540').waitFor()
@@ -393,13 +446,133 @@ async function denMenus(armed) {
     return url.hash
   } finally {
     await reader.close()
+    await context.close()
+  }
+}
+
+async function shareMenuFallback() {
+  const page = await open(desktop)
+  try {
+    for (const menu of ['beast_2:540', 'event:missing']) {
+      await openShare(page, {
+        kind: 'route',
+        id: 'den',
+        origin: 'beast',
+        stepId: 'den-cabin-blade',
+        section: 'chapter',
+        menu,
+      })
+      const step = page.locator('.walk-current[data-step="den-cabin-blade"][data-preview="true"]')
+      await step.waitFor()
+      await step.getByRole('status').filter({ hasText: '分享链接中的菜单已失效' }).waitFor()
+      await step.getByRole('button', { name: '从这一步跟随' }).click()
+      await page.locator('.walk-current[data-step="den-cabin-blade"][data-preview="false"]').waitFor()
+      for (const choice of ['beast_2:345', 'beast_2:363'])
+        await page.locator(`[data-walk-option="${choice}"]`).waitFor()
+      if (menu === 'beast_2:540') {
+        await page.locator('[data-walk-option="beast_2:345"]').click()
+        await page.locator('[data-walk-option="beast_2:345"]').waitFor({ state: 'detached' })
+      }
+    }
+  } finally {
+    await page.close()
+  }
+}
+
+async function followConflict(action) {
+  const page = await open(desktop)
+  const memory = { kind: 'memory', id: 'happy_5' }
+  const award = { kind: 'achievement', id: 'ACH_HAPPY_GAMES' }
+  const keep = '继续此目标的记录'
+  const use = '接续刚才的走法'
+  const dialog = page.locator('dialog.follow-conflict[open]')
+  const prepare = page.locator('[data-shared-follow]')
+  try {
+    await openShare(page, { ...memory, stepId: 'damsel-free-first-princess' })
+    await page.locator('[data-walk-here]').click()
+    await page.locator('[data-walk-option="basement_1_empty:605"]').waitFor()
+    await openShare(page, award)
+    await prepare.click()
+    await page.locator('[data-walk-option="script:2139"]').click()
+    await page.locator('[data-walk-option="basement_1_empty:64"]').waitFor()
+    await openShare(page, memory)
+    await prepare.click()
+    const preview = page.locator('.walk-preview')
+    await preview.getByRole('button', { name: keep, exact: true }).waitFor()
+    const before = await snapshot(page)
+
+    if (action === 'read-chapter') {
+      await chooseChapter(page, 'adversary')
+      await page.locator('[data-following-elsewhere]').waitFor()
+      assert.match(await page.locator('[data-following-elsewhere]').innerText(), /仍在跟随/)
+      assert.deepEqual(await snapshot(page), before)
+    } else if (action === 'open-gallery') {
+      await page.locator('[data-page="gallery"]').click()
+      await page.locator('.album-page').waitFor()
+    }
+
+    await page.locator('[data-page="map"]').click()
+    await page.locator('[data-page="map"][aria-current="page"]').waitFor()
+    if (action === 'read-chapter' || action === 'open-gallery') {
+      assert.equal(await dialog.count(), 0, '离开跟随交互后清除该次冲突')
+      assert.deepEqual(await snapshot(page), before)
+    } else {
+      const keepTarget = action === 'keep-target'
+      await dialog.getByRole('button', { name: keepTarget ? keep : use, exact: true }).click()
+      await dialog.waitFor({ state: 'detached' })
+      const option = keepTarget ? 'basement_1_empty:605' : 'basement_1_empty:64'
+      await page.locator(`.inspector [data-walk-action="${option}"]`).waitFor()
+      const after = await snapshot(page)
+      if (keepTarget) assert.deepEqual(after, before)
+      else assert.equal(after.walks.length, before.walks.length + 1)
+    }
+  } finally {
+    await page.close()
+  }
+}
+
+async function companionResults() {
+  const page = await open(desktop, 'collect')
+  const stepId = 'adversary-armed-conversation'
+  try {
+    await openShare(page, { kind: 'memory', id: 'needle_18', stepId })
+    await page.locator('[data-walk-here]').click()
+    await page.locator(`.walk-current[data-step="${stepId}"][data-preview="false"]`).waitFor()
+    await page.locator('.walk-companion-entry').click()
+    const nextWindow = page.waitForEvent('popup')
+    await page.locator('.walk-companion-foot button').click()
+    const popup = observe(await nextWindow)
+    try {
+      const pinned = popup.locator(`.walk-current[data-step="${stepId}"]`)
+      const results = pinned.locator('.walk-reveal-results')
+      await results.click()
+      assert.equal(await results.getAttribute('aria-pressed'), 'true')
+      const before = await snapshot(page)
+      await page.getByRole('button', { name: '查看前章攻略', exact: true }).click()
+      await page.locator('[data-following-elsewhere]').waitFor()
+      assert.match(await page.locator('[data-following-elsewhere]').innerText(), /仍在跟随.*针眼/)
+      await page.getByRole('button', { name: '改为跟随「对手」', exact: true }).waitFor()
+      assert.deepEqual(await snapshot(page), before)
+      await page.locator('[data-page="gallery"]').click()
+      await page.locator('.album-page').waitFor()
+      await pinned.waitFor()
+      assert.equal(await results.getAttribute('aria-pressed'), 'true')
+    } finally {
+      await popup.close()
+    }
+  } finally {
     await page.close()
   }
 }
 
 try {
+  await shareMenuFallback()
   assert.equal(await denMenus(true), await denMenus(false))
-  console.log('巢穴持刀与空手两种走法的刷新、语言、菜单分享、独立接续和撤销验收通过。')
+  console.log('巢穴的菜单分享、失效回退、同源预览、独立接续和撤销验收通过。')
+  for (const action of ['read-chapter', 'open-gallery', 'keep-target', 'use-source'])
+    await followConflict(action)
+  await companionResults()
+  console.log('不同章节的跟随冲突与伴随窗口结果展开验收通过。')
   await chapterSections()
   await desktopStart()
   await mobileStart()

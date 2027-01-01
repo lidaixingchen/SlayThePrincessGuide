@@ -1,9 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { START, detailSteps } from '../src/domain/catalog.ts'
+import { START, detailSteps, variants } from '../src/domain/catalog.ts'
 import { mapRoute } from '../src/domain/navigation.ts'
 import { createWalkRoute, currentWalkActions, confirmWalkAction } from '../src/domain/walk-actions.ts'
-import { routeStepPoint } from '../src/domain/sharing.ts'
+import { routeStepPoint, sharedRoute, sharedSteps } from '../src/domain/sharing.ts'
+import { availableActions } from '../src/domain/route-operations.ts'
+import { walkReportTargets } from '../tools/walk-report.mjs'
+import {
+  parseWalkNotes,
+  previousWalkNote,
+  startWalkAt,
+  walkContextKey,
+} from '../src/domain/walk-progress.ts'
+import { beginScriptWalk, restoreScriptWalk, scriptTurns } from '../src/domain/route-session.ts'
+import { validateBackupWalk } from '../src/domain/walk-backup.ts'
 import { indexChoices } from '../src/domain/choices.ts'
 import choices from '../src/data/choices.json' with { type: 'json' }
 import {
@@ -24,6 +34,110 @@ const table = steps[1]
 const point = routeStepPoint(START, '', '', table, 1)
 const visit = confirmWalkAction(following, undefined, currentWalkActions(following)[0])
 const actions = currentWalkActions(following, visit)
+
+test('从终局镜前的多结果步骤接续到真实菜单，各个结果仍需自行选择', () => {
+  const route = createWalkRoute(
+    { key: 'zfinale', origin: '', track: null },
+    detailSteps('zfinale'),
+    () => lookup,
+  )
+  const index = route.steps.findIndex(({ id }) => id === 'zfinale-speak-at-final-mirror')
+  const note = startWalkAt(undefined, route.steps, index)
+  const actions = currentWalkActions(route, note)
+  const option = actions.find(({ option }) => option === 'mirror:395')
+  assert.ok(option?.outcomes?.length > 1)
+  const menus = walkMenus(route, note, actions, 4)
+  assert.deepEqual(
+    menus.map(({ menu }) => menu),
+    ['mirror:212'],
+  )
+  const script = beginScriptWalk(menus[0])
+  const turns = scriptTurns(restoreScriptWalk(script)).filter(
+    ({ action }) => action?.option === option.option,
+  )
+  assert.ok(turns.length > 1)
+  assert.deepEqual(script.history, [])
+})
+
+test('章节与收集走法中的多结果步骤均可从指定步骤接到真实操作', () => {
+  const routes = Object.entries(variants).flatMap(([key, entries]) =>
+    entries.map(({ origin }) => ({ key, origin, track: null, steps: detailSteps(key, origin) })),
+  )
+  for (const { key, origin, kind, id, action, category } of walkReportTargets()) {
+    if (category !== 'ordinary') continue
+    const reader = sharedRoute({ kind, id, origin, action })
+    assert.ok(reader, [key, origin, id, action].join(' · '))
+    routes.push({ key, origin, track: { kind, id, action }, steps: sharedSteps(reader) })
+  }
+  for (const { key, origin, track, steps } of routes) {
+    const route = createWalkRoute({ key, origin, track }, steps, () => lookup)
+    for (const [index, { id }] of steps.entries()) {
+      const note = startWalkAt(undefined, steps, index)
+      const choices = currentWalkActions(route, note)
+      const multiple = choices.flatMap(({ outcomes }) => outcomes ?? [])
+      if (!multiple.length) continue
+      const menus = walkMenus(route, note, choices, 4)
+      for (const { transition } of multiple) {
+        if (!transition?.operationId) continue
+        const entry = menus.find(({ menu }) => menu === transition.menu)
+        const where = [key, origin, track?.id, track?.action, id, transition.menu].join(' · ')
+        assert.ok(entry, where)
+        const { context } = restoreScriptWalk(beginScriptWalk(entry))
+        assert.ok(
+          availableActions(context).some(({ operationId }) => operationId === transition.operationId),
+          where,
+        )
+      }
+    }
+  }
+})
+
+test('陌生人观察到继续远离小屋，接续预览保留来路，重载与撤销重放原记录', async () => {
+  const route = createWalkRoute(
+    { key: 'stranger', origin: '', track: null },
+    detailSteps('stranger'),
+    () => lookup,
+  )
+  const index = route.steps.findIndex(({ id }) => id === 'stranger-walk-away')
+  let note = startWalkAt(undefined, route.steps, index)
+  for (const option of ['script:1628', 'script:1745']) {
+    note = confirmWalkAction(
+      route,
+      note,
+      currentWalkActions(route, note).find((action) => action.option === option),
+    )
+  }
+  const before = note
+  const choices = currentWalkActions(route, before).find(({ option }) => option === 'script:1840').outcomes
+  const observed = choices.find(({ observed }) => observed === 'script:1845')
+  assert.ok(choices.some(({ observed }) => observed === 'caught_start'))
+  note = confirmWalkAction(route, before, observed)
+
+  const key = walkContextKey(route.context)
+  const restored = await validateBackupWalk(
+    key,
+    parseWalkNotes(JSON.parse(JSON.stringify({ [key]: note })))[key],
+    async () => lookup,
+  )
+  for (const entry of [note, restored]) {
+    const [menu] = walkMenus(route, entry, currentWalkActions(route, entry), 4)
+    assert.equal(menu.menu, 'script:1845')
+    const turns = scriptTurns({ context: menu }).filter(({ action }) => action?.option === 'script:1862')
+    assert.deepEqual(
+      turns.map(({ result }) => result.stop.ref),
+      ['script:1928'],
+    )
+    assert.throws(() => beginScriptWalk(menu), /steps/)
+    const onward = currentWalkActions(route, entry).find(({ option }) => option === 'script:1862')
+    assert.notEqual(confirmWalkAction(route, entry, onward), entry)
+  }
+  const undone = previousWalkNote(restored)
+  assert.deepEqual(undone, before)
+  assert.deepEqual(
+    currentWalkActions(route, undone).find(({ option }) => option === 'script:1840').outcomes,
+    choices,
+  )
+})
 
 test('攻略接续先展示上一操作后的真实菜单，保留起点已确认事实', () => {
   const [crossing] = walkMenus(following, visit, actions, 4)

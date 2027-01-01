@@ -51,7 +51,7 @@ import {
   view,
   run,
   hasGameProgress,
-  runConditions,
+  chapterConditions,
   prefs,
   t,
   bi,
@@ -690,7 +690,7 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
                     <CollectionCondition
                       v-for="condition in actionRequirements(site, point)"
                       :key="condition.name"
-                      :status="checkRequirement(runConditions, condition)"
+                      :status="checkRequirement(chapterConditions(site.key), condition)"
                       :condition="condition.label"
                     />
                   </p>

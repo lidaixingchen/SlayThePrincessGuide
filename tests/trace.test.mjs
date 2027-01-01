@@ -152,6 +152,8 @@ test('从筛选后的成就经关联记忆返回，原查询与追踪保留，�
 
 test('回到跟随位置恢复镜头，小窗推进后改为定位最新步骤', async () => {
   const tracking = await import('../src/map/tracking.ts')
+  prefs.reading.mode = 'full'
+  state.level(4)
   trace(thorn)
   const context = walk.captureWalkContext()
   assert.ok(await walk.startFollowingAt(context, steps.value, 5))
@@ -174,11 +176,10 @@ test('回到跟随位置恢复镜头，小窗推进后改为定位最新步骤',
   assert.deepEqual(view.camera, remembered)
   assert.equal(view.focus, 405)
   inspect(513)
-  while (walk.getWalkProgress(context, steps.value).index === 5) {
-    const turn = await walk.loadWalkTurn(context, steps.value)
-    assert.ok(turn.actions.length)
-    assert.ok(await walk.confirmCurrentWalkAction(turn, turn.actions[0], true))
-  }
+  const turn = await walk.loadWalkTurn(context, steps.value)
+  const answer = turn.actions.find(({ option }) => option === 'witch_1_encounter:444')
+  assert.ok(answer)
+  assert.ok(await walk.confirmCurrentWalkAction(turn, answer, true))
   tracking.resumeRoute()
   assert.equal(view.focus, 403)
   assert.equal(state.mapStepId.value, 'thorn-enter-thorn')
@@ -523,6 +524,53 @@ test('追踪愤怒时改选死去再返回，仍能在当次搏斗中选择站�
     assert.equal(tracking.arrival.value.index, visit)
   }
   state.closeTrace()
+})
+
+test('跟随荒野时跨章查图保留入章前经历和本章菜单状态，指定步骤与普通阅读采用相同条件', async () => {
+  const { projectState } = await import('../src/domain/planner.ts')
+  const { knownFacts } = await import('../src/domain/route-session.ts')
+  const saved = state.run.value
+  try {
+    prefs.reading.mode = 'full'
+    state.level(4)
+    await setRun(
+      projectState({
+        current_princess: 'wild',
+        wild_source: 'witch',
+        wild_encountered: true,
+        mound_can_attempt_flee: true,
+      }),
+    )
+    trace({ kind: 'memory', id: 'wild_1', origin: 'witch' }, 'guide')
+    const context = walk.captureWalkContext()
+    const route = steps.value
+    const start = 1
+    const initial = await walk.loadWalkTurn(context, route, start, true)
+    const expected = knownFacts(initial.route.facts)
+    assert.equal(expected.wildEncountered, undefined)
+    assert.equal(expected.canAttemptFlee, true)
+    for (const key of ['wild', 'wraith', 'wild']) {
+      const point = vertices.findIndex((node) => node.key === key)
+      assert.ok(point >= 0)
+      inspect(point)
+      assert.equal(state.runConditions.value.canAttemptFlee, key === 'wild' ? true : undefined)
+      page('guide')
+      assert.equal(view.key, 'wild')
+      assert.equal(view.track.id, 'wild_1')
+      assert.deepEqual(knownFacts(state.runConditions.value), expected)
+    }
+    assert.ok(await walk.startFollowingAt(context, route, start))
+    const resumed = await walk.loadWalkTurn(context, route)
+    assert.deepEqual(resumed.expected.start.facts, expected)
+    assert.deepEqual(
+      resumed.actions.map((action) => action.option),
+      initial.actions.map((action) => action.option),
+    )
+    assert.ok(resumed.actions.length > 0)
+  } finally {
+    await setRun(saved)
+    state.closeTrace()
+  }
 })
 
 test('明确冲突的终局条件标出读档原因，保留通用走法的两个出口', async () => {

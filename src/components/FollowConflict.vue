@@ -3,30 +3,38 @@ import { computed, ref, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import { walkLabels } from '../i18n/walk.ts'
 import { bi, t, view } from '../state.ts'
-import { canSeeWalk, followConflict, resolveFollowConflict } from '../walk.ts'
+import { currentFollowConflict, dismissFollowConflict, resolveFollowConflict } from '../walk.ts'
 
 const dialog: Ref<HTMLDialogElement | null> = ref(null)
 const pending: Ref<boolean> = ref(false)
+const failed: Ref<boolean> = ref(false)
 const visible: ComputedRef<boolean> = computed(
-  (): boolean =>
-    view.page === 'map' &&
-    !!followConflict.value &&
-    canSeeWalk(followConflict.value.target) &&
-    canSeeWalk(followConflict.value.source),
+  (): boolean => view.page === 'map' && !!currentFollowConflict(),
 )
 function close(): void {
-  followConflict.value = undefined
+  if (!pending.value) dismissFollowConflict()
 }
 async function resolve(choice: 'keep-target' | 'use-source'): Promise<void> {
   if (pending.value) return
   pending.value = true
+  failed.value = false
   try {
-    await resolveFollowConflict(choice)
+    failed.value = !(await resolveFollowConflict(choice))
+  } catch {
+    failed.value = true
   } finally {
     pending.value = false
   }
 }
-watch(dialog, (element: HTMLDialogElement | null): void => element?.showModal(), { flush: 'post' })
+watch(
+  dialog,
+  (element: HTMLDialogElement | null): void => {
+    if (!element) return
+    failed.value = false
+    element.showModal()
+  },
+  { flush: 'post' },
+)
 </script>
 
 <template>
@@ -39,6 +47,7 @@ watch(dialog, (element: HTMLDialogElement | null): void => element?.showModal(),
       @cancel.prevent="close"
     >
       <h2 id="follow-conflict-title">{{ bi(walkLabels.historyConflict) }}</h2>
+      <p v-if="failed" role="status">{{ bi(walkLabels.tryAgain) }}</p>
       <div class="actions">
         <button class="action" type="button" :disabled="pending" @click="resolve('keep-target')">
           {{ bi(walkLabels.keepHistory) }}

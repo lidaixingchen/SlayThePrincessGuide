@@ -10,6 +10,8 @@ import {
   current,
   activeVariant,
   bi,
+  goalLabel,
+  localName,
   other,
   t,
   view,
@@ -33,6 +35,7 @@ import { walkLabels as labels } from '../i18n/walk.ts'
 import { reading } from '../reading.ts'
 import {
   companionSession,
+  canSeeWalk,
   captureWalkContext,
   followedSection,
   followingSession,
@@ -61,6 +64,14 @@ import ReturnGuide from './ReturnGuide.vue'
 import OptionReading from './OptionReading.vue'
 
 const context: ComputedRef<WalkContext> = computed(captureWalkContext)
+const followingElsewhere: ComputedRef<string> = computed((): string => {
+  const active: WalkContext | undefined = followingSession.value?.context
+  if (!active || !canSeeWalk(active) || walkContextKey(active) === walkContextKey(context.value)) return ''
+  return bi(labels.followingElsewhere).replace(
+    '{target}',
+    active.track ? goalLabel(active.track) : localName(active.key),
+  )
+})
 const selectedSection: ComputedRef<WalkSection | undefined> = computed((): WalkSection | undefined =>
   view.walkReading?.previewId ? view.walkReading.section : followedSection(context.value, steps.value),
 )
@@ -235,6 +246,7 @@ function openFact(fact: Fact): void {
         </button>
       </div>
     </div>
+    <p v-if="followingElsewhere" class="fine" data-following-elsewhere>{{ followingElsewhere }}</p>
     <div v-if="hasEntry || (!returnGoal && activeVariant.origin)" class="walk-sections">
       <div v-if="hasEntry" class="walk-section-switch" role="group" :aria-label="bi(labels.sections)">
         <button

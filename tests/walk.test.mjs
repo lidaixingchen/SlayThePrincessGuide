@@ -1,15 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { detailSteps } from '../src/domain/catalog.ts'
-import { createWalkRoute, currentWalkActions } from '../src/domain/walk-actions.ts'
+import { confirmWalkAction, createWalkRoute, currentWalkActions } from '../src/domain/walk-actions.ts'
+import { validateBackupWalk } from '../src/domain/walk-backup.ts'
 import { walkContextKey } from '../src/domain/walk-progress.ts'
 import { indexChoices } from '../src/domain/choices.ts'
+import { sharedRoute, sharedSteps } from '../src/domain/sharing.ts'
 import data from '../src/data/choices.json' with { type: 'json' }
 
 const chapter = { key: 'zch1', origin: '', track: null }
 const goal = { key: 'happy', origin: 'damsel', track: { kind: 'memory', id: 'happy_5' } }
 const steps = detailSteps(chapter.key)
-const route = createWalkRoute(chapter, steps, () => indexChoices(data))
+const lookup = indexChoices(data)
+const route = createWalkRoute(chapter, steps, () => lookup)
 const storage = new Map()
 
 globalThis.window = Object.assign(new EventTarget(), { setTimeout, clearTimeout })
@@ -40,8 +43,17 @@ test('同一菜单同时两次提交只确认一次，撤销只影响当前路�
   assert.deepEqual(attempts.sort(), [false, true])
   const current = walk.walkNotes.value[walkContextKey(chapter)]
   assert.equal(current.history.length, 1)
-  const other = { ...current, revision: 0 }
-  await commitWalk(walkContextKey(goal), undefined, other)
+  const reader = sharedRoute({ ...goal.track, origin: goal.origin })
+  const goalRoute = createWalkRoute(goal, sharedSteps(reader), () => lookup)
+  const goalAction = currentWalkActions(goalRoute).find(({ option }) => option === 'script:2139')
+  assert.ok(goalAction, '棋局走法应包含空手下楼')
+  const goalKey = walkContextKey(goal)
+  const goalNote = await validateBackupWalk(
+    goalKey,
+    confirmWalkAction(goalRoute, undefined, goalAction),
+    () => lookup,
+  )
+  assert.equal(await commitWalk(goalKey, undefined, goalNote), true)
   assert.equal(walk.canUndoWalk(chapter), true)
   assert.equal(walk.canUndoWalk(goal), false, '复制已有经历不产生新的撤销资格')
   assert.equal(await walk.undoWalk(chapter), true)
@@ -52,7 +64,15 @@ test('同一菜单同时两次提交只确认一次，撤销只影响当前路�
   assert.deepEqual(restored.start, current.start)
   const changed = { ...route, facts: { deliveries: 4, currentLoop: 5 } }
   assert.deepEqual(currentWalkActions(changed, restored), currentWalkActions(route))
-  assert.deepEqual(walk.walkNotes.value[walkContextKey(goal)].history, other.history)
+  const savedGoal = walk.walkNotes.value[goalKey]
+  assert.deepEqual(
+    savedGoal.history.map(({ option }) => option),
+    [goalAction.option],
+  )
+  assert.deepEqual(
+    currentWalkActions(goalRoute, savedGoal).map(({ option }) => option),
+    ['basement_1_empty:64'],
+  )
 })
 
 test('跟随请求尚未写完时，回到攻略起点或更换伴随章节都保留新位置', async () => {

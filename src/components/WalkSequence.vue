@@ -26,7 +26,7 @@ import {
   companionSession,
   confirmCurrentWalkAction,
   endCurrentFollowing,
-  followConflict,
+  currentFollowConflict,
   followDiversion,
   followedSection,
   followedStepNumber,
@@ -86,10 +86,7 @@ const pending: Ref<boolean> = ref(false)
 const stale: Ref<boolean> = ref(false)
 const conflict: Ref<boolean> = ref(false)
 const targetConflict: ComputedRef<boolean> = computed(
-  (): boolean =>
-    !props.compact &&
-    !!followConflict.value &&
-    walkContextKey(followConflict.value.target) === routeKey.value,
+  (): boolean => !props.compact && !!currentFollowConflict(),
 )
 let loadNumber: number = 0
 let disposed: boolean = false
@@ -194,7 +191,8 @@ const returnLabel: ComputedRef<string> = computed((): string => {
 })
 const last: ComputedRef<boolean> = computed((): boolean => displayIndex.value === total.value - 1)
 const followLabel: ComputedRef<string> = computed((): string => {
-  if (sharedMenu.value && !otherFollowed.value) return bi(labels.followMenu)
+  if (sharedMenu.value) return bi(labels.followMenu)
+  if (sharedMenuMissing.value) return bi(labels.followStep)
   if (section.value === 'chapter')
     return otherFollowed.value
       ? bi(labels.switchChapter).replace('{chapter}', localName(props.context.key))
@@ -216,6 +214,10 @@ const sharedMenu: ComputedRef<WalkMenuStart | undefined> = computed((): WalkMenu
   if (!menu || !turn.value || loading.value || comparing.value) return
   return locateWalkMenu(turn.value.route, index.value, menu)
 })
+const sharedMenuMissing: ComputedRef<boolean> = computed(
+  (): boolean =>
+    !!position.value.menu && !!turn.value && !loading.value && !comparing.value && !sharedMenu.value,
+)
 const shareLocation: ComputedRef<StepLocation | undefined> = computed((): StepLocation | undefined => {
   if (departure.value) return
   const menu: string | undefined = actions.value[0]?.menu
@@ -387,17 +389,24 @@ async function follow(keep?: 'keep-target' | 'use-source', anchor?: WalkMenuStar
   stale.value = false
   try {
     if (keep && targetConflict.value) {
-      await resolveFollowConflict(keep)
-      void showStart()
+      stale.value = !(await resolveFollowConflict(keep))
+      if (!stale.value) void showStart()
       return
     }
-    if (otherFollowed.value && section.value !== 'chapter') {
+    if (otherFollowed.value && section.value !== 'chapter' && !position.value.menu) {
       const result: FollowSwitch = await followWalkContext(props.context, otherFollowed.value, keep)
       conflict.value = result === 'conflict'
       stale.value = result === 'stale'
       if (result !== 'followed') return
     } else if (
-      !(await startFollowingAt(props.context, props.steps, index.value, !!props.compact, anchor))
+      !(await startFollowingAt(
+        props.context,
+        props.steps,
+        index.value,
+        !!props.compact,
+        anchor,
+        sharedMenuMissing.value,
+      ))
     ) {
       stale.value = true
       return
@@ -601,6 +610,7 @@ watch(
           @check-delivery="checkDelivery"
         >
           <div v-if="previewing" class="walk-task-actions walk-preview">
+            <p v-if="sharedMenuMissing" role="status">{{ bi(labels.sharedMenuMissing) }}</p>
             <template v-if="section === 'entry'">
               <template v-if="comparing">
                 <button v-if="arrived" type="button" class="walk-primary" @click="viewChapter">
@@ -640,7 +650,7 @@ watch(
                 type="button"
                 class="walk-primary"
                 data-walk-here
-                :disabled="pending || (loading && !!position.menu)"
+                :disabled="pending || (!!position.menu && (loading || loadingFailed))"
                 @click="followHere"
               >
                 {{ followLabel }}

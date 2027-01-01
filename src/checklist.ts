@@ -1,6 +1,6 @@
 import { computed, reactive, shallowRef } from 'vue'
 import type { ComputedRef, ShallowRef } from 'vue'
-import { ALL, atTier } from './domain/catalog.ts'
+import { ALL, achievements, atTier, memories } from './domain/catalog.ts'
 import { solutionInScope } from './domain/navigation.ts'
 import type { WalkContext } from './domain/walk-progress.ts'
 import type { ListSource } from './list-return.ts'
@@ -46,7 +46,17 @@ export const checklistReturning: ShallowRef<ChecklistParent | undefined> = shall
 function readParent(): ChecklistParent | undefined {
   try {
     const saved: string | null = sessionStorage.getItem(PARENT_STORAGE_KEY)
-    if (saved) return JSON.parse(saved) as ChecklistParent
+    if (!saved) return
+    const frame: ChecklistParent | null = JSON.parse(saved)
+    if (frame?.target?.kind !== 'achievement' || !achievements.has(frame.target.id)) return
+    if (frame.kind === 'gallery') {
+      if (frame.page !== 'guide' && frame.page !== 'gallery') return
+      if (frame.child?.kind !== 'memory' || !memories.has(frame.child.id)) return
+    } else if (frame.kind === 'endings') {
+      if (frame.page !== 'guide' && frame.page !== 'achievements') return
+      if (frame.child?.kind !== 'achievement' || !achievements.has(frame.child.id)) return
+    } else return
+    if (Array.isArray(frame.items) && Number.isFinite(frame.top)) return frame
   } catch {
     return undefined
   }

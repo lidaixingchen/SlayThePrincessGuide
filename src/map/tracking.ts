@@ -50,6 +50,7 @@ import {
   focusLoadedMenu,
   focusedStepPoint,
   selected,
+  chapterConditions,
   runConditions,
   hasMapSelection,
 } from '../state.ts'
@@ -91,7 +92,7 @@ function localPlan(point: number): MapRouteResult {
   const key: string = vertices[point]!.key
   const origin: string = originAt(point, view.mapReading.origin ?? focusOrigin.value)
   return walkMapRoute(
-    mapRoute(key, origin, point, '', { conditions: runConditions.value }),
+    mapRoute(key, origin, point, '', { conditions: chapterConditions(key) }),
     view.mapReading.trail,
   )
 }

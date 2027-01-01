@@ -5,7 +5,8 @@ import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import { positionIndex } from '../src/domain/map-positions.ts'
 import { record, startRun } from '../src/domain/planner.ts'
-import { chooseChapter, seedProgress } from './browser-actions.mjs'
+import { chooseChapter, seedProgress, trackBrowserPageErrors } from './browser-actions.mjs'
+import { checkBrowserActions } from './browser-actions-checks.mjs'
 import { pointOperations } from '../src/domain/walk-map.ts'
 
 const WAIT_MS = 15000
@@ -36,13 +37,12 @@ if (!executablePath) throw Error('请将 GUIDE_BROWSER 设为 Chrome 或 Edge �
 const entry = process.argv[2] ?? 'dist/index.html'
 const address = /^https?:/.test(entry) ? entry : pathToFileURL(resolve(entry)).href
 const browser = await chromium.launch({ executablePath, headless: true })
-const context = await browser.newContext({
+const { newContext, newPage, errors } = trackBrowserPageErrors(browser)
+const context = await newContext({
   viewport: { width: 1260, height: 900 },
   reducedMotion: 'reduce',
 })
 context.setDefaultTimeout(WAIT_MS)
-const errors = []
-context.on('page', (page) => page.on('pageerror', (error) => errors.push(error.message)))
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const resumeButton = (page) =>
@@ -108,8 +108,7 @@ async function press(page, id) {
 }
 
 async function followGameMenus() {
-  const reader = await browser.newPage({ viewport: NARROW_VIEWPORT, reducedMotion: 'reduce' })
-  reader.on('pageerror', (error) => errors.push(error.message))
+  const reader = await newPage({ viewport: NARROW_VIEWPORT, reducedMotion: 'reduce' })
   reader.setDefaultTimeout(WAIT_MS)
   await loadGuide(reader, route(chapter))
   const panel = reader.locator('[data-route-choices]')
@@ -154,9 +153,25 @@ async function followGameMenus() {
   console.log('✓ 游戏菜单逐项确认，预览只读，刷新、撤回改选与地图接续共用记录')
 }
 
+async function followFinalMirror() {
+  const reader = await newPage({ reducedMotion: 'reduce' })
+  reader.setDefaultTimeout(WAIT_MS)
+  const mirror = 'mirror:395'
+  await loadGuide(reader, route('zfinale', 'zfinale-speak-at-final-mirror'))
+  await reader.locator('[data-walk-here]').click()
+  await card(reader, mirror).waitFor()
+  const panel = reader.locator('[data-route-choices]')
+  await panel.locator('summary').first().click()
+  await panel.locator('[data-script-choice="' + mirror + '"]').click()
+  await panel.locator('[data-script-result]').first().waitFor()
+  assert.ok((await panel.locator('[data-script-result]').count()) > 1)
+  assert.equal(await panel.locator('[data-script-choice="' + cabinChoice + '"]').count(), 0)
+  await reader.close()
+  console.log('✓ 从最后一面镜子接续当前菜单并展开各项结果')
+}
+
 async function observeDeparture() {
-  const reader = await browser.newPage({ viewport: NARROW_VIEWPORT, reducedMotion: 'reduce' })
-  reader.on('pageerror', (error) => errors.push(error.message))
+  const reader = await newPage({ viewport: NARROW_VIEWPORT, reducedMotion: 'reduce' })
   reader.setDefaultTimeout(WAIT_MS)
   const outcome = (ref) => reader.locator('[data-walk-outcome="' + ref + '"]')
   const turnBack = 'script:1840'
@@ -182,15 +197,116 @@ async function observeDeparture() {
   await press(reader, turnBack)
   await outcome('script:1845').click()
   await card(reader, continuePath).waitFor()
+  const panel = reader.locator('[data-route-choices]')
+  await panel.locator('summary').first().click()
+  const onward = panel.locator('[data-script-choice="' + continuePath + '"]')
+  await onward.click()
+  await panel.locator('[data-script-result="script:1928"]').waitFor()
+  assert.equal(await panel.locator('[data-script-result]').count(), 1)
+  assert.equal(await panel.locator('[data-script-confirm]').count(), 0)
   await press(reader, continuePath)
   await card(reader, 'script:1970').waitFor()
+  await onward.waitFor({ state: 'detached' })
   await reader.close()
   console.log('✓ 陌生人按实见菜单分流，展开不记进度，空返停下，刷新撤回后可以改选')
 }
 
-try {
+async function scriptRecovery() {
+  const tabs = await newContext({ reducedMotion: 'reduce' })
+  tabs.setDefaultTimeout(WAIT_MS)
+  try {
+    const writer = await tabs.newPage()
+    const viewer = await tabs.newPage()
+    const panel = (page) => page.locator('[data-route-choices]')
+    const option = (page, choice) => panel(page).locator('[data-script-choice="' + choice + '"]')
+    const controls = (page, name) => panel(page).locator('[data-script-' + name + ']')
+    const openMenus = async (page) => {
+      await loadGuide(page, route(chapter))
+      await panel(page).locator('summary').first().click()
+    }
+    const confirm = async (page, choice) => {
+      await option(page, choice).click()
+      await controls(page, 'confirm').click()
+      await controls(page, 'confirm').waitFor({ state: 'hidden' })
+    }
+    const crossing = 'script:2074'
+    await openMenus(writer)
+    await confirm(writer, cabinChoice)
+    await option(writer, crossing).waitFor()
+    await openMenus(viewer)
+    await controls(viewer, 'new').click()
+    await option(viewer, cabinChoice).click()
+    await controls(viewer, 'preview').click()
+    await option(viewer, crossing).waitFor()
+
+    await confirm(writer, crossing)
+    await controls(viewer, 'review').waitFor()
+    await option(viewer, crossing).waitFor()
+    await controls(viewer, 'back').click()
+    await option(viewer, cabinChoice).click()
+    assert.equal(await controls(viewer, 'confirm').isDisabled(), true)
+    assert.match(await controls(viewer, 'problem').innerText(), /走法有更新/)
+    await controls(viewer, 'review').click()
+    await option(viewer, cabinChoice).click()
+    assert.equal(await controls(viewer, 'confirm').isEnabled(), true)
+    assert.match(await controls(viewer, 'confirm').innerText(), /重新开始跟随/)
+
+    await controls(viewer, 'resume').click()
+    await option(viewer, descend).click()
+    await controls(viewer, 'preview').click()
+    await option(viewer, emptyStairs).waitFor()
+    await confirm(writer, bladeChoice)
+    await controls(viewer, 'back').waitFor({ state: 'hidden' })
+    await option(viewer, descend).waitFor()
+    assert.match(await controls(viewer, 'problem').innerText(), /走法有更新/)
+
+    await press(viewer, cabinChoice)
+    await card(viewer, bladeChoice).waitFor()
+    await panel(viewer).locator('details:has([data-script-menu]) > summary').click()
+    await panel(viewer).locator('[data-script-menu="script:2071"]').click()
+    await option(viewer, crossing).click()
+    await panel(viewer).locator('[data-script-result="script:2122"] [data-script-preview]').first().click()
+    await confirm(writer, descend)
+    await controls(viewer, 'review').waitFor()
+    await option(viewer, bladeChoice).waitFor()
+    await press(viewer, bladeChoice)
+    await controls(viewer, 'back').waitFor({ state: 'hidden' })
+    await option(viewer, descend).waitFor()
+    assert.equal(await option(viewer, bladeChoice).count(), 0)
+    await option(writer, armedStairs).click()
+
+    await writer.evaluate(() => {
+      const put = IDBObjectStore.prototype.put
+      IDBObjectStore.prototype.put = function (...args) {
+        const request = put.apply(this, args)
+        if (this.name === 'walk') {
+          IDBObjectStore.prototype.put = put
+          request.addEventListener('success', () => this.transaction.abort(), { once: true })
+        }
+        return request
+      }
+    })
+    await controls(writer, 'confirm').click()
+    await controls(writer, 'problem').waitFor()
+    assert.match(await controls(writer, 'problem').innerText(), /未能保存/)
+    await option(writer, armedStairs).waitFor()
+    await controls(writer, 'confirm').click()
+    await controls(writer, 'problem').waitFor({ state: 'hidden' })
+    await option(writer, armedStairs).waitFor({ state: 'hidden' })
+    assert.equal(await controls(writer, 'undo').count(), 1)
+  } finally {
+    await tabs.close()
+  }
+  console.log('✓ 两个标签同时跟随时保留独立预览，阻止覆盖更新后的手记，保存失败可原地重试')
+}
+
+async function verifyWalkthrough() {
+  await checkBrowserActions(browser)
+  console.log('✓ 浏览器测试库与独立窗口异常检查')
   await followGameMenus()
+  await followFinalMirror()
   await observeDeparture()
+  await scriptRecovery()
   const page = await context.newPage()
   await loadGuide(page, route(chapter))
   await expectHere(page, start, 0)
@@ -303,10 +419,9 @@ try {
   await Promise.all([left.close(), right.close()])
   console.log('✓ 两窗只确认一次下楼，刷新后可跨窗撤销最后一次确认并恢复持刀状态')
 
-  const touch = await browser.newContext({ viewport: NARROW_VIEWPORT, hasTouch: true, isMobile: true })
+  const touch = await newContext({ viewport: NARROW_VIEWPORT, hasTouch: true, isMobile: true })
   touch.setDefaultTimeout(WAIT_MS)
   const unarmed = await touch.newPage()
-  unarmed.on('pageerror', (error) => errors.push(error.message))
   await unarmed.setViewportSize(PHONE_VIEWPORT)
   await loadGuide(unarmed, route(chapter))
   await unarmed.locator('[data-walk-event=zch1_1] .walk-event-open').tap()
@@ -389,7 +504,7 @@ try {
   const savedPaths = Object.keys(JSON.parse(saved.toString('utf8')).steps)
   const goals = ['ACH_HAPPY_GAMES', 'happy_5']
   for (const id of goals) assert.ok(savedPaths.some((key) => JSON.parse(key)[3] === id))
-  const restored = await browser.newContext({ reducedMotion: 'reduce' })
+  const restored = await newContext({ reducedMotion: 'reduce' })
   restored.setDefaultTimeout(WAIT_MS)
   try {
     const importer = await restored.newPage()
@@ -419,7 +534,7 @@ try {
   }
   console.log('✓ 从导出的真实攻略备份在空环境恢复，成就和记忆各自接上最后一次选择')
 
-  const mapGuide = await browser.newPage()
+  const mapGuide = await newPage()
   mapGuide.setDefaultTimeout(WAIT_MS)
   await loadGuide(mapGuide, route(chapter))
   await press(mapGuide, cabinChoice)
@@ -470,7 +585,7 @@ try {
     [achievement('ACH_HAPPY_GAMES'), descend, emptyStairs],
     [route('razor'), bladeChoice, armedStairs],
   ]) {
-    const guided = await browser.newPage()
+    const guided = await newPage()
     guided.setDefaultTimeout(WAIT_MS)
     await loadGuide(guided, target)
     await card(guided, entry).waitFor()
@@ -493,7 +608,7 @@ try {
   }
   console.log('✓ 游戏之夜和剃刀的复合步骤按实际菜单定位，撤销下楼回到桌边')
 
-  const detour = await browser.newPage({ viewport: { width: 1260, height: 900 }, reducedMotion: 'reduce' })
+  const detour = await newPage({ viewport: { width: 1260, height: 900 }, reducedMotion: 'reduce' })
   detour.setDefaultTimeout(WAIT_MS)
   await detour.goto(address, { waitUntil: 'commit' })
   await detour.locator('[data-welcome] [data-reading-mode=full]').click()
@@ -542,8 +657,9 @@ try {
   await detour.close()
   console.log('✓ 游戏之夜第五步从囚徒和对手返回，恢复原菜单、来路、位置及来源列表')
 
-  const change = await browser.newPage()
+  const change = await newPage()
   change.setDefaultTimeout(WAIT_MS)
+  await change.addInitScript(() => sessionStorage.setItem('princess-guide.checklist-parent', '{}'))
   await loadGuide(change, achievement('ACH_HAPPY_GAMES'))
   await card(change, descend).waitFor()
   assert.equal(await card(change, bladeChoice).count(), 0)
@@ -552,6 +668,13 @@ try {
   await other.click()
   await button(change, '保留目标').click()
   await card(change, descend).waitFor()
+  await press(change, descend)
+  await card(change, emptyStairs).waitFor()
+  await change.locator('[data-walk-undo]').click()
+  await card(change, descend).waitFor()
+  const alternatives = change.locator('.walk-alternatives:not(.walk-help)')
+  if (!(await alternatives.evaluate((element) => element.open)))
+    await alternatives.locator('summary').click()
   await other.click()
   await button(change, '改走这条路').click()
   await expectHere(change, table, 0)
@@ -564,7 +687,7 @@ try {
   await change.close()
   console.log('✓ 改走持刀分支须先确认，原目标可重新接续，未走过的步骤保持空白')
 
-  const fromSave = await browser.newPage()
+  const fromSave = await newPage()
   fromSave.setDefaultTimeout(WAIT_MS)
   const gameStep = 'goal-ACH_HAPPY_GAMES'
   await loadGuide(fromSave, directLink('achievement', 'ACH_HAPPY_GAMES', gameStep))
@@ -585,7 +708,7 @@ try {
   assert.equal(await button(fromSave, '我已获得，记入收集').count(), 0)
   await fromSave.close()
 
-  const alreadyPlaying = await browser.newPage()
+  const alreadyPlaying = await newPage()
   alreadyPlaying.setDefaultTimeout(WAIT_MS)
   await loadGuide(alreadyPlaying, directLink('achievement', 'ACH_HAPPY_GAMES', gameStep))
   await alreadyPlaying.locator('[data-walk-here]').click()
@@ -599,7 +722,7 @@ try {
   await alreadyPlaying.close()
   console.log('✓ 从存档或已开始的棋局接续先核对同行声音，怀疑路线可以回看少女的分岔')
 
-  const board = await browser.newPage()
+  const board = await newPage()
   board.setDefaultTimeout(WAIT_MS)
   await loadGuide(board, directLink('memory', 'happy_5', 'goal-happy_5'))
   await board.locator('[data-walk-here]').click()
@@ -623,7 +746,7 @@ try {
   await board.close()
   console.log('✓ 地图和分步攻略都在棋局获胜后确认成就，看完后续剧情再确认记忆')
 
-  const replay = await browser.newPage()
+  const replay = await newPage()
   replay.setDefaultTimeout(WAIT_MS)
   await loadGuide(replay, directLink('memory', 'thorn_19', 'goal-thorn_19'))
   await replay.locator('[data-walk-here]').click()
@@ -647,7 +770,7 @@ try {
   await replay.close()
   console.log('✓ 交付棘刺后可查出场顺序，五次交付完成后才核对终局记忆')
 
-  const shared = await browser.newPage({ viewport: NARROW_VIEWPORT })
+  const shared = await newPage({ viewport: NARROW_VIEWPORT })
   shared.setDefaultTimeout(WAIT_MS)
   await loadGuide(shared, route(chapter, start))
   assert.equal(await resumeButton(shared).count(), 0)
@@ -659,7 +782,7 @@ try {
   await shared.close()
   console.log('✓ 整条分享路线一次跟随并回到上次操作，首步只读预览仅提供一个开始入口')
 
-  const review = await browser.newPage({ viewport: NARROW_VIEWPORT })
+  const review = await newPage({ viewport: NARROW_VIEWPORT })
   review.setDefaultTimeout(WAIT_MS)
   await loadGuide(review, route(chapter, table))
   const startChoice = review.locator('button[data-start-menu="' + descend + '"]').first()
@@ -676,7 +799,7 @@ try {
   await review.close()
   console.log('✓ 预览先给出接续入口，整行游戏原文可从对应菜单接上，接续不代选')
 
-  const fresh = await browser.newPage({ viewport: NARROW_VIEWPORT })
+  const fresh = await newPage({ viewport: NARROW_VIEWPORT })
   fresh.setDefaultTimeout(WAIT_MS)
   await loadGuide(fresh, route(chapter, basement))
   await expectHere(fresh, basement, 0)
@@ -689,7 +812,7 @@ try {
   await fresh.close()
   console.log('✓ 深链接只查阅公开步骤，手动接入不补填此前选择')
 
-  const first = await browser.newPage({ viewport: NARROW_VIEWPORT })
+  const first = await newPage({ viewport: NARROW_VIEWPORT })
   const requested = []
   first.on('request', (request) => requested.push(new URL(request.url()).pathname))
   await first.goto(route(chapter, table), { waitUntil: 'commit' })
@@ -701,19 +824,22 @@ try {
   assert.ok(requested.every((path) => !path.includes('/images/full/')))
   await first.close()
   console.log('✓ 初次游玩只显示当前允许阅读的内容，未请求整章插图')
+}
+
+try {
+  if (process.argv.includes('--menu-recovery')) await scriptRecovery()
+  else await verifyWalkthrough()
   assert.deepEqual(errors, [])
 } catch (error) {
-  if (errors.length) console.error(errors.join('\n'))
-  const failed = context.pages().find((page) => !page.isClosed())
-  if (failed) {
-    console.error(failed.url())
-    console.error(
-      await failed
-        .locator('.walk-current')
-        .first()
-        .innerText({ timeout: 1000 })
-        .catch(() => ''),
-    )
+  for (const { url, message } of errors) console.error(url, message)
+  const openPages = browser.contexts().flatMap((item) => item.pages())
+  for (const page of openPages.filter((item) => !item.isClosed())) {
+    const current = await page
+      .locator('.walk-current')
+      .first()
+      .innerText({ timeout: 1000 })
+      .catch(() => '')
+    console.error(page.url(), current)
   }
   throw error
 } finally {

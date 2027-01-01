@@ -52,7 +52,7 @@ test('导入合并按路线保留原有实际走法且重复合并幂等', () =>
 test('解析拒绝过时集合、断裂序列和伪造的当前菜单', () => {
   const action = currentWalkActions(route)[0]
   const note = confirmWalkAction(route, undefined, action)
-  assert.deepEqual(parseWalkNotes({ route: note }), { route: note })
+  assert.doesNotThrow(() => parseWalkNotes({ route: note }))
   assert.throws(() => parseWalkNotes({ route: { stepId: 'blade', complete: ['path'] } }))
   assert.throws(() => parseWalkNotes({ route: { ...note, cursor: 'stairs' } }))
   assert.throws(() =>

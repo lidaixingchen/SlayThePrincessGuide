@@ -20,53 +20,56 @@ import {
   alignWalkMenu,
 } from '../src/domain/walk-map.ts'
 import { chapterOneBlade, chapterOneBasement, woodsCabin } from '../src/domain/menu-opening.ts'
+import { walkReportTargets } from '../tools/walk-report.mjs'
 
 const route = createWalkRoute({ key: START, origin: '', track: null }, detailSteps(START), () =>
   indexChoices(data),
 )
 const map = mapRoute(START, '')
 const table = map.steps.find((step) => step.id === 'zch1-cabin-blade')
+assert.ok(table, '第一章路线图应包含桌边拿刀步骤')
 const exits = routeExits(map, table.index, 4)
-const cabin = confirmWalkAction(
-  route,
-  undefined,
-  currentWalkActions(route).find((action) => action.option === woodsCabin),
-)
+const approach = currentWalkActions(route).find((action) => action.option === woodsCabin)
+assert.ok(approach, '第一章攻略应包含前往小屋的操作')
+const cabin = confirmWalkAction(route, undefined, approach)
 const choices = currentWalkActions(route, cabin)
-const yes = exits.find((exit) => exit.label[0] === '是')
-const no = exits.find((exit) => exit.label[0] === '否')
+const armExit = exits.find((exit) => pointOperations(exit.option).includes(chapterOneBlade))
+const bareExit = exits.find((exit) => pointOperations(exit.option).includes(chapterOneBasement))
+assert.ok(armExit, '桌边路线图应包含拿刀分岔')
+assert.ok(bareExit, '桌边路线图应包含空手下楼分岔')
 
 test('地图上的拿刀只确认桌边的第一次操作，第二次下楼仍沿持刀路线', () => {
-  const take = actionForExit(yes, choices)
+  const take = actionForExit(armExit, choices)
   assert.equal(take.option, chapterOneBlade)
-  assert.equal(exitForAction(exits, take), yes)
-  assert.equal(actionForExit(no, choices).option, chapterOneBasement)
+  assert.equal(exitForAction(exits, take), armExit)
+  assert.equal(actionForExit(bareExit, choices).option, chapterOneBasement)
   const armed = confirmWalkAction(route, cabin, take)
   const remaining = currentWalkActions(route, armed)
-  assert.equal(actionForExit(no, remaining), undefined)
-  assert.equal(actionForExit(yes, remaining).option, chapterOneBasement)
-  assert.equal(exitForAction(exits, remaining[0]), yes)
+  assert.equal(actionForExit(bareExit, remaining), undefined)
+  assert.equal(actionForExit(armExit, remaining).option, chapterOneBasement)
+  assert.equal(exitForAction(exits, remaining[0]), armExit)
 })
 
 test('查阅其他分岔或同一菜单无法唯一定位操作时保持查阅', () => {
-  const direct = actionForExit(no, choices)
-  assert.equal(exitForAction(exits, direct), no)
-  assert.equal(actionForExit(yes, [direct]), undefined)
-  assert.equal(actionForExit(yes, currentWalkActions(route)), undefined)
-  assert.equal(actionForExit(no, [direct, { ...direct, menu: 'another' }]), undefined)
-  assert.equal(exitForAction([no, { ...no }], direct), undefined)
+  const direct = actionForExit(bareExit, choices)
+  assert.equal(exitForAction(exits, direct), bareExit)
+  assert.equal(actionForExit(armExit, [direct]), undefined)
+  assert.equal(actionForExit(armExit, currentWalkActions(route)), undefined)
+  assert.equal(actionForExit(bareExit, [direct, { ...direct, menu: 'another' }]), undefined)
+  assert.equal(exitForAction([bareExit, { ...bareExit }], direct), undefined)
 })
 
 test('两种下楼操作都能把路线图和步骤定位带到相应的初见', () => {
-  const direct = confirmWalkAction(route, cabin, actionForExit(no, choices))
-  const armed = confirmWalkAction(route, cabin, actionForExit(yes, choices))
+  const direct = confirmWalkAction(route, cabin, actionForExit(bareExit, choices))
+  const armed = confirmWalkAction(route, cabin, actionForExit(armExit, choices))
   const holding = confirmWalkAction(route, armed, currentWalkActions(route, armed)[0])
   for (const [record, door, other] of [
-    [direct, no, yes],
-    [holding, yes, no],
+    [direct, bareExit, armExit],
+    [holding, armExit, bareExit],
   ]) {
     const plan = confirmedMapRoute(map, record)
     const encounter = plan.steps.find((step) => step.id === record.cursor)
+    assert.ok(encounter, '路线图缺少下楼后的当前步骤 ' + record.cursor)
     const next = currentWalkActions(route, record)
     assert.ok(plan.nodes.includes(door.destination))
     assert.ok(!plan.nodes.includes(other.destination))
@@ -75,7 +78,7 @@ test('两种下楼操作都能把路线图和步骤定位带到相应的初见',
     assert.equal(plan.status, 'complete')
   }
   assert.equal(confirmedMapRoute(map, undefined), map)
-  assert.ok(!map.nodes.includes(no.destination))
+  assert.ok(!map.nodes.includes(bareExit.destination))
 })
 
 test('改走持刀分支只借用当前菜单，不补写森林中的选择，原目标保持空手', () => {
@@ -121,6 +124,23 @@ function chapterTargets(goals, origin) {
   }
   return targets
 }
+
+test('走法报告和地图对照覆盖同一批目标、来路与备选操作', () => {
+  const targetId = ({ key, origin, kind, id, action }) => JSON.stringify([key, origin, kind, id, action])
+  const reportTargets = [...walkReportTargets()].map(targetId)
+  const goals = [...memories.values(), ...achievements.values()]
+  const mapTargets = new Set()
+  for (const [key, entries] of Object.entries(variants)) {
+    const selected = goals.filter((item) => (item.target ?? item.key) === key)
+    for (const { origin } of entries) {
+      for (const track of chapterTargets(selected, origin)) {
+        if (track) mapTargets.add(targetId({ key, origin, ...track }))
+      }
+    }
+  }
+  assert.deepEqual(new Set(reportTargets), mapTargets)
+  assert.equal(reportTargets.length, mapTargets.size)
+})
 
 test('章节、收集目标及其备选走法在下楼前定位到桌边，确认后才走向初见', () => {
   const lookup = indexChoices(data)
@@ -168,7 +188,7 @@ test('章节、收集目标及其备选走法在下楼前定位到桌边，确�
 })
 
 test('只在有唯一出处时移动跟随位置，保留分岔本身已对应当前菜单的节点', () => {
-  const after = confirmWalkAction(route, cabin, actionForExit(no, choices))
+  const after = confirmWalkAction(route, cabin, actionForExit(bareExit, choices))
   const plan = confirmedMapRoute(map, after)
   const next = currentWalkActions(route, after)
   assert.equal(alignWalkMenu(plan, next, 4), plan)

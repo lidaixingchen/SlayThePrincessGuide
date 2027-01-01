@@ -22,6 +22,7 @@ import {
   walkContextKey,
 } from '../src/domain/walk-progress.ts'
 import { sectionStart, sectionWindow, advanceComparison } from '../src/domain/walk-section.ts'
+import { walkState } from '../src/domain/walk-transitions.ts'
 
 const lookup = indexChoices(choices)
 
@@ -142,13 +143,25 @@ test('逐章核对本章首项、进入步骤范围、目录序号和实际操�
       const route = createWalkRoute({ key, origin, track: null }, steps, () => lookup, first)
       let reading = { ...entry, comparison: startWalkAt(undefined, steps, 0) }
       const visited = new Set()
+      const played = new Set()
       while (reading.comparison.cursor !== chapter.previewId) {
         const choice = currentWalkActions(route, reading.comparison)[0]
         const action = choice?.outcomes?.[0] ?? choice
         assert.ok(action, title + ' ' + reading.previewId)
         assert.equal(action.stepId, reading.previewId)
+        const signature = JSON.stringify([
+          reading.comparison.cursor,
+          action.menu,
+          action.option,
+          action.observed,
+          action.before,
+          walkState(route, reading.comparison),
+        ])
+        const location = [title, action.stepId, action.menu, action.option].join(' · ')
+        assert.ok(!played.has(signature), '重复进入同一操作 ' + location)
+        played.add(signature)
         const next = advanceComparison(route, reading, action)
-        assert.notEqual(reading, next)
+        assert.notEqual(reading, next, location)
         visited.add(action.stepId)
         reading = next
       }

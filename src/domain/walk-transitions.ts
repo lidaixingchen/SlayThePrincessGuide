@@ -83,7 +83,8 @@ function observedState(state: WalkState, action: WalkActionRecord, move: Recorde
           test.min === other.min &&
           test.max === other.max &&
           test.exclude === other.exclude &&
-          test.value === other.value,
+          test.value === other.value &&
+          test.truthy === other.truthy,
       ),
     ),
   )

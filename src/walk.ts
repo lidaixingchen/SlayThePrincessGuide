@@ -1,14 +1,12 @@
-import { shallowReactive, shallowRef } from 'vue'
-import type { ShallowRef } from 'vue'
-import { atTier, BETWEEN, FINALE, START, STRANGER, variant } from './domain/catalog.ts'
+import { computed, shallowReactive, shallowRef, watchEffect } from 'vue'
+import type { ComputedRef, ShallowRef } from 'vue'
+import { atTier, START, STRANGER, variant } from './domain/catalog.ts'
 import type { Step } from './domain/catalog.ts'
 import { actionFor } from './domain/map-actions.ts'
 import type { MapAction } from './domain/map-actions.ts'
 import { replayConfirmationText } from './i18n/album.ts'
-import { canConfirmReplay, replayMapConditions } from './domain/map-replay.ts'
-import type { MapConditions } from './domain/map-path.ts'
+import { canConfirmReplay } from './domain/map-replay.ts'
 import { targetRunCondition } from './domain/collection.ts'
-import { runMapConditions } from './domain/planner.ts'
 import { knownFacts } from './domain/route-session.ts'
 import { solutionInScope, visible } from './domain/navigation.ts'
 import { routeStepPoint } from './domain/sharing.ts'
@@ -17,6 +15,7 @@ import type { WalkSection } from './domain/walk-section.ts'
 import { getChoices } from './sections.ts'
 import type { ChoiceLookup, Alternative } from './domain/choices.ts'
 import {
+  chapterConditions,
   followMapStep,
   moveToStep,
   prefs,
@@ -78,13 +77,56 @@ export interface CompanionSession {
 }
 export const companionSession: ShallowRef<CompanionSession | null> = shallowRef(null)
 
+function pinnedCompanion(context: WalkContext, reading?: WalkReading): CompanionSession {
+  const steps: ComputedRef<Step[]> = computed((): Step[] => stepsFor(context))
+  return {
+    context,
+    reading,
+    get steps(): Step[] {
+      return steps.value
+    },
+  }
+}
+
 export const followingSession: ShallowRef<FollowingSession | null> = shallowRef(null)
 export const walkActionPreview: ShallowRef<WalkAction | undefined> = shallowRef()
 interface FollowRequest {
   target: WalkContext
   source: WalkContext
 }
-export const followConflict: ShallowRef<FollowRequest | undefined> = shallowRef()
+const followConflict: ShallowRef<FollowRequest | undefined> = shallowRef()
+
+function inFollowScope(): boolean {
+  return (view.page === 'guide' || view.page === 'map') && !view.guideStart && !view.checklist
+}
+
+watchEffect((): void => {
+  const request: FollowRequest | undefined = followConflict.value
+  if (
+    request &&
+    (!inFollowScope() ||
+      branchBase(captureWalkContext()) !== branchBase(request.target) ||
+      !canSeeWalk(request.target) ||
+      !canSeeWalk(request.source))
+  )
+    dismissFollowConflict()
+})
+
+export function currentFollowConflict(): FollowRequest | undefined {
+  const request: FollowRequest | undefined = followConflict.value
+  if (
+    request &&
+    inFollowScope() &&
+    walkContextKey(captureWalkContext()) === walkContextKey(request.target) &&
+    canSeeWalk(request.target) &&
+    canSeeWalk(request.source)
+  )
+    return request
+}
+
+export function dismissFollowConflict(): void {
+  followConflict.value = undefined
+}
 
 export function captureWalkContext(): WalkContext {
   return selectedWalkContext({
@@ -241,12 +283,6 @@ export interface WalkTurn {
   actions: WalkAction[]
 }
 
-function guideFacts(context: WalkContext): MapConditions {
-  return context.key === BETWEEN || context.key === FINALE
-    ? replayMapConditions(run.value)
-    : runMapConditions(run.value, 'beforeActive')
-}
-
 export async function loadWalkTurn(
   context: WalkContext,
   steps: readonly Step[],
@@ -269,7 +305,12 @@ export async function loadWalkTurn(
   const atRevision: number | undefined = gated ? runRevision.value : undefined
   const source: WalkSource = walkSource(context, position)
   const lookup: ChoiceLookup = await getChoices(source.key)
-  const route: WalkRoute = createWalkRoute(context, steps, (): ChoiceLookup => lookup, guideFacts(context))
+  const route: WalkRoute = createWalkRoute(
+    context,
+    steps,
+    (): ChoiceLookup => lookup,
+    chapterConditions(context.key),
+  )
   const current: WalkNote | undefined = preview ? startWalkAt(undefined, steps, position) : expected
   const { actions, blocked }: WalkStepState = needsDelivery
     ? { actions: [], blocked: [] }
@@ -303,7 +344,7 @@ async function loadRoute(context: WalkContext, steps: readonly Step[]): Promise<
     context,
     steps,
     (source: WalkSource): ChoiceLookup | undefined => catalogs.get(source.key),
-    guideFacts(context),
+    chapterConditions(context.key),
   )
 }
 
@@ -368,7 +409,7 @@ export async function followDiversion(
     return false
   const recorded: WalkNote | undefined = walkNotes.value[key]
   if (!recorded || !visible()) return false
-  if (pin) companionSession.value = { context, steps: stepsFor(context) }
+  if (pin) companionSession.value = pinnedCompanion(context)
   else {
     showGroup(context.key, 'guide', context.origin)
     selectBranch(context)
@@ -416,7 +457,7 @@ export async function confirmCurrentWalkAction(
       return false
     if (pin) {
       if (companionSession.value && walkContextKey(companionSession.value.context) === key)
-        companionSession.value = { context: departure, steps: stepsFor(departure) }
+        companionSession.value = pinnedCompanion(departure)
     } else if (visible()) {
       showGroup(departure.key, view.page)
       rememberFollowing(departure)
@@ -462,18 +503,15 @@ export async function startFollowingAt(
   index: number,
   pin: boolean = false,
   anchor?: WalkMenuStart,
+  fromStepStart: boolean = false,
 ): Promise<boolean> {
   const current: () => boolean = walkPositionGuard(context, pin)
   if (!current()) return false
   const key: string = walkContextKey(context)
   const before: WalkNote | undefined = walkNotes.value[key]
-  const next: WalkNote | undefined = startWalkAt(before, steps, index, anchor)
-  if (next && next !== before)
-    next.start.facts = knownFacts(
-      context.key === BETWEEN || context.key === FINALE
-        ? replayMapConditions(run.value)
-        : runMapConditions(run.value),
-    )
+  const restart: boolean = fromStepStart && (!!before?.history.length || !!before?.start.anchor)
+  const next: WalkNote | undefined = startWalkAt(restart ? undefined : before, steps, index, anchor)
+  if (next && next !== before) next.start.facts = knownFacts(chapterConditions(context.key))
   if (anchor && (!currentWalkActions(await loadRoute(context, steps), next).length || !current()))
     return false
   const destination: WalkContext =
@@ -484,8 +522,7 @@ export async function startFollowingAt(
       ? await commitWalk(key, before, next)
       : await commitWalk(walkContextKey(destination), undefined, next, { key, expected: before }))
   if (!updated || !current()) return false
-  if (pin && companionSession.value)
-    companionSession.value = { context: destination, steps: stepsFor(destination) }
+  if (pin && companionSession.value) companionSession.value = pinnedCompanion(destination)
   else if (!pin) {
     selectBranch(destination)
     rememberFollowing(destination)
@@ -534,16 +571,11 @@ export async function followOpenedRoute(scope: 'guide' | 'map'): Promise<FollowS
   return result
 }
 
-export async function resolveFollowConflict(choice: 'keep-target' | 'use-source'): Promise<void> {
-  const request: FollowRequest | undefined = followConflict.value
-  if (!request || walkContextKey(captureWalkContext()) !== walkContextKey(request.target)) return
+export async function resolveFollowConflict(choice: 'keep-target' | 'use-source'): Promise<boolean> {
+  const request: FollowRequest | undefined = currentFollowConflict()
+  if (!request) return false
   const result: FollowSwitch = await followWalkContext(request.target, request.source, choice)
-  if (followConflict.value !== request || result === 'conflict') return
-  followConflict.value = undefined
-  if (result !== 'followed') {
-    ui.error = true
-    return
-  }
+  if (followConflict.value !== request || result !== 'followed') return false
   view.walkReading = undefined
   if (view.page === 'map') {
     const context: WalkContext = captureWalkContext()
@@ -552,6 +584,8 @@ export async function resolveFollowConflict(choice: 'keep-target' | 'use-source'
     const step: Step | undefined = steps[index]
     if (step) followMapStep(step, index)
   }
+  dismissFollowConflict()
+  return true
 }
 
 function sameWalkConditions(a: WalkConditions, b: WalkConditions): boolean {
@@ -681,13 +715,10 @@ export function setWalkDisplay(_context: WalkContext, readingMode: string, displ
 
 export function openCompanion(): void {
   const context: WalkContext = captureWalkContext()
-  companionSession.value = {
+  companionSession.value = pinnedCompanion(
     context,
-    reading: view.page === 'guide' && view.walkReading?.section ? { ...view.walkReading } : undefined,
-    get steps(): Step[] {
-      return stepsFor(context)
-    },
-  }
+    view.page === 'guide' && view.walkReading?.section ? { ...view.walkReading } : undefined,
+  )
 }
 
 export function returnToWalkGuide(context: WalkContext): void {

@@ -381,8 +381,18 @@ export function walkMenu(choices: ChoiceSet, context: WalkContext): MenuPlan {
   const query: MenuQuery = { context, choices, picksKey, labels, alternatives, resolve }
   if (picksKey === menuKey([...lureOpening, ...lureChase]) && labels.has(denBlade)) {
     const armed: boolean = context.track?.id === 'den_8' || context.track?.id === 'ACH_DEN_COUP'
+    const table: string[] = armed ? [denBlade, ...lureChase] : [...lureChase]
+    const when: Pair = armed
+      ? [
+          '本例持刀下楼。桌边的两种选择见「本章攻略」。',
+          'Take the blade in this example. See “This chapter” for both choices at the table.',
+        ]
+      : [
+          '本例空手下楼。桌边的两种选择见「本章攻略」。',
+          'Go downstairs unarmed in this example. See “This chapter” for both choices at the table.',
+        ]
     return resolve(
-      [{ kind: 'sequence', options: [...lureOpening, ...(armed ? [denBlade] : []), ...lureChase] }],
+      [{ kind: 'sequence', options: [...lureOpening, { id: table[0]!, when }, ...table.slice(1)] }],
       undefined,
       [denBlade],
     )
