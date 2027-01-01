@@ -1072,6 +1072,26 @@ button.walk-event-open:is(:hover, :focus-visible) strong,
   gap: 8px 16px;
 }
 
+@container walk (min-width: 42rem) {
+  .walk-route {
+    --chapter-min: 13em;
+    font-size: var(--reading-size);
+    grid-template-columns: repeat(auto-fit, minmax(var(--chapter-min), 1fr));
+  }
+  .walk-route:lang(en) {
+    --chapter-min: 16em;
+  }
+  .walk-route:has(> section:nth-child(3)) {
+    column-gap: var(--walk-gap);
+  }
+  .walk-route > section {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+}
+
 @container walk (min-width: 52rem) {
   .walk-sequence:not(.walk-compact) .walk-step-layout {
     display: grid;

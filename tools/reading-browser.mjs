@@ -86,6 +86,25 @@ async function stepColumn(p) {
   const { x, width } = await p.locator('.walk-current').boundingBox()
   return { x, width }
 }
+async function checkChapterColumns() {
+  const page = await visit(1440, 900, '#memory=dragon_8&view=guide&lang=zh')
+  await choose(page, 'full')
+  await btn(page, '[data-shared-follow]')
+  const groups = page.locator('.walk-route > section')
+  await groups.first().waitFor()
+  const rows = () =>
+    groups
+      .locator('ol')
+      .evaluateAll((lists) => new Set(lists.map((list) => list.getBoundingClientRect().top)).size)
+  assert.equal(await groups.count(), 3, '公主与龙的步骤跨越三章')
+  assert.equal(await rows(), 1, '宽屏三章目录同排')
+  await page.setViewportSize({ width: 768, height: 1024 })
+  assert.equal(await rows(), 1, '平板中文目录三章同排')
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert.equal(await rows(), await groups.count(), '手机目录逐章排列')
+  await checkFit(page, '.walk-route, .walk-stage')
+  await page.close()
+}
 async function checkSideAdvice(p) {
   const save = p.locator('.walk-sequence .walk-save-now')
   await save.waitFor()
@@ -390,6 +409,7 @@ async function checkWelcomeLanguagePreference() {
 }
 
 try {
+  await checkChapterColumns()
   await checkIncomingShareLanguage()
   await checkWelcomeLanguagePreference()
   const settings = await visit(390, 844, '')
