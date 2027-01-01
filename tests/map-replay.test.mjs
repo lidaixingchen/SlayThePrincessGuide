@@ -27,6 +27,26 @@ import { replayStageText } from '../src/i18n/inspector.ts'
 const replays = mapActions.filter((action) => action.mode === 'replay')
 const actionFor = (id) => eventTarget(id).action
 
+test('地图只从游戏进章时实际写入的相遇标记推断经历', () => {
+  const flags = Object.keys(graph.defaults).filter((name) => name.endsWith('Encountered'))
+  const written = new Set(
+    Object.values(graph.nodes)
+      .flatMap((node) => node.effects ?? [])
+      .filter((effect) => flags.includes(effect.name) && effect.set === true)
+      .map((effect) => effect.name),
+  )
+  const fields = Object.fromEntries(
+    flags.map((key) => [key.replace(/Encountered$/, '_encountered'), false]),
+  )
+  const facts = replayMapConditions(projectState(fields))
+  for (const flag of flags) assert.equal(facts[flag], written.has(flag) ? false : undefined, flag)
+  const delivered = projectState({ ...fields, first_mound: 'thorn', witch_encountered: true })
+  const after = replayMapConditions(delivered)
+  assert.equal(after.firstMound, 'thorn')
+  assert.equal(after.witchEncountered, true)
+  assert.equal(after.thornEncountered, undefined)
+})
+
 test('幸福生活的回放结局未确定时仍显示已知交付顺位', () => {
   const action = actionFor('happy_20')
   const requirement = replayRequirement(projectState({ second_mound: 'happy' }), action)

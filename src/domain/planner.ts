@@ -2,8 +2,9 @@ import { branches, outcomes, roots, states, variants } from './catalog.ts'
 import type { Chapter, Outcome, Variant } from './catalog.ts'
 import type { ReturnHistory, ReturnWalk } from './return-progress.ts'
 import { returnRewards } from './return-rewards.ts'
-import type { MapConditions } from './map-path.ts'
+import type { MapConditions, PathRule } from './map-path.ts'
 import menus from '../data/conditional-menus.json' with { type: 'json' }
+import pathRules from '../data/map-path-rules.json' with { type: 'json' }
 
 export const CAPACITY: number = 5
 export const LAST_EMPTY: number = returnRewards.length
@@ -20,12 +21,12 @@ const STRANGER: string = 'stranger'
 const RETURN_CHAPTERS: ReadonlySet<string> = new Set(
   menus.emptyReturn.sites.map(({ chapter }: { chapter: string }): string => chapter),
 )
-const SHARED: string[] = Object.keys(variants).filter((key: string): boolean => variants[key]!.length > 1)
-const ENCOUNTER_CHAPTERS: ReadonlySet<string> = new Set([
-  ...roots.map((chapter: Chapter): string => chapter.key),
-  ...SHARED,
-  ...RETURN_CHAPTERS,
-])
+// 只有进章时会置真的相遇标记才能作证。荆棘和针眼的字段一直保留初始值。
+type PointEffect = Pick<PathRule, 'ref' | 'set'>
+const points: readonly PointEffect[] = Object.values(pathRules.points)
+const ENCOUNTER_CHAPTERS: readonly string[] = Object.keys(variants).filter((key: string): boolean =>
+  points.some((point: PointEffect): boolean => point.set?.[key + 'Encountered'] === true),
+)
 export type Status =
   | 'open'
   | 'full'
@@ -228,7 +229,7 @@ export function runMapConditions(run: Run, timing: 'current' | 'beforeActive' = 
   return {
     ...deliveryKnowledge(run),
     ...Object.fromEntries(
-      [...ENCOUNTER_CHAPTERS].map((key: string): [string, boolean | undefined] => [
+      ENCOUNTER_CHAPTERS.map((key: string): [string, boolean | undefined] => [
         key + 'Encountered',
         encounter(key),
       ]),
@@ -593,7 +594,7 @@ export function projectState(flags: Flags): Run {
     run.active = active
     taken.push(active.key, ...(active.possibleOrigins ?? [active.origin]))
   }
-  run.knownEncounters = [...ENCOUNTER_CHAPTERS].filter(
+  run.knownEncounters = ENCOUNTER_CHAPTERS.filter(
     (key: string): boolean => typeof flags[key + '_encountered'] === 'boolean',
   )
   run.locks = run.knownEncounters.filter(

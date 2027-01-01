@@ -74,6 +74,21 @@ test('重开后的存档保留曾进入可空手离开的第三章的证据', ()
   }
 })
 
+test('只初始化相遇标记的章节按入口和空返次数保留待核手记', () => {
+  for (const [origin, key] of [
+    ['witch', 'thorn'],
+    ['adversary', 'needle'],
+  ]) {
+    const fields = { [origin + '_encountered']: true, [key + '_encountered']: false }
+    const noted = recordReturn(checkpoint(0, { ...fields, current_princess: key }), origin, key)
+    assert.deepEqual(returnTally(noted), { reported: 0, pending: 1 })
+    const later = checkpoint(1, fields)
+    assert.equal(reconcileReturnSave(noted, later).status, 'unclear')
+    const other = checkpoint(1, { ...fields, [origin + '_encountered']: false })
+    assert.equal(reconcileReturnSave(noted, other).status, 'mismatch')
+  }
+})
+
 test('同次数换存档不会将同名共享章的不同来路或阶段合在一起', () => {
   const fromDamsel = checkpoint(3, { current_princess: 'greydamsel', grey_source: 'damsel' })
   const fromPrisoner = checkpoint(3, { current_princess: 'greyprisoner', grey_source: 'prisoner' })
