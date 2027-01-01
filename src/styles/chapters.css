@@ -384,8 +384,12 @@
   }
 }
 @media (max-width: 820px) {
-  /* 为悬浮搜索保留底部空间，收起标题时维持滚动范围。 */
-  .paper-scroll.fold-brand::after {
+  /* 攻略页将收起的页头高度留在已滚过的区域，选项在展开页头时保持原位。 */
+  .book-guide.fold-brand {
+    padding-block-start: var(--brand-height);
+    scroll-padding-block-start: var(--brand-height);
+  }
+  .paper-scroll.fold-brand:not(.book-guide)::after {
     content: '';
     display: block;
     height: var(--brand-height);

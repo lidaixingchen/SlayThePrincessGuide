@@ -216,6 +216,10 @@ async function mobileChoicePosition() {
   const page = await open(compact, 'full', context)
   const reader = page.locator('.paper-scroll')
   const choice = page.locator(`[data-walk-option="${firstChoice}"]`)
+  const choicePosition = () =>
+    choice.evaluate(
+      (button) => button.getBoundingClientRect().top + button.closest('.paper-scroll').scrollTop,
+    )
   const theme = page.locator('.mobile-brand .tool').last()
   const centerChoice = () =>
     choice.evaluate(async (option) => {
@@ -225,6 +229,7 @@ async function mobileChoicePosition() {
   try {
     await page.locator('[data-guide-forest]').click()
     await choice.waitFor()
+    await page.evaluate(() => document.fonts.ready)
     await page.locator('.mobile-language').focus()
     await page.keyboard.press('Tab')
     await centerChoice()
@@ -233,9 +238,15 @@ async function mobileChoicePosition() {
     await page.keyboard.press('Shift+Tab')
     await reader.evaluate((element) => (element.scrollTop = 0))
     await theme.tap()
+    const initial = await choicePosition()
     await centerChoice()
     await page.locator('.paper-scroll.fold-brand').waitFor()
     assert.ok(await theme.isHidden(), '触控滚动时收起页头')
+    assert.equal(await choicePosition(), initial, '页头收起时选项只随正文滚动')
+    await reader.evaluate((element) => (element.scrollTop = 0))
+    await theme.waitFor()
+    assert.equal(await choicePosition(), initial, '页头展开时保持选项位置')
+    await centerChoice()
     await choice.tap()
     await choice.waitFor({ state: 'detached' })
   } finally {
