@@ -240,16 +240,16 @@ function confirmReturn(): void {
       {{ bi(labels.reveal) }}
     </button>
     <template v-else>
-      <template v-if="!hasGameProgress">
+      <template v-if="!hasGameProgress && !planner">
         <p>{{ bi(labels.unrecorded) }}</p>
-        <div v-if="!planner" class="row-opts">
+        <div class="row-opts">
           <button class="action ink" :disabled="!canSave" @click="save(startRun(), runRevision)">
             {{ bi(labels.begin) }}
           </button>
           <button class="action" @click="openModal('progress')">{{ t('progress') }}</button>
         </div>
       </template>
-      <template v-else>
+      <template v-else-if="hasGameProgress">
         <p data-return-count :data-known="count !== null" aria-live="polite">
           {{ count === null ? bi(labels.unknown) : fill(labels.known, { count }) }}
         </p>

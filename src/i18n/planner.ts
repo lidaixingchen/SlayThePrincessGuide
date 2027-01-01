@@ -93,8 +93,8 @@ type PlannerLabel =
 
 export const plannerLabels: Record<PlannerLabel, Pair> = {
   startToRecord: [
-    '一个周目从「新游戏」开始，到结局结束。记录走过的章节和带回的容器，就能看到这次游戏还能走哪些路线。只想查攻略，可以跳过。',
-    'A run lasts from New Game to an ending. Record the chapters you’ve visited and vessels you’ve brought back to see which routes remain open. You can skip this if you’re just browsing.',
+    '记录章节和交付情况，查看本周目仍可走的路线。',
+    'Record chapters and deliveries to see which routes are still open in this run.',
   ],
   newGame: ['从「新游戏」开始记录', 'Record from New Game'],
   confirmStart: ['确认开始记录', 'Confirm and start recording'],

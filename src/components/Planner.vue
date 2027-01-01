@@ -25,6 +25,7 @@ import { computed, ref, watch } from 'vue'
 import type { Ref, ComputedRef } from 'vue'
 import { roots, branches, cell, states, outcomes, achievements, ordered } from '../domain/catalog.ts'
 import { logo } from '../media.ts'
+import { activatesRow } from '../row-action.ts'
 import type { Chapter, Outcome } from '../domain/catalog.ts'
 import {
   startRun,
@@ -331,7 +332,7 @@ watch(
     <button class="action" data-reveal-planner @click="revealPlanner">{{ t('showAll') }}</button>
   </section>
   <template v-else>
-    <div class="under-tabs">
+    <div class="under-tabs planner-tabs">
       <button
         v-for="tab in tabs"
         :key="tab"
@@ -350,7 +351,7 @@ watch(
         <button class="small-link" @click="openReference('endingRules')">{{ t('endingRules') }}</button>
       </div>
       <p>{{ bi(confirm ? runControls.startScope : plannerLabels.startToRecord) }}</p>
-      <div class="row-opts">
+      <div class="row-opts progress-setup-actions">
         <button class="action ink" :disabled="!canWriteRun" @click="reset">
           <Glyph name="bookmark" :size="17" />{{
             bi(confirm ? plannerLabels.confirmStart : plannerLabels.newGame)
@@ -655,7 +656,7 @@ watch(
       <CollectionPlans v-if="view.collect" />
       <template v-else>
         <p class="plan-copy">{{ t('itineraryInfo') }}</p>
-        <p class="save-box"><Glyph name="bookmark" />{{ t('saveAdvice') }}</p>
+        <p class="save-box plan-save"><Glyph name="bookmark" />{{ t('saveAdvice') }}</p>
         <p class="empty" v-if="!itinerary.length">{{ t('everyForm') }}</p>
       </template>
       <div v-for="(plan, j) in itinerary" :key="j" class="itinerary">
@@ -671,13 +672,17 @@ watch(
             v-for="s in plan.slots"
             :key="s.id"
             :data-goal="outcomes.get(s.id)?.cell"
-            @click="slotInfo(s)"
+            class="selectable-row"
+            @click="activatesRow($event) && slotInfo(s)"
           >
             <img :src="logo(s.key)" alt="" loading="lazy" />
-            <span
-              ><strong>{{ localName(s.key) }}</strong
-              ><small>{{ slotOriginLabel(s) }} · {{ summary(s) }}</small></span
-            >
+            <span>
+              <strong>{{ localName(s.key) }}</strong>
+              <small>
+                <template v-if="s.origin !== s.key">{{ slotOriginLabel(s) }} · </template>{{ summary(s) }}
+              </small>
+            </span>
+            <Glyph name="right" :size="14" class="plan-row-arrow" />
           </button>
         </div>
         <p v-if="!plan.slots.length" class="fine">{{ t('noSuggestion') }}</p>
@@ -691,17 +696,20 @@ watch(
       <div class="vessel-index">
         <div v-for="s in states" :key="s.state" class="vessel-line">
           <CheckMark kind="vessels" :id="s.state" :label="stateName(s)" />
-          <div class="vessel-heading">
-            <img :src="logo(s.key)" alt="" loading="lazy" />
-            <div>
-              <h3 :id="'vessel-' + s.state" data-plan-section>
-                <button :data-goal="s.cell" @click="preview({ kind: 'memory', id: s.cell })">
-                  {{ stateName(s) }}
-                </button>
-              </h3>
-              <small>{{ bi(achievements.get(s.achievement)!.title) }}</small>
-            </div>
-          </div>
+          <h3 :id="'vessel-' + s.state" :data-plan-section="stateName(s)">
+            <button
+              class="vessel-preview selectable-row"
+              :data-goal="s.cell"
+              @click="activatesRow($event) && preview({ kind: 'memory', id: s.cell })"
+            >
+              <img :src="logo(s.key)" alt="" loading="lazy" />
+              <span>
+                <strong>{{ stateName(s) }}</strong>
+                <small>{{ bi(achievements.get(s.achievement)!.title) }}</small>
+              </span>
+              <Glyph name="right" :size="14" class="plan-row-arrow" />
+            </button>
+          </h3>
         </div>
       </div>
     </template>
