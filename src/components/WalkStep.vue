@@ -2,7 +2,7 @@
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { ComputedRef, Ref, ShallowRef } from 'vue'
 import { achievements, atTier, chapters, visibleAward } from '../domain/catalog.ts'
-import type { Pair, Step } from '../domain/catalog.ts'
+import type { Step } from '../domain/catalog.ts'
 import { menuForWalkStep, walkContinueLabel, walkMenuStart } from '../domain/walk-actions.ts'
 import type { WalkAction, WalkMenuStart } from '../domain/walk-actions.ts'
 import type { Alternative } from '../domain/choices.ts'
@@ -15,7 +15,7 @@ import { replayText } from '../i18n/album.ts'
 import { readText } from '../i18n/reading.ts'
 import type { WalkContext, WalkSource } from '../domain/walk-progress.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
-import { bi, chapterTitle, goalLabel, prefs, preview as previewTarget, t } from '../state.ts'
+import { bi, chapterTitle, goalLabel, prefs, t } from '../state.ts'
 import { reading } from '../reading.ts'
 import { chapterOneBlade, chapterOneBasement } from '../domain/menu-opening.ts'
 import { walkDiversions } from '../walk.ts'
@@ -44,7 +44,6 @@ interface Props {
   resumeMenu: boolean
   sharedMenu?: string
   atBladeTable: boolean
-  savePoint?: Pair
 }
 const props: Readonly<Props> = defineProps<Props>()
 const article: Ref<HTMLElement | null> = ref(null)
@@ -115,12 +114,6 @@ const stepTitle: ComputedRef<string> = computed((): string =>
         : (props.step.title ?? labels.goalCheck),
   ),
 )
-const targetHeading: ComputedRef<string> = computed((): string =>
-  props.context.track && props.following && !props.compact ? destination.value : '',
-)
-function openTarget(): void {
-  if (props.context.track) previewTarget(props.context.track)
-}
 const stepCount: ComputedRef<string> = computed((): string =>
   props.total === 1 && props.context.track && props.following
     ? `${props.displayIndex + 1} / ${props.total}`
@@ -330,39 +323,21 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
 <template>
   <article ref="article" class="walk-current" :data-step="step.id" :data-preview="preview">
     <header class="walk-current-heading">
-      <div>
-        <small v-if="total > 1 || !targetHeading || currentScene !== context.key" class="walk-scene">
-          <span><Glyph name="diamond" :size="13" />{{ chapterTitle(currentScene) }}</span>
-          <span v-if="destination && !targetHeading && !(compact && context.track)">
-            <Glyph name="right" :size="14" />{{ destination }}
-          </span>
-        </small>
-        <h3 tabindex="-1">
-          <button
-            v-if="targetHeading"
-            class="walk-goal-title"
-            type="button"
-            data-walk-target
-            @click="openTarget"
-          >
-            {{ targetHeading }}
-          </button>
-          <template v-else>{{ stepTitle }}</template>
-        </h3>
-        <p
-          v-if="targetHeading && (atBladeTable || gameNight || step.title) && stepTitle !== targetHeading"
-          class="walk-step-title"
-        >
-          {{ stepTitle }}
-        </p>
-      </div>
+      <small class="walk-scene">
+        <span>{{ chapterTitle(currentScene) }}</span>
+        <span v-if="destination && !(context.track && (following || compact))">
+          <Glyph name="right" :size="14" />{{ destination }}
+        </span>
+      </small>
       <div class="walk-counter">
-        <small v-if="preview || following">{{
+        <small v-if="preview || (following && (!context.track || compact))">{{
           bi(comparing ? labels.readTogether : preview ? labels.browsing : labels.follow)
         }}</small>
         <span>{{ stepCount }}</span>
       </div>
+      <h3 tabindex="-1">{{ stepTitle }}</h3>
     </header>
+    <slot name="advice" />
     <slot v-if="preview" />
     <div v-if="blade || hospitality || voice" class="walk-choice-heading">
       <span v-if="blade">{{ blade }}</span>
@@ -392,12 +367,6 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
       :origin="context.origin"
       menu-only
     />
-    <p v-if="savePoint" class="walk-save-now">
-      <Glyph name="bookmark" :size="16" /><span
-        ><b>{{ t('savePoint') }}</b
-        >{{ bi(savePoint) }}</span
-      >
-    </p>
     <div v-if="turn?.needsDelivery && !loading && !preview && !finished" class="walk-task-actions">
       <button type="button" class="walk-secondary" data-await-delivery @click="emit('check-delivery')">
         {{ bi(replayText.checkDelivery) }}
@@ -545,7 +514,7 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
       class="walk-alternatives"
       @toggle="toggleAlternatives"
     >
-      <summary>{{ bi(labels.alternatives) }} · {{ menu.others.length }}</summary>
+      <summary>{{ bi(labels.alternatives) }} ({{ menu.others.length }})</summary>
       <p v-if="loadingAlternatives" role="status">{{ t('reading') }}</p>
       <p v-else-if="failedAlternatives" role="alert">
         {{ bi(readText.choicesError) }}
@@ -577,7 +546,7 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
               {{ bi(labels.pauseGoal).replace('{goal}', destination) }}
             </p>
             <p class="walk-diversion-save">
-              <Glyph name="bookmark" :size="16" />{{ bi(savePoint ?? labels.saveAtChoice) }}
+              <Glyph name="bookmark" :size="16" />{{ bi(labels.saveAtChoice) }}
             </p>
             <button type="button" class="walk-primary" :disabled="pending" @click="alternate = ''">
               {{ bi(labels.keepGoal) }}

@@ -86,11 +86,30 @@ async function stepColumn(p) {
   const { x, width } = await p.locator('.walk-current').boundingBox()
   return { x, width }
 }
+async function checkSideAdvice(p) {
+  const save = p.locator('.walk-sequence .walk-save-now')
+  await save.waitFor()
+  assert.equal(await save.count(), 1, '本步存档建议只出现一次')
+  const advice = await save.boundingBox()
+  const card = await p.locator('.walk-current').boundingBox()
+  assert.ok(advice.x >= card.x + card.width, '桌面存档建议位于选择卡右侧')
+  const context = p.locator('.walk-route-context')
+  if (await context.count()) {
+    const rail = await context.boundingBox()
+    assert.equal(advice.x, rail.x, '存档建议与收集栏左侧对齐')
+    assert.equal(advice.width, rail.width, '存档建议与收集栏同宽')
+    assert.ok(advice.y >= rail.y + rail.height, '存档建议位于收集内容下方')
+  } else {
+    assert.equal(advice.y, card.y, '只有存档建议时从右栏顶部开始')
+  }
+}
 async function checkStackedAdvice(sequence) {
+  const heading = await sequence.locator('.walk-current-heading').boundingBox()
   const choices = await sequence.locator('.walk-action-cards').boundingBox()
   const save = sequence.locator('.walk-save-now')
   const advice = await save.boundingBox()
   const collection = await sequence.locator('.walk-route-collect').boundingBox()
+  assert.ok(heading.y + heading.height <= advice.y, '单栏先显示本步问题')
   assert.ok(advice.y + advice.height <= choices.y, '单栏在选择前显示存档建议')
   assert.ok(collection.y >= choices.y + choices.height, '单栏在选择后显示收集')
   assert.equal(await save.count(), 1, '本步存档建议只出现一次')
@@ -111,12 +130,8 @@ async function checkStepColumns(p) {
   assert.deepEqual(await stepColumn(p), forest, '退出预览时当前步骤保持栏宽')
   await choices.getByRole('button').first().click()
   await p.locator(bladeChoices).waitFor()
-  assert.equal(await save.count(), 1, '本步存档建议只出现一次')
+  await checkSideAdvice(p)
   assert.deepEqual(await stepColumn(p), forest, '切换步骤时当前步骤保持栏宽')
-  const advicePosition = await save.boundingBox()
-  const choicesPosition = await choices.boundingBox()
-  assert.ok(advicePosition.y + advicePosition.height <= choicesPosition.y, '桌面也在选择前显示存档建议')
-  assert.equal(await p.locator('.walk-current .walk-save-now').count(), 1)
   const collected = collection.locator('button[aria-expanded]')
   const mark = collection.locator('[data-mark=zch1_2]')
   await mark.click()
@@ -185,7 +200,8 @@ async function checkWraithColumns(p, link) {
     assert.deepEqual(await stepColumn(p), column, id)
     await p.locator('.walk-loading').waitFor({ state: 'hidden' })
     assert.deepEqual(await stepColumn(p), column, id)
-    assert.equal(await p.locator('.walk-current .walk-save-now').count(), Number(advice))
+    if (advice) await checkSideAdvice(p)
+    else assert.equal(await p.locator('.walk-save-now').count(), 0)
     assert.equal(await p.locator('.walk-sequence .walk-locate').count(), 1)
   }
 }
@@ -442,13 +458,8 @@ try {
   await btn(limited, '[data-shared-follow]')
   await limited.locator('.walk-action-cards button').first().click()
   await limited.locator(bladeChoices).waitFor()
-  const advice = limited.locator('.walk-save-now')
-  await advice.waitFor()
+  await checkSideAdvice(limited)
   assert.equal(await limited.locator('.walk-route-context').count(), 0, '收集未公开时省去收集栏内容')
-  const advicePosition = await advice.boundingBox()
-  const choicesPosition = await limited.locator('.walk-action-cards').boundingBox()
-  assert.ok(advicePosition.y + advicePosition.height <= choicesPosition.y, '范围收起时也在选择前显示建议')
-  assert.equal(await limited.locator('.walk-current .walk-save-now').count(), 1)
   await limited.close()
   console.log('✓ 分步攻略的布局、伴随窗口与存档建议')
   for (const [width, height, lang] of screens) {

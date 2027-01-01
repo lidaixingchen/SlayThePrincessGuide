@@ -208,7 +208,7 @@ async function route() {
   await by(p, '怎么进入').click()
   assert.ok((await p.locator('.walk-route li').count()) > 3)
   assert.match(await p.locator('.walk-route').innerText(), /囚徒/)
-  await button(p, '.walk-route li:last-child .walk-stage')
+  await p.locator('.walk-route .walk-stage').last().click()
   await button(p, '.walk-locate')
   await p.locator('.inspector').waitFor()
   await by(p, '暗色模式').click()

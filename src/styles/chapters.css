@@ -278,17 +278,6 @@
 :root[data-palette='lace'] .hero-copy .kicker {
   letter-spacing: 0.105em;
 }
-.walk-current {
-  background: linear-gradient(
-    107deg,
-    var(--chapter-dark),
-    color-mix(in srgb, var(--chapter-dark) 93%, var(--chapter-tone))
-  );
-  border-top-color: var(--chapter-tone);
-}
-.walk-current .walk-current-heading {
-  color: var(--chapter-light);
-}
 .walk-current .walk-instruction,
 .walk-current .walk-instruction-alone {
   font: var(--reading-size) / 1.7 var(--voice);

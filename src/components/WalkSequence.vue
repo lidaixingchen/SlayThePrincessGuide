@@ -15,7 +15,7 @@ import type { WalkAction, WalkMenuStart, WalkStepState } from '../domain/walk-ac
 import { chapterOneBlade } from '../domain/menu-opening.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
 import { reading } from '../reading.ts'
-import { bi, chapterTitle, goalLabel, localName, openGameProgress, prefs, view } from '../state.ts'
+import { bi, chapterTitle, goalLabel, localName, mobile, openGameProgress, prefs, view } from '../state.ts'
 import type { Target, WalkReading } from '../state.ts'
 import { sharedWalkStep } from '../links.ts'
 import { chapterNavigation, directoryVisible } from '../chapter-navigation.ts'
@@ -50,6 +50,7 @@ import { storageStatus, runRevision } from '../progress-store.ts'
 import Glyph from './Glyph.vue'
 import ShareButton from './ShareButton.vue'
 import WalkStep from './WalkStep.vue'
+import WalkSaveAdvice from './WalkSaveAdvice.vue'
 import WalkIndex from './WalkIndex.vue'
 import WalkFinish from './WalkFinish.vue'
 import WalkRouteDetails from './WalkRouteDetails.vue'
@@ -168,6 +169,14 @@ const followingRoute: ComputedRef<boolean> = computed((): boolean => {
   const context: WalkContext | undefined = followingSession.value?.context
   return !!context && walkContextKey(context) === routeKey.value
 })
+const showTally: ComputedRef<boolean> = computed(
+  (): boolean =>
+    (!previewing.value || !section.value) &&
+    (total.value > 1 || !props.context.track || !followingRoute.value),
+)
+const canStopFollowing: ComputedRef<boolean> = computed(
+  (): boolean => followingRoute.value && !props.compact && !props.context.track && !previewing.value,
+)
 const active: ComputedRef<Step | undefined> = computed((): Step | undefined =>
   departure.value ? variant(STRANGER).steps[0] : props.steps[index.value],
 )
@@ -229,6 +238,7 @@ const atBladeTable: ComputedRef<boolean> = computed((): boolean =>
     (item: WalkAction): boolean => item.menu === chapterOneBlade && item.before.blade !== 'armed',
   ),
 )
+const inlineAdvice: ComputedRef<boolean> = computed((): boolean => mobile.value || !!props.compact)
 const savePoint: ComputedRef<Pair | undefined> = computed((): Pair | undefined =>
   finished.value
     ? undefined
@@ -295,8 +305,9 @@ async function showStart(top?: number): Promise<void> {
     }
     const frame: DOMRect = reader.getBoundingClientRect()
     const rect: DOMRect = block.getBoundingClientRect()
-    const header: number = toolbar.value?.getBoundingClientRect().top ?? rect.top
-    const start: number = rect.bottom - header <= frame.height ? header : rect.top
+    const tools: DOMRect | undefined = toolbar.value?.getBoundingClientRect()
+    const header: number = tools?.top ?? rect.top
+    const start: number = rect.bottom - header <= frame.height ? header : (tools?.bottom ?? rect.top)
     if (start < frame.top || rect.bottom > frame.bottom) reader.scrollTop += start - frame.top
   }
   align()
@@ -529,13 +540,10 @@ watch(
 </script>
 
 <template>
-  <section
-    v-if="active"
-    class="walk-sequence"
-    :class="{ 'walk-compact': compact, 'walk-single-goal': total === 1 && context.track && followingRoute }"
-  >
+  <section v-if="active" class="walk-sequence" :class="{ 'walk-compact': compact }">
     <div class="walk-step-layout">
       <div ref="toolbar" class="walk-toolbar">
+        <slot v-if="!mobile" name="sections" />
         <div
           v-if="total > 1"
           class="walk-nav"
@@ -562,24 +570,13 @@ watch(
           :aria-label="bi(labels.map)"
           @click="locate(index)"
         >
-          <Glyph name="map" :size="16" /><span>{{ bi(labels.map) }}</span>
+          <Glyph name="map" :size="16" /><span>{{
+            bi(mobile || compact ? labels.stepMap : labels.map)
+          }}</span>
         </button>
         <slot name="tools" />
-        <div
-          v-if="(!previewing || !section) && (total > 1 || !context.track || !followingRoute)"
-          class="walk-tally"
-          role="status"
-        >
-          <progress
-            :value="visible.progress.complete.length"
-            :max="total"
-            :aria-label="bi(labels.progress)"
-          />
-          <small>{{
-            bi(labels.completedCount).replace('{count}', String(visible.progress.complete.length))
-          }}</small>
-        </div>
       </div>
+      <WalkSaveAdvice v-if="savePoint && !inlineAdvice" :point="savePoint" />
       <div ref="currentAction" class="walk-current-target" @keydown="switchStep">
         <WalkStep
           :step="active"
@@ -600,7 +597,6 @@ watch(
           :pending="pending || storageStatus === 'loading'"
           :finished="finished"
           :at-blade-table="atBladeTable"
-          :save-point="savePoint"
           @confirm="confirm"
           @compare="compare"
           @divert="divert"
@@ -610,6 +606,9 @@ watch(
           @review-voice="reviewDamselChoice"
           @check-delivery="checkDelivery"
         >
+          <template v-if="inlineAdvice && savePoint" #advice>
+            <WalkSaveAdvice :point="savePoint" />
+          </template>
           <div v-if="previewing" class="walk-task-actions walk-preview">
             <p v-if="sharedMenuMissing" role="status">{{ bi(labels.sharedMenuMissing) }}</p>
             <template v-if="section === 'entry'">
@@ -691,21 +690,24 @@ watch(
         :compact="compact"
       />
     </div>
-    <div
-      v-if="total > 1 || (followingRoute && !compact && !context.track && !previewing)"
-      class="walk-controls"
-    >
+    <div v-if="total > 1 || canStopFollowing || showTally" class="walk-controls">
       <button
         v-if="total > 1"
         type="button"
         class="walk-toggle"
         :aria-expanded="showList"
+        :aria-label="bi(showList ? labels.hideIndex : labels.showIndex)"
         @click="toggleList"
       >
-        <Glyph name="scroll" :size="15" />{{ bi(showList ? labels.hideIndex : labels.showIndex) }}
+        {{ bi(labels.index) }}<Glyph :name="showList ? 'up' : 'down'" :size="16" />
       </button>
+      <div v-if="showTally" class="walk-tally" role="status" :aria-label="bi(labels.progress)">
+        <small>{{
+          bi(labels.completedCount).replace('{count}', String(visible.progress.complete.length))
+        }}</small>
+      </div>
       <button
-        v-if="followingRoute && !compact && !context.track && !previewing"
+        v-if="canStopFollowing"
         type="button"
         class="small-link"
         :disabled="pending"
@@ -724,6 +726,7 @@ watch(
       :following="followingRoute"
       @review="review($event + visible.offset)"
     />
+    <slot v-if="mobile" name="sections" />
     <div class="walk-foot">
       <details class="walk-save">
         <summary><Glyph name="bookmark" :size="16" />{{ bi(labels.saveNotes) }}</summary>
@@ -740,10 +743,11 @@ watch(
           <ShareButton route-only />
         </div>
       </details>
+      <RouteChoices
+        v-if="routeDetails && !compact && reading.mode === 'full' && !position.pickOrigin"
+        :guide-menus="guideMenus"
+      />
+      <slot name="notes" />
     </div>
-    <RouteChoices
-      v-if="routeDetails && !compact && reading.mode === 'full' && !position.pickOrigin"
-      :guide-menus="guideMenus"
-    />
   </section>
 </template>

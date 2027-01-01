@@ -257,7 +257,15 @@ async function chapterNotices() {
     const stop = reader.locator('[data-stop-guide-tracking]')
     await goal.waitFor()
     assert.match(await goal.innerText(), /游戏之夜/)
-    assert.equal(await banner.count(), 0, '目标在步骤卡中只显示一次')
+    assert.equal(await banner.count(), 0)
+    assert.equal(await source.locator('[data-walk-target]').count(), 1, '在返回和结束追踪之间显示跟随目标')
+    assert.equal(await reader.locator('.walk-current [data-walk-target]').count(), 0)
+    const aligned = await source.evaluate((banner) => {
+      const { right } = banner.getBoundingClientRect()
+      const end = banner.querySelector('[data-stop-guide-tracking]').getBoundingClientRect()
+      return Math.round(end.right) === Math.round(right - parseFloat(getComputedStyle(banner).paddingRight))
+    })
+    assert.ok(aligned, '结束追踪靠右对齐')
     await reader.getByRole('button', { name: 'English', exact: true }).click()
     await reader.setViewportSize(compact)
     const link = source.locator('[data-return-source]')
@@ -428,7 +436,16 @@ async function reopenSavedPaths() {
   await main.locator('[data-walk-option="script:2139"]').click()
   await main.locator('[data-walk-option="basement_1_empty:64"]').click()
   await main.locator('.walk-current[data-step="damsel-free-first-princess"]').waitFor()
+  const chapters = main.locator('.walk-route section')
+  assert.ok((await chapters.count()) > 1, '跨章目录按章节分组')
+  const numbers = await chapters.locator('.walk-stage-number').allTextContents()
+  assert.deepEqual(
+    numbers.map(Number),
+    numbers.map((_, index) => index + 1),
+    '跨章编号连续',
+  )
   await main.locator('.walk-stage').filter({ hasText: '游戏之夜' }).click()
+  assert.match(await main.locator('.walk-route [aria-current="step"]').innerText(), /游戏之夜/)
   await main.locator('[data-walk-here]').click()
   await main.locator('[data-hospitality-start="pendingMeal"]').click()
   await main.locator('[data-walk-option="happily_ever_after:854"]').click()

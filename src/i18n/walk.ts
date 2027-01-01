@@ -162,6 +162,7 @@ export const walkLabels = {
   armed: ['持刀', 'Armed'],
   unarmed: ['空手', 'Unarmed'],
   map: ['查看此步地图', 'Show this step on the map'],
+  stepMap: ['此步地图', 'Step map'],
   share: ['分享', 'Share'],
   inGame: ['在游戏中选择', 'Choose in the game'],
   sequence: ['按顺序选择', 'Choose in order'],

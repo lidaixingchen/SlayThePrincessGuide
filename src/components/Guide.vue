@@ -6,8 +6,7 @@ import type { Step, Variant } from '../domain/catalog.ts'
 import { guideCover } from '../domain/guide-cover.ts'
 import type { GuideCover } from '../domain/guide-cover.ts'
 import { galleryImage } from '../media.ts'
-import { facts, visibleFact, solutionInScope } from '../domain/navigation.ts'
-import type { Fact } from '../domain/navigation.ts'
+import { solutionInScope } from '../domain/navigation.ts'
 import {
   current,
   activeVariant,
@@ -22,7 +21,6 @@ import {
   showGroup,
   preview,
   partLabels,
-  openReference,
   trackText,
   returnToSource,
 } from '../state.ts'
@@ -57,6 +55,7 @@ import AlbumChecklist from './AlbumChecklist.vue'
 import Glyph from './Glyph.vue'
 import ToolButton from './ToolButton.vue'
 import WalkEntry from './WalkEntry.vue'
+import WalkChapterNotes from './WalkChapterNotes.vue'
 import WalkBranchSelect from './WalkBranchSelect.vue'
 import WalkSequence from './WalkSequence.vue'
 import ChapterMark from './ChapterMark.vue'
@@ -102,9 +101,6 @@ const switchCompanion: ComputedRef<boolean> = computed(
 )
 const showArtwork: ComputedRef<boolean> = computed(
   (): boolean => reading.illustrated && reading.mode === 'full',
-)
-const comments: ComputedRef<Fact[]> = computed((): Fact[] =>
-  facts.filter((f: Fact): boolean => f.key === view.key && visibleFact(f, prefs.level)),
 )
 const hero: ComputedRef<GuideCover> = computed(
   (): GuideCover => guideCover(view.key, view.origin, prefs.level),
@@ -200,9 +196,6 @@ function stopTracking(): void {
 function stepOnMap(step: Step, index: number): void {
   locateWalkStep(context.value, step, index)
 }
-function openFact(fact: Fact): void {
-  preview({ kind: 'fact', id: String(facts.indexOf(fact)) })
-}
 </script>
 <template>
   <div
@@ -267,6 +260,16 @@ function openFact(fact: Fact): void {
       <Glyph name="back" :size="16" />{{ sourceLabel }}
     </button>
     <button
+      v-if="followingGoal && view.track"
+      type="button"
+      class="walk-goal-title"
+      data-walk-target
+      @click="preview(view.track)"
+    >
+      <small>{{ bi(labels.follow) }}</small>
+      <span>{{ goalLabel(view.track) }}</span>
+    </button>
+    <button
       v-if="followingGoal"
       class="small-link walk-stop-tracking"
       type="button"
@@ -307,8 +310,13 @@ function openFact(fact: Fact): void {
       </div>
     </div>
     <p v-if="followingElsewhere" class="fine" data-following-elsewhere>{{ followingElsewhere }}</p>
-    <div v-if="hasEntry || (!returnGoal && activeVariant.origin)" class="walk-sections">
-      <div v-if="hasEntry" class="walk-section-switch" role="group" :aria-label="bi(labels.sections)">
+    <div v-if="(hasEntry && !followingGoal) || (!returnGoal && activeVariant.origin)" class="walk-sections">
+      <div
+        v-if="hasEntry && !followingGoal"
+        class="walk-section-switch"
+        role="group"
+        :aria-label="bi(labels.sections)"
+      >
         <button
           type="button"
           :aria-pressed="selectedSection === 'chapter'"
@@ -344,6 +352,17 @@ function openFact(fact: Fact): void {
         route-details
         @locate="stepOnMap"
       >
+        <template v-if="followingGoal && hasEntry" #sections>
+          <div class="walk-section-links" role="group" :aria-label="bi(labels.sections)">
+            <button type="button" @click="chooseSection('chapter')">
+              {{ bi(labels.chapterGuide) }}<Glyph name="right" :size="13" />
+            </button>
+            <button type="button" @click="chooseSection('entry')">
+              {{ bi(labels.howToEnter) }}<Glyph name="right" :size="13" />
+            </button>
+          </div>
+        </template>
+        <template v-if="reading.mode === 'full'" #notes><WalkChapterNotes /></template>
         <template v-if="followingGoal" #tools>
           <button class="walk-toolbar-action walk-companion-entry" type="button" @click="openCompanion">
             <Glyph name="panel" :size="17" />{{
@@ -354,30 +373,6 @@ function openFact(fact: Fact): void {
       </WalkSequence>
     </div>
     <OptionReading v-if="view.walkReading?.option" />
-
-    <details v-if="reading.mode === 'full'" class="walk-chapter-notes">
-      <summary>{{ bi(labels.chapterNotes) }}</summary>
-      <div class="walk-note-links">
-        <button type="button" class="small-link" @click="showGroup(view.key, 'gallery')">
-          <Glyph name="gallery" :size="16" />{{ t('gallery') }}
-        </button>
-        <button type="button" class="small-link" @click="showGroup(view.key, 'achievements')">
-          <Glyph name="achievements" :size="16" />{{ t('achievements') }}
-        </button>
-        <button type="button" class="small-link" @click="openReference('cross')">
-          <Glyph name="scroll" :size="16" />{{ t('cross') }}
-        </button>
-      </div>
-      <button
-        v-for="fact in comments"
-        :key="fact.title[1]"
-        class="note-row"
-        type="button"
-        @click="openFact(fact)"
-      >
-        <strong>{{ bi(fact.title) }}</strong>
-        <p>{{ bi(fact.body) }}</p>
-      </button>
-    </details>
+    <WalkChapterNotes v-if="reading.mode === 'full' && (returnGoal || needsOrigin || !steps.length)" />
   </div>
 </template>

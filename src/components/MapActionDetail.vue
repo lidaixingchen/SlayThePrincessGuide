@@ -299,9 +299,6 @@ const count: ComputedRef<string> = computed((): string =>
   line-height: 1.6;
 }
 .scene-menu-only {
-  --red: var(--walk-highlight);
-  --muted: var(--walk-faded);
-  color: var(--walk-cream);
   margin-block: 0.75rem;
 }
 .scene-action .scene-order,
