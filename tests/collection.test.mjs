@@ -95,6 +95,32 @@ test('首次交付后的旁白奖励与首个容器前的结局分别分组', ()
   assert.equal(get(delivered, 'ACH_GOOD2').stage, 'thisRun')
 })
 
+test('幽灵入口和第一章奖励共用相遇条件，空返后仍须检查入口是否可用', () => {
+  const stage = (run, id) =>
+    planCollection(blankProgress(), run).find((group) => group.items.some((item) => item.id === id)).stage
+  const pending = projectState({
+    loops_destroyed: 0,
+    loops_finished: 0,
+    current_princess: 'spectre',
+    spectre_encountered: false,
+  })
+  const prior = projectState({ loops_destroyed: 1, loops_finished: 0, spectre_encountered: true })
+  for (const id of ['ACH_GOOD', 'zch1_18']) {
+    assert.equal(stage(pending, id), 'unknown')
+    assert.equal(stage(prior, id), 'later')
+  }
+  assert.deepEqual(forecast(prior).endings, [])
+  assert.deepEqual(forecast(prior).possibleEndings, [])
+  const other = projectState({
+    loops_destroyed: 1,
+    loops_finished: 0,
+    razor_encountered: true,
+    spectre_encountered: false,
+  })
+  assert.deepEqual(forecast(other).endings, ['good'])
+  assert.equal(stage(other, 'ACH_GOOD'), 'thisRun')
+})
+
 test('存档中的首次交付条件、收集计划和结局预测区分零次、未知与已知下限', () => {
   const before = { kind: 'achievement', id: 'ACH_GOOD' }
   const after = { kind: 'achievement', id: 'ACH_GOOD2' }

@@ -89,6 +89,17 @@ test('只初始化相遇标记的章节按入口和空返次数保留待核手�
   }
 })
 
+test('第一章转向剃刀只接受脚本允许的来路与阶段', () => {
+  const pending = checkpoint(0, { current_princess: 'spectre', spectre_encountered: false })
+  const spectre = checkpoint(0, { current_princess: 'spectre', spectre_encountered: true })
+  const razor = checkpoint(0, { current_princess: 'razor', razor_encountered: true })
+  const tower = checkpoint(0, { current_princess: 'tower', tower_encountered: true })
+  assert.equal(reconcileReturnSave(pending, razor).status, 'ready')
+  assert.equal(reconcileReturnSave(pending, tower).status, 'mismatch')
+  assert.equal(reconcileReturnSave(spectre, razor).status, 'mismatch')
+  assert.equal(reconcileReturnSave(razor, pending).status, 'mismatch')
+})
+
 test('同次数换存档不会将同名共享章的不同来路或阶段合在一起', () => {
   const fromDamsel = checkpoint(3, { current_princess: 'greydamsel', grey_source: 'damsel' })
   const fromPrisoner = checkpoint(3, { current_princess: 'greyprisoner', grey_source: 'prisoner' })

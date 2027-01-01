@@ -37,12 +37,14 @@ export const runControls = {
   ],
 } satisfies Record<string, Pair>
 
-const unknownReasons: Record<'originUnknown' | 'runIncomplete', Pair> = {
+const unknownReasons: Record<'originUnknown' | 'runIncomplete' | 'openingChoice', Pair> = {
+  openingChoice: ['请核对第一章选项', 'Check the Chapter I choices'],
   originUnknown: ['存档未注明来路', 'Origin missing from save'],
   runIncomplete: ['缺少章节记录', 'Chapter history incomplete'],
 }
 export function entryReasonText(reason: Exclude<EntryReason, 'unrecorded'>): Pair {
-  if (reason === 'originUnknown' || reason === 'runIncomplete') return unknownReasons[reason]
+  if (reason === 'originUnknown' || reason === 'runIncomplete' || reason === 'openingChoice')
+    return unknownReasons[reason]
   return messages[reason]
 }
 
@@ -51,6 +53,10 @@ export function activeRouteLabel(route: ActiveRoute): Pair {
 }
 
 export const chapterAdvice = {
+  openingChoice: [
+    '如果还能选择怀疑公主另有后手，可以检查脉搏，转入「{chapter}」。',
+    'If you can still suspect a trick, check her pulse to reach {chapter}.',
+  ],
   pending: [
     '存档仍在第一章，当前走向「{chapter}」。',
     'Your save is in Chapter I, on the path to {chapter}.',

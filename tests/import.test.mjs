@@ -23,6 +23,8 @@ import {
 } from '../src/domain/planner.ts'
 import { blankProgress, chapters, memories, roots } from '../src/domain/catalog.ts'
 import { galleryVerified } from '../src/domain/collection.ts'
+import { replayMapConditions } from '../src/domain/map-replay.ts'
+import script from '../src/data/route-stops.json' with { type: 'json' }
 import { recordReturn, repeatVoidChoice, returnPhase, undoReturn } from '../src/domain/return-progress.ts'
 import { walkContextKey } from '../src/domain/walk-progress.ts'
 import choiceData from '../src/data/choices.json' with { type: 'json' }
@@ -344,7 +346,8 @@ test('第一章已选定的路线在进章前保留存档相遇状态，进章�
     const reached = projectState({ ...flags, [field]: true })
     assert.equal(runMapConditions(reached)[fact], true, key)
     assert.equal(runMapConditions(reached, 'beforeActive')[fact], undefined, key)
-    const delivered = record(backup.run, suggest(backup.run, [])[0].id, key)
+    const choice = suggest(backup.run, []).find((item) => item.origin === key)
+    const delivered = record(backup.run, choice.id, key)
     assert.equal(runMapConditions(delivered)[fact], true, key)
   }
 })
@@ -353,6 +356,39 @@ test('不识别的存档、无关 JSON 与残缺压缩流返回错误', async ()
   for (const junk of ['{}', 'x', 'abc', deflateSync(Buffer.from([128, 2, 46]))])
     await assert.rejects(() => readFileData(Buffer.from(junk)))
 })
+const encounterFields = new Map(
+  Object.values(script.nodes)
+    .flatMap((node) => node.effects ?? [])
+    .filter(({ name, set }) => name.endsWith('Encountered') && set === true)
+    .map(({ name }) => [name, name.replace(/Encountered$/, '_encountered')]),
+)
+
+test('存档地图条件覆盖操作脚本中所有会写入的相遇标记', () => {
+  for (const value of [false, true]) {
+    const flags = Object.fromEntries([...encounterFields.values()].map((field) => [field, value]))
+    const facts = runMapConditions(projectState(flags))
+    assert.deepEqual(
+      new Set(Object.keys(facts).filter((name) => name.endsWith('Encountered'))),
+      new Set(encounterFields.keys()),
+    )
+    for (const name of encounterFields.keys()) assert.equal(facts[name], value, name)
+  }
+})
+
+const mapFields = new Map([
+  ...encounterFields,
+  ...Object.entries(script.replayFields).map(([field, name]) => [name, field]),
+  ['deliveries', 'loops_finished'],
+  ['emptyReturns', 'loops_destroyed'],
+  ['cruelMirrorReplies', 'mirror_n_cruel_count'],
+  ['canAttemptFlee', 'mound_can_attempt_flee'],
+  ['wraithExplored', 'wraith_woods_leave_explore'],
+  ['clarityWaited', 'nightmare_2_wait_attempt'],
+  ['firstPrincess', 'first_princess'],
+  ['firstPrincessSet', 'first_princess_set'],
+  ['finalOffer', 'final_offer'],
+])
+
 const folder = process.env.STP_TEST_SAVES
 test('本机 Ren’Py 存档只读兼容性', { skip: !folder }, async () => {
   const p = await readFileData(readFileSync(join(folder, 'persistent')))
@@ -378,19 +414,28 @@ test('本机 Ren’Py 存档只读兼容性', { skip: !folder }, async () => {
     const parsed = await readFileData(bytes)
     assert.equal(parsed.kind, 'slot')
     const fields = readFields(await readLog(bytes), true)
-    const facts = runMapConditions(parsed.run)
+    const facts = replayMapConditions(parsed.run)
     assert.ok(parsed.run.slots.length <= CAPACITY)
     assert.equal(facts.deliveries, fields.get('store.loops_finished'))
     for (const { order, slot: delivered } of deliveryPositions(parsed.run)) {
       if (delivered) assert.equal(delivered.state, fields.get('store.' + FIELDS[order - 1]))
     }
-    for (const key of parsed.run.knownEncounters)
-      assert.equal(facts[key + 'Encountered'], fields.get('store.' + key + '_encountered'), key)
+    for (const [name, field] of encounterFields)
+      assert.equal(facts[name], fields.get('store.' + field), name)
+    for (const [name, value] of Object.entries(facts)) {
+      if (value === undefined || encounterFields.has(name)) continue
+      assert.ok(mapFields.has(name), name)
+      assert.equal(value, fields.get('store.' + mapFields.get(name)), name)
+    }
     const restored = await readFileData(Buffer.from(exportNotes(p.progress, parsed.run, {}, p.gallery)))
     assert.deepEqual(restored.run, parsed.run)
     assert.deepEqual(restored.progress, p.progress)
     assert.deepEqual(restored.gallery, p.gallery)
     if (parsed.run.active) {
+      assert.equal(
+        !!parsed.run.active.entryPending,
+        fields.get('store.current_loop') === script.defaults.currentLoop,
+      )
       assert.ok(suggest(parsed.run, []).length)
       assert.equal(
         buildItinerary(['adversary', 'spectre', 'damsel'], parsed.run).every(

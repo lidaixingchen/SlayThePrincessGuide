@@ -1,4 +1,8 @@
 {
+  "openingDecision": {
+    "provisional": "spectre",
+    "alternative": "razor"
+  },
   "menus": {
     "happily_ever_after:498": [
       "happily_ever_after:553",

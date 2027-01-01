@@ -5,6 +5,7 @@ import { returnRewards } from './return-rewards.ts'
 import type { MapConditions, PathRule } from './map-path.ts'
 import menus from '../data/conditional-menus.json' with { type: 'json' }
 import pathRules from '../data/map-path-rules.json' with { type: 'json' }
+import script from '../data/route-stops.json' with { type: 'json' }
 
 export const CAPACITY: number = 5
 export const LAST_EMPTY: number = returnRewards.length
@@ -90,7 +91,7 @@ export interface Run {
 }
 export type RunCounter = 'empty' | 'cruel'
 export type RunCondition = 'met' | 'conflict' | 'unknown'
-export type EntryReason = Status | 'unrecorded' | 'originUnknown' | 'runIncomplete'
+export type EntryReason = Status | 'unrecorded' | 'originUnknown' | 'runIncomplete' | 'openingChoice'
 export interface EntryAvailability {
   key: string
   origin: string
@@ -251,6 +252,26 @@ export const specialCabin = (run: Run): boolean => firstVessel(run) === STRANGER
 export const matchesState = (run: Run, outcome: Outcome): boolean =>
   !run.active?.state || run.active.state === outcome.state
 
+// 动手后先写入幽灵，怀疑公主还有后手、检查脉搏时才会改写为剃刀。
+function awaitingOpeningChoice(run: Run): boolean {
+  return run.active?.entryPending === true && run.active.key === menus.openingDecision.provisional
+}
+
+export function openingAlternative(run: Run): string | undefined {
+  const { alternative }: typeof menus.openingDecision = menus.openingDecision
+  if (awaitingOpeningChoice(run) && encountered(run, alternative) !== true) return alternative
+}
+
+// 第一章接受奖励和进入幽灵都要先选择相信公主已死。
+export function rewardOpportunity(run: Run): RunCondition {
+  const visited: boolean | undefined = encountered(run, menus.openingDecision.provisional)
+  if (full(run) || emptyKey(run) || visited === true) return 'conflict'
+  if (run.active) return awaitingOpeningChoice(run) ? 'unknown' : 'conflict'
+  const empty: number | null = runCount(run, 'empty')
+  if (empty === null || (empty > 0 && visited === undefined)) return 'unknown'
+  return 'met'
+}
+
 export function canUse(run: Run, origin: string, key: string, leaving: boolean = false): Status {
   if (emptyKey(run)) return 'oblivion'
   if (full(run)) return 'full'
@@ -265,6 +286,7 @@ export function canUse(run: Run, origin: string, key: string, leaving: boolean =
   const active: ActiveRoute | undefined = run.active
   if (
     active &&
+    origin !== openingAlternative(run) &&
     ((active.origin ? active.origin !== origin : !active.possibleOrigins?.includes(origin)) ||
       (active.key !== origin && active.key !== key) ||
       (active.state && key !== active.key))
@@ -288,6 +310,7 @@ export function entryAvailability(
   if (runStatus(run) === 'unrecorded') return { key, origin, state: 'unknown', reason: 'unrecorded' }
   if (run.active) {
     if (!run.active.origin) return { key, origin, state: 'unknown', reason: 'originUnknown' }
+    if (origin !== run.active.origin) return { key, origin, state: 'unknown', reason: 'openingChoice' }
     return { key, origin, state: 'open', reason }
   }
   if (run.slots.some((slot: Slot): boolean => slot.possibleOrigins?.includes(origin) === true))
@@ -370,10 +393,10 @@ export function forecast(run: Run): Forecast {
     const cruelty: RunCondition = cruelReplyCondition(run, true)
     if (cruelty === 'unknown') possibleEndings.push('slay', 'slay_whoops')
     else endings.push(cruelty === 'met' ? 'slay_whoops' : 'slay')
-  } else if (!deliveryCount(run) && !run.active) {
-    if (deliveryKnowledge(run).deliveries === undefined || runCount(run, 'empty') === null)
-      possibleEndings.push('good')
-    else endings.push('good')
+  } else if (!deliveryCount(run)) {
+    const reward: RunCondition = rewardOpportunity(run)
+    if (reward === 'met' && deliveryKnowledge(run).deliveries === 0) endings.push('good')
+    else if (reward !== 'conflict') possibleEndings.push('good')
   }
   return {
     endings,
@@ -516,7 +539,14 @@ function routeOrigin(key: string, origins: string[], flags: Flags): RouteOrigin 
   return possibleOrigins.length === 1 ? { origin: possibleOrigins[0]! } : { origin: '', possibleOrigins }
 }
 function activeRoute(flags: Flags, taken: string[]): ActiveRoute | undefined {
-  const value: unknown = flags.current_princess
+  const { provisional, alternative }: typeof menus.openingDecision = menus.openingDecision
+  // 第一章写入幽灵时，若本周目此前已见过她，菜单只允许转入剃刀。
+  const redirected: boolean =
+    flags.current_loop === script.defaults.currentLoop &&
+    flags.current_princess === provisional &&
+    flags[provisional + '_encountered'] === true &&
+    flags[alternative + '_encountered'] === false
+  const value: unknown = redirected ? alternative : flags.current_princess
   if (typeof value !== 'string' || !value) return
   const match: Outcome | undefined = states.find((o: Outcome): boolean => o.state === value)
   const key: string = match?.key ?? value

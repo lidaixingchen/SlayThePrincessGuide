@@ -133,12 +133,17 @@ function persistent(omit) {
   return { name: 'persistent', mimeType: 'application/octet-stream', buffer: deflateSync(pickle(fields)) }
 }
 
-function saveSlot(count, active, prisonerEncountered = true) {
+function saveSlot(count, active, encounters = { prisoner: true }) {
   const log = pickle({
     'store.first_mound': null,
     'store.loops_finished': 0,
     'store.loops_destroyed': count,
-    'store.prisoner_encountered': prisonerEncountered,
+    ...Object.fromEntries(
+      Object.entries(encounters).map(([key, encountered]) => [
+        'store.' + key + '_encountered',
+        encountered,
+      ]),
+    ),
     ...(active ? { 'store.current_princess': active } : {}),
   })
   const name = Buffer.from('log')
@@ -491,8 +496,38 @@ async function verifyPlannerPendingWrites(page) {
   assert.deepEqual((await snapshot(page))[1][0].value.slots, [])
 }
 
+async function verifyOpeningChoice(page) {
+  const apply = async (slot) => {
+    await launch(page)
+    await page.locator('input[type=file]').setInputFiles(slot)
+    await page.locator('[data-import-preview]').waitFor()
+    await activate(page.locator('[data-import-run]'))
+    await page.locator('[data-import-preview]').waitFor({ state: 'hidden' })
+    await close(page)
+  }
+  await apply(saveSlot(0, 'spectre', { spectre: false, razor: false }))
+  const origin = page.locator('[data-pick=origin]')
+  assert.equal(await origin.inputValue(), 'spectre')
+  await origin.selectOption('razor')
+  const advice = page.locator('#delivery-entry-advice')
+  assert.equal(await advice.getAttribute('data-entry-availability'), 'unknown')
+  assert.match(await advice.innerText(), /检查脉搏/)
+  assert.equal(await page.locator('[data-deliver]').isEnabled(), true)
+  await apply(saveSlot(0, 'razor', { spectre: false, razor: true }))
+  assert.equal(await origin.inputValue(), 'razor')
+  assert.equal(await origin.isDisabled(), true)
+  const active = (await snapshot(page))[1][0].value.active
+  assert.equal(active.key, 'razor')
+  assert.equal(active.entryPending, undefined)
+}
+
 async function verifyPlannerControls() {
-  const checks = [verifyPlannerImportAndUndo, verifyPlannerStaleConfirmation, verifyPlannerPendingWrites]
+  const checks = [
+    verifyPlannerImportAndUndo,
+    verifyPlannerStaleConfirmation,
+    verifyPlannerPendingWrites,
+    verifyOpeningChoice,
+  ]
   const results = await Promise.allSettled(
     checks.map(async (check) => {
       const profile = await browser.newContext({ reducedMotion: 'reduce' })
@@ -961,7 +996,7 @@ async function verifyProgress() {
 
   const slot3 = saveSlot(3, 'prisoner')
   const slot4 = saveSlot(4)
-  await input.setInputFiles(saveSlot(3, 'prisoner', false))
+  await input.setInputFiles(saveSlot(3, 'prisoner', { prisoner: false }))
   const preview = a.locator('[data-import-preview]')
   await preview.filter({ hasText: '第一章当前走向' }).waitFor()
   await activate(preview.getByRole('button', { name: '取消', exact: true }))

@@ -20,6 +20,7 @@ import {
   firstDeliveryComplete,
   full,
   emptyKey,
+  rewardOpportunity,
   runCount,
 } from './planner.ts'
 import type { DeliveryKnowledge, Run, RunCondition, EntryAvailability } from './planner.ts'
@@ -211,6 +212,9 @@ export function planCollection(progress: Progress, run: Run, level: Tier = FULL_
     const condition: GoalRunCondition | undefined = targetRunCondition(run, item, level)
     let stage: Stage = goalStage(key, finale, run, entry)
     if (condition?.kind === 'beforeFirstDelivery' || condition?.kind === 'afterFirstDelivery') {
+      const reward: RunCondition = rewardOpportunity(run)
+      if (reward === 'conflict') stage = 'later'
+      else if (reward === 'unknown') stage = 'unknown'
       if (condition.state === 'unknown' && stage === 'thisRun') stage = 'unknown'
       if (condition.state === 'conflict' && stage !== 'later')
         stage = condition.kind === 'beforeFirstDelivery' ? 'later' : 'atFinale'

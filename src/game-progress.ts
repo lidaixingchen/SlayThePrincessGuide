@@ -21,8 +21,9 @@ export function entryHint(entry: EntryAvailability): string | undefined {
     case 'runIncomplete':
     case 'used':
       return bi(chapterAdvice[reason]).replace('{chapter}', localName(origin))
+    case 'openingChoice':
     case 'shared':
-      return bi(chapterAdvice.shared).replace('{chapter}', localName(key))
+      return bi(chapterAdvice[reason]).replace('{chapter}', localName(key))
     case 'originUnknown':
     case 'full':
     case 'oblivion':

@@ -305,6 +305,32 @@ test('空手返回只在对应章节提供，返程次数受交付数限制', ()
     assert.equal(canUse(blankRun(), origin, key, true), 'open')
   }
 })
+test('幽灵进章前可以按第一章选项转向剃刀，进章或使用入口后按经历锁定', () => {
+  const flags = {
+    current_princess: 'spectre',
+    spectre_encountered: false,
+    razor_encountered: false,
+    loops_finished: 0,
+    loops_destroyed: 0,
+  }
+  const pending = projectState(flags)
+  assert.equal(entryAvailability(pending, 'razor', 'razor').reason, 'openingChoice')
+  assert.equal(canUse(pending, 'tower', 'tower'), 'inProgress')
+  assert.deepEqual(forecast(pending).possibleEndings, ['good'])
+  assert.deepEqual(forecast(pending).endings, [])
+  const redirected = record(pending, 'razor-peace')
+  assert.equal(encountered(redirected, 'spectre'), false)
+  assert.equal(encountered(redirected, 'razor'), true)
+  const reached = projectState({ ...flags, spectre_encountered: true })
+  assert.equal(canUse(reached, 'razor', 'razor'), 'inProgress')
+  assert.deepEqual(forecast(reached).possibleEndings, [])
+  const used = projectState({ ...flags, razor_encountered: true, loops_destroyed: 1 })
+  assert.equal(canUse(used, 'razor', 'razor'), 'used')
+  assert.equal(canUse(used, 'spectre', 'spectre'), 'open')
+  const delivered = projectState({ ...flags, first_mound: 'stranger', loops_finished: 1 })
+  assert.deepEqual(forecast(delivered).possibleEndings, [])
+})
+
 test('读取进行中的章节可继续交付，同时保留已经空手离开的入口', () => {
   const run = projectState({
     first_mound: 'stranger',

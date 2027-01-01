@@ -43,6 +43,7 @@ import {
   LAST_EMPTY,
   full,
   matchesState,
+  openingAlternative,
   emptyKey,
   deliveryCount,
   runStatus,
@@ -402,7 +403,7 @@ watch(
                 }}<select
                   v-model="source"
                   data-pick="origin"
-                  :disabled="!!run.active?.origin"
+                  :disabled="!!run.active?.origin && !openingAlternative(run)"
                   @change="chooseOrigin"
                 >
                   <option v-if="run.active && !run.active.origin" value="" disabled>

@@ -4,6 +4,10 @@ import links from '../tools/route-links.json' with { type: 'json' }
 import arrivals from '../tools/route-arrivals.json' with { type: 'json' }
 import choices from '../src/data/choices.json' with { type: 'json' }
 import script from '../src/data/route-stops.json' with { type: 'json' }
+import entries from '../src/data/map-entry-menus.json' with { type: 'json' }
+import { roots } from '../src/domain/catalog.ts'
+import { entryAvailability, projectState } from '../src/domain/planner.ts'
+import { reconcileReturnSave } from '../src/domain/return-progress.ts'
 import { positionIndex, stablePosition } from '../src/domain/map-positions.ts'
 import { mapRoute } from '../src/domain/navigation.ts'
 import { pointOperations } from '../src/domain/walk-map.ts'
@@ -40,7 +44,7 @@ test('进章样例保留所有实际选项，同行声音不同的同线选择�
   assert.equal(new Set(hearts.map((item) => item.id)).size, 2)
 })
 
-import { availableActions, chooseAction, nextActionContext } from '../src/domain/map-path.ts'
+import { availableActions, chooseAction, continueRoute, nextActionContext } from '../src/domain/map-path.ts'
 import { optionOperations } from '../src/domain/route-bindings.ts'
 import { walkOutcomes } from '../src/domain/walk-transitions.ts'
 import { leaveSites } from '../src/domain/leave.ts'
@@ -71,6 +75,93 @@ function pickOne(context, option) {
   assert.equal(results.length, 1, option)
   return results[0]
 }
+
+test('从开局逐步保存进章样例，第一章途中改道仍可继续导入实际进入的章节', () => {
+  const chapters = new Set(roots.map(({ key }) => key))
+  function save(facts) {
+    return projectState({
+      current_loop: facts.currentLoop,
+      loops_finished: facts.deliveries,
+      loops_destroyed: facts.emptyReturns,
+      current_princess: facts.currentPrincess,
+      ...Object.fromEntries([...chapters].map((key) => [key + '_encountered', facts[key + 'Encountered']])),
+    })
+  }
+  const redirects = new Set()
+  const reached = new Set()
+  for (const [step, options] of Object.entries(entries)) {
+    let menu = openingContext({})
+    const pending = []
+    let entered
+    for (const option of options) {
+      let move = pickOne(menu, option)
+      if (move.stop.kind === 'stage') {
+        const next = continueRoute(menu, move)
+        assert.equal(next.length, 1, step)
+        move = next[0]
+      }
+      assert.equal(move.preview, false, step)
+      const key = move.after.currentPrincess
+      if (move.stop.kind === 'chapter') {
+        entered = save(move.after)
+        assert.equal(entered.active?.key, key, step)
+        assert.equal(entered.active.entryPending, undefined, step)
+        reached.add(key)
+        for (const earlier of pending) {
+          const switched = earlier.active.key !== key
+          if (switched) redirects.add(earlier.active.key + '/' + key)
+          assert.equal(entryAvailability(earlier, key, key).state, switched ? 'unknown' : 'open', step)
+          const result = reconcileReturnSave(earlier, entered)
+          assert.equal(result.status, 'ready', step)
+          assert.deepEqual(result.run.active, entered.active)
+        }
+        break
+      }
+      if (chapters.has(key)) pending.push(save(move.after))
+      assert.equal(move.stop.kind, 'menu', step)
+      menu = nextActionContext(menu, move)
+    }
+    assert.ok(entered, step)
+  }
+  assert.deepEqual(reached, chapters)
+  assert.deepEqual([...redirects], ['spectre/razor'])
+})
+
+test('第一章短暂写入幽灵后，规划器按脚本允许的下一步判断可用入口', () => {
+  for (const [spectre, razor] of [
+    [false, false],
+    [true, false],
+    [false, true],
+  ]) {
+    let menu = openingContext({
+      spectreEncountered: spectre,
+      razorEncountered: razor,
+      emptyReturns: Number(spectre) + Number(razor),
+    })
+    for (const option of entries['razor-check-for-trick']) {
+      if (menu.facts.currentPrincess === 'spectre') break
+      menu = nextActionContext(menu, pickOne(menu, option))
+    }
+    assert.equal(menu.facts.currentPrincess, 'spectre')
+    const run = projectState({
+      current_loop: menu.facts.currentLoop,
+      loops_destroyed: menu.facts.emptyReturns,
+      loops_finished: menu.facts.deliveries,
+      current_princess: menu.facts.currentPrincess,
+      spectre_encountered: menu.facts.spectreEncountered,
+      razor_encountered: menu.facts.razorEncountered,
+    })
+    const choices = availableActions(menu).map((action) => action.option)
+    for (const [key, option] of [
+      ['spectre', 'basement_1_knife:845'],
+      ['razor', 'basement_1_knife:849'],
+    ]) {
+      assert.equal(entryAvailability(run, key, key).state !== 'blocked', choices.includes(option), key)
+    }
+    assert.equal(run.active.entryPending, true)
+    assert.equal(run.active.key, spectre ? 'razor' : 'spectre')
+  }
+})
 
 test('第一章回去拿刀后只能喊话一次，检查手臂时按喊话经历进章或继续选择', () => {
   const calls = ['basement_1_empty:1505', 'basement_1_empty:1513']

@@ -2,6 +2,7 @@ import {
   canUse,
   deliveryCount,
   LAST_EMPTY,
+  openingAlternative,
   reserve,
   RETURN_LIMIT,
   runMapConditions,
@@ -305,8 +306,10 @@ export function reconcileReturnSave(current: Run, incoming: Run): Reconciliation
   }
   if (staleActive) delete continued.active
   if (!advanced && deliveryCount(current) === deliveryCount(incoming)) {
-    if (current.active && savedActive && !staleActive && !compatibleActive(current.active, savedActive))
-      return { status: 'mismatch' }
+    if (current.active && savedActive && !staleActive && !compatibleActive(current.active, savedActive)) {
+      const redirected: string | undefined = openingAlternative(current)
+      if (!redirected || savedActive.origin !== redirected) return { status: 'mismatch' }
+    }
     if (!continued.active && current.active) continued.active = current.active
     if (current.canAttemptFlee === false && continued.active?.key === current.active?.key)
       continued.canAttemptFlee = false
