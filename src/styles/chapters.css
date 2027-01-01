@@ -390,7 +390,7 @@
     display: block;
     height: var(--brand-height);
   }
-  .workspace:has(.paper-scroll.fold-brand) .mobile-brand:not(:focus-within) {
+  .workspace:has(.paper-scroll.fold-brand) .mobile-brand {
     height: 0;
     visibility: hidden;
   }

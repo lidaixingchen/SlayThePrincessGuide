@@ -16,8 +16,10 @@ function onScroll(event: Event): void {
   const reader: HTMLElement = event.currentTarget as HTMLElement
   const top: number = reader.scrollTop
   if (top <= STEP || !mobile.value) folded.value = false
-  else if (top > FOLD_AT && top - lastTop >= STEP) folded.value = true
-  else if (lastTop - top >= STEP) folded.value = false
+  else if (top > FOLD_AT && top - lastTop >= STEP) {
+    // 仅在滚动时决定收起，避免触摸选项转移焦点时页头改变高度。
+    folded.value = !reader.ownerDocument.activeElement?.matches('.mobile-brand :focus-visible')
+  } else if (lastTop - top >= STEP) folded.value = false
   if (Math.abs(lastTop - top) >= STEP || top <= STEP) lastTop = top
 }
 watch([mobile, (): Page => view.page, (): string => view.key], (): void => {

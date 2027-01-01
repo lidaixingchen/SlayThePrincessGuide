@@ -211,6 +211,38 @@ async function mobileStart() {
   }
 }
 
+async function mobileChoicePosition() {
+  const context = await browser.newContext({ ...contextOptions(compact), isMobile: true, hasTouch: true })
+  const page = await open(compact, 'full', context)
+  const reader = page.locator('.paper-scroll')
+  const choice = page.locator(`[data-walk-option="${firstChoice}"]`)
+  const theme = page.locator('.mobile-brand .tool').last()
+  const centerChoice = () =>
+    choice.evaluate(async (option) => {
+      option.scrollIntoView({ block: 'center' })
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    })
+  try {
+    await page.locator('[data-guide-forest]').click()
+    await choice.waitFor()
+    await page.locator('.mobile-language').focus()
+    await page.keyboard.press('Tab')
+    await centerChoice()
+    assert.ok(await theme.evaluate((button) => button.matches(':focus-visible')))
+    assert.ok(await theme.isVisible())
+    await page.keyboard.press('Shift+Tab')
+    await reader.evaluate((element) => (element.scrollTop = 0))
+    await theme.tap()
+    await centerChoice()
+    await page.locator('.paper-scroll.fold-brand').waitFor()
+    assert.ok(await theme.isHidden(), '触控滚动时收起页头')
+    await choice.tap()
+    await choice.waitFor({ state: 'detached' })
+  } finally {
+    await context.close()
+  }
+}
+
 async function branchPreviewPosition() {
   const page = await open({ width: 1280, height: 720 })
   try {
@@ -616,6 +648,7 @@ async function companionResults() {
 }
 
 try {
+  await mobileChoicePosition()
   await branchPreviewPosition()
   await shareMenuFallback()
   assert.equal(await denMenus(true), await denMenus(false))
