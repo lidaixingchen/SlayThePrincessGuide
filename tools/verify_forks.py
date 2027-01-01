@@ -4,7 +4,7 @@ import ast
 import json
 from collections import Counter, defaultdict, deque
 from itertools import pairwise
-from route_scripts import UNKNOWN, value_of
+from route_scripts import UNKNOWN, truth_of
 
 RUN_BOUNDARIES = {'start', 'restart_start', 'credits'}
 
@@ -66,7 +66,7 @@ def verify_menu_conditions(flow, rows, rules, bindings):
                     continue
                 checked.add(key)
                 preparation = []
-                if all(value_of(expr, lambda k: facts.get(k, UNKNOWN)) is False for expr in conditions):
+                if all(truth_of(expr, lambda k: facts.get(k, UNKNOWN)) is False for expr in conditions):
                     updates = rules.get(item['id'], {}).get('set', {})
                     changes = {bindings[k]: v for k, v in updates.items() if k in bindings}
                     preparation = prepare_in_menu(flow, targets, facts, changes)

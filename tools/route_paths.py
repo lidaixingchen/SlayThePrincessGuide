@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from route_history import exact_replay, fact, known_facts
-from route_scripts import UNKNOWN
+from route_scripts import UNKNOWN, state_key
 from route_transitions import fact_name
 from route_witnesses import START, VOICING
 
@@ -237,7 +237,7 @@ class MapPaths:
         for before in self.arrivals(prior, seed, checks, uncertain):
             first = self.advance(before, points, checks)
             if first is not None:
-                key = first.entry, frozenset(first.state.items())
+                key = first.entry, state_key(first.state)
                 if key not in seen:
                     seen.add(key)
                     yield first
@@ -252,7 +252,7 @@ class MapPaths:
                 if replay is None:
                     uncertain.append(result)
                     continue
-                key = replay.stop, frozenset(replay.state.items())
+                key = replay.stop, state_key(replay.state)
                 if key not in seen:
                     seen.add(key)
                     yield self.extend(before, groups, result, replay)

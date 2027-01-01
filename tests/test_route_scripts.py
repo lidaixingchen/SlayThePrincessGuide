@@ -6,7 +6,7 @@ from copy import deepcopy
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from route_scripts import ScriptFlow, compare_grants
+from route_scripts import UNKNOWN, ScriptFlow, compare_grants, expression, truth_of, value_of
 from choices_verify import verify_conditional_menus
 from verify_forks import (rule_positions, verify_voices, verify_transfers, verify_neighbors, verify_menus,
                           verify_sources, collection_paths, verify_menu_conditions, verify_sequences,
@@ -50,6 +50,22 @@ label exit:
 default questions = 0'''
 
 class RouteScriptTests(unittest.TestCase):
+    def test_conditions_retain_operand_values_and_boolean_identity(self):
+        def lookup(name):
+            return {'value': 0, 'flag': False}.get(name, UNKNOWN)
+
+        self.assertIs(truth_of(expression('value is not False'), lookup), True)
+        self.assertIs(truth_of(expression('flag is False'), lookup), True)
+        self.assertIs(truth_of(expression('value == False'), lookup), True)
+        self.assertIs(truth_of(expression('(value or 2) == 2'), lookup), True)
+        self.assertEqual(value_of(expression('value or 2'), lookup), 2)
+        self.assertEqual(value_of(expression('2 and "done"'), lookup), 'done')
+        self.assertIs(value_of(expression('unknown or 2'), lookup), UNKNOWN)
+        self.assertIs(truth_of(expression('unknown or 2'), lookup), True)
+        self.assertIs(truth_of(expression('unknown and 0'), lookup), False)
+        self.assertIs(truth_of(expression('not (unknown and 0)'), lookup), True)
+        self.assertIs(truth_of(expression('value is 0'), lookup), UNKNOWN)
+
     def test_exact_sequence_precedes_shorter_supplemented_path(self):
         source = '''label start:
     if direct:

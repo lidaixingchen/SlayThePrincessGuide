@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import re
 
 from choices_verify import MENU_OPTION, menu_option
-from route_scripts import UNKNOWN, expression, value_of
+from route_scripts import UNKNOWN, expression, truth_of
 
 
 VOICING_OFF = 'preferences.self_voicing == False'
@@ -34,7 +34,7 @@ class VoicingGroup:
         for choice in sorted((self.primary, *self.variants), key=option_line):
             guard = expression(choice.condition or 'True')
             guard = VoicingSetting(self_voicing).visit(guard)
-            state = value_of(guard, lambda name: facts.get(name, UNKNOWN))
+            state = truth_of(guard, lambda name: facts.get(name, UNKNOWN))
             if state is UNKNOWN:
                 unknown.append(choice.ref)
             elif state:

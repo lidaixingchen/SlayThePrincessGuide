@@ -3,7 +3,7 @@
 from collections import defaultdict, deque
 
 from route_history import CURRENT_CHAPTER, DELIVERIES, MIRROR, MIRROR_SORT, SETTLEMENT, START, exact_replay, fact
-from route_scripts import UNKNOWN, read_names, value_of
+from route_scripts import UNKNOWN, read_names, truth_of, value_of
 from route_stages import MOUND_SLOTS, OPEN_FIGHT
 from route_witnesses import VOICING
 
@@ -151,7 +151,7 @@ class StageChoices:
             # 本章从未改写的事实可在入口排除，局部变量仍需沿途执行。
             def possible(choice, state):
                 condition = self.flow.statements[choice].payload
-                return value_of(condition, lambda name: UNKNOWN if name in self.writes
+                return truth_of(condition, lambda name: UNKNOWN if name in self.writes
                                 else fact(self.flow.defaults, state, name)) is not False
 
             entries = [(prefix, state) for prefix, state in entries if any(possible(ref, state) for ref in targets)]

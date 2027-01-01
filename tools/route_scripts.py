@@ -2,11 +2,12 @@
 
 import ast
 from collections import defaultdict, deque
+from copy import copy
 from dataclasses import dataclass, field, replace
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from heapq import heappop, heappush
 from itertools import count
-from operator import eq, ge, gt, le, lt, ne
+from operator import eq, ge, gt, is_, is_not, le, lt, ne
 import re
 
 
@@ -16,9 +17,12 @@ UNKNOWN = object()
 OPTION = re.compile(r'''^"(?:[^"\\]|\\.)*"\s*(?:if\s+(.+?))?\s*:\s*(?:#.*)?$''')
 CONDITION = re.compile(r'^(if|elif)\s+(.+?):\s*(?:#.*)?$')
 ASSIGN = re.compile(r'^(\w+)\s*(=(?!=)|\+=|-=)\s*(.+)$')
+MENU_ACTIONS = 'config.menu_actions'
+INCLUDE_DISABLED = 'config.menu_include_disabled'
+MENU_SETTING = re.compile(r'^(config\.(?:menu_include_disabled|menu_actions))\s*=(?!=)\s*(.+)$')
 GRANT = re.compile(r'''(?:gallery_(\w+)\.unlock_item\(\s*(\d+)|achievement\.grant\(["'](\w+)["'])''')
 COMPARISONS = {
-    ast.Eq: eq, ast.NotEq: ne, ast.Is: eq, ast.IsNot: ne, ast.Gt: gt,
+    ast.Eq: eq, ast.NotEq: ne, ast.Is: is_, ast.IsNot: is_not, ast.Gt: gt,
     ast.GtE: ge, ast.Lt: lt, ast.LtE: le,
 }
 
@@ -37,6 +41,31 @@ def read_names(expr):
             for node in ast.walk(expr) if isinstance(node, (ast.Name, ast.Attribute))}
 
 
+def state_key(state):
+    """Python 中布尔值和整数可相等，脚本的 is 判断仍会区分它们。"""
+    return frozenset((name, type(value), value) for name, value in state.items())
+
+
+def same_value(left, right):
+    return type(left) is type(right) and left == right
+
+
+def truth_of(expr, lookup):
+    """条件只关心真假。即使部分输入未知，短路逻辑仍可能确定整体真假。"""
+    if isinstance(expr, ast.BoolOp):
+        decisive = isinstance(expr.op, ast.Or)
+        result = not decisive
+        for item in expr.values:
+            flag = truth_of(item, lookup)
+            if flag is UNKNOWN:
+                result = UNKNOWN
+            elif flag == decisive:
+                return decisive
+        return result
+    value = value_of(expr, lookup)
+    return UNKNOWN if value is UNKNOWN else bool(value)
+
+
 def value_of(expr, lookup):
     if isinstance(expr, ast.Constant):
         return expr.value
@@ -45,28 +74,29 @@ def value_of(expr, lookup):
     if isinstance(expr, ast.Attribute) and isinstance(expr.value, ast.Name):
         return lookup(expr.value.id + '.' + expr.attr)
     if isinstance(expr, ast.UnaryOp):
+        if isinstance(expr.op, ast.Not):
+            flag = truth_of(expr.operand, lookup)
+            return UNKNOWN if flag is UNKNOWN else not flag
         operand = value_of(expr.operand, lookup)
-        if operand is not UNKNOWN:
-            if isinstance(expr.op, ast.Not):
-                return not operand
-            if isinstance(expr.op, ast.USub) and isinstance(operand, int):
-                return -operand
+        if isinstance(expr.op, ast.USub) and isinstance(operand, int):
+            return -operand
     if isinstance(expr, ast.BoolOp):
+        # 比较与赋值读取 Python 短路表达式实际返回的操作数。
         decisive = isinstance(expr.op, ast.Or)
-        result = not decisive
         for item in expr.values:
-            flag = value_of(item, lookup)
-            if flag is UNKNOWN:
-                result = UNKNOWN
-            elif bool(flag) == decisive:
-                return decisive
-        return result
+            value = value_of(item, lookup)
+            if value is UNKNOWN or bool(value) == decisive:
+                return value
+        return value
     if isinstance(expr, ast.Compare):
         left = value_of(expr.left, lookup)
         for operation, target in zip(expr.ops, expr.comparators):
             right = value_of(target, lookup)
             compare = COMPARISONS.get(type(operation))
             if compare is None or left is UNKNOWN or right is UNKNOWN:
+                return UNKNOWN
+            if (isinstance(operation, (ast.Is, ast.IsNot)) and left is not None and right is not None
+                    and not isinstance(left, bool) and not isinstance(right, bool)):
                 return UNKNOWN
             try:
                 if not compare(left, right):
@@ -110,7 +140,7 @@ class SequenceProof:
     options: tuple = ()
 
 
-def parse_script(file, lines):
+def parse_script(file, lines, effects=None):
     top = Statement('', 'root')
     parents = [(-1, top)]
     for number, raw in enumerate(lines, 1):
@@ -121,7 +151,9 @@ def parse_script(file, lines):
         while parents[-1][0] >= indent:
             parents.pop()
         ref = f'{file}:{number}'
-        if line.startswith('label '):
+        if effects and ref in effects:
+            item = effects[ref]
+        elif line.startswith('label '):
             item = Statement(ref, 'label', line.split()[1].rstrip(':'))
         elif line.startswith('jump '):
             item = Statement(ref, 'jump', line.split()[1])
@@ -143,6 +175,8 @@ def parse_script(file, lines):
                 item = Statement(ref, 'return')
             elif match := GRANT.match(code):
                 item = Statement(ref, 'grant', match[3] or f'{match[1]}_{match[2]}')
+            elif match := MENU_SETTING.match(code):
+                item = Statement(ref, 'setting', (match[1], '=', expression(match[2])))
             elif match := ASSIGN.match(code):
                 operation = 'default' if line.startswith('default ') else 'assign'
                 item = Statement(ref, operation, (match[1], match[2], expression(match[3])))
@@ -163,14 +197,15 @@ def flatten(items):
 
 
 class ScriptFlow:
-    def __init__(self, scripts):
-        blocks = [parse_script(file, lines) for file, lines in scripts.items()]
+    def __init__(self, scripts, *, effects=None):
+        blocks = [parse_script(file, lines, effects) for file, lines in scripts.items()]
         self.statements = {s.ref: s for block in blocks for s in flatten(block)}
         self.labels = {}
         self.grants = defaultdict(list)
         self.defaults = {}
         self.read = set()
         self.arcs = {}
+        self.menu_exits = {}
         self.reverse = defaultdict(list)
         self.choices = set()
         for ref, stmt in self.statements.items():
@@ -230,6 +265,9 @@ class ScriptFlow:
                     self.arcs[choice.ref] = (self._compile(choice.children, next_ref),)
                     options.append(choice.ref)
                 self.arcs[stmt.ref] = tuple(options)
+                if not any(isinstance(item.payload, ast.Constant) and item.payload.value is True
+                           for item in stmt.children):
+                    self.menu_exits[stmt.ref] = next_ref
             elif stmt.kind == 'jump':
                 self.arcs[stmt.ref] = (self.labels.get(stmt.payload),)
             elif stmt.kind in ('return', 'restart'):
@@ -240,6 +278,36 @@ class ScriptFlow:
                 self.arcs[stmt.ref] = (next_ref,)
             next_ref = stmt.ref
         return next_ref
+
+    @cached_property
+    def visibility_graph(self):
+        """排除可选性时放宽全条件菜单，所有选项隐藏时引擎会继续执行菜单后的语句。"""
+        graph = copy(self)
+        graph.defaults = {}
+        graph.arcs = self.arcs.copy()
+        graph.reverse = self.reverse.copy()
+        for menu, target in self.menu_exits.items():
+            if target is None:
+                continue
+            graph.arcs[menu] = (*graph.arcs[menu], target)
+            graph.reverse[target] = [*graph.reverse.get(target, ()), menu]
+        return graph
+
+    def includes_disabled(self, state):
+        actions = state.get(MENU_ACTIONS, True)
+        show = state.get(INCLUDE_DISABLED, False)
+        if actions is False or show is False:
+            return False
+        return UNKNOWN if actions is UNKNOWN or show is UNKNOWN else bool(actions and show)
+
+    def empty_menu(self, ref, state):
+        if ref not in self.menu_exits or self.includes_disabled(state) is not False:
+            return False
+
+        def lookup(name):
+            return state.get(name, self.defaults.get(name, UNKNOWN))
+
+        return all(truth_of(item.payload, lookup) is False for item in self.statements[ref].children)
 
     def dependencies(self, refs):
         """条件及赋值会读取的事实，包括累加前的值。"""
@@ -285,6 +353,21 @@ class ScriptFlow:
                 break
         return ref
 
+    def _setting_join(self, branches, state, observe):
+        """未知分支若只改变禁用项的显示方式，保留设置差异并继续核对剧情。"""
+        ends = set()
+        settings = set()
+        for ref in branches:
+            while ref and self.statements[ref].kind == 'setting':
+                name = self.statements[ref].payload[0]
+                if name in observe:
+                    return
+                settings.add(name)
+                ref = self._next_effect(self.arcs[ref][0], observe)
+            ends.add(ref)
+        if settings and len(ends) == 1:
+            return tuple(ends), {**state, **dict.fromkeys(settings, UNKNOWN)}, False
+
     def _advance(self, ref, state, observe=()):
         stmt = self.statements[ref]
         next_refs = self.arcs[ref]
@@ -293,9 +376,9 @@ class ScriptFlow:
             return state.get(name, self.defaults.get(name, UNKNOWN))
 
         uncertain = False
-        if stmt.kind == 'assign':
+        if stmt.kind in ('assign', 'setting'):
             name, op, expr = stmt.payload
-            if name in self.read or name in observe:
+            if stmt.kind == 'setting' or name in self.read or name in observe:
                 value = value_of(expr, lookup)
                 if op != '=':
                     prior = lookup(name)
@@ -303,12 +386,19 @@ class ScriptFlow:
                         value = prior + value if op == '+=' else prior - value
                     else:
                         value = UNKNOWN
-                if value != lookup(name):
+                if not same_value(value, lookup(name)):
                     state = {**state, name: value}
         if stmt.kind in ('if', 'elif', 'option'):
-            result = value_of(stmt.payload, lookup)
+            result = truth_of(stmt.payload, lookup)
             if result is UNKNOWN:
-                uncertain = stmt.kind == 'option' or len({self._next_effect(r, observe) for r in next_refs}) > 1
+                if stmt.kind == 'option':
+                    uncertain = True
+                else:
+                    branches = {self._next_effect(r, observe) for r in next_refs}
+                    if len(branches) > 1:
+                        if joined := self._setting_join(branches, state, observe):
+                            return joined
+                        uncertain = True
             elif stmt.kind == 'option':
                 if not result:
                     return (), state, False
@@ -354,7 +444,7 @@ class ScriptFlow:
             distance = 0
             for group in pending:
                 if group not in distances:
-                    distances[group] = self.distances(group, boundaries)
+                    distances[group] = self.visibility_graph.distances(group, boundaries)
                 length = distances[group].get(ref)
                 if length is None and cost:
                     return
@@ -366,7 +456,7 @@ class ScriptFlow:
         enqueue(current, 0, 0, dict(facts or {}), 0, (), (), (), ())
         while queue:
             _, _, ref, index, step, state, cost, picked, extra, unknown, rewards = heappop(queue)
-            signature = (ref, index, step, frozenset(state.items()),
+            signature = (ref, index, step, state_key(state),
                          prefer_known and bool(unknown), self.reward_order(rewards) if accept else ())
             if signature in seen:
                 continue
@@ -375,6 +465,11 @@ class ScriptFlow:
                 yield PathCheck('limit', reached=furthest)
                 return
             remaining -= 1
+            if self.empty_menu(ref, state):
+                target = self.menu_exits[ref]
+                if target is not None and target not in boundaries:
+                    enqueue(target, index, step, state, cost + 1, picked, extra, unknown, rewards)
+                continue
             following, updated, uncertain = self._advance(ref, state, observe)
             choice = self.statements[ref].kind == 'option'
             hit = index < len(groups) and ref in groups[index]

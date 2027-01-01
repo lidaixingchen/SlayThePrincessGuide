@@ -5,7 +5,7 @@ from collections import deque
 from functools import cache
 
 from route_history import known_facts
-from route_scripts import UNKNOWN, read_names, value_of
+from route_scripts import UNKNOWN, read_names, state_key, truth_of
 
 
 class MenuInputs:
@@ -68,7 +68,7 @@ class MenuInputs:
             ref, state = queue.popleft()
             if limits and any(isinstance(state.get(k), int) and state[k] > bound for k, bound in limits.items()):
                 continue
-            key = ref, frozenset(state.items())
+            key = ref, state_key(state)
             if key in seen:
                 continue
             if len(seen) >= len(self.flow.arcs):
@@ -112,7 +112,7 @@ class MenuInputs:
             return
 
         def hidden(state):
-            return value_of(guard, lambda key: state.get(key, UNKNOWN)) is False
+            return truth_of(guard, lambda key: state.get(key, UNKNOWN)) is False
 
         evidence = {'entries': self.entry_counts(), 'facts': {k: v for k, v in common.items() if k in fields}}
         if hidden(common):
@@ -127,8 +127,9 @@ class MenuInputs:
         guard = self.flow.statements[self.choice].payload
         names = sorted(read_names(guard))
         source = self.flow.labels.get(start)
-        upstream = self.flow.distances((self.menu,), frozenset())
-        if not names or source not in upstream:
+        graph = self.flow.visibility_graph
+        upstream = graph.distances((self.menu,), frozenset())
+        if guard is None or source not in upstream:
             return
         fields = set(names).union(context)
         limits = self.increasing_limits(guard, upstream)
@@ -151,7 +152,7 @@ class MenuInputs:
                 if ref in upstream and ref not in visited:
                     visited.add(ref)
                     if ref not in kept:
-                        stack.extend(self.flow.arcs[ref])
+                        stack.extend(graph.arcs[ref])
             return sorted(visited & kept)
 
         pending = deque([(source, initial)])
@@ -161,22 +162,22 @@ class MenuInputs:
         budget = len(self.flow.arcs) * (len(fields) + 1)
         while pending:
             ref, state = pending.popleft()
-            key = ref, frozenset(state.items())
+            key = ref, state_key(state)
             if key in seen:
                 continue
             if len(seen) >= budget:
                 return
             seen.add(key)
             if ref == self.menu:
-                if value_of(guard, lambda k: state.get(k, UNKNOWN)) is not False:
+                if truth_of(guard, lambda k: state.get(k, UNKNOWN)) is not False:
                     return
                 values = {k: state[k] for k in names if k in state}
-                cases[tuple(values.items())] = values
+                cases[state_key(values)] = values
             stmt = self.flow.statements[ref]
             if stmt.kind == 'assign':
                 writes.setdefault(stmt.payload[0], set()).add(ref)
             # 默认值只在开局读一次。后续赋值的结果未知时不能再退回默认值。
-            arcs, after, _ = self.model.local._advance(ref, state)
+            arcs, after, _ = graph._advance(ref, state)
             if after is not state:
                 after = {k: v for k, v in after.items() if k in fields and v is not UNKNOWN}
             if any(isinstance(after.get(k), int) and after[k] > upper for k, upper in limits.items()):

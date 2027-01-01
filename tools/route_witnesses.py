@@ -94,6 +94,9 @@ class ReachablePaths:
                   'facts': facts, 'choices': tuple(replay.choices), 'stop': stop, 'status': 'matched',
                   'values': values, 'grants': [g['item'] for g in events], 'grantRefs': [g['ref'] for g in events],
                   'unknown': [], 'extra': [], 'extraAt': []}
+        skipped = [row['ref'] for row in replay.skipped_menus if row['index'] == len(replay.choices)]
+        if skipped:
+            record['skippedMenus'] = skipped
         arrival = self.arrivals[ref]
         if stop not in arrival or len(arrival[stop]['choices']) > len(replay.choices):
             arrival[stop] = record

@@ -5,7 +5,7 @@ from collections import defaultdict, deque
 
 from route_history import DELIVERIES, MIRROR, MIRROR_SORT, exact_replay, fact, known_facts
 from route_inputs import MenuInputs
-from route_scripts import UNKNOWN, read_names, value_of
+from route_scripts import UNKNOWN, read_names, truth_of
 from route_witnesses import START, VOICING
 
 
@@ -206,11 +206,14 @@ class ReachableMenus:
                        if key in self.flow.read and value is not UNKNOWN})
         facts = {name: value for name, value in state.items() if value is not UNKNOWN}
         coverage = 'operation' if web else 'prefix' if choice in self.catalog else 'unbound'
-        return {'start': START, 'entry': entry, 'previousRun': (), 'prefix': prefix,
-                'facts': facts, 'menu': replay.menus[0]['ref'], 'choices': (choice,),
-                'stop': stop, 'values': values, 'grants': [g['item'] for g in replay.grants],
-                'grantRefs': [g['ref'] for g in replay.grants], 'coverage': coverage,
-                'status': 'matched', 'extra': (), 'extraAt': (), 'unknown': ()}
+        record = {'start': START, 'entry': entry, 'previousRun': (), 'prefix': prefix,
+                  'facts': facts, 'menu': replay.menus[0]['ref'], 'choices': (choice,),
+                  'stop': stop, 'values': values, 'grants': [g['item'] for g in replay.grants],
+                  'grantRefs': [g['ref'] for g in replay.grants], 'coverage': coverage,
+                  'status': 'matched', 'extra': (), 'extraAt': (), 'unknown': ()}
+        if replay.skipped_menus:
+            record['skippedMenus'] = [row['ref'] for row in replay.skipped_menus]
+        return record
 
 
 class ChoiceTargets:
@@ -233,7 +236,7 @@ class ChoiceTargets:
 
     def static_guard(self, choice):
         expr = self.flow.statements[choice].payload
-        return value_of(expr, lambda name: UNKNOWN if self.writes.get(name) or '.' in name
+        return truth_of(expr, lambda name: UNKNOWN if self.writes.get(name) or '.' in name
                         else self.flow.defaults.get(name, UNKNOWN))
 
     def expand(self, excluded):
@@ -284,7 +287,7 @@ class ChoiceTargets:
                         if base[index] not in transfers:
                             changed = {name for name in names if fact(self.flow.defaults, state, name)
                                        != fact(self.flow.defaults, facts, name)}
-                            if not any(value_of(condition, lambda key: fact(self.flow.defaults, state, key)
+                            if not any(truth_of(condition, lambda key: fact(self.flow.defaults, state, key)
                                                 if key == name else UNKNOWN) is not False for name in changed):
                                 continue
                         yield (*prefix, *base[index:], choice)
@@ -344,7 +347,7 @@ class ChoiceTargets:
                     def lookup(name):
                         return fact(self.flow.defaults, state, name)
 
-                    if not required and value_of(condition, lookup) is False:
+                    if not required and truth_of(condition, lookup) is False:
                         continue
                     key = (start, tuple(lookup(n) for n in names) if required else ())
                     if key in used:
@@ -449,9 +452,9 @@ class ChoiceTargets:
             gaps[ref] = {'menu': menu, 'reason': reason, 'attempts': sorted(reasons),
                          'entries': sorted(self.model.labels[source] for source in sources),
                          'guard': ast.unparse(condition) if condition else None}
-            if include_inputs and reason in ('history', 'limit', 'conditional'):
+            if include_inputs and reason in ('constant', 'history', 'limit', 'conditional'):
                 inputs = MenuInputs(self.search, ref, self.search.menu_refs)
-                if evidence := inputs.visibility_conflict():
+                if reason != 'constant' and (evidence := inputs.visibility_conflict()):
                     gaps[ref]['webEntryEvidence'] = evidence
                 context = {name for scope in scopes if set(scope['entries']).intersection(gaps[ref]['entries'])
                            for name in scope['fields']}

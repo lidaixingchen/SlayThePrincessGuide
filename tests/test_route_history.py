@@ -82,6 +82,71 @@ def setup(story):
 
 
 class SharedHistoryTests(unittest.TestCase):
+    def test_empty_menu_runs_its_continuation_before_waiting_for_input(self):
+        source = '''label start:
+    menu:
+        "回应":
+            menu:
+                "离开" if round_number >= 2:
+                    return
+                "留下" if round_number >= 2:
+                    return
+            jump next_round
+label next_round:
+    menu:
+        "继续":
+            return'''
+        flow = ScriptFlow({'story': source.splitlines()})
+        for selected_only in (True, False):
+            with self.subTest(selected_only=selected_only):
+                first = exact_replay(flow, ['story:3'], (), state={'round_number': 1}, selected_only=selected_only)
+                self.assertEqual(first.stop, 'story:11')
+                self.assertEqual(first.skipped_menus, [{'ref': 'story:4', 'index': 1}])
+                self.assertEqual([m['ref'] for m in first.menus], ['story:2', 'story:11'])
+                later = exact_replay(flow, ['story:3'], (), state={'round_number': 2}, selected_only=selected_only)
+                self.assertEqual(later.stop, 'story:4')
+                self.assertFalse(later.skipped_menus)
+                unknown = exact_replay(flow, ['story:3'], (), selected_only=selected_only)
+                self.assertEqual(unknown.stop, 'story:4')
+        stage = flow.labels['next_round']
+        reached = exact_replay(flow, ['story:3'], {stage}, state={'round_number': 1})
+        self.assertEqual(reached.stop, 'next_round')
+        through = exact_replay(flow, ['story:3', 'story:12'], (), state={'round_number': 1})
+        self.assertEqual(through.choices, ['story:3', 'story:12'])
+        self.assertEqual(through.status, 'terminal')
+        self.assertEqual(flow.follow('start', [('story:12',)], facts={'round_number': 1}).status, 'matched')
+        self.assertEqual(flow.follow('start', [('story:4',)], facts={'round_number': 1}).status, 'blocked')
+
+    def test_automatic_return_to_a_menu_can_enable_the_requested_choice(self):
+        source = '''default ready = False
+label start:
+    jump gate
+label gate:
+    menu:
+        "出发" if ready:
+            return
+    $ ready = True
+    jump gate'''
+        flow = ScriptFlow({'story': source.splitlines()})
+        replay = exact_replay(flow, ['story:6'], ())
+        self.assertEqual(replay.status, 'terminal')
+        self.assertEqual(replay.choices, ['story:6'])
+        self.assertEqual(replay.skipped_menus, [{'ref': 'story:5', 'index': 0}])
+        self.assertEqual([m['visible'] for m in replay.menus], [['story:6']])
+
+    def test_disabled_items_still_present_a_menu(self):
+        source = '''label start:
+    $ config.menu_include_disabled = True
+    menu:
+        "命令" if False:
+            return
+    menu:
+        "继续":
+            return'''
+        flow = ScriptFlow({'story': source.splitlines()})
+        self.assertEqual(exact_replay(flow, (), ()).stop, 'story:3')
+        self.assertEqual(exact_replay(flow, (), (), state={'config.menu_actions': False}).stop, 'story:6')
+
     def test_other_source_delivers_and_reopens_the_original_source(self):
         flow, mapping, chart, declarations, option = setup(STORY)
         report = analyze_shared_histories(flow, mapping, chart, declarations)

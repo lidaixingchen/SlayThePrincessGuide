@@ -5,7 +5,7 @@ from itertools import product
 from pathlib import Path
 
 from route_history import exact_replay, known_facts
-from route_scripts import UNKNOWN
+from route_scripts import UNKNOWN, state_key
 
 
 MOUND_SLOTS = ('first_mound', 'second_mound', 'third_mound', 'fourth_mound', 'fifth_mound')
@@ -66,13 +66,16 @@ class StageReplay:
         while self.current is not None:
             ref = self.current
             statement = self.flow.statements[ref]
-            signature = (ref, frozenset(self.state.items()))
+            signature = (ref, state_key(self.state))
             if signature in seen:
                 raise StageMismatch(f'{ref} 自动返回同一位置及状态')
             if len(seen) >= len(self.flow.arcs):
                 raise StagePending(f'{ref} 自动推演达到上限')
             seen.add(signature)
             before = self.snapshot()
+            if self.flow.empty_menu(ref, self.state):
+                self.current = self.flow.menu_exits[ref]
+                continue
             if target == ref or statement.kind == 'menu':
                 self.record(statement.kind, ref, before)
                 if target and target != ref:

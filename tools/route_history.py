@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 import json
 from pathlib import Path
 
-from route_scripts import UNKNOWN, value_of
+from route_scripts import UNKNOWN, state_key, truth_of
 from verify_forks import chapter_boundaries
 
 
@@ -32,6 +32,7 @@ class ExactReplay:
     state: dict
     choices: list = field(default_factory=list)
     menus: list = field(default_factory=list)
+    skipped_menus: list = field(default_factory=list)
     boundaries: list = field(default_factory=list)
     conditions: list = field(default_factory=list)
     grants: list = field(default_factory=list)
@@ -40,7 +41,7 @@ class ExactReplay:
     def report(self, defaults, observe):
         return {
             'status': self.status, 'stop': self.stop, 'choices': self.choices,
-            'menus': self.menus, 'boundaries': self.boundaries,
+            'menus': self.menus, 'skippedMenus': self.skipped_menus, 'boundaries': self.boundaries,
             'conditions': [c for c in self.conditions if any(k in c['facts'] for k in observe)],
             'grants': self.grants, 'detail': self.detail,
             'facts': known_facts(defaults, self.state, observe),
@@ -63,7 +64,7 @@ def label_of(flow, ref):
 def condition_record(flow, ref, state, index):
     expr = flow.statements[ref].payload
     names = sorted({node.id for node in ast.walk(expr) if isinstance(node, ast.Name)}) if expr else []
-    value = value_of(expr, lambda key: fact(flow.defaults, state, key))
+    value = truth_of(expr, lambda key: fact(flow.defaults, state, key))
     return {
         'ref': ref, 'index': index, 'expression': ast.unparse(expr) if expr else None,
         'value': None if value is UNKNOWN else bool(value),
@@ -72,7 +73,7 @@ def condition_record(flow, ref, state, index):
 
 
 def exact_replay(flow, choices, boundaries, *, state=None, start=START, end=None, observe=(), budget=None,
-                 selected_only=False):
+                 selected_only=False, trace=()):
     """执行明确指定的选择。耗尽后停在下一菜单或边界，也可指定一条结算路线的返回点。"""
     current = flow.labels.get(start, start)
     initial = current
@@ -85,6 +86,8 @@ def exact_replay(flow, choices, boundaries, *, state=None, start=START, end=None
     end = flow.labels.get(end, end)
     budget = budget if budget is not None else len(flow.arcs) * (len(choices) + 1)
     seen = set()
+    previous_state = None
+    skipped_request = None
     for _ in range(budget):
         index = len(result.choices)
         requested = choices[index] if index < len(choices) else None
@@ -92,16 +95,20 @@ def exact_replay(flow, choices, boundaries, *, state=None, start=START, end=None
         if current not in flow.arcs:
             result.status = 'unmapped'
             break
-        if current in boundaries:
+        empty = flow.empty_menu(current, result.state)
+        if not empty and (current in boundaries or current in trace):
             result.boundaries.append({
                 'at': result.stop, 'ref': current, 'index': index,
                 'facts': known_facts(flow.defaults, result.state, observe),
             })
-        if (current == end and seen
-                or current in boundaries and seen and not requested and end is None):
+        if not empty and seen and (current == end or current in boundaries and not requested and end is None):
             result.status = 'matched' if not requested else 'boundary'
             break
-        key = (current, index, frozenset(result.state.items()))
+        # 赋值会生成新的状态字典，连续对白和跳转共享同一份条件值。
+        if previous_state is not result.state:
+            signature = state_key(result.state)
+            previous_state = result.state
+        key = (current, index, signature)
         if key in seen:
             result.status = 'cycle'
             break
@@ -110,7 +117,13 @@ def exact_replay(flow, choices, boundaries, *, state=None, start=START, end=None
             break
         seen.add(key)
         stmt = flow.statements[current]
-        if stmt.kind == 'menu':
+        if empty:
+            result.skipped_menus.append({'ref': current, 'index': index})
+            # 自动续行可能回到同一菜单，在下一次展示时才允许这个选择。
+            if requested in flow.arcs[current]:
+                skipped_request = condition_record(flow, requested, result.state, index)
+            following = (flow.menu_exits[current],)
+        elif stmt.kind == 'menu':
             available = [condition_record(flow, ref, result.state, index) for ref in flow.arcs[current]
                          if not selected_only or ref == requested]
             result.menus.append({
@@ -131,6 +144,7 @@ def exact_replay(flow, choices, boundaries, *, state=None, start=START, end=None
                 result.detail = {'condition': selected}
                 break
             result.choices.append(requested)
+            skipped_request = None
             following = flow.arcs[requested]
         else:
             following, result.state, uncertain = flow._advance(current, result.state, observe)
@@ -150,12 +164,22 @@ def exact_replay(flow, choices, boundaries, *, state=None, start=START, end=None
         result.status = 'limit'
     if len(result.choices) < len(choices):
         result.detail['expectedChoice'] = choices[len(result.choices)]
+        if skipped_request and result.status in ('menu', 'terminal'):
+            result.status = 'disabled'
+            result.detail['condition'] = skipped_request
     return result
 
 
 def first_difference(left, right):
     """按已确认的选择对齐，定位第一次不能继续相同选择或停点改动。"""
-    for a, b in zip(left.menus, right.menus):
+    for a in left.menus:
+        if (right.status == 'disabled' and a['index'] == len(right.choices)
+                and a['choice'] == right.detail.get('expectedChoice')
+                and any(row['ref'] == a['ref'] and row['index'] == a['index'] for row in right.skipped_menus)):
+            return {'kind': right.status, 'index': a['index'], 'fresh': a, **right.detail}
+        if a['index'] >= len(right.menus):
+            break
+        b = right.menus[a['index']]
         if a['ref'] != b['ref']:
             return {'kind': 'menu', 'index': a['index'], 'fresh': a, 'changed': b}
         if a['choice'] in a['visible'] and a['choice'] not in b['visible']:

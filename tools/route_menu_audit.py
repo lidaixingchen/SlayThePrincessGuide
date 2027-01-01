@@ -4,7 +4,7 @@ from collections import Counter
 import json
 
 from route_history import exact_replay, fact
-from route_scripts import UNKNOWN, value_of
+from route_scripts import UNKNOWN, truth_of
 
 
 VOICING = 'preferences.self_voicing'
@@ -25,7 +25,7 @@ class ScriptMenus:
             if ref not in self.bound:
                 continue
             guard = self.flow.statements[ref].payload
-            value = value_of(guard, lambda name: fact(self.flow.defaults, replay.state, name))
+            value = truth_of(guard, lambda name: fact(self.flow.defaults, replay.state, name))
             if value is UNKNOWN:
                 result[ref] = '未知'
             elif value:
