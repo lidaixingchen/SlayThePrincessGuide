@@ -140,20 +140,30 @@ class MenuInputs:
         if cases and all(hidden(state) for state in cases):
             return {**evidence, 'cases': cases, 'limits': limits}
 
-    def script_conflict(self, start, context, *, stop=None, budget=None):
-        """从开局核对可选性或指定停点。忽略的变量允许任意取值，仍有可能就保留待核。"""
+    def script_conflict(self, start, context):
+        """从开局核对可选性。忽略的变量允许任意取值，仍有可能就保留待核。"""
         guard = self.flow.statements[self.choice].payload
         if guard is None:
             return
         fields = read_names(guard).union(context)
 
         def excluded(state):
-            if stop is not None:
-                return self.excluded(stop, state, project=True)
             return truth_of(guard, lambda k: state.get(k, UNKNOWN)) is False
 
-        return self.prove_arrivals(start, fields, excluded, guard=guard, budget=budget,
-                                   names=fields if stop is not None else read_names(guard))
+        return self.prove_arrivals(start, fields, excluded, guard=guard, names=read_names(guard))
+
+    def successor_conflict(self, start, stop, fields, *, after_choice=(), budget=None):
+        """菜单前只跟踪所需前史。选择后的新赋值可以确定去向，赋值前仍按未知处理。"""
+        tracked = frozenset(fields).union(after_choice)
+
+        def excluded(state):
+            return self.excluded(stop, state, fields=tracked)
+
+        guard = self.flow.statements[self.choice].payload
+        proof = self.prove_arrivals(start, fields, excluded, guard=guard, budget=budget)
+        if proof and tracked.difference(fields):
+            proof['afterChoiceFields'] = sorted(tracked.difference(fields))
+        return proof
 
     def prove_arrivals(self, start, fields, accepts, *, guard=None, budget=None, names=None):
         """沿脚本从开局遍历。所有可到达的取值组合都满足条件时才给出证据。"""
@@ -231,7 +241,7 @@ class MenuInputs:
                   and any(dest not in upstream for dest in self.graph.arcs[ref])]
         return self.flow.dependencies([self.choice, *guards])
 
-    def excluded(self, stop, facts, *, project=False):
+    def excluded(self, stop, facts, *, fields=None):
         """选择后仅沿自动出口推演。循环的每个计数分开检查，遇到可能的目标即保留该候选。"""
         queue = deque([(self.choice, facts)])
         seen = set()
@@ -246,11 +256,11 @@ class MenuInputs:
                 continue
             if len(seen) >= len(self.graph.arcs):
                 # 只跟踪入口事实时，其余写入均按未知展开。放宽之后仍无通路才能排除。
-                return not project and self.excluded(stop, facts, project=True)
+                return fields is None and self.excluded(stop, facts, fields=facts.keys())
             seen.add(key)
             arcs, after, _ = self.graph._advance(ref, state)
-            if project and after is not state:
-                after = {k: v for k, v in after.items() if k in facts and v is not UNKNOWN}
+            if fields is not None and after is not state:
+                after = {k: v for k, v in after.items() if k in fields and v is not UNKNOWN}
             for dest in arcs:
                 if dest not in self.flow.choices:
                     queue.append((dest, after))

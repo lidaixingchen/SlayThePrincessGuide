@@ -757,7 +757,8 @@ def inspect(flow, mapping, report, vertices, entry_menus=(), *, observe=(), hist
         if fight and suite.get('meetings'):
             successors.expand_rounds(fight, suite)
         if suite and suite.get('leaves'):
-            encounters, arrivals = encounter_histories(flow, suite, EXAMPLES['menuChecks']['encounterStage'])
+            encounters, arrivals = encounter_histories(flow, suite, EXAMPLES['menuChecks']['encounterStage'],
+                                                       reverse_model.barriers)
             successors.entries[flow.labels[START]].update(arrivals)
         if empty_return:
             leaves = expand_leaves(search, empty_return)
@@ -981,9 +982,12 @@ def boundary_report(result):
     lines.extend(['', '### 反查停点证据', '',
                   f"共 {sum(totals.values()):,} 条选项与候选停点记录。"
                   f"从开局复现 {totals['replay']:,} 条，局部脚本条件排除 {totals['local']} 条，"
-                  f"已核入口排除 {totals['entry']} 条，开局条件排除 {totals['condition']} 条。"
+                  f"仅在已核入口下排除 {totals['entry']} 条，从开局遍历条件排除 {totals['condition']} 条。"
                   f"另有 {totals['loop']} 条循环标记和 {totals['boundary']} 条片尾、等待、"
                   f"禁用、隐藏或测试入口记录，待核 {totals['pending']} 条。", '',
+                  '入口排除的样例数见 `entryEvidence.entries`。从开局排除的记录中，'
+                  '`scriptEvidence.fields` 列出菜单前跟踪的变量，`afterChoiceFields` 列出选择后额外跟踪的变量。'
+                  '这些额外变量在赋值前保留未知。', '',
                   '循环标记按脚本位置合并。每次回到起点都要经过计数更新和继续条件，'
                   '条件不再成立时离开该循环。', '',
                   '| 回边目标 | 计数更新 | 继续条件 | 退出位置 |', '| --- | --- | --- | --- |'])

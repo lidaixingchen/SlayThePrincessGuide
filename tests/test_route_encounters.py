@@ -54,15 +54,22 @@ def check(text):
         'deliveries': {'b': {'vessel': 'b', 'choices': [second]}},
         'meetings': [[deliver]],
     }
-    return encounter_histories(flow, suite, 'dispatch')
+    return encounter_histories(flow, suite, 'dispatch', {flow.labels['dispatch']})
 
 
 class EncounterHistoryTests(unittest.TestCase):
+    def test_opening_guards_and_dispatch_assignments_cover_the_same_encounters(self):
+        report, _ = check(STORY.replace('$ b_encountered = True', '$ other_encountered = True'))
+        issue = report['issues'][0]
+        self.assertEqual(issue['missingAssignments'], ['b_encountered'])
+        self.assertEqual(issue['missingGuards'], ['other_encountered'])
+
     def test_dispatch_must_write_encounter_flags_before_jumping(self):
         flow = ScriptFlow({'story': STORY.splitlines()})
         for stage in ('lost', 'missing'):
             with self.subTest(stage=stage):
-                report, _ = encounter_histories(flow, {'leaves': [], 'deliveries': {}, 'meetings': []}, stage)
+                suite = {'leaves': [], 'deliveries': {}, 'meetings': []}
+                report, _ = encounter_histories(flow, suite, stage, {flow.labels['dispatch']})
                 self.assertEqual(report['fields'], [])
                 self.assertEqual([issue['case'] for issue in report['issues']], [stage])
 

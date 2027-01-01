@@ -1,11 +1,15 @@
 """把各周目的交付前史接到离开选项，核对可选性和首个停点。"""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from route_coverage import web_stop
 from route_history import DELIVERIES, START, exact_replay, fact
+from route_scripts import read_names
 from route_stages import MOUND_SLOTS
 from route_witnesses import VOICING
+
+
+FLEE_AVAILABLE = 'mound_can_attempt_flee'
 
 
 def expand_leaves(search, rule):
@@ -43,7 +47,7 @@ def expand_leaves(search, rule):
                 continue
             if step.status != 'matched' or step.stop != expected:
                 continue
-            if returns and step.state.get('mound_can_attempt_flee') is not False:
+            if returns and step.state.get(FLEE_AVAILABLE) is not False:
                 continue
             ref = flow.labels.get(step.stop, step.stop)
             record = search.record(entry, arrived.state, prefix, choice, step, ref, True)
@@ -52,9 +56,17 @@ def expand_leaves(search, rule):
 
     cases = []
     issues = []
+    guarded = {ref for ref in flow.choices if FLEE_AVAILABLE in read_names(flow.statements[ref].payload)}
+    references = Counter(choice for site in rule['sites'] for choice in site['leave'])
+    for choice in sorted(guarded | references.keys()):
+        if choice not in guarded or references[choice] != 1:
+            issues.append({'kind': '离开前史', 'case': choice, 'references': references[choice],
+                           'reason': '离开条件与菜单配置应逐项对应'})
     for site in rule['sites']:
         success = flow.labels.get(site['success'])
         for choice in site['leave']:
+            if choice not in guarded or references[choice] != 1:
+                continue
             sample = search.results.get(choice, {}).get(success)
             if not sample or not web_stop(sample) or () not in starts:
                 issues.append({'kind': '离开前史', 'case': choice, 'reason': '缺少可实际离开的网页来路'})

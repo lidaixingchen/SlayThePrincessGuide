@@ -190,8 +190,7 @@ class SuccessorSearch:
                     continue
                 choice = row['choice']
                 inputs = MenuInputs(self.search, choice, self.search.menu_refs)
-                fields = read_names(self.flow.statements[choice].payload)
-                fields.update(evidence.get('fields', evidence.get('facts', {})))
+                fields = set(evidence.get('fields', evidence.get('facts', {})))
                 for case in evidence.get('cases', ()):
                     fields.update(case)
                 plans.append((item, fields, inputs.decision_fields(item['ref']), choice))
@@ -199,9 +198,14 @@ class SuccessorSearch:
         gaps = source_gaps(self.flow, archive, names)
         for item, fields, decisions, choice in plans:
             inputs = MenuInputs(self.search, choice, self.search.menu_refs)
-            for group in dict.fromkeys((frozenset(fields), frozenset(decisions))):
+            guard = read_names(self.flow.statements[choice].payload)
+            tracked = (decisions | fields) - gaps.keys()
+            # 先放宽选项条件。如果仍能走到目标，再把条件与前史一起推演。
+            groups = (fields - guard, fields, fields | guard, decisions)
+            for group in dict.fromkeys(map(frozenset, groups)):
                 if group.isdisjoint(gaps):
-                    proof = inputs.script_conflict(START, group, stop=item['ref'], budget=len(self.flow.arcs))
+                    proof = inputs.successor_conflict(START, item['ref'], group, after_choice=tracked,
+                                                      budget=len(self.flow.arcs))
                     if proof:
                         item['scriptEvidence'] = proof
                         if item.get('alternative') == 'entry':
@@ -247,7 +251,7 @@ class SuccessorSearch:
                     item['alternative'] = 'entry'
                     item['entryEvidence'] = evidence
                 elif (archive and fields.isdisjoint(gaps)
-                      and (proof := inputs.script_conflict(START, fields, stop=ref))):
+                       and (proof := inputs.successor_conflict(START, ref, fields))):
                     item['alternative'] = 'condition'
                     item['scriptEvidence'] = proof
                 else:

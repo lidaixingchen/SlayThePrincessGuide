@@ -50,6 +50,15 @@ def setup(story=STORY):
 
 
 class LeaveHistoryTests(unittest.TestCase):
+    def test_every_script_departure_has_one_site(self):
+        for copies in (0, 2):
+            search, rule = setup()
+            site, = rule['sites']
+            choice, = site['leave']
+            rule['sites'] *= copies
+            issue, = expand_leaves(search, rule)['issues']
+            self.assertEqual((issue['case'], issue['references']), (choice, copies))
+
     def test_delivery_count_composes_a_real_prefix_for_each_exit(self):
         search, rule = setup()
         report = expand_leaves(search, rule)

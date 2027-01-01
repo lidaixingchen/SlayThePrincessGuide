@@ -161,11 +161,11 @@ class SuccessorTests(unittest.TestCase):
                 text = source if enabled else source.replace('$ asked = True', '$ asked = False', 1)
                 search = setup(text)
                 inputs = MenuInputs(search, 'story:12', search.menu_refs)
-                self.assertIsNone(inputs.script_conflict('start', {'asked'}, stop='story:17'))
-                proof = inputs.script_conflict('start', {'asked'}, stop='story:21')
+                self.assertIsNone(inputs.successor_conflict('start', 'story:17', {'asked'}))
+                proof = inputs.successor_conflict('start', 'story:21', {'asked'})
                 if enabled:
                     self.assertEqual(proof['cases'], [{'asked': True}])
-                    self.assertIsNone(inputs.script_conflict('start', {'asked'}, stop='story:21', budget=0))
+                    self.assertIsNone(inputs.successor_conflict('start', 'story:21', {'asked'}, budget=0))
                 else:
                     self.assertIsNone(proof)
                 row = {'choice': 'story:12', 'stops': [
@@ -179,6 +179,45 @@ class SuccessorTests(unittest.TestCase):
                 archive['screen.rpy'] = ['action SetVariable("asked", False)']
                 trial.refine([row], archive)
                 self.assertNotIn('scriptEvidence', row['stops'][0])
+
+    def test_successor_uses_the_value_written_by_the_selected_choice(self):
+        story = """
+            default turns = 0
+            default threshold = 1
+            default route = "outside"
+            label start:
+                menu:
+                    "再来一次":
+                        $ turns += 1
+                        jump start
+                    "决定去向" if turns >= threshold:
+                        $ route = {destination}
+                        if route == "inside":
+                            jump inside
+                        jump outside
+            label inside:
+                return
+            label outside:
+                return
+        """
+        for value in ('"outside"', '"inside"', 'external'):
+            with self.subTest(value=value):
+                text = dedent(story.format(destination=value)).strip()
+                search = setup(text, stages=('inside', 'outside'))
+                choice, = (ref for ref in search.flow.choices if 'turns' in search.flow.dependencies([ref]))
+                item = {'ref': search.flow.labels['inside'], 'entryEvidence': {'facts': {}}}
+                row = {'choice': choice, 'stops': [item]}
+                archive = {'story.rpy': text.splitlines()}
+                trial = SuccessorSearch(search)
+                trial.refine([row], archive)
+                if value == '"outside"':
+                    self.assertIn('scriptEvidence', item)
+                    proof = item.pop('scriptEvidence')
+                    self.assertEqual(proof['fields'], [])
+                    self.assertIn('route', proof['afterChoiceFields'])
+                    archive['screen.rpy'] = ['action SetVariable("route", "inside")']
+                    trial.refine([row], archive)
+                self.assertNotIn('scriptEvidence', item)
 
     def test_countdown_carries_through_repeated_visits_to_the_same_menu(self):
         search = setup("""

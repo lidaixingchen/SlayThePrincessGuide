@@ -9,6 +9,24 @@ from route_stages import LAST_EMPTY_RETURN, MOUND_SLOTS
 from route_witnesses import VOICING
 
 
+ENCOUNTER_SUFFIX = '_encountered'
+
+
+def opening_fields(flow, barriers):
+    """从第一章的实际菜单读取条件，在进章和阶段入口停下。"""
+    start = flow.labels[START]
+    pending = [start]
+    seen = set()
+    graph = flow.visibility_graph
+    while pending:
+        ref = pending.pop()
+        if not ref or ref in seen or (ref != start and ref in barriers):
+            continue
+        seen.add(ref)
+        pending.extend(graph.arcs[ref])
+    return {name for name in flow.dependencies(seen & flow.choices) if name.endswith(ENCOUNTER_SUFFIX)}
+
+
 def encounter_fields(flow, stage):
     """在第二章的分派标签内收集相遇标记，遇到各章跳转即止。"""
     pending = [flow.labels.get(stage)]
@@ -20,20 +38,25 @@ def encounter_fields(flow, stage):
             continue
         seen.add(ref)
         stmt = flow.statements[ref]
-        if stmt.kind == 'assign' and stmt.payload[0].endswith('_encountered'):
+        if stmt.kind == 'assign' and stmt.payload[0].endswith(ENCOUNTER_SUFFIX):
             fields.add(stmt.payload[0])
         if stmt.kind not in ('jump', 'menu'):
             pending.extend(flow.arcs[ref])
     return sorted(fields)
 
 
-def encounter_histories(flow, suite, stage):
+def encounter_histories(flow, suite, stage, barriers):
     fields = encounter_fields(flow, stage)
+    guards = opening_fields(flow, barriers)
     observe = (*fields, DELIVERIES, RETURNS, *MOUND_SLOTS)
     opening = {VOICING: False}
     issues = []
     if not fields:
         issues.append({'kind': '相遇组合', 'case': stage, 'reason': '第二章分派入口缺少相遇标记'})
+    elif set(fields) != guards:
+        issues.append({'kind': '相遇组合', 'case': stage, 'reason': '第一章选项与第二章分派的相遇标记不一致',
+                       'missingAssignments': sorted(guards.difference(fields)),
+                       'missingGuards': sorted(set(fields) - guards)})
 
     def flags(state):
         known = {key: fact(flow.defaults, state, key) for key in fields}
@@ -51,7 +74,7 @@ def encounter_histories(flow, suite, stage):
         upcoming = {}
         for met, (prefix, state) in current.items():
             for route in suite['leaves']:
-                flag = f"{route['chapter']}_encountered"
+                flag = route['chapter'] + ENCOUNTER_SUFFIX
                 target = tuple(sorted((*met, flag)))
                 if flag not in fields or flag in met or target in upcoming:
                     continue
