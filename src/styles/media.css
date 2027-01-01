@@ -77,7 +77,7 @@
   border-radius: 3px;
   box-shadow: 0 3px 10px var(--shadow);
 }
-.manual-link {
+.manual-link.modal {
   width: min(540px, 90vw);
   white-space: normal;
 }
@@ -92,6 +92,21 @@
 }
 .manual-link .dialog-heading h2 {
   font-size: 20px;
+}
+.manual-link-inline {
+  padding: 0.5rem clamp(0.75rem, 3vw, 1.875rem) 0.75rem;
+  border-block-end: 1px solid var(--line);
+  background: var(--paper);
+}
+.manual-link-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.manual-link-heading p {
+  margin: 0;
+  color: var(--red);
 }
 @media (max-width: 500px) {
   .dialog-heading h2 {

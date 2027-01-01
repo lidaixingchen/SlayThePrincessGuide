@@ -574,12 +574,20 @@ async function sharing() {
   const p = await open()
   const mockCopy = async (page, denied = false) =>
     page.evaluate((blocked) => {
+      const root = document.documentElement
+      root.dataset.copyAttempts = '0'
       Object.defineProperty(navigator, 'clipboard', {
         configurable: true,
         value: {
           writeText: async (href) => {
-            if (blocked) throw Error('permission')
-            document.documentElement.dataset.copied = href
+            root.dataset.copyAttempts = String(Number(root.dataset.copyAttempts) + 1)
+            if (blocked) {
+              await new Promise((resolve) =>
+                document.addEventListener('reject-copy', resolve, { once: true }),
+              )
+              throw Error('permission')
+            }
+            root.dataset.copied = href
           },
         },
       })
@@ -634,16 +642,35 @@ async function sharing() {
   assert.equal(await title(p), "True Love's Kiss")
   assert.equal(await title(newcomer), '真爱之吻')
   await mockCopy(newcomer, true)
-  await button(newcomer, 'dialog [data-share]')
-  const field = newcomer.locator('.manual-link input')
+  const preview = newcomer.locator('dialog.modal-preview')
+  const share = preview.locator('[data-share]')
+  await share.focus()
+  await newcomer.keyboard.press('Enter')
+  await newcomer.keyboard.press('Enter')
+  assert.equal(await share.getAttribute('aria-disabled'), 'true')
+  assert.equal(await newcomer.locator('html').getAttribute('data-copy-attempts'), '1')
+  await newcomer.evaluate(() => document.dispatchEvent(new Event('reject-copy')))
+  const manual = preview.locator('.manual-link-inline')
+  const field = manual.locator('input')
   await field.waitFor()
+  assert.equal(await newcomer.locator('dialog[open]').count(), 1)
+  assert.equal(await manual.getByRole('alert').count(), 1)
   const expectedShare = new URL(award.href)
   const shareParams = new URLSearchParams(expectedShare.hash.slice(1))
   shareParams.set('lang', 'zh')
   expectedShare.hash = shareParams.toString()
   assert.equal(await field.inputValue(), expectedShare.href)
+  assert.ok(await field.evaluate((input) => input === document.activeElement))
+  assert.equal(await field.evaluate((input) => input.selectionStart), 0)
+  assert.equal(await field.evaluate((input) => input.selectionEnd), expectedShare.href.length)
+  await newcomer.keyboard.press('Shift+Tab')
+  assert.ok(await manual.getByRole('button').evaluate((control) => control === document.activeElement))
   await newcomer.keyboard.press('Escape')
   await field.waitFor({ state: 'detached' })
+  assert.ok(await preview.isVisible())
+  assert.ok(await share.evaluate((control) => control === document.activeElement))
+  await mockCopy(newcomer)
+  assert.equal((await getCopy(newcomer, 'dialog')).href, expectedShare.href)
   await close(newcomer)
   await newcomer.close()
   await second.close()

@@ -34,13 +34,16 @@ interface Props {
   stepId?: string
   location?: StepLocation
   routeOnly?: boolean
+  manualTarget?: HTMLElement | null
 }
 const props: Readonly<Props> = defineProps<Props>()
 const copied: Ref<boolean> = ref(false)
+const copying: Ref<boolean> = ref(false)
 const needsManual: Ref<boolean> = ref(false)
 const needsChooser: Ref<boolean> = ref(false)
+const trigger: Ref<HTMLButtonElement | null> = ref(null)
 const chooser: Ref<HTMLDialogElement | null> = ref(null)
-const manual: Ref<HTMLDialogElement | null> = ref(null)
+const manual: Ref<HTMLElement | null> = ref(null)
 const field: Ref<HTMLInputElement | null> = ref(null)
 const link: Ref<string> = ref('')
 const href: ComputedRef<string> = computed((): string =>
@@ -152,7 +155,27 @@ function closeChooser(): void {
   needsChooser.value = false
   resetFeedback()
 }
+function closeManual(): void {
+  if (manual.value instanceof HTMLDialogElement) {
+    manual.value.close()
+    return
+  }
+  needsManual.value = false
+  trigger.value?.focus()
+}
+function manualEscape(event: KeyboardEvent): void {
+  if (!props.manualTarget || !needsManual.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  closeManual()
+}
 async function openShare(): Promise<void> {
+  if (copying.value) return
+  if (needsManual.value) {
+    field.value?.focus()
+    field.value?.select()
+    return
+  }
   if (!isMap.value) {
     await share(href.value)
     return
@@ -162,21 +185,27 @@ async function openShare(): Promise<void> {
   chooser.value?.showModal()
 }
 async function share(url: string, kind?: ShareOption['kind']): Promise<void> {
-  link.value = url
-  if (!link.value) return
+  if (!url || copying.value) return
+  copying.value = true
   try {
-    await navigator.clipboard.writeText(link.value)
+    await navigator.clipboard.writeText(url)
+    if (!trigger.value || (kind && !chooser.value?.open)) return
     copied.value = true
     copiedOption.value = kind ?? null
     window.clearTimeout(timer)
     timer = window.setTimeout(resetFeedback, FEEDBACK_MS)
   } catch {
+    if (!trigger.value || (kind && !chooser.value?.open)) return
     chooser.value?.close()
     closeChooser()
+    link.value = url
     needsManual.value = true
     await nextTick()
-    manual.value?.showModal()
+    if (manual.value instanceof HTMLDialogElement) manual.value.showModal()
+    field.value?.focus()
     field.value?.select()
+  } finally {
+    copying.value = false
   }
 }
 onUnmounted((): void => window.clearTimeout(timer))
@@ -184,14 +213,18 @@ onUnmounted((): void => window.clearTimeout(timer))
 <template>
   <span class="share-control">
     <button
+      ref="trigger"
       :class="label === 'copyLink' ? 'tool' : 'action'"
       type="button"
       data-share
       :disabled="!isMap && !href"
       :title="isMap ? bi(labels.title) : t(label)"
       :aria-label="isMap ? bi(labels.title) : t(label)"
+      :aria-disabled="copying || undefined"
+      :aria-busy="copying || undefined"
       :aria-haspopup="isMap ? 'dialog' : undefined"
       @click="openShare"
+      @keydown.esc="manualEscape"
     >
       <Glyph :name="copied ? 'check' : 'link'" :size="18" />
       <template v-if="label !== 'copyLink'">{{ t(label) }}</template>
@@ -223,6 +256,8 @@ onUnmounted((): void => window.clearTimeout(timer))
             type="button"
             :data-share-option="option.kind"
             :aria-label="option.label"
+            :aria-disabled="copying || undefined"
+            :aria-busy="copying || undefined"
             @click="share(option.href, option.kind)"
           >
             <Glyph :name="copiedOption === option.kind ? 'check' : 'link'" :size="18" />
@@ -234,30 +269,35 @@ onUnmounted((): void => window.clearTimeout(timer))
         </section>
       </div>
     </dialog>
-    <dialog
-      v-if="needsManual"
-      class="modal manual-link"
-      ref="manual"
-      :aria-label="t('manualLink')"
-      @keydown.stop
-      @cancel.stop
-      @close="needsManual = false"
-    >
-      <header class="dialog-heading">
-        <h2>{{ t('manualLink') }}</h2>
-        <ToolButton :label="t('close')" icon="close" @click="manual?.close()" />
-      </header>
-      <div class="reader-body">
-        <input
-          ref="field"
-          :aria-label="t('manualLink')"
-          readonly
-          :value="link"
-          @focus="field?.select()"
-          @click="field?.select()"
-        />
-      </div>
-    </dialog>
+    <Teleport v-if="needsManual" :to="manualTarget ?? 'body'" :disabled="!manualTarget">
+      <component
+        :is="manualTarget ? 'div' : 'dialog'"
+        ref="manual"
+        class="manual-link"
+        :class="manualTarget ? 'manual-link-inline' : 'modal'"
+        :aria-label="manualTarget ? undefined : t('manualLink')"
+        @keydown.stop
+        @keydown.esc="manualEscape"
+        @cancel.stop
+        @close="needsManual = false"
+      >
+        <header :class="manualTarget ? 'manual-link-heading' : 'dialog-heading'">
+          <p v-if="manualTarget" role="alert">{{ bi(labels.copyError) }}</p>
+          <h2 v-else>{{ t('manualLink') }}</h2>
+          <ToolButton :label="t('close')" icon="close" @click="closeManual" />
+        </header>
+        <div :class="{ 'reader-body': !manualTarget }">
+          <input
+            ref="field"
+            :aria-label="t('manualLink')"
+            readonly
+            :value="link"
+            @focus="field?.select()"
+            @click="field?.select()"
+          />
+        </div>
+      </component>
+    </Teleport>
   </span>
 </template>
 

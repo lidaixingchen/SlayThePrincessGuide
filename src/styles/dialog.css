@@ -10,9 +10,7 @@ body:has(dialog[open]) {
   max-height: min(89dvh, 1000px);
   padding: 0;
   overflow: hidden;
-  outline: 1px solid var(--soft);
-  outline-offset: 5px;
-  box-shadow: 0 12px 70px #0f080872;
+  box-shadow: 0 8px 28px var(--shadow);
 }
 .modal[open] {
   display: flex;
@@ -31,7 +29,7 @@ body:has(dialog[open]) {
 }
 .dialog-heading {
   border-bottom: 1px solid var(--line);
-  padding: 18px 22px 18px 30px;
+  padding: var(--space-3) 22px var(--space-3) 30px;
 }
 .dialog-heading h2 {
   font-size: 28px;
@@ -66,7 +64,6 @@ body:has(dialog[open]) {
   max-height: none;
   max-width: none;
   background: #100e10;
-  outline: none;
   border: 0;
 }
 .detail-scroll,
@@ -75,7 +72,7 @@ body:has(dialog[open]) {
   overscroll-behavior: contain;
 }
 .detail-layout {
-  padding: 26px 30px;
+  padding: var(--space-4) 30px;
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr);
   gap: 30px;
@@ -130,7 +127,6 @@ body:has(dialog[open]) {
   box-sizing: content-box;
   padding: 6px;
 }
-.picture-byline,
 .file-actions,
 .gain,
 .import-ok {
@@ -138,14 +134,11 @@ body:has(dialog[open]) {
   align-items: center;
   gap: 12px;
 }
-.picture-byline {
-  font-size: 13px;
-  justify-content: space-between;
-  color: var(--muted);
-  margin: 10px 0 20px;
-}
 .game-quote {
-  margin: 16px 0;
+  margin-block: 0 var(--space-3);
+}
+.detail-media .game-quote {
+  margin-top: var(--space-3);
 }
 .game-quote p {
   margin-top: 4px;
@@ -170,8 +163,8 @@ body:has(dialog[open]) {
   font-size: 0.94em;
 }
 .detail-copy > .preview-warning {
-  border-inline-start: 2px solid var(--red);
-  padding-inline-start: 10px;
+  padding: var(--space-3);
+  background: var(--washed);
 }
 .preview-summary p + p {
   margin-block-start: 8px;
@@ -180,16 +173,26 @@ body:has(dialog[open]) {
 .preview-counter,
 .preview-sites > li,
 .relation-group {
-  background: var(--washed);
-  border-inline-start: 2px solid var(--line);
-  padding: 12px;
   min-width: 0;
   overflow-wrap: anywhere;
   font: 14px/1.55 var(--sans);
 }
 .preview-entry,
 .preview-counter {
-  margin: 12px 0;
+  margin-block: var(--space-3);
+}
+.preview-location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+.preview-location button {
+  min-height: 32px;
+}
+.preview-sites > li + li {
+  border-block-start: 1px solid var(--line);
+  padding-block-start: var(--space-2);
 }
 .preview-entry label {
   display: flex;
@@ -234,10 +237,11 @@ body:has(dialog[open]) {
   display: none;
 }
 .preview-relations {
-  margin-block-start: 14px;
+  margin-block-start: var(--space-3);
 }
 .relation-group {
-  margin-block-end: 8px;
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--line);
 }
 .relation-group h4 {
   color: var(--red);
@@ -484,7 +488,6 @@ code {
     max-width: calc(100vw - 20px);
     width: 100%;
     max-height: 93dvh;
-    outline-offset: 2px;
   }
   .dialog-heading {
     padding: 13px 9px 13px 15px;
@@ -501,11 +504,11 @@ code {
     display: block;
     padding: 15px;
   }
-  .detail-copy {
-    margin-top: 18px;
+  .detail-media + .detail-copy {
+    margin-top: var(--space-3);
   }
   .dialog-actions {
-    padding: 10px 12px;
+    padding: var(--space-2) var(--space-3);
     gap: 7px;
     flex-wrap: wrap;
   }

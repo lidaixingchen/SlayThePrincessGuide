@@ -171,6 +171,7 @@ const publicTarget: ComputedRef<Target> = computed((): Target => {
   if (!answerVisible.value) return { kind: target.value.kind, id: target.value.id }
   return selectedTarget.value
 })
+const manualShare: Ref<HTMLElement | null> = ref(null)
 const origin: ComputedRef<string> = computed((): string => goalOrigin(selectedTarget.value))
 const query: ComputedRef<EventQuery> = computed(
   (): EventQuery => branchQuery(chapterConditions(group.value), origin.value),
@@ -593,7 +594,9 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
         v-bind="badge ? { id: badge.id, size: 'detail' } : {}"
       >
         <div>
-          <small>{{ t(target.kind) }} · {{ localName(previewChapter) }}</small>
+          <small v-if="!memory || previewChapter !== chapterKey(memory.id)">
+            {{ t(target.kind) }} · {{ localName(previewChapter) }}
+          </small>
           <h2 id="dialog-title" ref="dialogTitle" tabindex="-1" aria-live="polite">
             {{ goalLabel(target) }}
           </h2>
@@ -609,7 +612,11 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
         <Glyph name="back" :size="15" />{{ bi(albumLabels.returnToList) }}
       </button>
       <div class="tools">
-        <ShareButton :item="publicTarget" />
+        <ShareButton
+          :key="`${publicTarget.kind}/${publicTarget.id}/${publicTarget.origin ?? ''}/${publicTarget.action ?? ''}`"
+          :item="publicTarget"
+          :manual-target="manualShare"
+        />
         <template v-if="memory || scope"
           ><ToolButton
             :label="t('previous')"
@@ -628,6 +635,7 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
         />
       </div>
     </div>
+    <div ref="manualShare"></div>
     <div ref="detailsScroll" class="detail-scroll scrollable">
       <div
         class="detail-layout"
@@ -644,12 +652,6 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
               <img :src="galleryImage(memory.id)" :alt="bi(memory.hint)" />
               <Glyph name="expand" :size="25" />
             </button>
-            <div class="picture-byline">
-              <span>{{ localName(chapterKey(memory.id)) }} · {{ memory.pos }}</span>
-              <button class="small-link" @click="large = true">
-                {{ t(localImage(memory.id) ? 'fullImage' : 'artView') }}
-              </button>
-            </div>
           </template>
           <div v-else-if="inScope" class="album-cover detail-cover">
             <button type="button" class="action" data-reveal-art @click="revealArt(memory.id)">
@@ -768,7 +770,9 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
                 :data-preview-event="site.id"
               >
                 <p v-if="site.kind !== 'replay' && title" class="preview-location">
-                  <strong>{{ bi(locationLabel(site)) }}</strong> · {{ title }}
+                  <span
+                    ><strong>{{ bi(locationLabel(site)) }}</strong> {{ title }}</span
+                  >
                   <button
                     type="button"
                     class="small-link"
