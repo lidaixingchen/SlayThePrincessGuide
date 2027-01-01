@@ -97,7 +97,9 @@
   padding: 92px 34px 58px 0;
 }
 .opening-title {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
+  margin-inline: auto;
   max-width: 100%;
   align-items: stretch;
   flex-direction: column;
@@ -135,19 +137,22 @@
   transform: rotate(1deg);
 }
 .prologue-page > h2 {
-  font: 400 20px/1.55 var(--voice);
+  font: 400 clamp(26px, 2.25vw, 32px) / 1.35 var(--hand);
   color: var(--vellum);
   margin: clamp(34px, 6.1vh, 74px) 0 12px;
-  letter-spacing: 0.055em;
+  text-align: center;
+  letter-spacing: 0.06em;
+  text-indent: 0.06em;
 }
 .prologue-page > h2:lang(en) {
-  letter-spacing: 0.01em;
-  font-size: 19px;
+  letter-spacing: 0;
+  text-indent: 0;
+  font-size: 24px;
 }
 .opening-choices {
   display: grid;
   max-width: 520px;
-  margin-left: calc(-1 * var(--space-4));
+  margin-inline: auto;
 }
 .opening-choices button {
   isolation: isolate;
@@ -243,6 +248,7 @@
 }
 .opening-note {
   display: flex;
+  justify-content: center;
   align-items: center;
   gap: 9px;
   font: 13px/1.55 var(--voice);
@@ -333,10 +339,12 @@
     font-size: 12px;
     letter-spacing: 0.025em;
   }
-  .prologue-page > h2,
-  .prologue-page > h2:lang(en) {
-    font-size: 17px;
+  .prologue-page > h2 {
+    font-size: 24px;
     margin: 28px 0 5px;
+  }
+  .prologue-page > h2:lang(en) {
+    font-size: 20px;
   }
   .opening-choices {
     margin: 0;
@@ -357,7 +365,6 @@
     font-size: 13px;
   }
   .opening-note {
-    justify-content: center;
     margin-top: 22px;
     font-size: 12px;
   }

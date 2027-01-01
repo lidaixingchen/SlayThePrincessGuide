@@ -455,7 +455,22 @@ try {
     const p = await visit(width, height, '#lang=' + lang)
     assert.deepEqual(sections(p), [])
     await capture(p, 'welcome-' + width)
-    await checkFit(p, '.opening-title,.opening-copy,.opening-choices,.prologue-page,.opening-kicker')
+    await checkFit(
+      p,
+      '.opening-title,#reading-question,.opening-copy,.opening-choices,.prologue-page,.opening-kicker',
+    )
+    const question = await p.locator('#reading-question').evaluate((heading) => {
+      const title = document.querySelector('.opening-title h1')
+      const center = (element) => {
+        const rect = element.getBoundingClientRect()
+        return Math.round(rect.x + rect.width / 2)
+      }
+      return {
+        centered: getComputedStyle(heading).textAlign === 'center' && center(heading) === center(title),
+        typeface: getComputedStyle(heading).fontFamily === getComputedStyle(title).fontFamily,
+      }
+    })
+    assert.ok(question.centered && question.typeface, '欢迎问句与手绘标题共用字体和中线')
     assert.equal(await p.locator('[data-welcome] [data-reading-mode]').count(), 3)
     const selected = p.locator('.opening-language [aria-pressed=true]')
     assert.equal(await selected.getAttribute('lang'), lang === 'zh' ? 'zh-CN' : 'en')
