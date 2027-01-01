@@ -148,10 +148,11 @@ class SuccessorSearch:
             self.search.explore(trials.values())
 
     def expand_rounds(self, fight, suite):
-        """补齐首轮跳过菜单的走法，同时纳入新交付顺序经过的入口。"""
+        """核对交锋首轮的菜单续行及连续回应的各轮去向。"""
         for ref, arrivals in self.search.entries.items():
             self.entries[ref].update(arrivals)
         paths = list(fight.first_round_paths(self.entries, suite))
+        paths.extend(fight.response_paths(suite, suite['runs']['violent']['deliveries']))
         if paths:
             self.seed((), paths, {VOICING: False})
             self.search.explore(paths)

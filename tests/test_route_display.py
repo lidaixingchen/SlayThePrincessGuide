@@ -173,6 +173,86 @@ class DisplayTests(unittest.TestCase):
         self.assertTrue(check_display(search, search.entries, rows, paths[:1], {}, archive)['issues'])
         self.assertTrue(check_display(search, search.entries, rows, [], {}, archive)['issues'])
 
+    def test_first_delivery_keeps_a_web_route_for_the_same_vessel_and_outcome(self):
+        search, choices, _, _ = setup("""
+            label start:
+                menu:
+                    "对白":
+                        jump mirror_start
+                    "攻略操作":
+                        jump mirror_start
+            label mirror_start:
+                menu:
+                    "回应":
+                        $ first_mound = "a"
+                        jump start
+            label mirror_sort:
+                return
+            label felina_fight_staging:
+                if first_mound == "a":
+                    return
+                return
+        """, [FIGHT_STAGE, 'mirror_start'])
+        dialogue, action, reply = choices
+        search.catalog = {action, reply}
+        search.first_deliveries = {(ref,): ('mirror_start', {}) for ref in (dialogue, action)}
+        fight = StageChoices(search, FIGHT_STAGE)
+        visits = fight.first_visits({'deliveries': {}, 'meetings': [[reply]]})
+        self.assertIn((action, reply), [path for path, _ in visits])
+
+    def test_successive_responses_follow_actual_meetings_and_reverse_delivery_order(self):
+        search, choices, _, _ = setup("""
+            default felina_round = 0
+            default first_mound = ""
+            label start:
+                menu:
+                    "第一次" if first_mound == "":
+                        $ first_mound = "a"
+                        jump start
+                    "再次" if first_mound == "a":
+                        menu:
+                            "镜前":
+                                $ second_mound = "b"
+                                jump felina_fight_staging
+            label felina_fight_staging:
+                $ felina_round += 1
+                if felina_round == 1:
+                    menu:
+                        "回应乙" if second_mound == "b":
+                            jump answer
+                else:
+                    menu:
+                        "回应丙" if first_mound == "c":
+                            jump answer
+                        "回应甲" if first_mound == "a":
+                            jump answer
+            label answer:
+                if felina_round == 2:
+                    menu:
+                        "抵达":
+                            return
+                jump felina_fight_staging
+        """, [FIGHT_STAGE])
+        first, second, meet, reply_b, _, reply_a, arrive = choices
+        final, = (menu for menu in search.menu_refs if arrive in search.flow.arcs[menu])
+        route = {'choices': [second], 'vessel': 'b'}
+        suite = {'deliveries': {'b': route}, 'meetings': [[], [first, meet]]}
+        with (patch('route_rounds.MOUND_SLOTS', MOUND_SLOTS[:2]), patch('route_rounds.OPEN_FIGHT', ()),
+              patch('route_rounds.VIOLENCE_MENU', final)):
+            fight = StageChoices(search, FIGHT_STAGE)
+            base = fight.replay('start', (first,), {}, 'start')
+            with patch.object(fight, 'first_visits', return_value=[((first,), base.state)]):
+                path, = fight.response_paths(suite, ['b'])
+                self.assertEqual(path, (first, second, meet, reply_b, reply_a))
+                search.explore([path])
+                self.assertIn(final, search.results[reply_a])
+                self.assertIn(search.flow.labels[FIGHT_STAGE], search.results[reply_b])
+                route['vessel'] = 'c'
+                self.assertEqual(list(fight.response_paths(suite, ['b'])), [])
+                route['vessel'] = 'b'
+                suite['meetings'][-1] = [first]
+                self.assertEqual(list(fight.response_paths(suite, ['b'])), [])
+
     def test_last_delivery_needs_a_matching_vessel_and_a_real_first_round(self):
         search, choices, _, _ = setup("""
             default loops_finished = 0

@@ -4,7 +4,7 @@ from collections import defaultdict, deque
 
 from route_history import CURRENT_CHAPTER, DELIVERIES, MIRROR, MIRROR_SORT, SETTLEMENT, START, exact_replay, fact
 from route_scripts import UNKNOWN, read_names, truth_of, value_of
-from route_stages import MOUND_SLOTS, OPEN_FIGHT
+from route_stages import MOUND_SLOTS, OPEN_FIGHT, VIOLENCE_MENU
 from route_witnesses import VOICING
 
 
@@ -103,7 +103,8 @@ class StageChoices:
         self.outcome_paths(bases)
         seen = set()
         for prefix, (start, state) in sorted(bases.items(), key=lambda item: (len(item[0]), item[0])):
-            key = self.values(state, (CURRENT_CHAPTER, *self.history))
+            # 相同结局可经对白或攻略操作抵达，分别保留两类完整来路。
+            key = self.values(state, (CURRENT_CHAPTER, *self.history)), set(prefix) <= self.search.catalog
             if key in seen:
                 continue
             choices = tuple(suite['meetings'][0])
@@ -119,18 +120,31 @@ class StageChoices:
                 seen.add(key)
                 yield (*prefix, *choices), first.state
 
-    def deliveries(self, suite):
+    def deliveries(self, suite, *, order=None):
         """轮换首个容器。其余顺位只接受经过实际结算且写入预期容器的走法。"""
+        routes = suite['deliveries']
+        candidates = routes.values() if order is None else [routes[key] for key in order]
         for prefix, state in self.first_visits(suite):
             for index, slot in enumerate(MOUND_SLOTS[1:], start=1):
                 final = slot == MOUND_SLOTS[-1]
                 used = self.values(state, MOUND_SLOTS[:index])
-                for route in suite['deliveries'].values():
+                for route in candidates:
                     if route['vessel'] in used:
                         continue
-                    meeting = route.get('meeting', suite['meetings'][index])
-                    choices = (*route['choices'], *meeting, *(OPEN_FIGHT if final else ()))
-                    step = self.replay(START, choices, state, self.entry if final else START)
+                    meeting = suite['meetings'][index]
+                    if order is None:
+                        meeting = route.get('meeting', meeting)
+                    opening = OPEN_FIGHT if final else ()
+                    end = self.entry if final else START
+                    choices = (*route['choices'], *meeting, *opening)
+                    step = self.replay(START, choices, state, end)
+                    # 部分章节在镜前直接进入擦拭菜单。按实际出现的菜单对齐本轮会面并重放。
+                    if step.status == 'menu' and len(step.choices) == len(route['choices']):
+                        for offset, reply in enumerate(meeting):
+                            if reply in self.flow.arcs[step.menus[-1]['ref']]:
+                                choices = (*route['choices'], *meeting[offset:], *opening)
+                                step = self.replay(START, choices, state, end)
+                                break
                     if step.status == 'matched' and step.state.get(slot) == route['vessel']:
                         state = step.state
                         prefix += choices
@@ -139,6 +153,37 @@ class StageChoices:
                     break
             else:
                 yield prefix, state
+
+    def response_paths(self, suite, order):
+        """按交付逆序连续回应。由脚本判定本轮返回交锋入口还是进入弑神菜单。"""
+        replies = {choice for choice in self.region & self.flow.choices
+                   if any(ref == VIOLENCE_MENU for ref, _ in self.model.option_stops(choice))}
+        staging = self.flow.labels[self.entry]
+        seen = defaultdict(set)
+        for prefix, initial in self.deliveries(suite, order=order):
+            queue = deque([((), initial)])
+            while queue:
+                answers, state = queue.popleft()
+                menu = self.replay(self.entry, (), state)
+                if menu.status != 'matched' or not menu.menus:
+                    continue
+                for choice in self.flow.arcs[menu.menus[-1]['ref']]:
+                    if choice not in replies:
+                        continue
+                    step = self.replay(self.entry, (choice,), state)
+                    if step.status != 'matched' or not step.choices:
+                        continue
+                    path = (*answers, choice)
+                    stop = self.flow.labels.get(step.stop, step.stop)
+                    if stop == staging and len(path) < len(MOUND_SLOTS):
+                        queue.append((path, step.state))
+                    if stop == VIOLENCE_MENU:
+                        pairs = {(ref, staging) for ref in answers} | {(choice, stop)}
+                        sequence = (*prefix, *path)
+                        covered = seen[set(sequence) <= self.search.catalog]
+                        if not pairs <= covered:
+                            covered.update(pairs)
+                            yield sequence
 
     def last_visits(self, entries, suite):
         """把实际交付过的容器和结局放到最后一位，核对交锋的首轮反应。"""
