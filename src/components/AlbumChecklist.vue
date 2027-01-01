@@ -169,6 +169,12 @@ function showEndingChoices(current: boolean): void {
   endingSelection.choosing = true
 }
 
+function undoCreditsConfirmation(): void {
+  endingSelection.current = undefined
+  endingSelection.choosing = false
+  void focusItem(selected.value?.id)
+}
+
 function showGoodEnding(): void {
   goodEnding.value = true
   endingSelection.choosing = false
@@ -401,6 +407,13 @@ watch(missingIds, (visible: string[], previous: string[]): void => {
           </button>
           <button v-if="!atCredits" type="button" @click="showEndingChoices(true)">
             {{ bi(labels.currentCredits) }}
+          </button>
+          <button
+            v-else-if="endingSelection.current === selected?.id"
+            type="button"
+            @click="undoCreditsConfirmation"
+          >
+            {{ bi(albumLabels.undoCreditsConfirmation) }}
           </button>
         </div>
         <ul v-if="endingSelection.choosing" class="checklist-items">

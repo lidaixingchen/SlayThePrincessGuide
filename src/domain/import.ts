@@ -70,7 +70,12 @@ function parseGallery(value: unknown): GallerySummary | undefined {
 function parseBackupSteps(value: unknown): WalkNotes {
   const notes: WalkNotes = parseWalkNotes(value)
   for (const key of Object.keys(notes)) {
-    const fields: unknown = JSON.parse(key)
+    let fields: unknown
+    try {
+      fields = JSON.parse(key)
+    } catch {
+      throw new Error('steps')
+    }
     if (!Array.isArray(fields)) throw new Error('steps')
     const [chapter, origin, kind, target, action, branch, ...extra]: unknown[] = fields
     if (
@@ -184,12 +189,15 @@ function readReturnHistory(run: Run, raw: ReturnHistory): ReturnHistory {
   if (repeats !== undefined) history.repeats = repeats
   return history
 }
-function restore(bytes: Uint8Array): Loaded {
-  const obj: { edition: string; progress: Progress; run: Run; steps: unknown; gallery?: unknown } =
-    JSON.parse(new TextDecoder().decode(bytes))
-  if (obj.edition !== EDITION) throw new Error('backup-format')
-  const p: Progress = obj.progress
-  const run: Run = obj.run
+export function restoreProgress(p: Progress): Progress {
+  return {
+    images: clean(p.images, unlocked),
+    badges: clean(p.badges, (id: string): boolean => achievements.has(id)),
+    vessels: clean(p.vessels, known),
+  }
+}
+
+export function restoreRun(run: Run): Run {
   if (
     (run.source !== 'unrecorded' && run.source !== 'started' && run.source !== 'imported') ||
     !Array.isArray(run.slots) ||
@@ -265,6 +273,7 @@ function restore(bytes: Uint8Array): Loaded {
     (restored.slots.length ||
       restored.unresolvedSlots ||
       restored.deliveryCountComplete ||
+      restored.deliveryLayout !== undefined ||
       restored.canAttemptFlee !== undefined ||
       restored.firstPrincess !== undefined ||
       restored.finalOffer !== undefined ||
@@ -278,15 +287,18 @@ function restore(bytes: Uint8Array): Loaded {
       restored.cruel !== null)
   )
     throw new Error('format')
+  return restored
+}
+
+function restore(bytes: Uint8Array): Loaded {
+  const obj: { edition: string; progress: Progress; run: Run; steps: unknown; gallery?: unknown } =
+    JSON.parse(new TextDecoder().decode(bytes))
+  if (obj.edition !== EDITION) throw new Error('backup-format')
   return {
     kind: 'backup',
+    run: restoreRun(obj.run),
     steps: parseBackupSteps(obj.steps),
-    progress: {
-      images: clean(p.images, unlocked),
-      badges: clean(p.badges, (id: string): boolean => achievements.has(id)),
-      vessels: clean(p.vessels, known),
-    },
-    run: restored,
+    progress: restoreProgress(obj.progress),
     gallery: parseGallery(obj.gallery),
   }
 }

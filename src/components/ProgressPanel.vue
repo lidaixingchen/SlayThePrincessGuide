@@ -48,9 +48,11 @@ import type { Label } from '../i18n/messages.ts'
 import { facts } from '../domain/navigation.ts'
 import Glyph from './Glyph.vue'
 import { saveFile } from '../download.ts'
+import { originalRecords } from '../journal.ts'
 import { getChoices } from '../sections.ts'
 
 const props: Readonly<{ category?: Checklist }> = defineProps<{ category?: Checklist }>()
+const originals: Record<string, string> | undefined = originalRecords()
 const pending: ShallowRef<Loaded | null> = shallowRef(null)
 const reading: Ref<boolean> = ref(false)
 const busy: Ref<boolean> = ref(false)
@@ -257,13 +259,7 @@ async function choose(event: Event): Promise<void> {
     await refreshProgress()
     const initial: ImportPreview = previewProgress()
     preview.value = initial
-    kinds.value =
-      loaded.kind === 'slot'
-        ? []
-        : progressKinds.filter(
-            (kind: Checklist): boolean =>
-              loaded.progress[kind].length > 0 || (kind === 'images' && !!loaded.gallery),
-          )
+    kinds.value = progressKinds.filter((kind: Checklist): boolean => mayImport(loaded, kind))
     replaceRun.value = false
     paths.value = []
     pending.value = loaded
@@ -280,15 +276,11 @@ async function choose(event: Event): Promise<void> {
   }
 }
 
-function mayImport(key: Checklist): boolean {
-  if (!pending.value) return false
-  if (
-    key === 'images' &&
-    (pending.value.gallery ||
-      (pending.value.kind === 'backup' && preview.value?.collections.images.gallery))
+function mayImport(incoming: Loaded, key: Checklist): boolean {
+  return (
+    incoming.kind !== 'slot' &&
+    (incoming.progress[key].length > 0 || (key === 'images' && !!incoming.gallery))
   )
-    return true
-  return pending.value.progress[key].length > 0
 }
 
 async function accept(loadRun: boolean, saveMode?: ImportSelection['saveMode']): Promise<void> {
@@ -391,6 +383,13 @@ async function restoreReset(): Promise<void> {
       : result.status === 'conflict'
         ? 'resetExpired'
         : 'resetFailed'
+}
+
+function downloadOriginals(): void {
+  const file: Blob = new Blob([JSON.stringify(originals, null, 2)], {
+    type: 'application/json;charset=utf-8',
+  })
+  saveFile(file, 'slay-the-princess-journal.json')
 }
 
 async function download(temporary: boolean = false): Promise<void> {
@@ -558,6 +557,14 @@ async function retry(): Promise<void> {
       </button>
     </div>
 
+    <section v-if="originals" class="collection-management">
+      <h3>{{ t('originalRecords') }}</h3>
+      <p class="fine">{{ t('originalScope') }}</p>
+      <button type="button" class="small-link" @click="downloadOriginals">
+        {{ t('exportOriginal') }}
+      </button>
+    </section>
+
     <section class="collection-management">
       <h3>{{ t('manageCollection') }}</h3>
       <button
@@ -674,7 +681,7 @@ async function retry(): Promise<void> {
             type="checkbox"
             v-model="kinds"
             :value="key"
-            :disabled="!mayImport(key)"
+            :disabled="!mayImport(pending, key)"
             :data-import-kind="key"
           />
           <span>{{ t(key) }}</span
@@ -686,7 +693,7 @@ async function retry(): Promise<void> {
         </label>
       </fieldset>
       <p v-if="kinds.includes('images') && pending.kind === 'backup' && !pending.gallery" class="fine">
-        {{ t('backupGalleryUnknown') }}
+        {{ t('backupGalleryMarks') }}
       </p>
       <p v-if="pending.kind === 'persistent'" class="fine">{{ t('importNote') }}</p>
       <div v-if="galleryReadouts.incoming" class="fine" data-gallery-evidence-preview>

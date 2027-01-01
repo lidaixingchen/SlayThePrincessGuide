@@ -16,10 +16,11 @@ import { parseWalkNotes } from './domain/walk-progress.ts'
 import { validateBackupWalk } from './domain/walk-backup.ts'
 import { getChoices } from './sections.ts'
 import type { Loaded } from './domain/import.ts'
+import { initialRecords } from './journal.ts'
 import { reconcileReturnSave, rewindReturnSave } from './domain/return-progress.ts'
 
 const DATABASE: string = 'stp-guide-progress'
-const SCHEMA: number = 1
+const SCHEMA: number = 2
 const STORES: ['collections', 'run', 'walk'] = ['collections', 'run', 'walk']
 const CURRENT: string = 'current'
 const MANAGEMENT: string = 'management'
@@ -90,15 +91,39 @@ function requestValue<T>(request: IDBRequest<T>): Promise<T> {
   })
 }
 
+function seedJournal(transaction: IDBTransaction): void {
+  const { progress, run }: ReturnType<typeof initialRecords> = initialRecords()
+  if (progress) {
+    const collections: IDBObjectStore = transaction.objectStore('collections')
+    for (const kind of progressKinds) {
+      const ids: string[] = progress[kind]
+      if (ids.length)
+        collections.put(restoreCollection(emptyCollection(), { ...emptyCollection(), ids }), kind)
+    }
+  }
+  if (run) transaction.objectStore('run').put({ value: run, revision: 1 } satisfies RunRow, CURRENT)
+}
+
+function initializeStores(database: IDBDatabase, transaction: IDBTransaction): void {
+  // 用户清除进度后仍保留带修订号的记录，只有三个表全空时才接收原始记录。
+  let emptyStores: number = 0
+  for (const name of STORES) {
+    if (!database.objectStoreNames.contains(name)) database.createObjectStore(name)
+    const count: IDBRequest<number> = transaction.objectStore(name).count()
+    count.onsuccess = (): void => {
+      if (count.result === 0) emptyStores++
+      if (emptyStores === STORES.length) seedJournal(transaction)
+    }
+  }
+}
+
 function openDatabase(): Promise<IDBDatabase> {
   if (database) return database
   database = new Promise<IDBDatabase>(
     (resolve: (value: IDBDatabase) => void, reject: (reason: unknown) => void): void => {
       const request: IDBOpenDBRequest = indexedDB.open(DATABASE, SCHEMA)
       let blocked: boolean = false
-      request.onupgradeneeded = (): void => {
-        for (const name of STORES) request.result.createObjectStore(name)
-      }
+      request.onupgradeneeded = (): void => initializeStores(request.result, request.transaction!)
       request.onblocked = (): void => {
         blocked = true
         reject(new Error('blocked'))
@@ -635,6 +660,7 @@ export async function applyProgress(
       if (
         kind === 'images' &&
         incoming.kind !== 'slot' &&
+        incoming.gallery &&
         comparable(after.gallery) !== comparable(incoming.gallery)
       )
         after = { ...after, gallery: incoming.gallery, revision: after.revision + 1 }

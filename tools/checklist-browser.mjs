@@ -4,8 +4,9 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { deflateSync } from 'node:zlib'
 import { chromium } from 'playwright-core'
-import { chapters, memories, totals } from '../src/domain/catalog.ts'
-import { LAST_EMPTY, startRun } from '../src/domain/planner.ts'
+import { blankProgress, chapters, memories, totals } from '../src/domain/catalog.ts'
+import { exportNotes } from '../src/domain/import.ts'
+import { blankRun, LAST_EMPTY, startRun } from '../src/domain/planner.ts'
 import { dissolveReturnOption } from '../src/domain/return-guide.ts'
 import { seedProgress } from './browser-actions.mjs'
 
@@ -77,6 +78,14 @@ async function upload(file, apply) {
   }
 }
 
+function makeBackup(images) {
+  return {
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(exportNotes({ ...blankProgress(), images }, blankRun(), {})),
+  }
+}
+
 async function startChecklist(id, label, container) {
   await page.locator('[data-page=achievements]').click()
   await page.locator('[data-filter=missing]').click()
@@ -95,6 +104,14 @@ try {
   await welcome.click()
   await startChecklist(galleryId, '记忆缺项清单', gallery)
   await upload(makeRecord(midpoint), true)
+  await closeProgress()
+  assert.equal(await count('cumulative').innerText(), fileCount)
+  assert.equal(await count('file').innerText(), fileCount)
+  await upload(makeBackup([]), false)
+  assert.equal(await page.locator('[data-import-kind=images]').isDisabled(), true)
+  assert.equal(await page.locator('[data-import-go]').isDisabled(), true)
+  await closeProgress()
+  await upload(makeBackup([firstChapter]), true)
   await closeProgress()
   assert.equal(await count('cumulative').innerText(), fileCount)
   assert.equal(await count('file').innerText(), fileCount)
@@ -150,6 +167,15 @@ try {
   assert.equal(new Set(creditIds).size, 7)
   await checklistEntry(endings, 'ACH_END_FREE1').click()
   const mark = endings.locator('[data-mark=' + creditsId + ']')
+  assert.equal(await mark.count(), 0)
+  await button(endings, '我已进入片尾').click()
+  await endings.locator('ul [data-checklist-entry=ACH_END_FREE1]').click()
+  await endings.locator('[data-current-credits]').waitFor()
+  await button(endings, '换一个结局').click()
+  await endings.locator('ul [data-checklist-entry=ACH_END_FREE1]').click()
+  await button(endings, '撤回片尾确认').click()
+  await endings.locator('[data-current-credits]').waitFor({ state: 'hidden' })
+  await checklistEntry(endings, 'ACH_END_FREE1').waitFor()
   assert.equal(await mark.count(), 0)
   await button(endings, '换一个结局').click()
   await checklistEntry(endings, 'ACH_END_VOID').click()

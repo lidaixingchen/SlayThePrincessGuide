@@ -33,6 +33,7 @@ interface AlbumLabels {
   endingAvailable: Pair
   endingPossible: Pair
   endingLater: Pair
+  undoCreditsConfirmation: Pair
   emptyReturns: Pair
   knownCount: Pair
   missingReturns: Pair
@@ -75,6 +76,7 @@ export const albumLabels: AlbumLabels = {
   endingAvailable: ['这次游戏可达', 'Reachable this playthrough'],
   endingPossible: ['可能达成', 'May be reachable'],
   endingLater: ['以后周目', 'Future run'],
+  undoCreditsConfirmation: ['撤回片尾确认', 'Undo credits confirmation'],
   emptyReturns: ['累计空手返回', 'Empty-handed returns'],
   knownCount: ['这次游戏', 'This playthrough'],
   missingReturns: [

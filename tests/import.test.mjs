@@ -213,6 +213,8 @@ test('攻略备份原样保留未记录、明确开始和存档导入的周目',
   assert.equal(runStatus(imported.run), 'imported')
   assert.equal(runCount(imported.run, 'empty'), 1)
   assert.equal(runCount(imported.run, 'cruel'), null)
+  for (const deliveryLayout of [[], ['witch']])
+    await assert.rejects(backup({ ...blankRun(), deliveryLayout }), { message: 'format' })
   const wild = projectState({ wild_encountered: false, witch_encountered: true })
   assert.deepEqual((await backup(wild)).run, wild)
 })
@@ -258,10 +260,9 @@ test('备份保留一次画廊核对依据，拒绝旧格式和无效跟随记�
   assert.deepEqual((await readFileData(Buffer.from(backup))).gallery, gallery)
   const obsolete = JSON.stringify({ ...JSON.parse(backup), edition: 'slay-the-princess/reading-notes' })
   await assert.rejects(readFileData(Buffer.from(obsolete)), { message: 'backup-format' })
-  const invalid = {
-    invalid: { revision: 0, start: { kind: 'manual', stepId: 'start' }, cursor: 'start', history: [] },
-  }
-  await assert.rejects(readFileData(Buffer.from(exportNotes(blankProgress(), blankRun(), invalid))))
+  const note = { revision: 0, start: { kind: 'manual', stepId: 'start' }, cursor: 'start', history: [] }
+  for (const key of ['invalid', '{}'])
+    await assert.rejects(readBackup({ [key]: note }), { message: 'steps' })
 })
 test('备份恢复在途菜单、空手返回手记及第六次阶段', async () => {
   const starting = projectState({ loops_destroyed: 3, current_princess: 'prisoner' })
@@ -270,10 +271,25 @@ test('备份恢复在途菜单、空手返回手记及第六次阶段', async ()
     origin: 'prisoner',
     choices: ['prisoner_1_start:244'],
   }
-  const noted = recordReturn(starting, 'prisoner', 'prisoner')
+  const inFlight = await readFileData(Buffer.from(exportNotes(blankProgress(), starting, {})))
+  assert.deepEqual(inFlight.run.returnWalk, starting.returnWalk)
+  assert.equal(inFlight.run.returnHistory, undefined)
+  const finished = {
+    ...starting,
+    returnWalk: {
+      ...starting.returnWalk,
+      choices: [...starting.returnWalk.choices, 'script:1745', 'script:1840'],
+    },
+  }
+  const noted = recordReturn(finished, 'prisoner', 'prisoner')
+  assert.equal(noted.returnHistory?.pending.length, 1)
+  assert.deepEqual(noted.returnHistory.pending[0].undo?.walk, finished.returnWalk)
   const backed = await readFileData(Buffer.from(exportNotes(blankProgress(), noted, {})))
   assert.deepEqual(backed.run, noted)
-  assert.deepEqual(undoReturn(backed.run), starting)
+  assert.deepEqual(backed.run.returnHistory, noted.returnHistory)
+  const undone = undoReturn(backed.run)
+  assert.equal(undone.returnHistory, undefined)
+  assert.deepEqual(undone, finished)
 
   const loop = repeatVoidChoice(recordReturn(projectState({ loops_destroyed: 5 }), 'prisoner', 'prisoner'))
   const confirmed = await readFileData(Buffer.from(exportNotes(blankProgress(), loop, {})))
@@ -316,6 +332,13 @@ const folder = process.env.STP_TEST_SAVES
 test('本机 Ren’Py 存档只读兼容性', { skip: !folder }, async () => {
   const p = await readFileData(readFileSync(join(folder, 'persistent')))
   assert.equal(p.kind, 'persistent')
+  assert.ok(p.gallery, '本机 persistent 应包含游戏画廊记录')
+  assert.deepEqual(Object.keys(p.gallery.groups).sort(), [...chapters.keys()].sort())
+  assert.deepEqual(Object.keys(p.gallery.cells).sort(), [...memories.keys()].sort())
+  for (const [id, state] of Object.entries({ ...p.gallery.groups, ...p.gallery.cells }))
+    assert.ok(state === 'open' || state === 'closed', `完整的画廊记录应能判定 ${id} 的状态`)
+  const openCells = Object.keys(p.gallery.cells).filter((id) => p.gallery.cells[id] === 'open')
+  assert.deepEqual([...p.progress.images].sort(), openCells.sort())
   console.log(
     '已识别记忆、成就、可确定的交付形态',
     p.progress.images.length,

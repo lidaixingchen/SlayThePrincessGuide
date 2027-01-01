@@ -300,6 +300,13 @@ export const messages = {
   saveGalleryMenuUnknown: ['主菜单画廊状态待核对。', 'Main menu gallery status is unknown.'],
   replaceRun: ['将替换当前规划的周目。', 'This will replace the run in the planner.'],
   reading: ['正在读取…', 'Reading…'],
+  loadingProgress: ['正在读取本机进度…', 'Reading progress on this device…'],
+  originalRecords: ['本机原始记录', 'Original records on this device'],
+  originalScope: [
+    '首次打开本版攻略时，空进度库会载入能识别的收集和周目。原始分步手记可导出查阅，不能直接续走。',
+    'The first time you open this edition, an empty progress database imports recognized collections and runs. Original walkthrough notes can be exported for reference only.',
+  ],
+  exportOriginal: ['导出原始记录', 'Export original records'],
   walkReview: ['有跟随记录需要核对，请查看进度管理。', 'Review saved walkthroughs in Progress.'],
   walkReviewStep: ['请核对第 {step} 步。', 'Check step {step}.'],
   walkReviewStart: ['请核对跟随起点。', 'Check the starting point.'],
@@ -377,9 +384,9 @@ export const messages = {
   ],
   chooseImport: ['选择要恢复的记录', 'Choose records to restore'],
   restoreOnlyCollections: ['仅恢复收集记录', 'Restore collection only'],
-  backupGalleryUnknown: [
-    '备份中的记忆尚未核对游戏画廊。',
-    'Memories in this backup are awaiting a game gallery check.',
+  backupGalleryMarks: [
+    '这份备份的记忆仅包含勾选记录。',
+    'For memories, this backup provides checkmarks only.',
   ],
   backupFormat: [
     '此备份格式不受支持，当前进度未更改。',

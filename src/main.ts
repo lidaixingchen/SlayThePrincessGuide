@@ -5,6 +5,7 @@ import { installShareLinks } from './links.ts'
 import { applyReading } from './reading.ts'
 import { setupOffline } from './pwa.ts'
 import { initializeProgress } from './progress-store.ts'
+import { t } from './state.ts'
 import { installChapterNavigation } from './chapter-navigation.ts'
 import './styles/base.css'
 import './styles/shell.css'
@@ -15,6 +16,12 @@ import './styles/dialog.css'
 import './styles/media.css'
 import './styles/reading.css'
 import './styles/chapters.css'
+
+const loading: HTMLParagraphElement = document.createElement('p')
+loading.className = 'progress-loading'
+loading.setAttribute('role', 'status')
+loading.textContent = t('loadingProgress')
+document.getElementById('app')?.append(loading)
 
 void initializeProgress().then((): void => {
   watchArtwork()

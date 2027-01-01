@@ -9,6 +9,7 @@ interface RunEdit {
   after: number
 }
 const savedEdit: PersistentShallowRef<RunEdit | null> = persistentShallowRef(null)
+const savingRun: PersistentRef<boolean> = persistentRef(false)
 const revealed: PersistentRef<boolean> = persistentRef(false)
 watchReading(
   [(): string => plannerPrefs.reading.mode, (): number => plannerPrefs.level],
@@ -132,7 +133,9 @@ const option: ComputedRef<Outcome | undefined> = computed(
 const restrict: Ref<boolean> = ref(false)
 const confirm: Ref<'new' | 'clear' | null> = ref(null)
 const confirmRevision: Ref<number> = ref(0)
-const savingRun: Ref<boolean> = ref(false)
+const canWriteRun: ComputedRef<boolean> = computed(
+  (): boolean => !savingRun.value && storageStatus.value === 'ready',
+)
 const undo: ComputedRef<RunEdit | null> = computed((): RunEdit | null =>
   savedEdit.value?.after === runRevision.value ? savedEdit.value : null,
 )
@@ -199,7 +202,7 @@ const lockLast: ComputedRef<boolean> = computed(
   (): boolean => delivered.value === 1 && run.value.away.includes('stranger'),
 )
 async function replace(nextRun: Run, revision: number = runRevision.value): Promise<void> {
-  if (savingRun.value || storageStatus.value !== 'ready') return
+  if (!canWriteRun.value) return
   const before: Run = run.value
   savingRun.value = true
   const result: Awaited<ReturnType<typeof commitRun>> = await commitRun(revision, nextRun)
@@ -211,7 +214,7 @@ async function replace(nextRun: Run, revision: number = runRevision.value): Prom
 }
 async function restore(): Promise<void> {
   const previous: RunEdit | null = undo.value
-  if (!previous || savingRun.value || storageStatus.value !== 'ready') return
+  if (!previous || !canWriteRun.value) return
   savingRun.value = true
   const result: Awaited<ReturnType<typeof commitRun>> = await commitRun(previous.after, previous.before)
   savingRun.value = false
@@ -293,10 +296,11 @@ const chapterAvailability = (key: string): string =>
 const slotOriginLabel = (slot: Slot): string =>
   slot.origin ? localName(slot.origin) : bi(plannerLabels.unknownOrigin)
 watch(
-  (): PlanTab => view.planTab,
+  [(): PlanTab => view.planTab, runRevision],
   (): void => {
     confirm.value = null
   },
+  { flush: 'sync' },
 )
 watch(
   (): ActiveRoute | undefined => run.value.active,
@@ -344,16 +348,18 @@ watch(
       </div>
       <p>{{ bi(plannerLabels.startToRecord) }}</p>
       <div class="row-opts">
-        <button class="action ink" :disabled="savingRun || storageStatus !== 'ready'" @click="reset">
+        <button class="action ink" :disabled="!canWriteRun" @click="reset">
           <Glyph name="bookmark" :size="17" />{{
             bi(confirm ? plannerLabels.confirmStart : plannerLabels.newGame)
           }}
         </button>
-        <button v-if="confirm" class="small-link" @click="confirm = null">{{ t('cancel') }}</button>
-        <button v-else-if="undo" class="small-link" :disabled="savingRun" @click="restore">
+        <button v-if="confirm" class="small-link" :disabled="savingRun" @click="confirm = null">
+          {{ t('cancel') }}
+        </button>
+        <button v-if="!confirm && undo" class="small-link" :disabled="!canWriteRun" @click="restore">
           <Glyph name="undo" :size="14" />{{ t('undo') }}
         </button>
-        <button v-else class="action" @click="openModal('progress')">
+        <button v-if="!confirm" class="action" :disabled="savingRun" @click="openModal('progress')">
           <Glyph name="upload" :size="17" />{{ bi(plannerLabels.importGame) }}
         </button>
         <button v-if="!confirm" class="small-link" @click="hasBack ? historyStep(-1) : page('map')">
@@ -372,24 +378,16 @@ watch(
           <p class="fine">{{ bi(plannerLabels.currentNote) }}</p>
         </div>
         <div class="row-opts">
-          <button v-if="undo" class="small-link" @click="restore">
+          <button v-if="undo" class="small-link" :disabled="!canWriteRun" @click="restore">
             <Glyph name="undo" :size="14" />{{ t('undo') }}
           </button>
-          <button v-if="confirm" class="small-link" @click="confirm = null">{{ t('cancel') }}</button>
-          <button
-            v-if="confirm !== 'clear'"
-            class="small-link"
-            :disabled="savingRun || storageStatus !== 'ready'"
-            @click="reset"
-          >
+          <button v-if="confirm" class="small-link" :disabled="savingRun" @click="confirm = null">
+            {{ t('cancel') }}
+          </button>
+          <button v-if="confirm !== 'clear'" class="small-link" :disabled="!canWriteRun" @click="reset">
             {{ t(confirm === 'new' ? 'confirmRun' : 'newRun') }}
           </button>
-          <button
-            v-if="confirm !== 'new'"
-            class="small-link"
-            :disabled="savingRun || storageStatus !== 'ready'"
-            @click="clearRun"
-          >
+          <button v-if="confirm !== 'new'" class="small-link" :disabled="!canWriteRun" @click="clearRun">
             {{ t(confirm === 'clear' ? 'confirmClearRun' : 'clearCurrentRun') }}
           </button>
         </div>
@@ -412,21 +410,21 @@ watch(
             </button>
             <div class="slot-controls">
               <ToolButton
-                :disabled="slot === run.slots[0]"
+                :disabled="!canWriteRun || slot === run.slots[0]"
                 icon="left"
                 :label="t('earlier')"
                 :size="14"
                 @click="move(slot, -1)"
               />
               <ToolButton
-                :disabled="lockLast"
+                :disabled="!canWriteRun || lockLast"
                 icon="close"
                 :label="t(lockLast ? 'strangerFirst' : 'remove')"
                 :size="14"
                 @click="remove(slot)"
               />
               <ToolButton
-                :disabled="slot === run.slots.at(-1)"
+                :disabled="!canWriteRun || slot === run.slots.at(-1)"
                 icon="right"
                 :label="t('later')"
                 :size="14"
@@ -498,7 +496,7 @@ watch(
               <button
                 class="action ink"
                 data-deliver
-                :disabled="status !== 'open' || !option"
+                :disabled="!canWriteRun || status !== 'open' || !option"
                 @click="recordPicked"
               >
                 <Glyph name="plus" :size="17" />{{ t(status === 'open' ? 'addVessel' : status) }}
@@ -525,7 +523,7 @@ watch(
           <p v-else-if="run.slots.length && completed.eligible" class="red fine">{{ t('redReady') }}</p>
           <label class="mirror-setting"
             >{{ t('mirror')
-            }}<select :value="cruel ?? ''" data-pick="cruel" @change="changeCruel">
+            }}<select :value="cruel ?? ''" :disabled="!canWriteRun" data-pick="cruel" @change="changeCruel">
               <option value="">{{ bi(plannerLabels.unknownCount) }}</option>
               <option v-for="n in mirrors" :key="n" :value="n">{{ n }}</option>
             </select></label

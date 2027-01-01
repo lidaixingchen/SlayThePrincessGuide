@@ -5,6 +5,9 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import { awards, cell, chapterKey, chapters, memories } from '../src/domain/catalog.ts'
+import { albumLabels, eventStatusLabels, replayText } from '../src/i18n/album.ts'
+import { conditionText } from '../src/i18n/inspector.ts'
+import { chapterAdvice, plannerLabels } from '../src/i18n/planner.ts'
 
 const browserPath = [
   process.env.GUIDE_BROWSER,
@@ -359,33 +362,80 @@ async function collectionProgress(language) {
   const rows = page.locator('[data-plan-item]')
   const ids = await rows.evaluateAll((items) => items.map((item) => item.dataset.planItem))
   assert.deepEqual(ids.sort(), expected)
-  const findings = await rows.evaluateAll(async (items) => {
-    const issues = []
-    const personal =
-      '[data-entry-state], [data-empty-returns], [data-event-status], [data-action-condition]'
-    const placeholder =
-      /入口待核对|尚未记录本轮|本轮次数未知|条件待核对|核对当前周目|Run unrecorded|entrance to verify|Conditions to verify/i
-    for (const item of items) {
-      const id = item.dataset.planItem
-      item.querySelector('[data-goal]').click()
-      await new Promise(requestAnimationFrame)
-      const dialog = document.querySelector('dialog[open]')
-      if (!dialog?.querySelector(`[data-mark="${id}"]`)) throw Error('未打开收集项 ' + id)
-      if (!dialog.querySelector('[data-follow-guide]')?.textContent.trim())
-        issues.push([id, '缺少跟随入口'])
-      const match = (item.textContent + dialog.textContent).match(placeholder)
-      if (match || dialog.querySelector(personal) || item.querySelector('[data-condition]'))
-        issues.push([id, match?.[0] ?? '显示个人进度'])
-      const origins = (node) => Array.from(node?.options ?? [], (option) => option.value).sort()
-      const goalOptions = origins(item.querySelector('select'))
-      const detailOptions = origins(dialog.querySelector('[data-preview-entry]'))
-      if (goalOptions.join() !== detailOptions.join()) issues.push([id, goalOptions, detailOptions])
-      dialog.querySelector('.preview-heading .tools > button:last-child').click()
-      await new Promise(requestAnimationFrame)
-      if (document.querySelector('dialog[open]')) throw Error('未关闭收集项 ' + id)
-    }
-    return issues
-  })
+  const markers = [
+    'data-entry-state',
+    'data-preview-progress',
+    'data-empty-returns',
+    'data-event-status',
+    'data-action-condition',
+    'data-condition',
+  ]
+  const hintPatterns = [
+    ...Object.values(chapterAdvice),
+    ...Object.values(eventStatusLabels),
+    conditionText.unknown,
+    plannerLabels.verifyEntries,
+    albumLabels.endingAvailable,
+    albumLabels.endingLater,
+    albumLabels.missingReturns,
+    albumLabels.nextThreshold,
+    replayText.recordedPath,
+  ]
+    .flat()
+    .map((label) =>
+      label
+        .split(/\{\w+\}/)
+        .map(RegExp.escape)
+        .join('[^\\r\\n]+?'),
+    )
+  const sampleHints = chapterAdvice.active.map((label, index) =>
+    label.replace('{chapter}', chapters.get('witch').title[index]),
+  )
+  const findings = await rows.evaluateAll(
+    async (items, { markers, hintPatterns, sampleHints }) => {
+      const issues = []
+      const selector = markers.map((attribute) => `[${attribute}]`).join(', ')
+      const wording = new RegExp(hintPatterns.join('|'), 'i')
+      const personalHint = (node) =>
+        node.textContent.match(wording)?.[0] ??
+        (node.matches(selector) || node.querySelector(selector) ? '显示个人进度' : undefined)
+
+      const sample = document.createElement('div')
+      const hint = sample.appendChild(document.createElement('p'))
+      if (personalHint(sample)) throw Error('空白收集提示触发误报')
+      for (const label of sampleHints) {
+        hint.textContent = label
+        if (personalHint(sample) !== label) throw Error('未识别双语个人周目提示：' + label)
+      }
+      hint.textContent = ''
+      for (const attribute of markers) {
+        hint.setAttribute(attribute, '')
+        if (!personalHint(sample)) throw Error('未识别个人周目提示结构：' + attribute)
+        hint.removeAttribute(attribute)
+      }
+
+      for (const item of items) {
+        const id = item.dataset.planItem
+        item.querySelector('[data-goal]').click()
+        await new Promise(requestAnimationFrame)
+        const dialog = document.querySelector('dialog[open]')
+        if (!dialog?.querySelector(`[data-mark="${id}"]`)) throw Error('未打开收集项 ' + id)
+        if (!dialog.querySelector('[data-follow-guide]')?.textContent.trim())
+          issues.push([id, '缺少跟随入口'])
+        const match = personalHint(item) ?? personalHint(dialog)
+        if (match) issues.push([id, match])
+        const origins = (node) => Array.from(node?.options ?? [], (option) => option.value).sort()
+        const goalOptions = origins(item.querySelector('select'))
+        const detailOptions = origins(dialog.querySelector('[data-preview-entry]'))
+        if (goalOptions.join() !== detailOptions.join()) issues.push([id, goalOptions, detailOptions])
+        dialog.querySelector('.preview-heading .tools > button:last-child').click()
+        await new Promise(requestAnimationFrame)
+        if (document.querySelector('dialog[open]')) throw Error('未关闭收集项 ' + id)
+      }
+      return issues
+    },
+    { markers, hintPatterns, sampleHints },
+  )
   assert.deepEqual(findings, [])
   await page.close()
   console.log(

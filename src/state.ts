@@ -1,5 +1,6 @@
 import { reactive, ref, computed, watch, nextTick } from 'vue'
 import type { Ref, ComputedRef } from 'vue'
+import { READER_KEY, readerData } from './journal.ts'
 import {
   chapter,
   cell,
@@ -204,7 +205,6 @@ export const BREAKPOINT: number = 820
 export const levelLabels: Record<Tier, Label> = { 1: 'upTo1', 2: 'upTo2', 3: 'upTo3', 4: 'allSpoilers' }
 export const tiers: Tier[] = [1, 2, 3, 4]
 export const partLabels: Record<Tier, Label> = { 1: 'part1', 2: 'part2', 3: 'part3', 4: 'part4' }
-const STORE_KEY: string = 'princess-guide.journal'
 const FLASH_DURATION: number = 3800
 const SAVE_DELAY: number = 160
 const MAX_HISTORY: number = 75
@@ -241,14 +241,14 @@ function storeView(frame: View): StoredView {
 function readView(stored: StoredView): View {
   const { position, ...rest }: StoredView = stored
   const focus: number | undefined = position ? positionIndex(position) : undefined
-  return { ...rest, focus: focus ?? -1, inspect: focus !== undefined && rest.inspect }
+  return { ...initial(), ...rest, focus: focus ?? -1, inspect: focus !== undefined && rest.inspect }
 }
 const initialData = (): UserData => {
   try {
-    const json: string | null = localStorage.getItem(STORE_KEY)
+    const json: string | null = readerData()
     if (json) {
       const data: StoredData = JSON.parse(json) as StoredData
-      return { preferences: data.preferences, view: readView(data.view) }
+      if (data.preferences && data.view) return { preferences: data.preferences, view: readView(data.view) }
     }
   } catch {
     return defaults()
@@ -339,19 +339,23 @@ function targetPoint(target: Target): number | undefined {
     (id: number): boolean => visible(id, prefs.level),
   )
 }
-export const runConditions: ComputedRef<MapConditions> = computed((): MapConditions => {
+export function chapterConditions(key: string): MapConditions {
+  if (key === FINALE || key === BETWEEN) return replayMapConditions(run.value)
   const record: MapConditions = runMapConditions(run.value, 'beforeActive')
-  const current: MapConditions = replayMapConditions(run.value)
-  const here: string | undefined = vertices[view.focus]?.key ?? view.key
-  if (here === FINALE || here === BETWEEN) return current
-  if (run.value.active?.key !== here) return record
+  if (run.value.active?.key !== key) return record
+  // 改道取决于进章前的经历，本章能否离开或继续等待则取决于存档中的菜单状态。
+  const current: MapConditions = runMapConditions(run.value)
   return {
     ...record,
     canAttemptFlee: current.canAttemptFlee,
     wraithExplored: current.wraithExplored,
     clarityWaited: current.clarityWaited,
   }
-})
+}
+export const runConditions: ComputedRef<MapConditions> = computed(
+  (): MapConditions =>
+    chapterConditions(view.page === 'map' ? (vertices[view.focus]?.key ?? view.key) : view.key),
+)
 export interface FocusedAction {
   target: MapActionTarget
   site: MapEvent
@@ -406,7 +410,7 @@ function followedPlan(plan: MapRouteResult): MapRouteResult {
   const choices: ChoiceLookup | undefined = loadedChoices(walkSource(context, index).key)
   if (!choices) return route
   const actions: WalkAction[] = currentWalkActions(
-    createWalkRoute(context, available, (): ChoiceLookup => choices),
+    createWalkRoute(context, available, (): ChoiceLookup => choices, chapterConditions(context.key)),
     note,
   )
   return alignWalkMenu(route, actions, prefs.level)
@@ -420,7 +424,7 @@ export const routePlan: ComputedRef<MapRouteResult> = computed((): MapRouteResul
   if (scene && endpoint === scene.point) {
     return mapRoute(scene.site.key, scene.target.origin, scene.point, scene.target.id, {
       action: scene.action.id,
-      conditions: runConditions.value,
+      conditions: chapterConditions(scene.site.key),
     })
   }
   const target: number | undefined = view.track
@@ -429,7 +433,7 @@ export const routePlan: ComputedRef<MapRouteResult> = computed((): MapRouteResul
       ? undefined
       : endpoint
   const plan: MapRouteResult = mapRoute(view.key, view.origin, target, view.track?.id, {
-    conditions: runConditions.value,
+    conditions: chapterConditions(view.key),
     action: view.track?.action,
   })
   const goalId: string | undefined = view.track?.id
@@ -540,7 +544,7 @@ function persist(): void {
       }),
       preferences: prefs,
     }
-    localStorage.setItem(STORE_KEY, JSON.stringify(payload))
+    localStorage.setItem(READER_KEY, JSON.stringify(payload))
   } catch {
     ui.error = true
   }
@@ -1012,7 +1016,7 @@ export function focusedStepPoint(step: Step, index: number): number {
   const plan: MapRouteResult = followedPlan(
     mapRoute(view.key, view.origin, undefined, view.track?.id, {
       action: view.track?.action,
-      conditions: runConditions.value,
+      conditions: chapterConditions(view.key),
     }),
   )
   return (

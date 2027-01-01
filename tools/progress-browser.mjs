@@ -5,7 +5,6 @@ import { pathToFileURL } from 'node:url'
 import { deflateSync } from 'node:zlib'
 import { chromium } from 'playwright-core'
 import {
-  achievements,
   blankProgress,
   chapters,
   detailSteps,
@@ -14,7 +13,7 @@ import {
   states,
 } from '../src/domain/catalog.ts'
 import { exportNotes } from '../src/domain/import.ts'
-import { startRun } from '../src/domain/planner.ts'
+import { record, startRun } from '../src/domain/planner.ts'
 import {
   beginOpening,
   confirmScriptTurn,
@@ -125,6 +124,7 @@ function pickle(fields) {
 }
 
 function persistent(omit) {
+  assert.ok(memories.has(omit), `画廊样例应省略目录中的记忆 ${omit}`)
   const fields = Object.fromEntries([
     ['gallery_unlocked', true],
     ...[...chapters.keys()].map((key) => [key + '_flag', true]),
@@ -233,6 +233,216 @@ async function snapshot(page) {
   )
 }
 
+async function holdRunWrites(page) {
+  await page.evaluate(
+    (name) =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open(name)
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const connection = open.result
+          const transaction = connection.transaction('run', 'readwrite')
+          const store = transaction.objectStore('run')
+          const finished = new Promise((done) => {
+            transaction.oncomplete = () => {
+              connection.close()
+              done()
+            }
+          })
+          let held = true
+          window.releaseRunWrites = () => {
+            held = false
+            return finished
+          }
+          const keepActive = () => {
+            const read = store.count()
+            read.onsuccess = () => {
+              if (held) keepActive()
+              resolve()
+            }
+            read.onerror = () => reject(read.error)
+          }
+          keepActive()
+        }
+      }),
+    DATABASE,
+  )
+}
+
+const plannerButton = (page, name) => page.getByRole('button', { name, exact: true })
+const plannerSlots = (page) => page.locator('.plan-slot.filled')
+const clearRunPrompt = '清除这次游戏的记录'
+const confirmClearRun = '确认清除这次游戏的记录'
+const newRunPrompt = '新周目'
+const confirmNewRun = '确认另起周目'
+
+async function openPlanner(page) {
+  await open(page)
+  await show(page, 'plan')
+  await page.locator('[data-run-status]').waitFor()
+}
+
+async function startPlannerRun(page) {
+  await plannerButton(page, '从「新游戏」开始记录').click()
+  await plannerButton(page, '确认开始记录').click()
+  await page.locator('[data-run-status=started]').waitFor()
+}
+
+async function pickDelivery(page, origin, chapter, outcome) {
+  await page.locator('[data-pick=origin]').selectOption(origin)
+  await page.locator('[data-pick=chapter]').selectOption(chapter)
+  await page.locator('[data-pick=outcome]').selectOption(outcome)
+}
+
+async function deliver(page, count) {
+  await page.locator('[data-deliver]').click()
+  await plannerSlots(page)
+    .nth(count - 1)
+    .waitFor()
+}
+
+async function verifyPlannerImportAndUndo(page) {
+  await pickDelivery(page, 'tower', 'tower', 'tower-submit')
+  await deliver(page, 1)
+  const [, before] = await snapshot(page)
+  await plannerButton(page, clearRunPrompt).click()
+  await plannerButton(page, confirmClearRun).click()
+  await page.locator('[data-run-status=unrecorded]').waitFor()
+
+  const restore = plannerButton(page, '撤销')
+  const importSave = plannerButton(page, '导入游戏存档')
+  await restore.waitFor()
+  assert.equal(await restore.isEnabled(), true)
+  assert.equal(await importSave.isVisible(), true, '清除后仍应显示导入游戏存档')
+  await importSave.click()
+  await page.locator('dialog[open] input[type=file]').waitFor({ state: 'attached' })
+  await close(page)
+  await holdRunWrites(page)
+  try {
+    await restore.click()
+    assert.equal(await restore.isDisabled(), true)
+    assert.equal(await importSave.isDisabled(), true)
+  } finally {
+    await page.evaluate(() => window.releaseRunWrites())
+  }
+  await plannerSlots(page).first().waitFor()
+  assert.deepEqual((await snapshot(page))[1][0].value, before[0].value)
+}
+
+async function verifyPlannerStaleConfirmation(a, profile) {
+  const b = await profile.newPage()
+  const stale = await profile.newPage()
+  await ignoreUpdates(stale)
+  await openPlanner(b)
+  await openPlanner(stale)
+  await plannerButton(a, newRunPrompt).click()
+  await plannerButton(stale, newRunPrompt).click()
+
+  await pickDelivery(b, 'tower', 'tower', 'tower-submit')
+  await deliver(b, 1)
+  await plannerSlots(a).first().waitFor()
+  assert.equal(await plannerButton(a, confirmNewRun).count(), 0, '周目更新后应撤销另起周目的确认')
+  assert.equal(await plannerButton(a, newRunPrompt).isEnabled(), true)
+
+  await plannerButton(a, clearRunPrompt).click()
+  await pickDelivery(b, 'damsel', 'grey', 'grey-burn')
+  await deliver(b, 2)
+  await plannerSlots(a).nth(1).waitFor()
+  assert.equal(await plannerButton(a, confirmClearRun).count(), 0, '周目更新后应撤销清除周目的确认')
+  assert.equal(await plannerButton(a, clearRunPrompt).isEnabled(), true)
+
+  const [, latest] = await snapshot(b)
+  await plannerButton(stale, confirmNewRun).click()
+  await stale.getByText('其他窗口已更新进度，请核对后重新操作。', { exact: true }).waitFor()
+  await plannerSlots(stale).nth(1).waitFor()
+  assert.deepEqual((await snapshot(b))[1], latest)
+}
+
+async function verifyPlannerPendingWrites(page) {
+  await pickDelivery(page, 'tower', 'tower', 'tower-submit')
+  await deliver(page, 1)
+  await pickDelivery(page, 'damsel', 'grey', 'grey-burn')
+  await deliver(page, 2)
+  await pickDelivery(page, 'prisoner', 'cage', 'cage-drop')
+
+  const slots = plannerSlots(page)
+  const firstSlot = slots.first()
+  const lastSlot = slots.last()
+  const moveLater = firstSlot.getByRole('button', { name: '推后' })
+  const moveEarlier = lastSlot.getByRole('button', { name: '提前' })
+  const removeFirst = firstSlot.getByRole('button', { name: '移除' })
+  const removeLast = lastSlot.getByRole('button', { name: '移除' })
+  const add = page.locator('[data-deliver]')
+  const reply = page.locator('[data-pick=cruel]')
+  const greyGoal = await lastSlot.locator('.slot-info').getAttribute('data-goal')
+  const [tower, grey] = (await snapshot(page))[1][0].value.slots
+  const controls = [
+    removeLast,
+    moveLater,
+    moveEarlier,
+    add,
+    reply,
+    plannerButton(page, '撤销'),
+    plannerButton(page, newRunPrompt),
+    plannerButton(page, clearRunPrompt),
+  ]
+  for (const control of controls) assert.equal(await control.isEnabled(), true)
+
+  await holdRunWrites(page)
+  try {
+    await removeFirst.click()
+    for (const control of controls) {
+      assert.equal(await control.isDisabled(), true, `保存周目时应停用 ${control}`)
+    }
+    assert.equal(await slots.count(), 2)
+    await show(page, 'gallery')
+    await show(page, 'plan')
+    assert.equal(await removeLast.isDisabled(), true, '切回规划页面后仍应等待当前周目写入')
+  } finally {
+    await page.evaluate(() => window.releaseRunWrites())
+  }
+
+  await slots.nth(1).waitFor({ state: 'hidden' })
+  assert.deepEqual((await snapshot(page))[1][0].value.slots, [grey])
+  await plannerButton(page, '撤销').click()
+  await slots.nth(1).waitFor()
+  assert.deepEqual((await snapshot(page))[1][0].value.slots, [tower, grey])
+  await moveLater.click()
+  await firstSlot.locator(`[data-goal="${greyGoal}"]`).waitFor()
+  await reply.selectOption('1')
+  await page.waitForFunction(() => document.querySelector('[data-pick=cruel]')?.matches(':enabled'))
+  const [, edited] = await snapshot(page)
+  assert.deepEqual(edited[0].value.slots, [grey, tower])
+  assert.equal(edited[0].value.cruel, 1)
+  await lastSlot.getByRole('button', { name: '移除' }).click()
+  await slots.nth(1).waitFor({ state: 'hidden' })
+  await firstSlot.getByRole('button', { name: '移除' }).click()
+  await slots.first().waitFor({ state: 'hidden' })
+  assert.deepEqual((await snapshot(page))[1][0].value.slots, [])
+}
+
+async function verifyPlannerControls() {
+  const checks = [verifyPlannerImportAndUndo, verifyPlannerStaleConfirmation, verifyPlannerPendingWrites]
+  const results = await Promise.allSettled(
+    checks.map(async (check) => {
+      const profile = await browser.newContext({ reducedMotion: 'reduce' })
+      profile.setDefaultTimeout(WAIT_MS)
+      profile.on('page', (page) => page.on('pageerror', (error) => errors.push(error.message)))
+      try {
+        const page = await profile.newPage()
+        await openPlanner(page)
+        await startPlannerRun(page)
+        await check(page, profile)
+      } finally {
+        await profile.close()
+      }
+    }),
+  )
+  const failures = results.flatMap((result) => (result.status === 'rejected' ? [result.reason] : []))
+  if (failures.length) throw new AggregateError(failures, '周目规划交互验收失败')
+  console.log('✓ 清除周目后可导入和撤销，双窗口刷新确认，等待写入期间停用编辑并可续改')
+}
+
 async function verifyScriptRecovery() {
   const profile = await browser.newContext({ reducedMotion: 'reduce' })
   const page = await profile.newPage()
@@ -310,11 +520,10 @@ async function imageReset(page) {
 }
 
 async function verifyCollectionResets() {
-  const counts = { images: 38, badges: 12, vessels: 3 }
   const progress = {
-    images: [...memories.keys()].slice(0, counts.images),
-    badges: [...achievements.keys()].slice(0, counts.badges),
-    vessels: states.slice(0, counts.vessels).map(({ state }) => state),
+    images: [first, second, 'zch1_13'],
+    badges: [firstBadge, 'ACH_HAPPY_GAMES'],
+    vessels: [states[0].state],
   }
   const sample = {
     ...backup,
@@ -337,7 +546,7 @@ async function verifyCollectionResets() {
       const actual = await page.locator('.score-sheet strong').allTextContents()
       assert.deepEqual(
         actual.map((value) => Number.parseInt(value, 10)),
-        progressKinds.map((kind) => (cleared.includes(kind) ? 0 : counts[kind])),
+        progressKinds.map((kind) => (cleared.includes(kind) ? 0 : progress[kind].length)),
       )
     }
     const select = async (kinds) => {
@@ -349,7 +558,7 @@ async function verifyCollectionResets() {
       const lines = await review.locator('[data-reset-impact] li').allTextContents()
       assert.deepEqual(
         lines.map((line) => Number(line.split('·').at(-1))),
-        kinds.map((kind) => counts[kind]),
+        kinds.map((kind) => progress[kind].length),
       )
     }
     await page.getByText('还没有收集记录。', { exact: true }).waitFor()
@@ -468,7 +677,70 @@ async function verifyAlbumProgressControls() {
   }
 }
 
-try {
+async function verifyJournal(key) {
+  const profile = await browser.newContext({ reducedMotion: 'reduce' })
+  profile.setDefaultTimeout(WAIT_MS)
+  profile.on('page', (page) => page.on('pageerror', (error) => errors.push(error.message)))
+  try {
+    const page = await profile.newPage()
+    const recorded = record(startRun(), 'tower-submit')
+    const earlier = key === 'princess-guide.reader'
+    const run = earlier ? { ...recorded, source: 'imported' } : recorded
+    const { slots, away, locks, empty, cruel } = recorded
+    const progress = { ...blankProgress(), images: [first], vessels: [run.slots[0].state] }
+    const raw = {
+      [key]: JSON.stringify({ progress, run: earlier ? { slots, away, locks, empty, cruel } : run }),
+      'princess-guide.reading-notes': JSON.stringify({ witch: { cursor: witchStart } }),
+    }
+    await page.addInitScript((records) => {
+      for (const [key, value] of Object.entries(records)) {
+        if (localStorage.getItem(key) === null) localStorage.setItem(key, value)
+      }
+    }, raw)
+    await openPlanner(page)
+    await plannerSlots(page).first().waitFor()
+    await launch(page)
+    const backup = page.waitForEvent('download')
+    await page.locator('dialog[open] .file-actions button').first().click()
+    const saved = JSON.parse(await readFile(await (await backup).path(), 'utf8'))
+    assert.deepEqual(saved.progress, progress)
+    assert.deepEqual(saved.run, run)
+    assert.deepEqual(saved.steps, {})
+    const archive = page.waitForEvent('download')
+    await page.getByRole('button', { name: '导出原始记录' }).click()
+    assert.deepEqual(JSON.parse(await readFile(await (await archive).path(), 'utf8')), raw)
+    await close(page)
+    await plannerButton(page, clearRunPrompt).click()
+    await plannerButton(page, confirmClearRun).click()
+    await page.locator('[data-run-status=unrecorded]').waitFor()
+    await page.waitForFunction(() => localStorage.getItem('princess-guide.reader-settings') !== null)
+    for (const [key, value] of Object.entries(raw))
+      assert.equal(await page.evaluate((key) => localStorage.getItem(key), key), value)
+
+    const reader = await profile.newPage()
+    await holdRunWrites(page)
+    const loading = reader.locator('#app [role=status]')
+    try {
+      await reader.goto(address, { waitUntil: 'domcontentloaded', timeout: STARTUP_MS })
+      await loading.waitFor({ timeout: STARTUP_MS })
+      assert.match(await loading.innerText(), /读取.*进度/)
+      assert.equal(await reader.locator('.shell').count(), 0)
+    } finally {
+      await page.evaluate(() => window.releaseRunWrites())
+    }
+    await reader.locator('.shell').waitFor()
+    await loading.waitFor({ state: 'hidden' })
+    await show(reader, 'plan')
+    await reader.locator('[data-run-status=unrecorded]').waitFor()
+    assert.equal(await plannerSlots(reader).count(), 0)
+    assert.ok((await snapshot(reader))[0].some((row) => row?.ids?.includes(first)))
+  } finally {
+    await profile.close()
+  }
+}
+
+async function verifyProgress() {
+  for (const key of ['princess-guide.journal', 'princess-guide.reader']) await verifyJournal(key)
   await verifyAlbumProgressControls()
   await verifyCollectionResets()
   const a = await context.newPage()
@@ -585,10 +857,11 @@ try {
 
   const galleryA = persistent('ztlq_9')
   const galleryB = persistent('zch1_13')
+  const galleryCount = `${memories.size - 1} / ${memories.size}`
   await input.setInputFiles(galleryA)
   await a
     .locator('[data-gallery-evidence-preview]')
-    .filter({ hasText: '这份文件的画廊记录 · 438 / 439' })
+    .filter({ hasText: `这份文件的画廊记录 · ${galleryCount}` })
     .waitFor()
   await activate(a.locator('[data-import-go]'))
   await a.locator('[data-gallery-evidence]').waitFor()
@@ -749,8 +1022,14 @@ try {
   await close(unavailable)
   await destination.waitFor()
   await verifyScriptRecovery()
+}
+
+try {
+  const plannerOnly = process.argv.includes('--planner-only')
+  await verifyPlannerControls()
+  if (!plannerOnly) await verifyProgress()
   assert.deepEqual(errors, [])
-  console.log('双窗口收集、画廊核对、周目回退、事务回滚、备份验证与临时跟随恢复通过')
+  if (!plannerOnly) console.log('双窗口收集、画廊核对、周目回退、事务回滚、备份验证与临时跟随恢复通过')
 } finally {
   await browser.close()
 }
