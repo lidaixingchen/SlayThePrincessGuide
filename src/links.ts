@@ -2,6 +2,8 @@ import { shallowRef, watch } from 'vue'
 import type { ShallowRef } from 'vue'
 import type { Destination, MapPositionDestination, SharedRoute, StepLocation } from './domain/sharing.ts'
 import { mapPositionDestination, readShare, shareURL, sharedRoute, unlockTier } from './domain/sharing.ts'
+import { isListHash, readListLocation } from './domain/list-location.ts'
+import type { ListLocation } from './domain/list-location.ts'
 import {
   view,
   focusedAction,
@@ -15,6 +17,8 @@ import {
   closeOverlay,
   setLanguage,
   suggestWelcomeLanguage,
+  installListLocation,
+  restoreListLocation,
   ui,
 } from './state.ts'
 import type { Target } from './state.ts'
@@ -120,6 +124,12 @@ export async function followRoute(): Promise<void> {
 function receive(restored?: string): void {
   const hash: string = restored ?? location.hash
   if (!hash) return
+  if (!restored && isListHash(hash) && !prefs.reading.chosen) return
+  const list: ListLocation | null = restored ? null : readListLocation(hash, prefs.level)
+  if (list) {
+    restoreListLocation(list, history.state === null)
+    return
+  }
   const link: Destination | null = readShare(hash, prefs.lang)
   const replace: boolean = !!restored || history.state === null
   if (link && !prefs.reading.chosen) {
@@ -168,4 +178,5 @@ export function installShareLinks(): void {
     const hash: string | undefined = event.state?.share
     if (hash && ui.modal !== 'preview') receive(hash)
   })
+  installListLocation()
 }

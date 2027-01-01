@@ -76,6 +76,8 @@ import type { WalkContext, WalkNote } from './domain/walk-progress.ts'
 import type { IndexedOption } from './domain/option-search.ts'
 import { captureSource, applySource, focusSource } from './list-return.ts'
 import type { ListSource } from './list-return.ts'
+import { isListHash, listHash } from './domain/list-location.ts'
+import type { Filter, ListLocation, PlanTab } from './domain/list-location.ts'
 import {
   collectionRows,
   commitMark,
@@ -89,9 +91,9 @@ import {
 } from './progress-store.ts'
 import type { MarkRevision } from './progress-store.ts'
 export { progress, run } from './progress-store.ts'
+export type { Filter, PlanTab } from './domain/list-location.ts'
 
 export type Page = 'map' | 'guide' | 'gallery' | 'achievements' | 'plan'
-export type Filter = 'displayAll' | 'available' | 'missing'
 export type Modal = 'progress' | 'help' | 'reference' | 'preview' | 'art' | 'shared' | 'reading' | ''
 export type Target = {
   kind: 'memory' | 'achievement' | 'fact'
@@ -99,7 +101,6 @@ export type Target = {
   origin?: string
   action?: string
 }
-export type PlanTab = 'currentRun' | 'plans' | 'collection'
 export interface Camera {
   x: number
   y: number
@@ -609,6 +610,7 @@ interface HistoryFrame {
 let historyShare: string | undefined
 let firstFrame: number = (history.state as HistoryFrame | null)?.guide ?? 0
 let nativeNavigation: boolean = true
+let listLocationInstalled: boolean = false
 export const hasBack: ComputedRef<boolean> = computed((): boolean => pointer.value > 0)
 export const hasNext: ComputedRef<boolean> = computed((): boolean => pointer.value < maximum.value)
 const docArea = (): HTMLElement | null => document.querySelector<HTMLElement>('.paper-scroll')
@@ -634,13 +636,86 @@ function savePosition(push: boolean): void {
     share: historyShare,
   }
   try {
-    if (push) history.pushState(snapshot, '')
-    else history.replaceState(snapshot, '')
+    const url: string | undefined = listLocationInstalled ? listAddress(currentListHash()) : undefined
+    if (push) history.pushState(snapshot, '', url)
+    else history.replaceState(snapshot, '', url)
   } catch {
     nativeNavigation = false
   }
 }
 savePosition(false)
+
+function currentListHash(): string {
+  if (!prefs.reading.chosen || view.checklist) return ''
+  if (view.page === 'plan') return listHash({ page: view.page, tab: view.planTab })
+  if (view.page === 'gallery') {
+    return listHash({
+      page: view.page,
+      chapter: view.gallery,
+      filter: view.memoryFilter,
+      query: view.galleryQuery,
+    })
+  }
+  if (view.page === 'achievements') {
+    return listHash({
+      page: view.page,
+      chapter: view.badges,
+      filter: view.awardFilter,
+      query: view.awardQuery,
+    })
+  }
+  return ''
+}
+function listAddress(hash: string): string | undefined {
+  if (!prefs.reading.chosen || hash === location.hash || (location.hash && !isListHash(location.hash)))
+    return
+  const url: URL = new URL(location.href)
+  url.hash = hash
+  return url.href
+}
+export function installListLocation(): void {
+  listLocationInstalled = true
+  watch(
+    currentListHash,
+    (hash: string): void => {
+      if (!listAddress(hash)) return
+      storeFrame()
+      savePosition(false)
+    },
+    { immediate: true },
+  )
+}
+export function restoreListLocation(destination: ListLocation, newEntry: boolean): void {
+  if (!newEntry && listHash(destination) === currentListHash()) {
+    if (listLocationInstalled && listAddress(currentListHash())) savePosition(false)
+    return
+  }
+  const apply = (): void => {
+    view.page = destination.page
+    view.checklist = undefined
+    if (destination.page === 'plan') view.planTab = destination.tab
+    else if (destination.page === 'gallery') {
+      view.gallery = destination.chapter
+      view.memoryFilter = destination.filter
+      view.galleryQuery = destination.query
+    } else {
+      view.badges = destination.chapter
+      view.awardFilter = destination.filter
+      view.awardQuery = destination.query
+    }
+  }
+  if (newEntry) travel(apply, true)
+  else {
+    apply()
+    view.scroll = 0
+    view.walkReading = undefined
+    view.guideStart = undefined
+    timeline[pointer.value] = copyView()
+    savePosition(false)
+    restoreScroll()
+  }
+}
+
 export function restoreScroll(source?: ListSource): void {
   const top: number = view.scroll
   void nextTick((): void => {

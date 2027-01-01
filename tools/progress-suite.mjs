@@ -23,6 +23,7 @@ async function run(file, ...args) {
 try {
   console.log(site ? '通过本机网页服务核对进度' : '直接打开本地攻略核对进度', html)
   await run('progress-browser.mjs', site?.url ?? html)
+  await run('list-location-browser.mjs', address)
   await run('return-browser.mjs', address, '--detail')
   await run('checklist-browser.mjs', site?.url ?? html)
   await run('chapter-browser.mjs', address)
