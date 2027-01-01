@@ -31,6 +31,22 @@ def proof(script):
 
 
 class LoopProofTests(unittest.TestCase):
+    def test_full_script_evidence_takes_precedence_over_observed_entries(self):
+        flow = ScriptFlow({'story': STORY.splitlines()})
+        item = {'ref': flow.labels['again'], 'kind': 'label', 'status': 'blocked',
+                'entryEvidence': {'entries': {'start': 1}}}
+        choice, = flow.choices
+        result = {'summary': {}, 'reverse': [{'choice': choice, 'stops': [item]}],
+                  'boundaryChoices': {}, 'externalChoices': {}}
+        for basis in ('entry', 'condition', 'replay'):
+            self.assertFalse(classify_stops(flow, frozenset(), {}, result))
+            self.assertEqual(result['stopEvidence']['counts'], {basis: 1})
+            self.assertEqual(item['basis'], basis)
+            if basis == 'entry':
+                item['scriptEvidence'] = {'start': 'start'}
+            elif basis == 'condition':
+                item.update(status='matched', prefix=())
+
     def test_guard_and_progress_are_required_for_each_return(self):
         self.assertEqual(proof(STORY)['delta'], 1)
         self.assertEqual(proof(STORY.replace('count < 3', 'count == 0'))['condition'], 'count == 0')

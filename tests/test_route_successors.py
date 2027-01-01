@@ -118,11 +118,17 @@ class SuccessorTests(unittest.TestCase):
             {'ref': 'first', 'status': 'matched', 'prefix': ()},
             {'ref': 'later', 'status': 'matched'},
         ]}]
-        expected = {'pick': ['first', 'later']}
+        expected = {'game': {'pick': ['first', 'later']}, 'web': {}}
         self.assertEqual(len(verify_successors(rows, expected)), 1)
         rows[0]['stops'][1]['prefix'] = ('prior',)
         self.assertEqual(verify_successors(rows, expected), [])
         self.assertTrue(verify_successors([], expected))
+        expected = {'web': expected['game'], 'game': {}}
+        self.assertEqual(len(verify_successors(rows, expected)), 2)
+        rows[0]['stops'][0]['coverage'] = 'operation'
+        self.assertEqual(len(verify_successors(rows, expected)), 1)
+        rows[0]['stops'][1]['coverage'] = 'operation'
+        self.assertEqual(verify_successors(rows, expected), [])
 
     def test_script_projection_excludes_a_stop_only_when_all_arrivals_disagree(self):
         source = """
@@ -159,8 +165,20 @@ class SuccessorTests(unittest.TestCase):
                 proof = inputs.script_conflict('start', {'asked'}, stop='story:21')
                 if enabled:
                     self.assertEqual(proof['cases'], [{'asked': True}])
+                    self.assertIsNone(inputs.script_conflict('start', {'asked'}, stop='story:21', budget=0))
                 else:
                     self.assertIsNone(proof)
+                row = {'choice': 'story:12', 'stops': [
+                    {'ref': 'story:21', 'entryEvidence': {'facts': {'asked': True}}},
+                ]}
+                archive = {'story.rpy': dedent(text).strip().splitlines()}
+                trial = SuccessorSearch(search)
+                trial.refine([row], archive)
+                self.assertEqual('scriptEvidence' in row['stops'][0], enabled)
+                row['stops'][0].pop('scriptEvidence', None)
+                archive['screen.rpy'] = ['action SetVariable("asked", False)']
+                trial.refine([row], archive)
+                self.assertNotIn('scriptEvidence', row['stops'][0])
 
     def test_countdown_carries_through_repeated_visits_to_the_same_menu(self):
         search = setup("""

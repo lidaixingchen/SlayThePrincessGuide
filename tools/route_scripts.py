@@ -19,6 +19,7 @@ CONDITION = re.compile(r'^(if|elif)\s+(.+?):\s*(?:#.*)?$')
 ASSIGN = re.compile(r'^(\w+)\s*(=(?!=)|\+=|-=)\s*(.+)$')
 MENU_ACTIONS = 'config.menu_actions'
 INCLUDE_DISABLED = 'config.menu_include_disabled'
+MENU_DEFAULTS = {MENU_ACTIONS: True, INCLUDE_DISABLED: False}
 MENU_SETTING = re.compile(r'^(config\.(?:menu_include_disabled|menu_actions))\s*=(?!=)\s*(.+)$')
 GRANT = re.compile(r'''(?:gallery_(\w+)\.unlock_item\(\s*(\d+)|achievement\.grant\(["'](\w+)["'])''')
 COMPARISONS = {
@@ -325,8 +326,8 @@ class ScriptFlow:
         return {k: maximum[k] + 1 for k in increasing.intersection(maximum) - excluded}
 
     def includes_disabled(self, state):
-        actions = state.get(MENU_ACTIONS, True)
-        show = state.get(INCLUDE_DISABLED, False)
+        actions = state.get(MENU_ACTIONS, MENU_DEFAULTS[MENU_ACTIONS])
+        show = state.get(INCLUDE_DISABLED, MENU_DEFAULTS[INCLUDE_DISABLED])
         if actions is False or show is False:
             return False
         return UNKNOWN if actions is UNKNOWN or show is UNKNOWN else bool(actions and show)
@@ -406,9 +407,10 @@ class ScriptFlow:
         def lookup(name):
             return state.get(name, self.defaults.get(name, UNKNOWN))
 
-        # 放宽后的图允许越过全条件菜单。只要已有一项确定可选，这条自动出口就必须关闭。
+        # 至少有一项可选或确定显示禁用项时，玩家仍会停留在菜单上。
         if (stmt.kind == 'menu' and len(next_refs) > len(stmt.children)
-                and any(truth_of(item.payload, lookup) is True for item in stmt.children)):
+                and ((lookup(MENU_ACTIONS) is True and lookup(INCLUDE_DISABLED) is True)
+                     or any(truth_of(item.payload, lookup) is True for item in stmt.children))):
             next_refs = self.arcs[ref][:-1]
         uncertain = False
         if stmt.kind in ('assign', 'setting'):

@@ -1,0 +1,221 @@
+"""核对全条件菜单的显示和自动续行。"""
+
+from pathlib import Path
+import sys
+from textwrap import dedent
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+
+from audit_routes import ChapterFlow, reverse_choices
+from route_boundaries import check_stop_paths
+from route_coverage import ReachableMenus
+from route_display import check_display
+from route_history import DELIVERIES
+from route_inputs import MenuInputs
+from route_rounds import FIGHT_STAGE, StageChoices
+from route_scripts import INCLUDE_DISABLED, MENU_ACTIONS, UNKNOWN, ScriptFlow
+from route_stages import MOUND_SLOTS
+
+
+def setup(story, stages=()):
+    archive = {'story.rpy': dedent(story).strip().splitlines()}
+    flow = ScriptFlow({'story': archive['story.rpy']})
+    mapping = {'chapters': {}, 'stages': {'phase': stages}, 'entrances': {}, 'operations': {}, 'scenes': {}}
+    search = ReachableMenus(ChapterFlow(flow, mapping), flow.choices)
+    choices = sorted(flow.choices, key=lambda ref: int(ref.split(':')[1]))
+    return search, choices, mapping, archive
+
+
+class DisplayTests(unittest.TestCase):
+    def test_enabled_choice_is_required_for_each_arrival_when_disabled_items_are_hidden(self):
+        search, choices, mapping, archive = setup("""
+            default ready = False
+            label start:
+                menu:
+                    "进入":
+                        jump room
+                    "准备":
+                        $ ready = True
+                        jump room
+            label room:
+                menu:
+                    "拿起" if ready:
+                        return
+                    "等待" if not ready:
+                        return
+        """)
+        search.explore([])
+        rows, _ = reverse_choices(search.model, mapping, [], [], [], [], search)
+        display = check_display(search, search.entries, rows, [], {}, archive)
+        self.assertEqual(display['issues'], [])
+        proof, = display['menus'].values()
+        self.assertEqual(proof['mode'], 'visible')
+        self.assertEqual({case['ready'] for case in proof['cases']}, {False, True})
+        self.assertEqual(proof['scriptEvidence']['start'], 'start')
+        archive['screen.rpy'] = ['action SetVariable("ready", False)']
+        self.assertTrue(check_display(search, search.entries, rows, [], {}, archive)['issues'])
+
+    def test_display_proof_distinguishes_known_entries_from_other_script_histories(self):
+        search, choices, _, archive = setup("""
+            default ready = True
+            label start:
+                menu:
+                    "进入":
+                        jump room
+                    "延迟":
+                        $ ready = False
+                        jump room
+            label room:
+                menu:
+                    "进入" if ready:
+                        return
+                return
+        """, ['room'])
+        search.explore([])
+        room = search.flow.labels['room']
+        prefix = (choices[0],)
+        entries = {room: {prefix: search.entries[room][prefix]}}
+        single = check_display(search, entries, [], [], {}, archive)
+        proof, = single['menus'].values()
+        self.assertEqual(proof['mode'], 'visible')
+        self.assertNotIn('scriptEvidence', proof)
+        self.assertTrue(check_display(search, search.entries, [], [], {}, archive)['issues'])
+
+    def test_menu_with_only_narration_has_a_reported_location(self):
+        search, _, _, archive = setup("""
+            label start:
+                menu:
+                    "旁白"
+                return
+        """)
+        menu, = search.flow.menu_exits
+        issue, = check_display(search, search.entries, [], [], {}, archive)['issues']
+        self.assertEqual(issue['case'], menu)
+
+    def test_disabled_options_keep_a_menu_open_only_with_both_display_settings(self):
+        for setting, shown in (('', True), ('$ config.menu_actions = False', False),
+                               ('$ config.menu_actions = dynamic', False)):
+            with self.subTest(setting=setting):
+                search, _, _, archive = setup(f"""
+                    label start:
+                        $ config.menu_include_disabled = True
+                        {setting}
+                        menu:
+                            "进入" if False:
+                                return
+                        return
+                """)
+                search.explore([])
+                result = check_display(search, search.entries, [], [], {}, archive)
+                self.assertEqual(bool(result['issues']), not shown)
+                proof, = result['menus'].values()
+                self.assertEqual(proof['mode'], 'visible' if shown else 'pending')
+
+    def test_disabled_item_display_controls_the_automatic_exit(self):
+        search, choices, _, _ = setup("""
+            label start:
+                menu:
+                    "进入":
+                        menu:
+                            "受限" if False:
+                                return
+                        jump continued
+            label continued:
+                return
+        """, ['continued'])
+        inputs = MenuInputs(search, choices[0], search.menu_refs)
+        end = search.flow.labels['continued']
+        for actions in (True, False, UNKNOWN):
+            for disabled in (True, False, UNKNOWN):
+                with self.subTest(actions=actions, disabled=disabled):
+                    facts = {MENU_ACTIONS: actions, INCLUDE_DISABLED: disabled}
+                    self.assertEqual(inputs.excluded(end, facts), actions is True and disabled is True)
+
+    def test_both_menu_and_continuation_are_verified_for_each_incoming_choice(self):
+        search, choices, mapping, archive = setup("""
+            default ready = False
+            label start:
+                menu:
+                    "先到":
+                        jump room
+                    "后到":
+                        $ ready = True
+                        jump room
+            label room:
+                menu:
+                    "询问":
+                        jump answer
+                    "再问":
+                        jump answer
+            label answer:
+                menu:
+                    "回应" if ready:
+                        return
+                jump leave
+            label leave:
+                menu:
+                    "离开":
+                        return
+        """, ['leave'])
+        early, late, ask, repeat, *_ = choices
+        search.explore([(arrive, reply) for arrive in (early, late) for reply in (ask, repeat)])
+        rows, _ = reverse_choices(search.model, mapping, [], [], [], [], search)
+        replay = check_stop_paths(search.flow, search.model.barriers, rows)
+        self.assertFalse(replay['issues'])
+        paths = replay['continuations']
+        display = check_display(search, search.entries, rows, paths, {}, archive)
+        self.assertFalse(display['issues'])
+        proof, = display['menus'].values()
+        self.assertEqual(proof['mode'], 'variable')
+        self.assertEqual(set(proof['choices']), {ask, repeat})
+        self.assertTrue(check_display(search, search.entries, rows, paths[:1], {}, archive)['issues'])
+        self.assertTrue(check_display(search, search.entries, rows, [], {}, archive)['issues'])
+
+    def test_last_delivery_needs_a_matching_vessel_and_a_real_first_round(self):
+        search, choices, _, _ = setup("""
+            default loops_finished = 0
+            default felina_round = 0
+            label start:
+                menu:
+                    "交付":
+                        $ current_princess = "a"
+                        jump mirror_start
+            label mirror_start:
+                menu:
+                    "回应":
+                        $ fifth_mound = current_princess
+                        jump felina_fight_staging
+            label mirror_sort:
+                return
+            label felina_fight_staging:
+                $ felina_round += 1
+                if fifth_mound != "a":
+                    return
+                menu:
+                    "提问":
+                        menu:
+                            "回应" if felina_round >= 2:
+                                return
+                        jump felina_fight_staging
+        """, [FIGHT_STAGE])
+        give, meet, ask, _ = choices
+        fight = StageChoices(search, FIGHT_STAGE)
+        labels = search.flow.labels
+        suite = {'meetings': [[meet]]}
+        state = {DELIVERIES: len(MOUND_SLOTS) - 1}
+        entries = {labels['start']: {(): state}, labels['mirror_start']: {(give,): {'current_princess': 'a'}}}
+        with patch('route_rounds.OPEN_FIGHT', ()):
+            self.assertEqual(list(fight.first_round_paths(entries, suite)), [(give, meet, ask)])
+            state[MOUND_SLOTS[0]] = 'a'
+            self.assertFalse(list(fight.first_round_paths(entries, suite)))
+            state.clear()
+            self.assertFalse(list(fight.first_round_paths(entries, suite)))
+            state[DELIVERIES] = len(MOUND_SLOTS) - 1
+            entries[labels['mirror_start']][(give,)]['current_princess'] = 'b'
+            self.assertFalse(list(fight.first_round_paths(entries, suite)))
+
+
+if __name__ == '__main__':
+    unittest.main()

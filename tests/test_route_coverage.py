@@ -183,15 +183,16 @@ class CoverageTests(unittest.TestCase):
                 self.assertIn('webEntryEvidence', gap)
                 self.assertNotIn('scriptEvidence', gap)
 
-    def test_script_visibility_keeps_unbounded_counts_pending(self):
-        flow = ScriptFlow({'story': dedent("""
+    def visit_gap(self, guard):
+        flow = ScriptFlow({'story': dedent(f"""
             default visits = 0
+            default threshold = 0
             label start:
                 menu:
                     "重试":
                         $ visits += 1
                         jump start
-                    "继续" if visits < 0:
+                    "继续" if {guard}:
                         return
         """).strip().splitlines()})
         _, leave = sorted(flow.choices, key=lambda r: int(r.split(':')[1]))
@@ -200,7 +201,16 @@ class CoverageTests(unittest.TestCase):
         search.pending[leave].add('limit')
         gap = ChoiceTargets(search).gaps(include_inputs=True)[leave]
         self.assertEqual(gap['reason'], 'limit')
-        self.assertNotIn('scriptEvidence', gap)
+        return gap
+
+    def test_script_visibility_groups_counts_above_the_last_constant(self):
+        proof = self.visit_gap('visits < 0')['scriptEvidence']
+        self.assertEqual(proof['counterFloors'], {'visits': 1})
+        self.assertEqual(proof['cases'], [{'visits': 0}, {'visits': 1}])
+        self.assertNotIn('scriptEvidence', self.visit_gap('visits >= 2'))
+
+    def test_script_visibility_keeps_variable_count_bounds_pending(self):
+        self.assertNotIn('scriptEvidence', self.visit_gap('visits < threshold'))
 
     def test_script_visibility_preserves_correlated_values_across_rounds(self):
         flow = ScriptFlow({'story': dedent("""

@@ -98,10 +98,10 @@ def classify_stops(flow, barriers, archive, result):
             elif item['kind'] == 'loop' and item['ref'] in proofs:
                 basis = 'loop'
                 item['status'] = 'bounded'
-            elif 'entryEvidence' in item:
-                basis = 'entry'
             elif 'scriptEvidence' in item:
                 basis = 'condition'
+            elif 'entryEvidence' in item:
+                basis = 'entry'
             elif item.get('alternative') == 'local':
                 basis = 'local'
             else:
