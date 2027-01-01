@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch, onUnmounted } from 'vue'
 import type { ComputedRef, Ref, WritableComputedRef } from 'vue'
-import { achievements, ALL, chapterKey, cell, COLUMNS } from '../domain/catalog.ts'
+import { ALL, chapterKey, cell, COLUMNS } from '../domain/catalog.ts'
 import { albumChapterItems, albumScopeCounts } from '../domain/album.ts'
 import { logo, galleryImage, quality } from '../media.ts'
 import type { Chapter, Memory, Achievement } from '../domain/catalog.ts'
@@ -33,6 +33,7 @@ import {
 } from '../state.ts'
 import type { CollectionChange, Filter } from '../state.ts'
 import { captureSource, focusSource } from '../list-return.ts'
+import { activatesRow } from '../row-action.ts'
 import type { ListSource } from '../list-return.ts'
 import Glyph from './Glyph.vue'
 import ToolButton from './ToolButton.vue'
@@ -56,6 +57,7 @@ interface Hover {
 const filters: Filter[] = ['displayAll', 'missing', 'available']
 const root: Ref<HTMLElement | null> = ref(null)
 const chapterControl: Ref<HTMLSelectElement | null> = ref(null)
+const searchControl: Ref<HTMLInputElement | null> = ref(null)
 const IMPORT_DISMISSED_KEY: string = 'princess-guide.gallery-import-dismissed'
 const album: ComputedRef<boolean> = computed((): boolean => view.page === 'gallery')
 const category: ComputedRef<'images' | 'badges'> = computed((): 'images' | 'badges' =>
@@ -217,13 +219,22 @@ const resultCount: ComputedRef<string> = computed((): string => {
   if (filter.value !== 'displayAll') return bi(labels[filter.value]).replace('{count}', count)
   return bi(name.value === ALL ? labels.all : labels.chapter).replace('{count}', count)
 })
-const scopeComplete: ComputedRef<boolean> = computed((): boolean => {
-  if (filter.value !== 'missing' || query.value || resultIds.value.length) return false
-  const scoped: string[] = visibleIds.value.filter(
-    (id: string): boolean =>
-      name.value === ALL || (album.value ? chapterKey(id) : achievements.get(id)!.key) === name.value,
+const resultCountVisible: ComputedRef<boolean> = computed(
+  (): boolean => sections.value.length > 0 && (filter.value !== 'displayAll' || !!query.value),
+)
+const showSource: ComputedRef<boolean> = computed((): boolean => album.value && sections.value.length > 0)
+const scopeTotal: ComputedRef<number> = computed((): number => {
+  if (name.value === ALL) return total.value
+  const count: ReturnType<typeof albumScopeCounts>['total'] | undefined = counts.value.chapters.get(
+    name.value,
   )
-  return scoped.length > 0 && scoped.every((id: string): boolean => checked.value.includes(id))
+  return (album.value ? count?.memories.total : count?.achievements.total) ?? 0
+})
+const emptyMessage: ComputedRef<string> = computed((): string => {
+  if (query.value) return bi(catalogLabels.emptySearch)
+  if (!scopeTotal.value) return bi(catalogLabels.emptyScope)
+  if (filter.value === 'available') return bi(catalogLabels.emptyCollected)
+  return bi(albumLabels.missingInScopeDone)
 })
 function jumpChapter(event: Event): void {
   const select: HTMLSelectElement = event.currentTarget as HTMLSelectElement
@@ -255,9 +266,21 @@ function chooseFilter(f: Filter): void {
   if (album.value) view.memoryFilter = f
   else view.awardFilter = f
 }
-function clear(): void {
-  chooseFilter('displayAll')
+async function clearSearch(): Promise<void> {
   queryInput.value = ''
+  filtersOpen.value = true
+  await nextTick()
+  searchControl.value?.focus()
+}
+async function showAllItems(): Promise<void> {
+  chooseFilter('displayAll')
+  await nextTick()
+  root.value?.querySelector<HTMLButtonElement>('[data-filter="displayAll"]')?.focus()
+}
+async function showAllChapters(): Promise<void> {
+  chapterSelect.value = ALL
+  await nextTick()
+  chapterControl.value?.focus()
 }
 function show(id: string): void {
   hide()
@@ -272,8 +295,8 @@ function gridPosition(m: Memory): Record<string, string> | undefined {
   return { '--slot-row': row!, '--slot-column': column! }
 }
 watch([filter, name, query, album], hide)
-watch(album, (): void => {
-  filtersOpen.value = !!query.value
+watch([album, query], ([current, text]: [boolean, string], [previous]: [boolean, string]): void => {
+  if (current !== previous || text) filtersOpen.value = !!text
 })
 watch(
   (): ListSource | undefined => ui.list,
@@ -294,7 +317,7 @@ onUnmounted(hide)
         type="button"
         class="counter"
         aria-haspopup="dialog"
-        :aria-label="t('manage') + ' · ' + t(category) + ' · ' + uiText(checked.length, total)"
+        :aria-label="t('progress') + ' · ' + t(category) + ' · ' + uiText(checked.length, total)"
         @click="openCollectionProgress(category)"
       >
         <strong>{{ checked.length }}</strong
@@ -375,11 +398,12 @@ onUnmounted(hide)
           @click="filtersOpen = !filtersOpen"
         >
           <Glyph :name="filtersOpen ? 'up' : 'search'" :size="18" />
-          <span>{{ t('filter') }}</span>
+          <span>{{ bi(catalogLabels.search) }}</span>
         </button>
         <div class="paper-search" id="album-search-fields" v-show="!mobile || filtersOpen">
           <Glyph name="search" :size="16" />
           <input
+            ref="searchControl"
             v-model="queryInput"
             :aria-label="t(album ? 'searchGallery' : 'searchBadges')"
             :placeholder="t(album ? 'searchGallery' : 'searchBadges')"
@@ -389,7 +413,7 @@ onUnmounted(hide)
             type="button"
             :aria-label="t('clear')"
             :title="t('clear')"
-            @click="queryInput = ''"
+            @click="clearSearch"
           >
             <Glyph name="close" :size="15" />
           </button>
@@ -403,30 +427,46 @@ onUnmounted(hide)
           {{ bi(catalogLabels.later) }}
         </button>
       </div>
-      <div class="album-hint">
-        <span v-if="album" class="album-source"
-          ><span class="album-source-note">{{ t('baseGallery') }}</span>
-          <button class="small-link" data-art-source @click="openModal('art')">
+      <div class="album-hint" :class="{ 'album-hint-announcement': !showSource && !resultCountVisible }">
+        <div v-if="showSource" class="album-source">
+          <span class="album-source-note">{{ t('baseGallery') }}</span>
+          <button type="button" class="small-link" data-art-source @click="openModal('art')">
             <Glyph name="gallery" :size="15" />{{ t(quality) }}
           </button>
+          <details class="album-slot-info">
+            <summary class="small-link">
+              <Glyph name="info" :size="15" />{{ bi(catalogLabels.slotNumbering) }}
+            </summary>
+            <p>{{ t('baseGallery') }}</p>
+          </details>
+        </div>
+        <span role="status" data-album-count :class="{ 'album-count-announcement': !resultCountVisible }">
+          {{ resultCount }}
         </span>
-        <span role="status" data-album-count>{{ resultCount }}</span>
       </div>
-      <div v-if="!sections.length" class="empty">
-        <p data-list-empty tabindex="-1">
-          {{ scopeComplete ? bi(albumLabels.missingInScopeDone) : t('noItems') }}
-        </p>
-        <button v-if="scopeComplete" class="small-link" @click="chooseFilter('displayAll')">
-          {{ t('displayAll') }}
+      <div v-if="!sections.length" class="empty album-empty">
+        <p data-list-empty tabindex="-1">{{ emptyMessage }}</p>
+        <button v-if="query" type="button" class="action" @click="clearSearch">
+          {{ bi(catalogLabels.clearSearch) }}
         </button>
-        <button class="small-link" @click="clear">{{ t('clearFilter') }}</button>
+        <button
+          v-else-if="scopeTotal && filter !== 'displayAll'"
+          type="button"
+          class="action"
+          @click="showAllItems"
+        >
+          {{ bi(catalogLabels.showAllItems) }}
+        </button>
+        <button v-else-if="name !== ALL" type="button" class="action" @click="showAllChapters">
+          {{ t('chapterAll') }}
+        </button>
       </div>
       <section v-for="s in sections" :key="s.chapter.key" class="chapter-block">
         <header class="section-title">
           <img v-if="reading.mode === 'full'" :src="logo(s.chapter.key)" alt="" loading="lazy" />
-          <div class="album-chapter-name">
-            <h2 :data-album-section="s.chapter.key" tabindex="-1">{{ bi(s.chapter.title) }}</h2>
-          </div>
+          <h2 class="album-chapter-name" :data-album-section="s.chapter.key" tabindex="-1">
+            {{ bi(s.chapter.title) }}
+          </h2>
           <div class="section-count">{{ uiText(s.found, s.count) }}</div>
           <ToolButton icon="map" :label="t('jump')" @click="showGroup(s.chapter.key, 'map')" />
           <ToolButton icon="guide" :label="t('guide')" @click="showGroup(s.chapter.key, 'guide')" />
@@ -478,7 +518,12 @@ onUnmounted(hide)
             :class="{ collected: hasProgress('badges', a.id) }"
           >
             <CheckMark kind="badges" :label="bi(a.title)" :id="a.id" />
-            <button :data-award="a.id" @click="show(a.id)">
+            <button
+              class="award-open selectable-row"
+              type="button"
+              :data-award="a.id"
+              @click="activatesRow($event) && show(a.id)"
+            >
               <AchievementIcon :id="a.id" size="list" />
               <span class="award-name"
                 ><strong>{{ bi(a.title) }}</strong></span
@@ -486,7 +531,7 @@ onUnmounted(hide)
               <span class="award-task">{{
                 albumEntryReadable('achievement', a.id) ? bi(a.goal) : bi(albumLabels.hint)
               }}</span
-              ><Glyph name="right" :size="17" />
+              ><Glyph class="award-arrow" name="right" :size="17" />
             </button>
           </div>
         </div>

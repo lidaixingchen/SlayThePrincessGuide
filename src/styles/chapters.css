@@ -442,10 +442,6 @@
   .book-achievements .album-page .page-title {
     margin-block: 2px 10px;
   }
-  .album-page .section-title {
-    min-height: 60px;
-    padding: 6px 0;
-  }
   .chapter-hero {
     --title-min: clamp(30px, 8.7cqi, 36px);
     --title-limit: clamp(48px, 16cqi, 64px);

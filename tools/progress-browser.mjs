@@ -738,7 +738,7 @@ async function verifyAlbumProgressControls() {
     assert.equal(await focused(page.locator('[data-memory=' + second + ']')), true)
 
     await show(page, 'achievements')
-    await page.getByRole('textbox', { name: '搜索名称、条件或编号' }).fill(queriedBadge)
+    await page.getByRole('textbox', { name: '搜索成就或解锁条件' }).fill(queriedBadge)
     await page.locator('[data-filter=missing]').click()
     await activate(checkbox(page, queriedBadge))
     await page.locator('[data-list-empty]').waitFor()

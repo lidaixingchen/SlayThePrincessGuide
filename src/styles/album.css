@@ -1,51 +1,105 @@
 .album-page .catalog-filters {
   align-items: stretch;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 .album-page .counter > .icon {
   align-self: center;
 }
 .album-chapter-controls {
-  flex: 1 0 100%;
+  flex: 0 1 auto;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
   min-width: 0;
 }
 .album-chapter-picker {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--muted);
   min-width: 0;
+  width: 15rem;
+  white-space: nowrap;
 }
 .album-page .album-chapter-controls :is(.album-chapter-picker select, .album-jump) {
-  width: 100%;
-  max-width: 220px;
+  max-width: 100%;
   min-width: 0;
 }
 .album-page .album-chapter-picker select {
-  border-color: var(--red);
-  font-weight: 600;
+  width: 100%;
+  padding-inline-end: var(--space-1);
+}
+.album-page .album-chapter-picker:lang(en) {
+  width: 17rem;
+  max-width: 100%;
+}
+.album-page .album-jump {
+  width: 10rem;
+  padding-inline-end: var(--space-1);
+}
+.album-page .catalog-filters .segmented {
+  flex: none;
+}
+.album-page .catalog-filters .paper-search {
+  flex: 1 0 11rem;
+  min-width: 0;
 }
 .album-page .album-filter-toggle .icon {
   flex: none;
 }
 .album-page .paper-search input {
+  min-height: 28px;
   min-width: 0;
 }
 .album-import {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-bottom: 6px;
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--space-1);
 }
 .album-import button {
   min-height: 32px;
 }
+.album-page .album-hint {
+  position: relative;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-2);
+}
+.album-page .album-hint-announcement {
+  margin: 0;
+}
+.album-page .album-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+.album-slot-info {
+  display: none;
+}
+.album-page .album-hint span {
+  white-space: normal;
+}
 .album-page .album-hint [data-album-count] {
   margin-inline-start: auto;
   text-align: end;
+}
+.album-count-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.album-page .album-empty {
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+.album-page .album-empty .action {
+  min-height: 44px;
   white-space: normal;
 }
 .album-chapter-name,
@@ -56,6 +110,18 @@
 .album-chapter-name,
 .modal-preview .preview-heading > .preview-title {
   flex: 1;
+}
+.album-page .chapter-block {
+  margin-bottom: var(--space-4);
+}
+.album-page .section-title {
+  min-height: 0;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+.album-page .section-title img {
+  width: 44px;
+  height: 48px;
 }
 .album-page .section-title .tool {
   flex: none;
@@ -70,22 +136,13 @@
 .album-cover {
   display: grid;
   place-items: center;
-  background:
-    radial-gradient(ellipse at 50% 40%, #7f52522e, transparent 70%),
-    repeating-linear-gradient(122deg, #ceaea605 0 1px, transparent 1px 5px), #292326;
+  background: #292326;
   color: #e6d4c8;
 }
 .memory-tile .album-cover,
 .large-art > .album-cover {
   position: absolute;
   inset: 0;
-}
-.memory-tile .album-cover::before {
-  content: '';
-  position: absolute;
-  inset: 12%;
-  border: 1px solid #d2ad985c;
-  transform: rotate(-2deg);
 }
 .detail-cover {
   aspect-ratio: 16 / 9;
@@ -119,28 +176,43 @@
 .preview-reveal-answer .icon {
   flex: none;
 }
-.award-row .award-name,
-.award-row .award-task {
+.album-page .award-row {
+  padding: 0;
+  gap: var(--space-1);
+}
+.album-page .award-row .award-open {
+  display: grid;
+  grid-template-columns: auto minmax(0, 32%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2);
+}
+.album-page .award-open:is(:hover, :focus-visible) {
+  background: var(--washed);
+}
+.album-page .award-row .award-name,
+.album-page .award-row .award-task {
+  width: auto;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-@media (min-width: 641px) {
-  .album-page .award-row > button:last-child {
-    grid-template-columns: auto minmax(0, 32%) minmax(0, 1fr) auto;
-    gap: 14px;
-  }
+.album-page .award-row .award-open .award-arrow {
+  display: block;
+  color: var(--red);
 }
 @media (max-width: 820px) {
-  .album-page .catalog-filters {
-    gap: 6px;
-    flex-wrap: wrap;
-    margin-bottom: 5px;
+  .album-page .catalog-filters,
+  .album-page .album-hint {
+    margin-bottom: 0;
+  }
+  .album-hint [data-album-count]:not(.album-count-announcement) {
+    padding-block: var(--space-1);
   }
   .album-page .catalog-filters .segmented {
     flex: 1;
     min-width: 0;
     border: 0;
-    border-bottom: 1px solid var(--line);
     border-radius: 0;
     height: auto;
   }
@@ -156,7 +228,7 @@
     font-size: 13px;
   }
   .album-page .catalog-filters .segmented button[aria-pressed='true'] {
-    border-bottom: 2px solid var(--red);
+    box-shadow: inset 0 -2px var(--red);
     background: transparent;
     color: var(--red);
   }
@@ -164,7 +236,6 @@
     width: auto;
     min-width: 44px;
     min-height: 44px;
-    border-bottom: 1px solid var(--line);
     gap: 3px;
     padding-inline: 6px;
     font: 13px/1.2 var(--sans);
@@ -174,10 +245,10 @@
     color: var(--red);
   }
   .album-chapter-controls {
-    gap: 6px;
+    flex: 1 0 100%;
   }
   .album-chapter-picker {
-    flex: 1;
+    flex: 1 1 0;
   }
   .album-chapter-picker > span {
     display: none;
@@ -186,7 +257,7 @@
     min-height: 44px;
   }
   .album-page .album-chapter-controls .album-jump {
-    flex: 1;
+    flex: 1 1 0;
   }
   .album-page .catalog-filters .paper-search {
     flex: 1 0 100%;
@@ -195,20 +266,45 @@
     width: 100%;
     height: 44px;
   }
-  .album-page .album-source-note {
-    display: none;
-  }
-  .album-page .album-hint {
-    margin: 0 0 6px;
-    min-height: 32px;
-  }
   .album-page .album-source .small-link {
-    min-height: 32px;
+    min-height: 44px;
+  }
+  .album-page .award-row > .mark {
+    align-self: start;
+    margin: 0;
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 @media (max-width: 640px) {
-  .album-page .award-row .achievement-art-frame .icon {
+  .album-source-note {
+    display: none;
+  }
+  .album-slot-info {
     display: block;
+    min-width: 0;
+  }
+  .album-slot-info[open] {
+    flex-basis: 100%;
+  }
+  .album-page .album-source .album-slot-info summary {
+    min-height: 44px;
+    align-items: center;
+    gap: var(--space-1);
+    cursor: pointer;
+  }
+  .album-page .award-row .award-open {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-2);
+    padding-inline: 0 var(--space-1);
+  }
+  .album-page .award-row .award-task {
+    grid-column: 2 / 4;
+    grid-row: 2;
+  }
+  .album-page .award-row .award-arrow {
+    grid-column: 3;
+    grid-row: 1;
   }
   .album-page .page-title {
     margin: 3px 0 7px;
@@ -223,9 +319,8 @@
     font-size: 14px;
   }
   .album-page .section-title {
-    min-height: 0;
-    padding: 6px 0;
-    column-gap: 4px;
+    gap: var(--space-1);
+    padding: var(--space-1) 0;
   }
   .album-page .section-title h2 {
     font-size: clamp(17px, 5vw, 22px);

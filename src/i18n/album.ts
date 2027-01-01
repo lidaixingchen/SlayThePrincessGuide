@@ -69,7 +69,7 @@ export const albumLabels: AlbumLabels = {
     '记忆已经集齐，可在游戏中核对成就后单独标记。',
     'All memories are collected. Check the achievement in-game, then mark it separately.',
   ],
-  missingInScopeDone: ['当前筛选范围内的缺项已收集。', 'All items in this scope are collected.'],
+  missingInScopeDone: ['当前范围内的条目已全部收集。', 'All items in this scope are collected.'],
   endingsChecklist: ['能播放正常片尾的结局', 'Endings with normal credits'],
   endingsUnavailable: [
     '当前剧透范围内没有可显示的结局。',

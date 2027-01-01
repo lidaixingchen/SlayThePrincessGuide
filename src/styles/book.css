@@ -226,8 +226,6 @@
   position: relative;
   aspect-ratio: 1.68;
   overflow: hidden;
-  outline: 1px solid #30221e6e;
-  outline-offset: 1px;
 }
 .memory-tile > button:first-child:hover,
 .memory-tile > button:first-child:focus-visible,
@@ -351,20 +349,12 @@
   gap: 8px;
   border-top: 1px solid var(--line);
 }
-.award-row {
-  padding: 6px 0;
-}
-.award-row:hover,
 .small-award:hover {
   background: color-mix(in srgb, var(--dim) 45%, transparent);
 }
-.award-row > button:last-child {
+.award-open {
   flex: 1;
-  display: grid;
   text-align: left;
-  grid-template-columns: minmax(0, 33%) 1fr 24px;
-  gap: 24px;
-  padding: 10px 6px;
   line-height: 1.55;
 }
 .award-name strong {
@@ -689,24 +679,7 @@
     left: 4px;
     bottom: 5px;
   }
-  .award-row > button:last-child {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    justify-content: flex-start;
-  }
-  .award-row > .mark {
-    align-self: flex-start;
-    margin-top: 4px;
-  }
-  .award-row .icon:last-child {
-    display: none;
-  }
-  .award-row .box-mark .icon {
-    display: block;
-  }
   .award-task {
-    width: 100%;
     font-size: 14px;
   }
 }
