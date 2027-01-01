@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { access, readdir, readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { memories, chapters } from '../src/domain/catalog.ts'
+import { achievements, memories, chapters } from '../src/domain/catalog.ts'
 import { achievementIndexFile, imageList, displayFile, releaseFiles, settings } from '../tools/media.mjs'
 import { appShellFiles, manifests, pwaReleaseFiles, workerFile } from '../tools/pwa-assets.mjs'
 import {
@@ -19,6 +19,20 @@ test('公开版仅选用 WebP 预览，完整版本使用玩家本地资源', as
   assert.ok(names.every((name) => displayFile(name).endsWith('.webp')))
   assert.ok(!releaseFiles.some((name) => name.startsWith('game/') || name.endsWith('.rpa')))
   assert.equal(displayFile('full/zch1_1.jpg'), 'full/zch1_1.webp')
+})
+
+test('网页版仅凭仓库预览即可为每项成就提供共用皇冠和各自的解锁图', async () => {
+  const { index, files, report } = await planAchievementArt({ mode: 'web', definition: null })
+  assert.deepEqual(report.errors, [])
+  assert.ok(index.crown, '缺少未收集时的共用皇冠')
+  const pictures = new Set([index.crown])
+  for (const id of achievements.keys()) {
+    const icon = index.icons[id]
+    assert.ok(icon, `${id} 缺少解锁图`)
+    assert.ok(!pictures.has(icon), `${id} 与皇冠或其他成就共用了解锁图`)
+    pictures.add(icon)
+  }
+  assert.deepEqual(new Set([...files.keys()].map((name) => './' + name)), pictures)
 })
 
 test('网站目录满足发布清单，独立于本机高清原画', { skip: !process.env.STP_WEB_ROOT }, async () => {

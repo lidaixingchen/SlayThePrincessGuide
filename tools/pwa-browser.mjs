@@ -5,7 +5,6 @@ import { createServer } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
-import sharp from 'sharp'
 import { achievementIndexFile, displayFile, imageList, localFolder, onlineFolder } from './media.mjs'
 import { workerFile } from './pwa-assets.mjs'
 import { INK_FILE, choiceFile } from '../src/domain/sections.ts'
@@ -24,12 +23,8 @@ const workerSource = await readFile(join(root, workerFile), 'utf8')
 const workerDataJson = workerSource.match(/\)\((\{[^\n]*\})\)\n$/)?.[1]
 assert.ok(workerDataJson)
 const workerData = JSON.parse(workerDataJson)
-const testAchievements = ['achievements/browser-cached.webp', 'achievements/browser-uncached.webp']
-const testAchievementBytes = await sharp({
-  create: { width: 2, height: 2, channels: 3, background: '#722' },
-})
-  .webp()
-  .toBuffer()
+const [viewedAchievement, otherAchievement] = workerData.achievementFiles
+assert.ok(viewedAchievement && otherAchievement, '断网检查需要可分别访问的成就预览图')
 const galleries = (await imageList()).filter((name) => /^(?:full|thumb)\//.test(name))
 const [viewed, retryImage] = galleries.filter((name) => name.startsWith('full/')).map(displayFile)
 const viewPath = 'images/' + viewed
@@ -92,15 +87,10 @@ const server = createServer(async (request, response) => {
     const data = {
       ...workerData,
       buildId: serveUpdate ? updateBuild : publishedBuild,
-      achievementFiles: [...workerData.achievementFiles, ...testAchievements],
     }
     response
       .writeHead(200, { 'Content-Type': contentTypes['.js'] })
       .end(workerSource.replace(workerDataJson, JSON.stringify(data)))
-    return
-  }
-  if (path.startsWith(scope) && testAchievements.includes(name)) {
-    response.writeHead(200, { 'Content-Type': contentTypes['.webp'] }).end(testAchievementBytes)
     return
   }
   const file = resolve(root, name)
@@ -227,8 +217,7 @@ try {
   await bypass.close()
   assert.equal(await cacheContains(page, 'guide.excalidraw'), false)
   assert.equal(await cacheContains(page, achievementIndexFile), true)
-  for (const name of [...workerData.achievementFiles, ...testAchievements])
-    assert.equal(await cacheContains(page, name), false)
+  for (const name of workerData.achievementFiles) assert.equal(await cacheContains(page, name), false, name)
   console.log('✓ 强制刷新时可读取离线状态，图稿仅缓存压缩数据')
 
   assert.equal(await cacheContains(page, viewPath), false)
@@ -270,10 +259,9 @@ try {
     galleries.length + ' / ' + galleries.length,
   )
   assert.equal(await cacheContains(page, retryPath), true)
-  for (const name of [...workerData.achievementFiles, ...testAchievements])
-    assert.equal(await cacheContains(page, name), false)
-  assert.equal(await loadAchievement(page, testAchievements[0]), true)
-  assert.equal(await cacheContains(page, testAchievements[0]), true)
+  for (const name of workerData.achievementFiles) assert.equal(await cacheContains(page, name), false, name)
+  assert.equal(await loadAchievement(page, viewedAchievement), true)
+  assert.equal(await cacheContains(page, viewedAchievement), true)
   console.log('✓ 按需缓存、整集保存、失败后续下、缓存范围')
 
   serverOffline = true
@@ -282,8 +270,8 @@ try {
   await page.close()
   watch(reopened)
   await reopened.goto(entry + 'index.html?offline-test')
-  assert.equal(await loadAchievement(reopened, testAchievements[0]), true)
-  assert.equal(await loadAchievement(reopened, testAchievements[1]), false)
+  assert.equal(await loadAchievement(reopened, viewedAchievement), true)
+  assert.equal(await loadAchievement(reopened, otherAchievement), false)
   await reopened.locator('canvas.world').waitFor()
   await openForest(reopened)
   await verifyOpening(reopened)
@@ -326,7 +314,7 @@ try {
     galleries.length,
   )
   assert.equal(await cacheContains(reopened, retryPath), false)
-  assert.equal(await cacheContains(reopened, testAchievements[0]), true)
+  assert.equal(await cacheContains(reopened, viewedAchievement), true)
   assert.equal(await reopened.evaluate(() => window.deliverGalleryStatus()), galleries.length)
   assert.equal(await reopenedPanel.locator('[data-offline-count]').innerText(), '0 / ' + galleries.length)
   assert.equal(await reopenedPanel.locator('[data-offline-clear]').isDisabled(), true)
