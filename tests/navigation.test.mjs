@@ -11,6 +11,7 @@ import {
   visibleMemory,
   visibleAward,
 } from '../src/domain/catalog.ts'
+import { guideCover } from '../src/domain/guide-cover.ts'
 import {
   search,
   caption,
@@ -137,12 +138,23 @@ test('各章节在允许的剧透等级都有符合来源的题图', () => {
   for (const group of chapters.values()) {
     for (const origin of ['', ...variants[group.key].map((v) => v.origin)]) {
       for (let level = chapterTier(group.key); level <= 4; level++) {
-        const picture = memories.get(chapterCover(group.key, origin, level))
-        assert.ok(picture && visibleMemory(picture, level), group.key)
-        if (picture.origin && origin) assert.equal(picture.origin, origin)
+        const mapImage = chapterCover(group.key, origin, level)
+        const guideImage = guideCover(group.key, origin, level).image
+        for (const id of [mapImage, guideImage]) {
+          const picture = memories.get(id)
+          assert.ok(picture && visibleMemory(picture, level), group.key)
+          if (picture.origin && origin) assert.equal(picture.origin, origin)
+        }
       }
     }
   }
+})
+test('灰公主的水下近景只用于完整范围内的囚徒线攻略横幅', () => {
+  assert.equal(guideCover('grey', 'prisoner', 4).image, 'grey_10')
+  assert.equal(chapterCover('grey', 'prisoner', 4), 'grey_12')
+  assert.equal(guideCover('grey', 'damsel', 4).image, 'grey_11')
+  assert.equal(guideCover('grey', 'prisoner', 3).image, 'grey_1')
+  assert.equal(guideCover('grey', 'damsel', 3).image, 'grey_2')
 })
 test('两条灰公主路线保留各自的入口，同名箭头按来源定位', () => {
   for (const [origin, anchor, heart] of [

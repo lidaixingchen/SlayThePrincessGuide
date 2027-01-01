@@ -135,35 +135,75 @@ async function chapterTitleLayout(page, title) {
   return layout
 }
 
+async function checkChapterFocus(page, point) {
+  const layout = await page.locator('.chapter-hero .hero-drawing').evaluate(async (image, point) => {
+    await image.decode()
+    const frame = image.getBoundingClientRect()
+    const text = document.createRange()
+    text.selectNodeContents(image.closest('.chapter-hero').querySelector('h1').firstChild)
+    const title = text.getBoundingClientRect()
+    const [left, top] = getComputedStyle(image)
+      .objectPosition.split(' ')
+      .map((value) => parseFloat(value) / 100)
+    const scale = Math.max(frame.width / image.naturalWidth, frame.height / image.naturalHeight)
+    const width = image.naturalWidth * scale
+    const height = image.naturalHeight * scale
+    const x = frame.left + (frame.width - width) * left + width * point.x
+    const y = frame.top + (frame.height - height) * top + height * point.y
+    return {
+      visible: x > frame.left && x < frame.right && y > frame.top && y < frame.bottom,
+      besideTitle: x > title.right,
+    }
+  }, point)
+  assert.ok(layout.visible, point.name + '在横幅内')
+  assert.ok(layout.besideTitle, point.name + '与章名错开')
+}
+
 async function verifyChapterTitles() {
   const page = await newPage({ viewport: WIDE_VIEWPORT, reducedMotion: 'reduce' })
+  const towerCrown = { name: '塔楼的王冠', x: 0.5, y: 0.06 }
+  const happyEye = { name: '楼梯边公主的左侧眼睛', x: 0.25, y: 0.25 }
+  const strangerFace = { name: '陌生人正中的脸', x: 0.49, y: 0.62 }
+  const dragonEye = { name: '公主与龙的左侧眼睛', x: 0.43, y: 0.2 }
+  const beastLight = { name: '野兽地下室的光束', x: 0.5, y: 0.49 }
   page.setDefaultTimeout(WAIT_MS)
   await loadGuide(page, route('tower'), { browsing: true })
   const tower = await chapterTitleLayout(page, '塔楼')
+  await checkChapterFocus(page, towerCrown)
   assert.equal(tower.size, CHAPTER_TITLE_LIMIT, '宽屏短标题用足横幅空间')
   await loadGuide(page, route('happy'), { browsing: true })
   const longTitle = '从此过上幸福的生活'
   const wide = await chapterTitleLayout(page, longTitle)
+  await checkChapterFocus(page, happyEye)
   assert.ok(wide.size < tower.size, '长标题按字宽收小字号')
   assert.equal(wide.height, tower.height, '长标题维持横幅高度')
   await page.setViewportSize(DESKTOP_VIEWPORT)
   const withSidebar = await chapterTitleLayout(page, longTitle)
+  await checkChapterFocus(page, happyEye)
   await page.locator('.panel-toggle').click()
   const expanded = await chapterTitleLayout(page, longTitle)
   assert.ok(expanded.size > withSidebar.size, '收起侧栏时按新增空间放大标题')
   await page.setViewportSize(NARROW_VIEWPORT)
   const narrow = await chapterTitleLayout(page, longTitle)
+  await checkChapterFocus(page, happyEye)
   assert.ok(narrow.size < wide.size, '手机长标题随横幅收窄')
   await page.setViewportSize(WIDE_VIEWPORT)
   await button(page, 'English').click()
   const english = await chapterTitleLayout(page, 'Happily Ever After')
+  await checkChapterFocus(page, happyEye)
   assert.ok(english.size > wide.size, '切换语言后按英文标题的实际宽度排版')
+  await page.setViewportSize(PHONE_VIEWPORT)
+  await loadGuide(page, route('stranger', '', 'en'), { browsing: true })
+  await chapterTitleLayout(page, 'The Stranger')
+  await checkChapterFocus(page, strangerFace)
+  await page.setViewportSize(WIDE_VIEWPORT)
   await loadGuide(page, route('dragon', '', 'en'), { browsing: true })
   const dragon = 'The Princess and the Dragon'
   const desktop = await chapterTitleLayout(page, dragon)
   assert.ok(desktop.size < english.size, '较长的英文标题使用较小字号')
   await page.setViewportSize(PHONE_VIEWPORT)
   const phone = await chapterTitleLayout(page, dragon)
+  await checkChapterFocus(page, dragonEye)
   assert.ok(phone.size < desktop.size, '手机英文标题适配可用空间')
   await page.setViewportSize(NARROW_VIEWPORT)
   await page.locator('.reveal > button').click()
@@ -171,7 +211,11 @@ async function verifyChapterTitles() {
   await page.locator('[data-option=clearType]').check()
   await page.keyboard.press('Escape')
   const plain = await chapterTitleLayout(page, dragon)
+  await checkChapterFocus(page, dragonEye)
   assert.ok(plain.lines <= 2, '窄屏清晰字体下，英文长章名最多占两行')
+  await loadGuide(page, route('beast', '', 'en'), { browsing: true })
+  await chapterTitleLayout(page, 'The Beast')
+  await checkChapterFocus(page, beastLight)
   await page.close()
   console.log('✓ 中英文章节标题按字宽、侧栏和手机视宽调整字号与对齐')
 }

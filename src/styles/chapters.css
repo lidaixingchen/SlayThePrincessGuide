@@ -225,6 +225,9 @@
 [data-palette='ash'] .hero-drawing {
   filter: sepia(0.21) contrast(1.13);
 }
+[data-palette='ash'] .hero-underwater {
+  filter: sepia(0.21) brightness(1.45);
+}
 [data-palette='blade'] .chapter-hero:before {
   background: linear-gradient(
     109deg,

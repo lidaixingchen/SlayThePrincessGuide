@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onWatcherCleanup, ref, watchPostEffect } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
-import { atTier, chapterTier, chapterCover, variants } from '../domain/catalog.ts'
+import { atTier, chapterTier, variants } from '../domain/catalog.ts'
 import type { Step, Variant } from '../domain/catalog.ts'
+import { guideCover } from '../domain/guide-cover.ts'
+import type { GuideCover } from '../domain/guide-cover.ts'
 import { galleryImage } from '../media.ts'
 import { facts, visibleFact, solutionInScope } from '../domain/navigation.ts'
 import type { Fact } from '../domain/navigation.ts'
@@ -104,7 +106,9 @@ const showArtwork: ComputedRef<boolean> = computed(
 const comments: ComputedRef<Fact[]> = computed((): Fact[] =>
   facts.filter((f: Fact): boolean => f.key === view.key && visibleFact(f, prefs.level)),
 )
-const hero: ComputedRef<string> = computed((): string => chapterCover(view.key, view.origin, prefs.level))
+const hero: ComputedRef<GuideCover> = computed(
+  (): GuideCover => guideCover(view.key, view.origin, prefs.level),
+)
 const returnGoal: ComputedRef<boolean> = computed(
   (): boolean => !!view.track && isReturnGoal(view.track.id),
 )
@@ -206,7 +210,15 @@ function openFact(fact: Fact): void {
     class="chapter-hero"
     :class="{ 'walk-hero-text': !showArtwork, 'walk-hero-following': followingGoal }"
   >
-    <img v-if="showArtwork" class="hero-drawing" :src="galleryImage(hero)" :alt="title" />
+    <img
+      v-if="showArtwork"
+      class="hero-drawing"
+      :class="{ 'hero-underwater': hero.underwater }"
+      :data-frame="hero.frame"
+      :style="{ objectPosition: hero.position }"
+      :src="galleryImage(hero.image)"
+      :alt="title"
+    />
     <div class="hero-copy">
       <div class="kicker">
         {{ t(partLabels[chapterTier(view.key)]) }}
