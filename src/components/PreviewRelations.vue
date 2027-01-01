@@ -9,6 +9,7 @@ import { bi, enough, goalLabel, localName, nodeTitle, prefs, t } from '../state.
 import type { Target } from '../state.ts'
 import Glyph from './Glyph.vue'
 import CollectionCondition from './CollectionCondition.vue'
+import CollectionIcon from './CollectionIcon.vue'
 
 interface Props {
   groups: AlbumRelation[]
@@ -56,7 +57,20 @@ function triggerLocation(entry: EventEntry): string | undefined {
       :data-event-relation="group.relation"
       :data-related-fork="group.fork"
     >
-      <h4>{{ bi(group.fork ? albumLabels.fork : relationLabels[group.relation]) }}</h4>
+      <h4>
+        {{
+          bi(
+            group.fork
+              ? albumLabels.fork
+              : relationLabels[
+                  group.relation === 'delivery' &&
+                  group.items.every((entry: EventEntry): boolean => entry.simultaneous)
+                    ? 'together'
+                    : group.relation
+                ],
+          )
+        }}
+      </h4>
       <ul>
         <li v-for="entry in group.items" :key="entry.item.id">
           <button
@@ -65,8 +79,10 @@ function triggerLocation(entry: EventEntry): string | undefined {
             :data-linked-memory="entry.item.kind === 'memory' ? entry.item.id : undefined"
             @click="emit('open', relatedTarget(entry))"
           >
-            <Glyph :name="entry.item.kind === 'memory' ? 'gallery' : 'achievements'" :size="16" />
-            <span>{{ goalLabel(relatedTarget(entry)) }}</span>
+            <CollectionIcon :kind="entry.item.kind" :id="entry.item.id" />
+            <span
+              >{{ goalLabel(relatedTarget(entry)) }} <small>{{ t(entry.item.kind) }}</small></span
+            >
             <small v-if="entry.collected">{{ t('marked') }}</small>
             <Glyph name="right" :size="14" />
           </button>

@@ -1,11 +1,11 @@
-import { computed } from 'vue'
-import type { ComputedRef } from 'vue'
+import { computed, shallowRef, watch, watchEffect } from 'vue'
+import type { ComputedRef, ShallowRef } from 'vue'
 import { readableRoutePoint } from './access.ts'
 import { branchTrail, exitAtPoint } from './inspector.ts'
 import type { ExitReading } from './inspector.ts'
 import type { MapConditions } from '../domain/map-path.ts'
-import { walkContextKey } from '../domain/walk-progress.ts'
-import type { WalkProgress } from '../domain/walk-progress.ts'
+import { readWalkProgress, walkContextKey } from '../domain/walk-progress.ts'
+import type { WalkProgress, WalkNote } from '../domain/walk-progress.ts'
 import type { Step, Pair } from '../domain/catalog.ts'
 import {
   mapRoute,
@@ -21,8 +21,22 @@ import {
 } from '../domain/navigation.ts'
 import type { MapRouteResult, MapBranch, MapExit, MapStepLocation, Route } from '../domain/navigation.ts'
 import { stablePosition } from '../domain/map-positions.ts'
-import { routeStepPoint } from '../domain/sharing.ts'
-import { captureWalkContext, getWalkProgress, updateWalkProgress, undoWalk } from '../walk.ts'
+import {
+  captureWalkContext,
+  canSeeWalk,
+  confirmCurrentWalkAction,
+  followingSession,
+  getWalkProgress,
+  loadWalkTurn,
+  startFollowingAt,
+  saveWalkView,
+  undoWalk,
+  walkNotes,
+} from '../walk.ts'
+import type { WalkTurn } from '../walk.ts'
+import type { WalkContext } from '../domain/walk-progress.ts'
+import type { WalkAction } from '../domain/walk-actions.ts'
+import { actionForExit, exitForAction } from '../domain/walk-map.ts'
 import {
   view,
   steps,
@@ -31,12 +45,14 @@ import {
   mapStepId,
   inspect,
   followMapStep,
+  focusLoadedMenu,
+  focusedStepPoint,
   selected,
   runConditions,
   hasMapSelection,
 } from '../state.ts'
 
-export const trackingKey: ComputedRef<string> = computed((): string => walkContextKey(view))
+export const trackingKey: ComputedRef<string> = computed((): string => walkContextKey(captureWalkContext()))
 export const following: ComputedRef<WalkProgress> = computed(
   (): WalkProgress => getWalkProgress(captureWalkContext(), steps.value),
 )
@@ -207,14 +223,7 @@ export function stepPoint(index: number): number | undefined {
   if (!hasMapSelection.value) return
   const step: Step | undefined = steps.value[index]
   if (!step || routePlan.value.status === 'collection') return
-  const point: number = routeStepPoint(
-    view.key,
-    view.origin,
-    view.track?.id ?? '',
-    step,
-    index,
-    view.track?.action,
-  )
+  const point: number = focusedStepPoint(step, index)
   if (visible(point, prefs.level)) return point
 }
 export const followingPoint: ComputedRef<number | undefined> = computed((): number | undefined =>
@@ -233,19 +242,132 @@ export function resumeRoute(): void {
   const step: Step | undefined = steps.value[index]
   if (step && followingPoint.value !== undefined) followMapStep(step, index)
 }
-export function continueFromMap(): void {
+export const mapTurn: ShallowRef<WalkTurn | undefined> = shallowRef()
+export const mapTurnFailed: ShallowRef<boolean> = shallowRef(false)
+export const mapSaving: ShallowRef<boolean> = shallowRef(false)
+export const mapSaveFailed: ShallowRef<boolean> = shallowRef(false)
+const reload: ShallowRef<number> = shallowRef(0)
+export function retryMapTurn(): void {
+  reload.value++
+}
+
+// 伴随窗口和其他标签页可推进同一走法。仅当地图仍停在原操作时，才跟到新的位置。
+watch(
+  [trackingKey, (): WalkNote | undefined => walkNotes.value[trackingKey.value]],
+  ([key, note], [lastKey, previous]): void => {
+    const session: WalkContext | undefined = followingSession.value?.context
+    if (
+      key !== lastKey ||
+      !session ||
+      walkContextKey(session) !== key ||
+      note?.revision === previous?.revision ||
+      view.page !== 'map' ||
+      !view.inspect ||
+      view.mapReading.browsing ||
+      !view.mapReading.stepId ||
+      mapSaving.value ||
+      !canSeeWalk(session)
+    )
+      return
+    const oldIndex: number = readWalkProgress(previous, steps.value).index
+    if (view.mapReading.stepId !== steps.value[oldIndex]?.id) return
+    if (oldIndex !== following.value.index || followingPoint.value !== view.focus) resumeRoute()
+    saveWalkView()
+  },
+)
+
+watchEffect((onCleanup: (cleanup: () => void) => void): void => {
+  mapTurn.value = undefined
+  mapTurnFailed.value = false
+  mapSaveFailed.value = false
+  if (
+    view.page !== 'map' ||
+    !view.inspect ||
+    !hasMapSelection.value ||
+    view.mapReading.browsing ||
+    following.value.finished
+  )
+    return
+  const context: WalkContext = captureWalkContext()
+  const session: WalkContext | undefined = followingSession.value?.context
+  if (!canSeeWalk(context) || (session && walkContextKey(session) !== trackingKey.value)) return
+  if (viewedStep.value !== following.value.index || (view.mapReading.back && !view.mapReading.stepId))
+    return
+  const attempt: number = reload.value
+  let active: boolean = true
+  onCleanup((): void => {
+    active = false
+  })
+  void loadWalkTurn(context, steps.value)
+    .then((turn: WalkTurn): void => {
+      if (!active || attempt !== reload.value) return
+      mapTurn.value = turn
+      const point: number | undefined = followingPoint.value
+      if (point !== undefined && focusLoadedMenu(point)) saveWalkView()
+    })
+    .catch((): void => {
+      if (active && attempt === reload.value) mapTurnFailed.value = true
+    })
+})
+
+export function exitAction(exit: MapExit): WalkAction | undefined {
+  if (!mapTurn.value || (!view.mapReading.stepId && !followingSession.value)) return
+  const action: WalkAction | undefined = actionForExit(exit, mapTurn.value.actions)
+  return action && exitForAction(exits.value, action)?.option === exit.option ? action : undefined
+}
+
+async function recordMapAction(save: () => Promise<boolean>, after: () => void): Promise<void> {
+  if (mapSaving.value) return
+  const key: string = trackingKey.value
+  const point: number = view.focus
+  const reading: typeof view.mapReading = view.mapReading
+  const stillHere = (): boolean =>
+    view.page === 'map' && view.focus === point && view.mapReading === reading
+  mapSaving.value = true
+  mapSaveFailed.value = false
+  try {
+    const saved: boolean = await save()
+    if (!stillHere()) return
+    if (saved) after()
+    else if (key === trackingKey.value) mapSaveFailed.value = true
+  } catch {
+    if (stillHere() && key === trackingKey.value) mapSaveFailed.value = true
+  } finally {
+    mapSaving.value = false
+  }
+}
+
+export async function continueFromMap(): Promise<void> {
   const index: number = viewedStep.value
   if (index < 0 || stepPoint(index) !== view.focus) return
-  updateWalkProgress(captureWalkContext(), steps.value, { type: 'go', index })
-  view.mapReading = { stepId: steps.value[index]?.id }
+  const context: WalkContext = captureWalkContext()
+  await recordMapAction(
+    (): Promise<boolean> => startFollowingAt(context, steps.value, index),
+    (): void => {
+      view.mapReading = { stepId: steps.value[index]?.id }
+      saveWalkView()
+    },
+  )
 }
-export function finishOnMap(): void {
-  const index: number = following.value.index
-  if (viewedStep.value !== index) return
-  updateWalkProgress(captureWalkContext(), steps.value, { type: 'finish', index })
-  resumeRoute()
+
+export async function finishOnMap(action: WalkAction): Promise<void> {
+  const turn: WalkTurn | undefined = mapTurn.value
+  if (!turn?.actions.includes(action) || view.mapReading.browsing) return
+  await recordMapAction(
+    (): Promise<boolean> => confirmCurrentWalkAction(turn, action),
+    (): void => {
+      if (trackingKey.value === walkContextKey(turn.route.context)) resumeRoute()
+    },
+  )
 }
-export function undoOnMap(): void {
-  undoWalk(captureWalkContext(), steps.value)
-  resumeRoute()
+
+export async function undoOnMap(): Promise<void> {
+  const key: string = trackingKey.value
+  if (view.mapReading.browsing) return
+  await recordMapAction(
+    (): Promise<boolean> => undoWalk(captureWalkContext(), steps.value),
+    (): void => {
+      if (trackingKey.value === key) resumeRoute()
+    },
+  )
 }

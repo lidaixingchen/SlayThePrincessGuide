@@ -3,8 +3,11 @@ import { computed } from 'vue'
 import type { ComputedRef } from 'vue'
 import type { MapAction } from '../domain/map-actions.ts'
 import { actionsAt } from '../domain/map-events.ts'
-import { sceneText } from '../i18n/album.ts'
-import { bi, goalLabel, inspectAction, prefs } from '../state.ts'
+import { replayRequirement } from '../domain/map-replay.ts'
+import type { ReplayRequirement } from '../domain/map-replay.ts'
+import { solutionInScope } from '../domain/navigation.ts'
+import { replayText, sceneText } from '../i18n/album.ts'
+import { bi, goalLabel, inspectAction, prefs, run } from '../state.ts'
 import Glyph from './Glyph.vue'
 
 interface Props {
@@ -15,8 +18,19 @@ interface Props {
 }
 const props: Readonly<Props> = defineProps<Props>()
 const actions: ComputedRef<MapAction[]> = computed((): MapAction[] =>
-  actionsAt(props.id, props.point, { level: prefs.level, origin: props.origin }),
+  actionsAt(props.id, props.point, { level: prefs.level, origin: props.origin }).filter(
+    (action: MapAction): boolean => solutionInScope(props.id, prefs.level, props.origin, action.id),
+  ),
 )
+function pathName(action: MapAction): string {
+  const result: ReplayRequirement = replayRequirement(run.value, action, props.origin)
+  return (
+    bi(action.title) +
+    ((result.kind === 'round' || result.kind === 'checkOrder') && result.action?.id === action.id
+      ? ` · ${bi(replayText.recordedPath)}`
+      : '')
+  )
+}
 function select(event: Event): void {
   const action: string = (event.currentTarget as HTMLSelectElement).value
   inspectAction(props.id, props.origin, action, props.point)
@@ -33,7 +47,7 @@ function select(event: Event): void {
       @change="select"
     >
       <option v-if="!selected" value="" disabled>{{ bi(sceneText.preview) }} ({{ actions.length }})</option>
-      <option v-for="action in actions" :key="action.id" :value="action.id">{{ bi(action.title) }}</option>
+      <option v-for="action in actions" :key="action.id" :value="action.id">{{ pathName(action) }}</option>
     </select>
   </label>
   <button

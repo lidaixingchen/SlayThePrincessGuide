@@ -1,0 +1,102 @@
+.album-checklist .checklist-counts {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  margin-block: 1rem;
+}
+
+.album-checklist .checklist-counts div {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.album-checklist .checklist-counts strong {
+  color: var(--red);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.album-checklist .checklist-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-block: 0.75rem;
+}
+
+.album-checklist .checklist-actions button:not(.mark, .small-link),
+.album-checklist .checklist-items li > button {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  max-width: 100%;
+  padding: 0.45rem 0.7rem;
+  text-align: start;
+}
+
+.album-checklist .checklist-actions button[aria-pressed='true'],
+.album-checklist .checklist-actions .checklist-primary {
+  border-color: var(--red);
+  color: var(--red);
+  font-weight: 700;
+}
+
+.album-checklist .checklist-items {
+  margin-block: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.album-checklist .checklist-items li {
+  border-block-start: 1px solid var(--line);
+  padding-block: 0.5rem;
+}
+
+.album-checklist .checklist-items li > button {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+}
+
+.album-checklist .checklist-items li > button:hover,
+.album-checklist .checklist-actions button:hover:not(.mark, .small-link) {
+  border-color: var(--red);
+}
+
+.album-checklist .checklist-items small,
+.album-checklist .checklist-note {
+  color: var(--muted);
+}
+
+.album-checklist .checklist-entry p,
+.album-checklist .checklist-note,
+.album-checklist .checklist-credits p {
+  margin-block: 0.4rem;
+}
+
+.album-checklist .checklist-chapters {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+  margin-block: 0.75rem;
+}
+
+.album-checklist .checklist-chapters select {
+  max-width: 100%;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font: inherit;
+}
+
+.album-checklist .checklist-credits {
+  border-inline-start: 2px solid var(--red);
+  padding-inline-start: 0.75rem;
+  margin-block: 0.75rem;
+}
+
+.album-checklist > .mark {
+  gap: 0.4rem;
+  text-align: start;
+}

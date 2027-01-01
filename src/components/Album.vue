@@ -1,21 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, watch, onUnmounted } from 'vue'
+import { computed, nextTick, ref, watch, onUnmounted } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
-import {
-  achievements,
-  awards,
-  memories,
-  ALL,
-  chapterKey,
-  cell,
-  COLUMNS,
-  visibleMemory,
-  visibleAward,
-} from '../domain/catalog.ts'
+import { achievements, ALL, chapterKey, cell, COLUMNS } from '../domain/catalog.ts'
+import { albumChapterItems, albumScopeCounts } from '../domain/album.ts'
 import { logo, galleryImage, quality } from '../media.ts'
 import type { Chapter, Memory, Achievement } from '../domain/catalog.ts'
 import { textMatches } from '../domain/navigation.ts'
 import { albumEntryReadable, collectionMatches, previewAlbumEntry } from '../album.ts'
+import { openCollectionProgress } from '../collection-progress.ts'
 import { albumLabels } from '../i18n/album.ts'
 import { reading } from '../reading.ts'
 import {
@@ -39,11 +31,13 @@ import {
   undoMark,
 } from '../state.ts'
 import type { CollectionChange, Filter } from '../state.ts'
+import { captureSource, focusSource } from '../list-return.ts'
 import type { ListSource } from '../list-return.ts'
 import Glyph from './Glyph.vue'
 import ToolButton from './ToolButton.vue'
 import CheckMark from './CheckMark.vue'
 import AlbumChecklist from './AlbumChecklist.vue'
+import AchievementIcon from './AchievementIcon.vue'
 import '../styles/album.css'
 
 interface Section {
@@ -59,16 +53,45 @@ interface Hover {
   y: number
 }
 const filters: Filter[] = ['displayAll', 'missing', 'available']
+const root: Ref<HTMLElement | null> = ref(null)
 const album: ComputedRef<boolean> = computed((): boolean => view.page === 'gallery')
+const category: ComputedRef<'images' | 'badges'> = computed((): 'images' | 'badges' =>
+  album.value ? 'images' : 'badges',
+)
 const changes: ComputedRef<CollectionChange[]> = computed((): CollectionChange[] =>
-  ui.changes.filter((change: CollectionChange): boolean => change.kind !== 'vessels'),
+  ui.changes.filter(
+    (change: CollectionChange): boolean => change.kind !== 'vessels' && !change.reminderDismissed,
+  ),
 )
 const primaryChange: ComputedRef<CollectionChange | undefined> = computed(
   (): CollectionChange | undefined =>
-    changes.value.find(
-      (item: CollectionChange): boolean => item.kind === (album.value ? 'images' : 'badges'),
-    ) ?? changes.value[0],
+    changes.value.find((item: CollectionChange): boolean => item.kind === category.value) ??
+    changes.value[0],
 )
+async function dismissReminders(): Promise<void> {
+  const origin: CollectionChange | undefined = primaryChange.value
+  const container: HTMLElement | null | undefined = root.value?.closest('.paper-scroll')
+  const source: ListSource | undefined =
+    origin && container ? captureSource(view, container, origin.id, visibleIds.value) : undefined
+  for (const change of changes.value) change.reminderDismissed = true
+  await nextTick()
+  if (!source || !container || source.page !== view.page) return
+  const mark: HTMLElement | null | undefined = root.value?.querySelector(
+    `[data-mark="${CSS.escape(source.id)}"]:enabled`,
+  )
+  if (mark?.getClientRects().length) {
+    mark.focus()
+    return
+  }
+  if (checklistVisible.value && view.checklist === 'endings') {
+    const result: HTMLElement | null | undefined =
+      root.value?.querySelector('[data-checklist-empty]') ??
+      root.value?.querySelector('[data-checklist-result]')
+    result?.focus()
+    return
+  }
+  focusSource(container, source)
+}
 function changeLabel(change: CollectionChange): string {
   const name: string = goalLabel({
     kind: change.kind === 'images' ? 'memory' : 'achievement',
@@ -80,6 +103,13 @@ const checklistVisible: ComputedRef<boolean> = computed(
   (): boolean => !!view.checklist && !!view.track && targetVisible(view.track),
 )
 const name: ComputedRef<string> = computed((): string => (album.value ? view.gallery : view.badges))
+const chapterSelect: ComputedRef<string> = computed({
+  get: (): string => name.value,
+  set: (key: string): void => {
+    if (album.value) view.gallery = key
+    else view.badges = key
+  },
+})
 const filter: ComputedRef<Filter> = computed(
   (): Filter => (album.value ? view.memoryFilter : view.awardFilter),
 )
@@ -87,13 +117,13 @@ const query: ComputedRef<string> = computed((): string =>
   (album.value ? view.galleryQuery : view.awardQuery).trim(),
 )
 const visibleIds: ComputedRef<string[]> = computed((): string[] =>
-  album.value
-    ? Array.from(memories.values())
-        .filter((memory: Memory): boolean => visibleMemory(memory, prefs.level))
-        .map((memory: Memory): string => memory.id)
-    : Array.from(achievements.values())
-        .filter((award: Achievement): boolean => visibleAward(award, prefs.level))
-        .map((award: Achievement): string => award.id),
+  visibleGroups.value.flatMap((group: Chapter): string[] => {
+    const { cells, badges }: ReturnType<typeof albumChapterItems> = albumChapterItems(group, prefs.level)
+    return (album.value ? cells : badges).map((entry: Memory | Achievement): string => entry.id)
+  }),
+)
+const counts: ComputedRef<ReturnType<typeof albumScopeCounts>> = computed(
+  (): ReturnType<typeof albumScopeCounts> => albumScopeCounts(prefs.level, progress.value),
 )
 const total: ComputedRef<number> = computed((): number => visibleIds.value.length)
 const checked: ComputedRef<string[]> = computed((): string[] => {
@@ -126,19 +156,15 @@ const sections: ComputedRef<Section[]> = computed((): Section[] => {
   const show: Section[] = []
   visibleGroups.value.forEach((g: Chapter): void => {
     if (name.value !== ALL && name.value !== g.key) return
-    const cells: Memory[] = album.value
-      ? g.cells.filter((m: Memory): boolean => visibleMemory(m, prefs.level))
-      : []
-    const badges: Achievement[] = album.value
-      ? []
-      : awards.filter((a: Achievement): boolean => a.key === g.key && visibleAward(a, prefs.level))
-    const base: (Memory | Achievement)[] = album.value ? cells : badges
+    const { cells, badges }: ReturnType<typeof albumChapterItems> = albumChapterItems(g, prefs.level)
+    const count: ReturnType<typeof albumScopeCounts>['total'] = counts.value.chapters.get(g.key)!
+    const tally: typeof count.memories = album.value ? count.memories : count.achievements
     const list: Section = {
       chapter: g,
-      cells: cells.filter((m: Memory): boolean => matchCell(m, g)),
-      badges: badges.filter((a: Achievement): boolean => matchBadge(a, g)),
-      count: base.length,
-      found: base.filter((entry: Memory | Achievement): boolean => checked.value.includes(entry.id)).length,
+      cells: album.value ? cells.filter((m: Memory): boolean => matchCell(m, g)) : [],
+      badges: album.value ? [] : badges.filter((a: Achievement): boolean => matchBadge(a, g)),
+      count: tally.total,
+      found: tally.confirmed,
     }
     if ((album.value ? list.cells : list.badges).length) show.push(list)
   })
@@ -211,22 +237,30 @@ watch(
 onUnmounted(hide)
 </script>
 <template>
-  <div class="album-page">
+  <div ref="root" class="album-page">
     <div class="page-title">
       <h1>{{ t(album ? 'gallery' : 'achievements') }}</h1>
-      <div class="counter">
+      <button
+        type="button"
+        class="counter"
+        aria-haspopup="dialog"
+        :aria-label="t('manage') + ' · ' + t(category) + ' · ' + uiText(checked.length, total)"
+        @click="openCollectionProgress(category)"
+      >
         <strong>{{ checked.length }}</strong
         ><span>/ {{ total }}</span
         ><span class="meter"
           ><span :style="{ width: (total ? (checked.length / total) * 100 : 0) + '%' }"
         /></span>
-      </div>
+        <Glyph name="right" :size="16" />
+      </button>
     </div>
     <AlbumChecklist v-if="checklistVisible" />
     <div v-if="primaryChange" class="album-undo">
       <button type="button" class="small-link" data-album-undo @click="undoMark(primaryChange)">
         <Glyph name="undo" :size="16" />{{ changeLabel(primaryChange) }}
       </button>
+      <ToolButton :label="t('closeUndo')" icon="close" @click="dismissReminders" />
       <details v-if="changes.length > 1" class="fold">
         <summary>{{ bi(albumLabels.undo) }}（{{ changes.length }}）</summary>
         <button
@@ -266,14 +300,11 @@ onUnmounted(hide)
               <Glyph name="close" :size="15" />
             </button>
           </label>
-          <select v-if="album" v-model="view.gallery" :aria-label="t('chapter')">
+          <select v-if="mobile || ui.collapsed" v-model="chapterSelect" :aria-label="t('chapter')">
             <option :value="ALL">{{ t('chapterAll') }}</option>
             <option v-for="g in visibleGroups" :key="g.key" :value="g.key">{{ bi(g.title) }}</option>
           </select>
-          <select v-else v-model="view.badges" :aria-label="t('chapter')">
-            <option :value="ALL">{{ t('chapterAll') }}</option>
-            <option v-for="g in visibleGroups" :key="g.key" :value="g.key">{{ bi(g.title) }}</option>
-          </select>
+          <span v-else class="album-chapter-filter">{{ localName(name) }}</span>
         </div>
         <div class="segmented">
           <button
@@ -310,7 +341,12 @@ onUnmounted(hide)
         <span role="status">{{ t('results') }} · {{ resultIds.length }}</span>
       </div>
       <div v-if="!sections.length" class="empty">
-        <p>{{ scopeComplete ? bi(albumLabels.missingInScopeDone) : t('noItems') }}</p>
+        <p data-list-empty tabindex="-1">
+          {{ scopeComplete ? bi(albumLabels.missingInScopeDone) : t('noItems') }}
+        </p>
+        <button v-if="scopeComplete" class="small-link" @click="chooseFilter('displayAll')">
+          {{ t('displayAll') }}
+        </button>
         <button class="small-link" @click="clear">{{ t('clearFilter') }}</button>
       </div>
       <section v-for="s in sections" :key="s.chapter.key" class="chapter-block">
@@ -372,6 +408,7 @@ onUnmounted(hide)
           >
             <CheckMark kind="badges" :label="bi(a.title)" :id="a.id" />
             <button :data-award="a.id" @click="show(a.id)">
+              <AchievementIcon :id="a.id" size="list" />
               <span class="award-name"
                 ><strong>{{ bi(a.title) }}</strong
                 ><small>{{ other(a.title) }}</small></span

@@ -11,34 +11,36 @@ import {
   type BladeState,
 } from './menu-spec.ts'
 
-const woodsCabin: string = 'script:1625'
-const woodsLeave: string = 'script:1628'
-const chapterOneBlade: string = 'script:2125'
-const chapterOneBasement: string = 'script:2139'
+export const woodsCabin: string = 'script:1625'
+export const woodsLeave: string = 'script:1628'
+export const chapterOneBlade: string = 'script:2125'
+export const chapterOneBasement: string = 'script:2139'
+const armedConversation = 'basement_1_knife:147'
 const firstMeeting: readonly MenuGroupSpec[] = [
   {
     kind: 'single',
     blade: 'armed',
     title: ['持刀走下楼梯', 'With the blade on the stairs'],
-    options: ['basement_1_knife:55'],
+    options: [{ id: 'basement_1_knife:55', bladeAfter: 'armed' }],
   },
   {
     kind: 'choose',
     blade: 'armed',
     title: ['公主质问时，选一种回应', 'When she confronts you, choose one'],
-    options: ['basement_1_knife:147', 'basement_1_knife:159'],
+    options: [armedConversation, 'basement_1_knife:159'],
   },
   {
     kind: 'choose',
     blade: 'armed',
+    after: armedConversation,
     title: ['若选择交谈，再决定是否放下刀', 'If you choose to talk, decide whether to drop the blade'],
-    options: ['basement_1_knife:172', 'basement_1_knife:187'],
+    options: [{ id: 'basement_1_knife:172', bladeAfter: 'unarmed' }, 'basement_1_knife:187'],
   },
   {
     kind: 'single',
     blade: 'unarmed',
     title: ['空手走下楼梯', 'Empty-handed on the stairs'],
-    options: ['basement_1_empty:64'],
+    options: [{ id: 'basement_1_empty:64', bladeAfter: 'unarmed' }],
   },
   {
     kind: 'choose',
@@ -122,7 +124,11 @@ export const openingRules: readonly MenuRule[] = [
   {
     picks: [chapterOneBasement, 'basement_1_empty:64'],
     groups: [
-      { kind: 'sequence', title: descendUnarmed, options: [chapterOneBasement, 'basement_1_empty:64'] },
+      {
+        kind: 'sequence',
+        title: descendUnarmed,
+        options: [bladeGroups(chapterOneBlade, chapterOneBasement)[1].options[0]!, 'basement_1_empty:64'],
+      },
     ],
   },
   ...[

@@ -5,10 +5,12 @@ import { createServer } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
-import { displayFile, imageList, localFolder, onlineFolder } from './media.mjs'
+import sharp from 'sharp'
+import { achievementIndexFile, displayFile, imageList, localFolder, onlineFolder } from './media.mjs'
 import { workerFile } from './pwa-assets.mjs'
 import { INK_FILE, choiceFile } from '../src/domain/sections.ts'
 import { START } from '../src/domain/catalog.ts'
+import { woodsCabin, woodsLeave } from '../src/domain/menu-opening.ts'
 
 const root = resolve(process.env.STP_WEB_ROOT ?? onlineFolder)
 const localRoot = resolve(process.env.STP_LOCAL_ROOT ?? localFolder)
@@ -19,6 +21,15 @@ const packageInfo = JSON.parse(await readFile('package.json', 'utf8'))
 const scope = new URL(site.homepage).pathname
 const workerPath = scope + workerFile
 const workerSource = await readFile(join(root, workerFile), 'utf8')
+const workerDataJson = workerSource.match(/\)\((\{[^\n]*\})\)\n$/)?.[1]
+assert.ok(workerDataJson)
+const workerData = JSON.parse(workerDataJson)
+const testAchievements = ['achievements/browser-cached.webp', 'achievements/browser-uncached.webp']
+const testAchievementBytes = await sharp({
+  create: { width: 2, height: 2, channels: 3, background: '#722' },
+})
+  .webp()
+  .toBuffer()
 const galleries = (await imageList()).filter((name) => /^(?:full|thumb)\//.test(name))
 const [viewed, retryImage] = galleries.filter((name) => name.startsWith('full/')).map(displayFile)
 const viewPath = 'images/' + viewed
@@ -62,7 +73,7 @@ if (!executablePath) throw Error('请将 GUIDE_BROWSER 设为 Edge 或 Chrome �
 let serverOffline = false
 let brokenPreview = false
 let serveUpdate = false
-const publishedBuild = workerSource.match(/"buildId":"([^"]+)"/)?.[1]
+const publishedBuild = workerData.buildId
 assert.ok(publishedBuild)
 const updateBuild = publishedBuild + '-test'
 const server = createServer(async (request, response) => {
@@ -77,16 +88,28 @@ const server = createServer(async (request, response) => {
     return
   }
   const name = path === scope ? 'index.html' : path.slice(scope.length)
+  if (path === workerPath) {
+    const data = {
+      ...workerData,
+      buildId: serveUpdate ? updateBuild : publishedBuild,
+      achievementFiles: [...workerData.achievementFiles, ...testAchievements],
+    }
+    response
+      .writeHead(200, { 'Content-Type': contentTypes['.js'] })
+      .end(workerSource.replace(workerDataJson, JSON.stringify(data)))
+    return
+  }
+  if (path.startsWith(scope) && testAchievements.includes(name)) {
+    response.writeHead(200, { 'Content-Type': contentTypes['.webp'] }).end(testAchievementBytes)
+    return
+  }
   const file = resolve(root, name)
   if (!path.startsWith(scope) || !file.startsWith(root + sep)) {
     response.writeHead(404).end()
     return
   }
   try {
-    const content =
-      path === workerPath && serveUpdate
-        ? workerSource.replace(JSON.stringify(publishedBuild), JSON.stringify(updateBuild))
-        : await readFile(file)
+    const content = await readFile(file)
     response.writeHead(200, { 'Content-Type': contentTypes[extname(file)] ?? 'application/octet-stream' })
     response.end(content)
   } catch {
@@ -99,6 +122,18 @@ await new Promise((resolve, reject) => {
   server.listen(ephemeralPort, address, resolve)
 })
 const entry = 'http://' + address + ':' + server.address().port + scope
+async function openForest(page) {
+  await page.locator('[data-page=guide]').click()
+  await page.locator('[data-guide-start] [data-guide-forest]').click()
+}
+async function verifyOpening(page) {
+  for (const option of [woodsCabin, woodsLeave]) {
+    const card = page.locator('[data-walk-option="' + option + '"]')
+    await card.waitFor()
+    assert.ok(await card.isEnabled())
+    assert.ok((await card.locator('.walk-option-text').innerText()).trim())
+  }
+}
 async function retrySections() {
   const browser = await chromium.launch({ executablePath, headless: true })
   try {
@@ -110,11 +145,11 @@ async function retrySections() {
     await tab.locator('[data-reading-mode=full]').click()
     await tab.locator('[data-reload-map]').click()
     await tab.locator('canvas.world').waitFor()
-    await tab.locator('[data-page=guide]').click()
+    await openForest(tab)
     await tab.locator('[data-reload-choices]').waitFor()
     assert.ok(await tab.locator('.walk-instruction').innerText())
     await tab.locator('[data-reload-choices]').click()
-    await tab.locator('.walk-choice-list').waitFor()
+    await verifyOpening(tab)
     console.log('✓ 地图与选项请求中断后可重试，路线步骤始终可读')
   } finally {
     await browser.close()
@@ -145,6 +180,17 @@ try {
       const inScope = new URL(name, document.baseURI)
       return !!(await caches.match(inScope))
     }, path)
+  const loadAchievement = (tab, name) =>
+    tab.evaluate(async (path) => {
+      const image = new Image()
+      image.src = new URL(path, document.baseURI).href
+      try {
+        await image.decode()
+        return true
+      } catch {
+        return false
+      }
+    }, name)
   await page.goto(entry)
   await page.locator('[data-welcome] [data-reading-mode=full]').click()
   await page.locator('canvas.world').waitFor()
@@ -180,6 +226,9 @@ try {
   await bypassPanel.locator('[data-offline-count]').waitFor()
   await bypass.close()
   assert.equal(await cacheContains(page, 'guide.excalidraw'), false)
+  assert.equal(await cacheContains(page, achievementIndexFile), true)
+  for (const name of [...workerData.achievementFiles, ...testAchievements])
+    assert.equal(await cacheContains(page, name), false)
   console.log('✓ 强制刷新时可读取离线状态，图稿仅缓存压缩数据')
 
   assert.equal(await cacheContains(page, viewPath), false)
@@ -221,6 +270,10 @@ try {
     galleries.length + ' / ' + galleries.length,
   )
   assert.equal(await cacheContains(page, retryPath), true)
+  for (const name of [...workerData.achievementFiles, ...testAchievements])
+    assert.equal(await cacheContains(page, name), false)
+  assert.equal(await loadAchievement(page, testAchievements[0]), true)
+  assert.equal(await cacheContains(page, testAchievements[0]), true)
   console.log('✓ 按需缓存、整集保存、失败后续下、缓存范围')
 
   serverOffline = true
@@ -229,9 +282,11 @@ try {
   await page.close()
   watch(reopened)
   await reopened.goto(entry + 'index.html?offline-test')
+  assert.equal(await loadAchievement(reopened, testAchievements[0]), true)
+  assert.equal(await loadAchievement(reopened, testAchievements[1]), false)
   await reopened.locator('canvas.world').waitFor()
-  await reopened.locator('[data-page=guide]').click()
-  await reopened.locator('.walk-choice-list').waitFor()
+  await openForest(reopened)
+  await verifyOpening(reopened)
   await reopened.locator('[data-page=map]').click()
   await reopened.locator('canvas.world').waitFor()
   const reopenedPanel = await openPanel(reopened)
@@ -271,12 +326,14 @@ try {
     galleries.length,
   )
   assert.equal(await cacheContains(reopened, retryPath), false)
+  assert.equal(await cacheContains(reopened, testAchievements[0]), true)
   assert.equal(await reopened.evaluate(() => window.deliverGalleryStatus()), galleries.length)
   assert.equal(await reopenedPanel.locator('[data-offline-count]').innerText(), '0 / ' + galleries.length)
   assert.equal(await reopenedPanel.locator('[data-offline-clear]').isDisabled(), true)
   assert.equal(await cacheContains(reopened, 'guide.js'), true)
   assert.equal(await reopened.evaluate((name) => caches.has(name), unrelatedCache), true)
   console.log('✓ 断网访问与取图、清除图集后保留攻略、延迟回复后的缓存计数')
+  console.log('✓ 成就索引随安装取用，图标按需独立缓存，断网仅使用已有图标')
 
   serverOffline = false
   await context.setOffline(false)

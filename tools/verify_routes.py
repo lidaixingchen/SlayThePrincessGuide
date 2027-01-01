@@ -8,6 +8,7 @@ from dataclasses import asdict, replace
 from itertools import combinations, groupby, product
 from pathlib import Path
 
+from choices_verify import verify_conditional_menus
 from extract_game import GameArchive
 from verify_forks import verify_forks
 from route_scripts import UNKNOWN, ScriptFlow, PathCheck, compare_grants
@@ -754,9 +755,120 @@ def check_blocked_grants(flow, cases):
             raise ValueError(f'{goal} 缺少对应分支的授予记录')
 
 
+def verify_conditional_paths(flow, table, routes, choices):
+    menus = table['menus']
+    option_menus = {ref: menu for menu, refs in menus.items() for ref in refs}
+    boundaries = {'start', 'restart_start', 'mirror_start'}
+
+    def witness(start, choices, goals, facts, status='matched', *, stop_at=()):
+        result = flow.follow(start, goals, facts=facts, required=[(ref,) for ref in choices],
+                             barriers=boundaries.union(stop_at))
+        if result.status != status or status == 'matched' and result.choices != tuple(choices):
+            raise ValueError(f'{start} 的条件走法 {choices} 在 {facts} 下应为 {status}，'
+                             f'脚本结果为 {result.status} {result.choices}')
+        return result
+
+    den = next(variant for variant in routes['den'] if variant['origin'] == 'beast')
+    den_menus = {row['step']: row['picks'] for row in choices['routes']
+                 if row['chapter'] == 'den' and row['origin'] == den['origin']}
+    woods, cabin, table_choices, stairs, encounter = [
+        den_menus[step['id']] for step in den['steps'] if step['scene'] == 'den'
+    ]
+    take_blade, approach, wipe = table_choices
+    fight, lure = encounter
+    arrival = [flow.grants[goal] for goal in ('den_1', 'den_2')]
+    for path, armed, stubborn, decision in product(woods, (False, True), (False, True), encounter):
+        facts = {'trait_stubborn': stubborn, 'trait_skeptic': not stubborn, 'blade_held': True}
+        target = 'den_16' if stubborn and armed and decision == fight else (
+            'ACH_BEAST_FLIGHT' if not stubborn and decision == lure else 'den_3'
+        )
+        actions = [path, *cabin, *([take_blade] if armed else []), approach, wipe, *stairs, decision]
+        witness('beast_2_start', actions, [*arrival, flow.grants[target]], facts)
+    print('已核对巢穴的林间入口、桌边持刀与空手、固执与怀疑的地下走法。')
+
+    night = table['gameNight']
+    happy_voice = {'trait_skeptic': False, 'trait_opportunist': True, 'trait_paranoid': False}
+    after_torch = {'happy_torch_comment_immediate': True, 'happy_torches': 3,
+                   'happy_torch_shadow_known': True}
+    night_goals = [flow.grants[goal] for goal in night['goals']]
+    if night['origin'] not in {row['origin'] for row in routes[night['chapter']]}:
+        raise ValueError('棋局的来路与攻略目录不一致')
+    common_torch, shadow_torch = night['torches']
+    for meal, question in zip(menus[night['hospitality']], reversed(night['afterDinner']), strict=True):
+        for trigger in night['dinner']:
+            witness('happy_encounter', [trigger, meal, question], night_goals, happy_voice)
+            witness('happy_encounter', [trigger, meal, common_torch], night_goals, happy_voice)
+        witness('happy_encounter', [*night['shadowPreparation'], night['dinner'][-1], meal, shadow_torch],
+                night_goals, happy_voice)
+    for trigger in night['torches']:
+        witness(trigger, [trigger], night_goals, happy_voice, 'blocked')
+    for trigger, ate in product(night['torches'], (False, True)):
+        facts = {**happy_voice, **after_torch, 'happy_eaten': ate, 'happy_refused_food': not ate}
+        witness(night['parlor'], [trigger], night_goals, facts)
+        afterward = witness(night['parlor'], [trigger], [(flow.labels['happy_torches'],)],
+                            {**facts, 'happy_played': True})
+        if any(set(refs).intersection(afterward.grants) for refs in night_goals):
+            raise ValueError(f'{trigger} 在已经玩过棋局后重复授予结果')
+    for question, ate in zip(night['afterDinner'], (True, False), strict=True):
+        facts = {**happy_voice, 'happy_eaten': ate, 'happy_refused_food': not ate}
+        witness(night['parlor'], [question], night_goals, facts)
+        for flag in ('happy_post_eat_explore', 'happy_played'):
+            witness(question, [question], night_goals, {**facts, flag: True}, 'blocked')
+        skeptic = {**facts, 'trait_opportunist': False, 'trait_skeptic': True}
+        for goal in night_goals:
+            witness(question, [question], [goal], skeptic, 'blocked', stop_at=('happy_torches',))
+
+    empty = table['emptyReturn']
+    for site in empty['sites']:
+        if set(site['origins']) != {row['origin'] for row in routes[site['chapter']]}:
+            raise ValueError(f"{site['chapter']} 的离开菜单来路与攻略目录不一致")
+        if any(option_menus.get(ref) != site['menu'] for ref in site['leave']):
+            raise ValueError(f"{site['chapter']} 的离开菜单与选项不一致")
+        for ref in site['leave']:
+            choices = [*site.get('prepare', ()), ref]
+            goal = [(flow.labels[site['success']],)]
+            if site['success'] == 'turn_and_leave_join':
+                choices.extend(empty['secondChapter'])
+                goal.append((flow.labels['caught_start'],))
+            known_explore = 'wraith_woods_leave_explore' in table['conditions'][ref].split(' and ')
+            minimum = site.get('minimumVessels', 0)
+            facts = {'current_loop': 2, 'trait_cold': False, 'mound_can_attempt_flee': True,
+                     'loops_finished': minimum, 'wraith_woods_leave_explore': known_explore}
+            start = option_menus[choices[0]]
+            witness(start, choices, goal, facts)
+            witness(start, choices, goal, {**facts, 'loops_finished': empty['vesselLimit']}, 'blocked')
+            witness(start, choices, goal, {**facts, 'mound_can_attempt_flee': False}, 'blocked')
+            if minimum:
+                witness(start, choices, goal, {**facts, 'loops_finished': minimum - 1}, 'blocked')
+            if explore := site.get('explore'):
+                if option_menus[explore] != site['menu']:
+                    raise ValueError(f"{site['chapter']} 的探究与离开不在同一个菜单")
+                if known_explore:
+                    witness(start, [explore, *choices], goal, {**facts, 'wraith_woods_leave_explore': False})
+
+    first_grant = [flow.grants['ACH_VOID1']]
+    first_facts = {'loops_destroyed': 0, 'loops_finished': 0, 'trait_contrarian': False}
+    for ref in menus[empty['first']]:
+        witness('caught_start', [ref], first_grant, first_facts)
+    witness('caught_start', [], first_grant, {**first_facts, 'loops_finished': 1})
+    sixth_goals = [flow.grants['ztlq_9'], flow.grants['ACH_END_VOID']]
+    sixth_facts = {**first_facts, 'loops_destroyed': 5}
+    exist, end = menus[empty['sixth']]
+    repeated = witness('caught_start', [exist], [(exist,), (empty['sixth'],)], sixth_facts)
+    if any(set(refs).intersection(repeated.grants) for refs in sixth_goals):
+        raise ValueError(f'{exist} 回到菜单前提前授予第六次空手返回的结果')
+    witness('caught_start', [end], sixth_goals, sixth_facts)
+    witness('caught_start', [exist, end], sixth_goals, sixth_facts)
+    print(f"已核对棋局分流、{sum(len(site['leave']) for site in empty['sites'])} 处离开及空手返回菜单。")
+
+
 def verify(game):
     scripts = script_sources(game)
     flow = ScriptFlow(scripts)
+    conditional = data('conditional-menus')
+    choices = data('choices')
+    verify_conditional_menus(flow, scripts, choices, conditional)
+    verify_conditional_paths(flow, conditional, data('routes'), choices)
     mapping = read(ROOT / 'tools' / 'route-links.json')
     report = read(OUTPUT / '事件核对.json')
     events = data('map-events')

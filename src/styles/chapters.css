@@ -318,12 +318,11 @@
   :is(
     .game-quote p:not(.fine),
     .step-list button,
-    .walk-route button:not(.walk-locate),
+    .walk-route button,
     .reader-body p:not(.fine),
     .detail-copy p,
     .save-box,
     .save-box p,
-    .reading-columns .voice p,
     .note-row p,
     .planner-columns p:not(.fine),
     .walk-alternatives li,
@@ -360,7 +359,7 @@
 [data-theme='dark'] .page-title h1:after {
   background: var(--chapter-light);
 }
-[data-ornaments='ink'] .reading-columns .line-heading > h2 {
+[data-ornaments='ink'] .walk-guide-reading .line-heading > h2 {
   text-wrap: balance;
 }
 :root[data-type='plain'] :is(.wordmark, .chapter-hero h1, .page-title h1, .mobile-brand strong) {

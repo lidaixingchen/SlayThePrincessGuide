@@ -53,6 +53,7 @@ const spectreDeathOptions: readonly (string | MenuOption)[] = [
   {
     id: spectreAcceptDeath,
     optional: true,
+    bladeBefore: 'armed',
     when: ['还持刀并出现下一次选择时', 'If you still have the blade and another choice appears'],
   },
 ]
@@ -106,6 +107,7 @@ const dragonOpening: MenuGroupSpec = {
   ],
 }
 const dragonIdentityTitle: Pair = ['来人走到面前时', 'When the visitor reaches you']
+const repeatedIdentityQuestion: number = 5
 
 export const spectreRules: readonly MenuRule[] = [
   {
@@ -117,7 +119,11 @@ export const spectreRules: readonly MenuRule[] = [
           'dragon:192',
           'dragon:240',
           'dragon:608',
-          { id: 'dragon:360', when: ['连续选这句话五次', 'Choose this line five times in a row'] },
+          {
+            id: 'dragon:360',
+            repeat: repeatedIdentityQuestion,
+            when: ['连续选这句话五次', 'Choose this line five times in a row'],
+          },
         ],
       },
     ],

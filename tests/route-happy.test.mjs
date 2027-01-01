@@ -54,14 +54,37 @@ test('投机者的声音使用解救菜单的离开选项，先打开地下室�
   assert.match(free.saveBefore[0], /选择解救前存档.*解救后.*询问她想做什么.*另存/u)
 })
 
-test('游戏之夜和对应记忆从镜子前开始，拒绝款待后询问下一步即进入游戏', () => {
-  const picks = [181, 251, 387, 787, 854, 1225].map((line) => `happily_ever_after:${line}`)
+test('游戏之夜和对应记忆共用开场、款待与入局菜单，到达各自的确认时点', () => {
+  const happy = (line) => `happily_ever_after:${line}`
   for (const [kind, id] of [
     ['memory', 'happy_5'],
     ['achievement', 'ACH_HAPPY_GAMES'],
   ]) {
     const context = { key: 'happy', origin: 'damsel', track: { kind, id } }
-    expectMenu({ id: 'goal-' + id }, context, picks)
+    const choice = choiceFor({ id: 'goal-' + id }, context.key, context.origin)
+    assert.deepEqual(choice.pickIds, [181, 251, 387, 787, 854, 1225].map(happy))
+    const plan = walkMenu(choice, context)
+    assert.deepEqual(
+      plan.groups.map((group) => [group.kind, group.options.map((option) => option.id)]),
+      [
+        ['sequence', [181, 251, 387].map(happy)],
+        ['choose', [787, 793].map(happy)],
+        ['choose', [615, 664].map(happy)],
+        ['sequence', [1306, 1280, 736, 553, 793].map(happy)],
+        ['choose', [854, 880].map(happy)],
+        ['choose', [615, 664, 1038, 1225].map(happy)],
+        ['choose', ['verify:happy-opportunist', 'verify:happy-skeptic', 'event:ACH_HAPPY_GAMES']],
+        ...(kind === 'memory' ? [['single', ['event:happy_5']]] : []),
+      ],
+    )
+    const torch = plan.groups.flatMap(({ options }) => options).filter(({ id }) => id === happy(615))
+    assert.deepEqual(
+      torch.map(({ resumeOnly, hospitalityBefore }) => [!!resumeOnly, hospitalityBefore]),
+      [
+        [true, 'pending'],
+        [false, 'decided'],
+      ],
+    )
   }
 })
 

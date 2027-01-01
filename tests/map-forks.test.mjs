@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { auditForks } from '../tools/map-forks.mjs'
+import { auditForks, chapterTrails } from '../tools/map-forks.mjs'
 import {
   edges,
   mapLinksFrom,
@@ -18,6 +18,32 @@ import { forkChoices, comparisonLocations, branchTrail } from '../src/map/inspec
 import forks from '../src/data/map-forks.json' with { type: 'json' }
 
 const full = 4
+
+test('章内路径保留进章条件、汇合前的来路和循环分支', () => {
+  const trails = chapterTrails()
+  const expected = auditForks().rows.flatMap((row) =>
+    row.options.map((item) => JSON.stringify([row.point, item.point])),
+  )
+  const covered = trails.flatMap((trail) => trail.forks.map((pair) => JSON.stringify(pair)))
+  assert.deepEqual(new Set(covered), new Set(expected))
+  for (const trail of trails) {
+    assert.equal(trail.path.at(-1), trail.end)
+    if (trail.cycle) assert.ok([trail.start, ...trail.path.slice(0, -1)].includes(trail.end))
+    if (trail.stop) assert.ok(trails.some((next) => next.start === trail.end))
+  }
+  assert.ok(trails.some((trail) => trail.cycle))
+  assert.ok(trails.some((trail) => Object.keys(trail.initial).length))
+
+  // 针眼两种声音在同一处汇合，空手时只有各自对应的出口。
+  const skeptic = positionIndex('9tvMqTF0HKKYGVlE09Alj')
+  const hunted = positionIndex('fARJziNwDlMHydv6LXRNF')
+  for (const [voice, expected] of Object.entries({ skeptic, hunted })) {
+    const exits = trails
+      .filter((trail) => trail.initial.needleVoice === voice)
+      .flatMap((trail) => trail.path.filter((point) => point === skeptic || point === hunted))
+    assert.deepEqual(new Set(exits), new Set([expected]), voice)
+  }
+})
 
 test('直接点开每个有后续箭头的地点，都能根据实际入口查看下一步', () => {
   const missing = []

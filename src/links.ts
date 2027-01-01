@@ -1,6 +1,6 @@
 import { shallowRef, watch } from 'vue'
 import type { ShallowRef } from 'vue'
-import type { Destination, MapPositionDestination, SharedRoute } from './domain/sharing.ts'
+import type { Destination, MapPositionDestination, SharedRoute, StepLocation } from './domain/sharing.ts'
 import { mapPositionDestination, readShare, shareURL, sharedRoute, unlockTier } from './domain/sharing.ts'
 import {
   view,
@@ -16,6 +16,7 @@ import {
   ui,
 } from './state.ts'
 import type { Target } from './state.ts'
+import { followOpenedRoute, saveWalkView } from './walk.ts'
 
 export const pendingLink: ShallowRef<Destination | null> = shallowRef(null)
 interface SharedWalkStep {
@@ -37,12 +38,17 @@ export function currentMapDestination(): MapPositionDestination | null {
     }
   return mapPositionDestination(view.focus, view.mapReading.origin ?? view.origin, prefs.lang)
 }
-export function currentLink(item?: Target, stepId?: string, routeOnly: boolean = false): string {
+export function currentLink(
+  item?: Target,
+  stepId?: string,
+  routeOnly: boolean = false,
+  location?: StepLocation,
+): string {
   if (!item && stepId === undefined && !routeOnly && view.page === 'map') {
     const destination: Destination | null = currentMapDestination()
     return destination ? shareURL(destination, prefs.level) : ''
   }
-  return shareURL(currentRouteDestination(item, stepId), prefs.level)
+  return shareURL({ ...currentRouteDestination(item, stepId), ...location }, prefs.level)
 }
 
 export function currentRouteDestination(item?: Target, stepId?: string): Destination {
@@ -98,9 +104,16 @@ export function followProtected(): void {
     openModal('shared')
   } else follow(link, !!history.state?.share)
 }
-export function followRoute(): void {
+export function readRoute(): void {
   const link: Destination | null = pendingLink.value
   if (link && unlockTier(link) <= prefs.level) follow(link, !!history.state?.share)
+}
+export async function followRoute(): Promise<void> {
+  const link: Destination | null = pendingLink.value
+  if (!link || unlockTier(link) > prefs.level) return
+  saveWalkView()
+  readRoute()
+  if (link.page === 'guide' && !link.stepId) await followOpenedRoute('guide')
 }
 function receive(applyLanguage: boolean = true, restored?: string): void {
   const hash: string = restored ?? location.hash
@@ -150,6 +163,6 @@ export function installShareLinks(): void {
     pendingLink.value = null
     if (ui.modal === 'shared') closeOverlay()
     const hash: string | undefined = event.state?.share
-    if (hash) receive(true, hash)
+    if (hash && ui.modal !== 'preview') receive(true, hash)
   })
 }

@@ -5,6 +5,7 @@ public/game/
 public/guide.en.excalidraw
 public/guide-map.*.js
 public/guide-ink.js
+public/guide-options.js
 public/guide-choices-*.js
 artifacts/
 *.save

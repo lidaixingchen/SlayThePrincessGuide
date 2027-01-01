@@ -49,10 +49,10 @@ function scriptEntries(point) {
 }
 
 // 反向传播仍会影响后续分岔的条件。途中被覆盖的值无需带入下一轮遍历。
-function neededConditions() {
+function neededConditions(observed = Object.keys(scenarios.menuConditions)) {
   const needs = new Map([...graph.keys()].map((point) => [point, new Set()]))
   for (const point of forks) {
-    for (const name of Object.keys(scenarios.menuConditions)) needs.get(point).add(name)
+    for (const name of observed) needs.get(point).add(name)
   }
   let changed
   do {
@@ -139,6 +139,57 @@ function atPoint(point) {
     chapter: chapter(vertices[point].key).title[0],
     label: text(point),
   }
+}
+
+// 每次进章保留会影响本章选择的条件。章内只截断当前来路中重复的状态，汇合后仍分别走完全程。
+export function chapterTrails() {
+  const { states } = routeStates()
+  const needs = neededConditions([])
+  const stages = new Map()
+  for (const point of sources) {
+    const id = stablePosition(point)
+    const chapter = chapterEntry(id)
+    const labels = chapter ? [chapter] : links.stages[id]
+    if (labels) stages.set(point, labels)
+  }
+  const trails = []
+  function walk(trail, point, conditions, visited) {
+    const key = JSON.stringify([point, Object.entries(conditions).sort()])
+    const cycle = visited.has(key)
+    const stop = trail.path.length ? stages.get(point) : undefined
+    const exits = cycle || stop ? [] : routeExits(viewAt({ point, conditions }), 0, full)
+    if (!exits.length) {
+      trails.push({ ...trail, end: point, conditions, stop, cycle })
+      return
+    }
+    visited.add(key)
+    const fork = mapLinksFrom(point).length > 1
+    for (const exit of exits) {
+      const { option, via, destination, outcome } = exit
+      const unknown = exit.conditions.filter((item) => item.status === 'unknown').map((item) => item.name)
+      const next = {
+        ...trail,
+        path: [...trail.path, ...via, destination],
+        forks: fork ? [...trail.forks, [point, option]] : trail.forks,
+        unknown: [...trail.unknown, ...unknown],
+      }
+      walk(next, destination, outcome, visited)
+    }
+    visited.delete(key)
+  }
+  for (const [start, entry] of stages) {
+    const seen = new Set()
+    for (const { conditions } of states.get(start) ?? []) {
+      const initial = Object.fromEntries(
+        Object.entries(conditions).filter(([k]) => needs.get(start)?.has(k)),
+      )
+      const key = JSON.stringify(initial)
+      if (seen.has(key)) continue
+      seen.add(key)
+      walk({ start, entry, initial, path: [], forks: [], unknown: [] }, start, initial, new Set())
+    }
+  }
+  return trails
 }
 
 // 从这一次真正选中的分支出发，保留汇合前的选择，避免把另一条路的选项配到这里。
@@ -314,4 +365,10 @@ export async function writeForkReport(positionLinks) {
   await writeFile(join(folder, '全图排查.json'), JSON.stringify(report, null, 2) + '\n')
   console.log('全图分岔', JSON.stringify(report.stats))
   if (report.issues.length) throw new Error(JSON.stringify(report.issues))
+}
+
+if (import.meta.main) {
+  const { rows, issues } = auditForks()
+  if (issues.length) throw new Error(JSON.stringify(issues))
+  process.stdout.write(JSON.stringify({ rows, trails: chapterTrails() }))
 }

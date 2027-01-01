@@ -1,3 +1,4 @@
+import { chooseChapter } from './browser-actions.mjs'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { access, mkdir, readdir, readFile } from 'node:fs/promises'
@@ -5,6 +6,7 @@ import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import { memories, chapters } from '../src/domain/catalog.ts'
+import returnMenus from '../src/data/conditional-menus.json' with { type: 'json' }
 import { displayFile } from './media.mjs'
 import { workerFile } from './pwa-assets.mjs'
 
@@ -76,7 +78,10 @@ const by = (p, name) => p.getByRole('button', { name, exact: true })
 const button = (p, sel) => p.locator(sel).first().click()
 const tab = (p, name) => button(p, '[data-page="' + name + '"]')
 const check = async (p, sel) =>
-  assert.equal(await p.locator(sel).first().getAttribute('aria-checked'), 'true', sel)
+  p
+    .locator(sel + '[aria-checked=true]')
+    .first()
+    .waitFor()
 const title = async (p) => p.locator('.dialog-heading h2').textContent()
 const close = async (p) => {
   await p.keyboard.press('Escape')
@@ -103,7 +108,7 @@ async function gallery() {
   await shot(p, 'map')
   await tab(p, 'gallery')
   assert.equal(await p.locator('.memory-tile').count(), 18)
-  await button(p, '[data-chapter=thorn]')
+  await chooseChapter(p, 'thorn')
   await button(p, '[data-mark=thorn_15]')
   await check(p, '[data-mark=thorn_15]')
   await button(p, '[data-filter=available]')
@@ -121,7 +126,7 @@ async function gallery() {
   await p.keyboard.press('ArrowRight')
   assert.match(await title(p), /3-5/)
   await p.keyboard.press('ArrowLeft')
-  await button(p, '.dialog-actions .ink')
+  await button(p, '[data-track-map]')
   await p.locator('.inspector').waitFor()
   assert.match(await p.locator('.inspector-head').textContent(), /3-5/)
   await button(p, '.languages button:last-child')
@@ -136,7 +141,7 @@ async function gallery() {
   await button(p, '[data-filter=missing]')
   assert.equal(await p.locator('.memory-tile').count(), 18)
   await button(p, '[data-filter=displayAll]')
-  await p.locator('.catalog-filters select').selectOption('*')
+  await chooseChapter(p, '*')
   assert.equal(await p.locator('.memory-tile').count(), 439)
   await p.locator('.paper-search input').fill('梦魇 2-3')
   assert.equal(await p.locator('.memory-tile').count(), 1)
@@ -178,7 +183,7 @@ async function route() {
   await p.mouse.move(x + 95, y + 75, { steps: 8 })
   await p.mouse.up()
   const before = await p.locator('.mini-surface span').getAttribute('style')
-  await button(p, '[data-chapter=cage]')
+  await chooseChapter(p, 'cage')
   await p.locator('.inspector').waitFor()
   await by(p, '后退').click()
   await p.locator('.inspector').waitFor({ state: 'detached' })
@@ -196,11 +201,14 @@ async function route() {
   await p.keyboard.press('Enter')
   assert.match(await p.locator('.inspector-head').innerText(), /棘刺/)
   await tab(p, 'guide')
-  assert.ok((await p.locator('.walk-route li').count()) > 3)
-  await button(p, '[data-chapter=grey]')
+  await p.locator('[data-guide-start]').waitFor()
+  await chooseChapter(p, 'grey')
   await button(p, '.origin-row button:last-child')
+  await by(p, '怎么进入').click()
+  assert.ok((await p.locator('.walk-route li').count()) > 3)
   assert.match(await p.locator('.walk-route').innerText(), /囚徒/)
-  await button(p, '.walk-route li:last-child .walk-locate')
+  await button(p, '.walk-route li:last-child .walk-stage')
+  await button(p, '.walk-locate')
   await p.locator('.inspector').waitFor()
   await by(p, '暗色模式').click()
   assert.equal(await p.locator('html').getAttribute('data-theme'), 'dark')
@@ -225,14 +233,14 @@ async function historyNavigation() {
   await tab(p, 'guide')
   await tab(p, 'gallery')
   await by(p, '后退').click()
-  await p.locator('.walk-route').waitFor()
+  await p.locator('[data-guide-start]').waitFor()
   await p.goBack()
   await p.locator('canvas.world').waitFor()
   await by(p, '前进').click()
-  await p.locator('.walk-route').waitFor()
+  await p.locator('[data-guide-start]').waitFor()
   await p.goForward()
   await p.locator('.gallery-grid').waitFor()
-  await p.locator('.catalog-filters select').selectOption('*')
+  await chooseChapter(p, '*')
   const area = p.locator('.paper-scroll')
   await area.evaluate((el) => {
     el.scrollTop = 2000
@@ -244,7 +252,7 @@ async function historyNavigation() {
   await afterDraw(p)
   assert.equal(await area.evaluate((el) => el.scrollTop), scroll)
   await tab(p, 'map')
-  await button(p, '[data-chapter=thorn]')
+  await chooseChapter(p, 'thorn')
   await p.locator('.inspector').waitFor()
   const pos = await p.locator('.world').boundingBox()
   await p.mouse.move(pos.x + 130, pos.y + 200)
@@ -296,9 +304,11 @@ async function resources() {
     for (const section of ['map', 'guide']) {
       await tab(p, section)
       for (const [key] of chapters) {
-        await button(p, '[data-chapter="' + key + '"]')
+        await chooseChapter(p, key)
         if (section === 'guide') {
           await p.locator('.hero-drawing').evaluate((i) => i.decode())
+          if (await p.locator('[data-choose-origin]').count())
+            await p.locator('.origin-row button').first().click()
           assert.ok((await p.locator('.walk-route li').count()) > 0)
         } else if (key !== 'zch1') {
           await p.locator('.inspector-head').waitFor()
@@ -324,7 +334,26 @@ async function story() {
   const lookup = async (query) => {
     await p.keyboard.press('Control+k')
     await p.locator('.search-field input').fill(query)
-    await p.keyboard.press('Enter')
+    if (query.startsWith('ACH_')) {
+      await p.locator('[data-search-kind=achievement]').first().click()
+      return
+    }
+    const matches = p.locator('.sidebar .match').filter({
+      has: p
+        .locator('.match-name')
+        .filter({ hasText: new RegExp([...query].map(RegExp.escape).join('\\s*')) }),
+    })
+    const first = matches.first()
+    if ((await first.getAttribute('aria-expanded')) === 'false') await first.click()
+    await p
+      .locator('.sidebar [data-search-kind=node]')
+      .filter({
+        has: p
+          .locator('.match-name')
+          .filter({ hasText: new RegExp([...query].map(RegExp.escape).join('\\s*')) }),
+      })
+      .first()
+      .click()
   }
   for (const query of ['选择', '拿刀？', '送她上路']) {
     await lookup(query)
@@ -342,12 +371,12 @@ async function story() {
   await comparison.locator('summary').click()
   await comparison.locator('button').click()
   assert.equal(await p.locator('.inspector-head p').innerText(), previous)
-  await button(p, '[data-chapter=thorn]')
+  await chooseChapter(p, 'thorn')
   await button(p, '[data-linked-memory]')
   await p.locator('.art-display').waitFor()
   await close(p)
   await lookup('ACH_FURY_FREE')
-  await button(p, '.dialog-actions button.action')
+  await button(p, '[data-follow-guide]')
   assert.match(await p.locator('.walk-route').innerText(), /拒绝与对手交战/)
   await by(p, '剧透范围').click()
   await by(p, '仅第一章').click()
@@ -385,7 +414,7 @@ async function plan() {
   await p.locator('[data-run-status=started]').waitFor()
   await p.locator('[data-pick=origin]').selectOption('damsel')
   await p.locator('[data-pick=chapter]').selectOption('happy')
-  assert.equal(await p.locator('[data-return]').isDisabled(), true)
+  assert.equal(await p.locator('[data-follow-return=happy], [data-return]').count(), 0)
   const deliver = async (origin, key, id) => {
     await p.locator('[data-pick=origin]').selectOption(origin)
     await p.locator('[data-pick=chapter]').selectOption(key)
@@ -410,12 +439,27 @@ async function plan() {
   await shot(p, 'run')
   await by(p, '新周目').click()
   await by(p, '确认另起周目').click()
-  for (const entry of ['prisoner', 'adversary', 'beast', 'tower', 'damsel', 'witch']) {
-    await p.locator('[data-pick=origin]').selectOption(entry)
-    await button(p, '[data-return]')
+  const routes = ['prisoner', 'adversary', 'beast', 'tower', 'damsel', 'witch']
+  for (const [index, chapter] of routes.entries()) {
+    await p.locator('[data-pick=origin]').selectOption(chapter)
+    await button(p, `[data-follow-return="${chapter}"]`)
+    const site = returnMenus.emptyReturn.sites.find((site) => site.chapter === chapter)
+    const actions = [...site.leave, ...returnMenus.emptyReturn.secondChapter]
+    if (index === 0) actions.push(returnMenus.menus[returnMenus.emptyReturn.first][0])
+    for (const action of actions) await button(p, `[data-return-option="${action}"]`)
+    await p.locator('[data-return]').evaluate((control) => {
+      control.click()
+      control.click()
+    })
+    const expected = `${index + 1} / ${routes.length}`
+    await p.waitForFunction(
+      (value) => document.querySelector('[data-empty-count]')?.textContent === value,
+      expected,
+    )
   }
   await p.locator('[data-ending=oblivion]').waitFor()
-  await by(p, '撤销').click()
+  await p.locator('[data-return-guide]').getByRole('button', { name: '撤销', exact: true }).click()
+  await p.locator('[data-ending=oblivion]').waitFor({ state: 'detached' })
   assert.equal(await p.locator('[data-ending=oblivion]').count(), 0)
   await p.close()
   console.log('✓ 七周目覆盖、共享章节互锁、红字、空手与残酷回应')
@@ -423,7 +467,9 @@ async function plan() {
 async function imports() {
   const p = await open()
   await tab(p, 'guide')
-  await p.locator('[data-walk-finish]').click()
+  await button(p, '[data-guide-forest]')
+  await p.locator('[data-walk-option="script:1625"]').click()
+  await p.locator('[data-step=zch1-cabin-blade]').waitFor()
   await tab(p, 'gallery')
   await button(p, '[data-mark=zch1_1]')
   await button(p, '.progress-launch')
@@ -433,9 +479,13 @@ async function imports() {
   const download = await promise
   const bytes = await readFile(await download.path())
   assert.deepEqual(JSON.parse(bytes).progress.images, ['zch1_1'])
-  assert.deepEqual(Object.values(JSON.parse(bytes).steps), [
-    { stepId: 'zch1-cabin-blade', complete: ['zch1-forest-path'] },
-  ])
+  const notes = Object.values(JSON.parse(bytes).steps)
+  assert.equal(notes.length, 1)
+  assert.equal(notes[0].cursor, 'zch1-cabin-blade')
+  assert.deepEqual(
+    notes[0].history.map(({ stepId, option }) => [stepId, option]),
+    [['zch1-forest-path', 'script:1625']],
+  )
   await close(p)
   await tab(p, 'guide')
   await p.locator('[data-walk-undo]').click()
@@ -444,13 +494,17 @@ async function imports() {
   await button(p, '.progress-launch')
   const input = p.locator('input[type=file]')
   await input.setInputFiles({ name: 'wrong.json', mimeType: 'application/json', buffer: Buffer.from('{}') })
-  await p.locator('[role=alert]').waitFor()
+  await p.locator('[data-progress-message]').waitFor()
+  assert.equal(await p.locator('[data-import-preview]').count(), 0)
   await input.setInputFiles({ name: 'test.json', mimeType: 'application/json', buffer: bytes })
   await p.locator('[data-import-preview]').waitFor()
   assert.match(await p.locator('[data-import-steps]').innerText(), /已记录的路线 · 1/)
+  await p.locator('[data-import-walk]').check()
   await button(p, '[data-import-go]')
+  await p.locator('[data-import-preview]').waitFor({ state: 'hidden' })
   assert.match(await p.locator('.score-sheet strong').first().innerText(), /^1 /)
   await button(p, '[data-undo]')
+  await p.locator('[data-undo]').waitFor({ state: 'hidden' })
   assert.match(await p.locator('.score-sheet strong').first().innerText(), /^0 /)
   await close(p)
   await tab(p, 'guide')
@@ -464,7 +518,10 @@ async function imports() {
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(synthetic)),
   })
-  await button(p, '[data-import-run]')
+  await p.locator('[data-import-select-run]').check()
+  await p.locator('[data-import-walk]').check()
+  await button(p, '[data-import-go]')
+  await p.locator('[data-import-preview]').waitFor({ state: 'hidden' })
   await close(p)
   await tab(p, 'guide')
   assert.equal(await p.locator('.walk-stage-done').count(), 1)
@@ -522,7 +579,7 @@ async function sharing() {
   await p.locator('html[lang="zh-CN"]').waitFor()
   await mockCopy(p)
   await tab(p, 'guide')
-  await button(p, '[data-chapter=grey]')
+  await chooseChapter(p, 'grey')
   await button(p, '.origin-row button:last-child')
   const route = await getCopy(p)
   assert.match(route.hash, /via=prisoner/)
@@ -533,7 +590,7 @@ async function sharing() {
   await second.locator('.walk-route').waitFor()
   assert.match(await second.locator('.walk-route').innerText(), /囚徒/)
   await tab(p, 'gallery')
-  await button(p, '[data-chapter=thorn]')
+  await chooseChapter(p, 'thorn')
   await button(p, '.languages button:last-child')
   await button(p, '[data-memory=thorn_15]')
   const memory = await getCopy(p, 'dialog')
@@ -640,8 +697,10 @@ async function references() {
     await close(p)
   }
   await tab(p, 'guide')
+  await button(p, '[data-guide-forest]')
   await section('.book-line .text-button', 0)
-  await section('.guide-reference', 2)
+  await button(p, '.walk-chapter-notes summary')
+  await section('.walk-note-links button:last-child', 2)
   await tab(p, 'plan')
   await section('.page-title .small-link', 1)
   await section('.progress-setup .line-heading .small-link', 0)
@@ -686,7 +745,7 @@ async function devices() {
     if (w < 800) {
       await tab(p, 'map')
       await button(p, '.mobile-brand .tool')
-      await button(p, '[data-chapter=witch]')
+      await chooseChapter(p, 'witch')
       await p.locator('.inspector').waitFor()
       await checkSize(p)
     }

@@ -1,30 +1,67 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import type { ComputedRef } from 'vue'
-import { atTier, roots, START, variants, ordered } from '../domain/catalog.ts'
+import { computed, ref, watch } from 'vue'
+import type { ComputedRef, Ref } from 'vue'
+import { atTier, memories, roots, START, variants, ordered } from '../domain/catalog.ts'
 import type { Chapter, Checklist, Variant } from '../domain/catalog.ts'
+import { solutionInScope } from '../domain/navigation.ts'
 import type { WalkContext } from '../domain/walk-progress.ts'
-import { bi, goalLabel, hasProgress, mark, prefs, preview, showGroup } from '../state.ts'
+import { bi, goalLabel, hasProgress, mark, prefs, preview, showGroup, targetVisible } from '../state.ts'
 import type { Target } from '../state.ts'
+import { storageStatus, walkNotes } from '../progress-store.ts'
+import { walkContextKey } from '../domain/walk-progress.ts'
+import type { WalkActionRecord } from '../domain/walk-actions.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
+import AchievementIcon from './AchievementIcon.vue'
+import { creditsParent } from '../checklist.ts'
+import AlbumChecklist from './AlbumChecklist.vue'
 import Glyph from './Glyph.vue'
 
 const props: Readonly<{ context: WalkContext; compact: boolean }> = defineProps<{
   context: WalkContext
   compact: boolean
 }>()
-const target: ComputedRef<Target | null> = computed((): Target | null => props.context.track)
+const emit: (event: 'follow', target: Target) => void = defineEmits<{ follow: [target: Target] }>()
+const target: ComputedRef<Target | null> = computed((): Target | null => {
+  const item: Target | null = props.context.track
+  return item &&
+    targetVisible(item) &&
+    solutionInScope(item.id, prefs.level, props.context.origin, item.action)
+    ? item
+    : null
+})
 const collection: ComputedRef<Checklist | null> = computed((): Checklist | null => {
-  if (target.value?.kind === 'memory') return 'images'
+  if (target.value?.kind === 'memory') {
+    const id: string = target.value.id
+    if (
+      memories.get(id)?.replay &&
+      !walkNotes.value[walkContextKey(props.context)]?.history.some(
+        (entry: WalkActionRecord): boolean => entry.stepId === 'goal-' + id && entry.option === 'continue',
+      )
+    )
+      return null
+    return 'images'
+  }
   if (target.value?.kind === 'achievement') return 'badges'
   return null
 })
 const obtained: ComputedRef<boolean> = computed(
   (): boolean => !!collection.value && !!target.value && hasProgress(collection.value, target.value.id),
 )
+const skipped: Ref<boolean> = ref(false)
+watch(target, (): void => {
+  skipped.value = false
+})
 function record(): void {
   if (collection.value && target.value && !obtained.value) mark(collection.value, target.value.id)
 }
+const memoryAfterGame: Target = { kind: 'memory', id: 'happy_5', origin: 'damsel' }
+const next: ComputedRef<Target | null> = computed((): Target | null =>
+  target.value?.id === 'ACH_HAPPY_GAMES' &&
+  targetVisible(memoryAfterGame) &&
+  solutionInScope(memoryAfterGame.id, prefs.level, memoryAfterGame.origin)
+    ? memoryAfterGame
+    : null,
+)
 const destinations: ComputedRef<Chapter[]> = computed((): Chapter[] => {
   const key: string = props.context.key
   const paths: Chapter[] =
@@ -40,14 +77,41 @@ const destinations: ComputedRef<Chapter[]> = computed((): Chapter[] => {
   <section class="walk-finished">
     <h4 role="status"><Glyph name="check" :size="17" />{{ bi(labels.complete) }}</h4>
     <template v-if="target && collection">
-      <p>{{ goalLabel(target) }}</p>
+      <div class="walk-finished-target">
+        <AchievementIcon v-if="target.kind === 'achievement'" :id="target.id" size="small" />
+        <Glyph v-else name="gallery" :size="18" />
+        <div>
+          <small>{{ bi(labels.checkNow) }}</small>
+          <p>{{ goalLabel(target) }}</p>
+        </div>
+      </div>
       <p v-if="obtained" role="status">{{ bi(labels.collected) }}</p>
       <div v-else class="walk-task-actions">
-        <button type="button" class="walk-primary" @click="record">{{ bi(labels.record) }}</button>
-        <button v-if="!compact" type="button" @click="preview(target)">{{ bi(labels.reviewGoal) }}</button>
+        <button
+          v-if="!skipped"
+          type="button"
+          class="walk-primary"
+          :disabled="storageStatus !== 'ready'"
+          @click="record"
+        >
+          {{ bi(labels.record) }}
+        </button>
+        <button v-if="!skipped" type="button" @click="skipped = true">{{ bi(labels.laterCheck) }}</button>
+        <button v-else type="button" @click="skipped = false">{{ bi(labels.checkNow) }}</button>
+      </div>
+      <small v-if="!obtained && !compact">
+        <button type="button" class="walk-finish-requirements" @click="preview(target)">
+          {{ bi(labels.reviewGoal) }}
+        </button>
+      </small>
+      <AlbumChecklist v-if="creditsParent && !compact" credits />
+      <div v-if="next && !compact" class="walk-task-actions walk-next-goal">
+        <button type="button" @click="emit('follow', next)" :data-walk-next="next.id">
+          {{ bi(labels.relatedMemory) }} · {{ goalLabel(next) }} <Glyph name="right" :size="16" />
+        </button>
       </div>
     </template>
-    <details v-else-if="!compact && destinations.length">
+    <details v-else-if="!context.track && !compact && destinations.length">
       <summary>{{ bi(labels.branch) }}</summary>
       <div class="walk-branches">
         <button

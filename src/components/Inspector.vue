@@ -8,7 +8,8 @@ import { eventPoint, eventTarget } from '../domain/map-events.ts'
 import type { EventEntry, MapEvent } from '../domain/map-events.ts'
 import { mapNote } from '../domain/map-notes.ts'
 import type { MapNote } from '../domain/map-notes.ts'
-import { mapLinksFrom, visible } from '../domain/navigation.ts'
+import { mapLinksFrom, solutionInScope, visible } from '../domain/navigation.ts'
+import type { WalkAction } from '../domain/walk-actions.ts'
 import type { MapExit, MapStepLocation } from '../domain/navigation.ts'
 import { entryOptions, runStatus } from '../domain/planner.ts'
 import type { EntryAvailability } from '../domain/planner.ts'
@@ -23,6 +24,7 @@ import { entryHint, entryLabel } from '../game-progress.ts'
 import { readText as read } from '../i18n/reading.ts'
 import { walkLabels as walk } from '../i18n/walk.ts'
 import { logo } from '../media.ts'
+import { followingSession } from '../walk.ts'
 import { readablePoint } from '../map/access.ts'
 import { exitItems, here } from '../map/collection.ts'
 import {
@@ -45,6 +47,12 @@ import {
   enterBranch,
   exits,
   finishOnMap,
+  exitAction,
+  mapTurn,
+  mapSaving,
+  mapTurnFailed,
+  mapSaveFailed,
+  retryMapTurn,
   focusKey,
   focusOrigin,
   following,
@@ -100,6 +108,7 @@ const emit: (event: 'highlight', option: number | undefined) => void = defineEmi
   highlight: [option: number | undefined]
 }>()
 const revealed: Ref<boolean> = ref(false)
+const collapsedReplay: Ref<string> = ref('')
 const pointed: Ref<number | undefined> = ref()
 const focused: Ref<number | undefined> = ref()
 function focusChoice(option: number | undefined): void {
@@ -118,13 +127,15 @@ watch(
     (): Tier => prefs.level,
     (): number => view.focus,
     (): string => view.origin,
-    (): string | undefined => focusedAction.value?.action.id,
   ],
   (): void => {
     revealed.value = false
     clearHighlight()
   },
 )
+watch([(): ReadingMode => reading.mode, (): Tier => prefs.level, (): number => view.focus], (): void => {
+  collapsedReplay.value = ''
+})
 const showRoute: ComputedRef<boolean> = computed((): boolean => reading.mode === 'full' || revealed.value)
 const location: ComputedRef<Chapter> = computed((): Chapter => chapter(focusKey.value))
 const note: ComputedRef<MapNote | undefined> = computed((): MapNote | undefined => mapNote(view.focus))
@@ -150,10 +161,18 @@ const replayStage: ComputedRef<ReplayStage | undefined> = computed((): ReplaySta
   const scene: FocusedAction | undefined = focusedAction.value
   if (!scene || scene.finale === undefined || !readablePoint(scene.finale) || !readablePoint(scene.point))
     return
+  if (!solutionInScope(scene.target.id, prefs.level, scene.target.origin, scene.action.id)) return
   return view.focus === scene.finale
     ? { name: 'finale', point: scene.point }
     : { name: 'delivery', point: scene.finale }
 })
+const actionExpanded: ComputedRef<boolean> = computed(
+  (): boolean =>
+    !!focusedAction.value &&
+    showRoute.value &&
+    (focusedAction.value.action.mode !== 'replay' ||
+      (!!replayStage.value && focusedAction.value.target.id !== collapsedReplay.value)),
+)
 const comparisons: ComputedRef<ComparisonLocation[]> = computed((): ComparisonLocation[] =>
   showRoute.value ? comparisonLocations(view.focus, prefs.level, readablePoint) : [],
 )
@@ -185,9 +204,36 @@ function focusAfterNavigation(selector: string): void {
     target?.scrollIntoView({ block: 'nearest' })
   })
 }
-function openChoice(exit: MapExit, keyboard: boolean): void {
+function expandReplay(): void {
+  collapsedReplay.value = ''
+  focusAfterNavigation('.map-scene-heading h3')
+}
+function collapseReplay(): void {
+  const target: Target | undefined = actionTarget.value
+  if (!target) return
+  collapsedReplay.value = target.id
+  focusAfterNavigation(`[data-replay-requirements="${target.id}"]`)
+}
+async function goToReplayStage(): Promise<void> {
+  const stage: ReplayStage | undefined = replayStage.value
+  const scene: FocusedAction | undefined = focusedAction.value
+  if (!stage || !scene) return
+  inspect(stage.point, { scene: scene.target, origin: scene.target.origin })
+  await nextTick()
+  if (view.focus === stage.point) {
+    revealed.value = true
+    expandReplay()
+  }
+}
+function followedAction(exit: MapExit): WalkAction | undefined {
+  if (trackedClue.value || arrowChoice.value || !stepActions.value || !currentStep.value?.following) return
+  return exitAction(exit)
+}
+async function openChoice(exit: MapExit, keyboard: boolean): Promise<void> {
   clearHighlight()
-  enterBranch(exit)
+  const action: WalkAction | undefined = followedAction(exit)
+  if (action) await finishOnMap(action)
+  else enterBranch(exit)
   if (keyboard) focusAfterNavigation('.inspector-head h2')
 }
 function backToFork(read: ExitReading): void {
@@ -263,12 +309,15 @@ function openGuide(): void {
 }
 function continueHere(): void {
   selectStep()
-  continueFromMap()
+  void continueFromMap()
 }
-function finishHere(): void {
-  selectStep()
-  finishOnMap()
-}
+const additionalActions: ComputedRef<WalkAction[]> = computed((): WalkAction[] => {
+  if (!stepActions.value || !currentStep.value?.following || currentStep.value.complete) return []
+  const mapped: Set<WalkAction | undefined> = new Set(
+    fork.value.choices.map(({ exit }): WalkAction | undefined => followedAction(exit)),
+  )
+  return mapTurn.value?.actions.filter((action: WalkAction): boolean => !mapped.has(action)) ?? []
+})
 
 const siteItems: ComputedRef<EventEntry[]> = computed((): EventEntry[] => {
   const read: ExitReading | undefined = previousChoice.value
@@ -287,8 +336,19 @@ const groupedItems: ComputedRef<ReturnType<typeof groupMapItems>> = computed(
 const clues: ComputedRef<EventEntry[]> = computed((): EventEntry[] =>
   groupedItems.value.related.filter((entry: EventEntry): boolean => entry.relation === 'clue'),
 )
-const rewards: ComputedRef<EventEntry[]> = computed((): EventEntry[] =>
-  groupedItems.value.related.filter((entry: EventEntry): boolean => entry.relation !== 'clue'),
+const deliveryRewards: ComputedRef<EventEntry[]> = computed((): EventEntry[] =>
+  [groupedItems.value.current, ...groupedItems.value.related].filter(
+    (entry: EventEntry | undefined): entry is EventEntry =>
+      !!entry && entry.relation !== 'clue' && entry.event.kind !== 'replay',
+  ),
+)
+const finaleRewards: ComputedRef<EventEntry[]> = computed((): EventEntry[] =>
+  [groupedItems.value.current, ...groupedItems.value.related].filter(
+    (entry: EventEntry | undefined): entry is EventEntry =>
+      !!entry &&
+      entry.event.kind === 'replay' &&
+      solutionInScope(entry.item.id, prefs.level, focusOrigin.value, entry.event.action?.id),
+  ),
 )
 const sharedConditions: ComputedRef<readonly Pair[]> = computed((): readonly Pair[] => {
   const [first, ...rest]: EventEntry[] = siteItems.value
@@ -425,16 +485,24 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
     </div>
 
     <section
-      v-if="focusedAction && actionTarget && showRoute && !noteOnly"
+      v-if="focusedAction && actionTarget && actionExpanded && !noteOnly"
       class="map-inspector-block map-scene"
       :data-replay-item="replayStage ? actionTarget.id : undefined"
     >
-      <h3>
-        <template v-if="replayStage">{{ bi(replayText[replayStage.name]) }} · </template>
-        <button type="button" class="small-link" @click="preview(actionTarget)">
-          {{ goalLabel(actionTarget) }} <Glyph name="right" :size="15" />
-        </button>
-      </h3>
+      <div class="map-scene-heading">
+        <h3 tabindex="-1">
+          <template v-if="replayStage">{{ bi(replayText[replayStage.name]) }} · </template>
+          <button type="button" class="small-link" @click="preview(actionTarget)">
+            {{ goalLabel(actionTarget) }} <Glyph name="right" :size="15" />
+          </button>
+        </h3>
+        <ToolButton
+          v-if="replayStage?.name === 'delivery'"
+          icon="close"
+          :label="bi(replayText.close)"
+          @click="collapseReplay"
+        />
+      </div>
       <MapActionPicker
         :id="focusedAction.target.id"
         :origin="focusedAction.target.origin"
@@ -454,9 +522,7 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
           type="button"
           class="small-link"
           :data-replay-stage="replayStage.name"
-          @click="
-            inspect(replayStage.point, { scene: focusedAction.target, origin: focusedAction.target.origin })
-          "
+          @click="goToReplayStage"
         >
           <Glyph name="locate" :size="15" />
           {{ bi(replayStage.name === 'delivery' ? replayText.locate : replayText.back) }}
@@ -533,6 +599,7 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
             :key="choice.exit.option"
             :class="{ 'is-highlighted': highlightedChoice === choice.exit.option }"
             :choice="choice"
+            :action="followedAction(choice.exit)"
             :origin="focusOrigin"
             :items="arrowChoice ? [] : visibleExitItems(choice.exit)"
             :at-route="!trackedClue && (arrowChoice ? arrowChoice.route === routePlan : atRoute)"
@@ -551,7 +618,10 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
         </details>
       </section>
 
-      <section v-if="showRoute && siteItems.length" class="map-inspector-block">
+      <section
+        v-if="showRoute && (deliveryRewards.length || finaleRewards.length || clues.length)"
+        class="map-inspector-block"
+      >
         <h3>
           {{ bi(arrowChoice ? labels.exitItems : labels.here) }}
           <small v-if="verifiedCount">{{ verifiedCount }}</small>
@@ -567,26 +637,37 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
         <ul v-if="sharedConditions.length" class="map-conditions">
           <li v-for="condition in sharedConditions" :key="condition[0]">{{ bi(condition) }}</li>
         </ul>
-        <ul v-if="groupedItems.current || rewards.length" class="map-items">
+        <h4 v-if="finaleRewards.length && deliveryRewards.length">{{ bi(replayText.checkNow) }}</h4>
+        <ul
+          v-if="deliveryRewards.length"
+          class="map-items"
+          :data-replay-group="finaleRewards.length ? 'delivery' : undefined"
+        >
           <MapItemRow
-            v-if="groupedItems.current"
-            :entry="groupedItems.current"
-            :origin="focusOrigin"
-            current
-            :show-conditions="!sharedConditions.length"
-          />
-          <MapItemRow
-            v-for="item in rewards"
+            v-for="item in deliveryRewards"
             :key="item.item.id"
             :entry="item"
             :origin="focusOrigin"
+            :current="item === groupedItems.current"
             :show-conditions="!sharedConditions.length"
+          />
+        </ul>
+        <h4 v-if="finaleRewards.length">{{ bi(replayText.unlockAtFinale) }}</h4>
+        <ul v-if="finaleRewards.length" class="map-items" data-replay-group="finale">
+          <MapItemRow
+            v-for="item in finaleRewards"
+            :key="item.item.id"
+            :entry="item"
+            :origin="focusOrigin"
+            :current="item === groupedItems.current"
+            :expanded="actionExpanded && actionTarget?.id === item.item.id"
+            @expand="expandReplay"
           />
         </ul>
         <details
           v-if="clues.length"
           class="map-disclosure"
-          :open="!rewards.length && !groupedItems.current"
+          :open="!deliveryRewards.length && !finaleRewards.length"
         >
           <summary>{{ bi(labels.clues) }}</summary>
           <ul class="map-items">
@@ -610,45 +691,78 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
               @click="readStep(row)"
             >
               {{ stepLabel(row) }}
-              <small v-if="row === currentStep">{{ bi(labels.viewing) }}</small>
-              <small v-if="row.following">{{ bi(walk.follow) }}</small>
               <small v-if="row.complete">{{ bi(walk.completed) }}</small>
+              <small v-else-if="row.following">{{ bi(walk.follow) }}</small>
+              <small v-else-if="row === currentStep">{{ bi(labels.viewing) }}</small>
             </button>
           </li>
         </ul>
         <div v-if="currentStep" class="map-step-actions">
           <button
-            v-if="stepActions && !currentStep.following"
+            v-if="stepActions && (!currentStep.following || view.mapReading.browsing)"
             type="button"
             class="action ink"
+            :disabled="mapSaving"
             data-map-continue
             @click="continueHere"
           >
             {{ bi(walk.startHere) }}
           </button>
           <button
-            v-else-if="stepActions && !currentStep.complete"
+            v-if="mapTurn?.needsDelivery"
+            type="button"
+            class="small-link"
+            data-await-delivery
+            @click="openGameProgress"
+          >
+            {{ bi(replayText.checkDelivery) }}
+          </button>
+          <p v-if="additionalActions[0]?.item.voiceUnknown" class="map-walk-prompt">
+            {{ bi(walk.confirmGameVoice) }}
+          </p>
+          <button
+            v-for="action in additionalActions"
+            :key="action.menu + ':' + action.option"
+            :data-walk-action="action.option"
             type="button"
             class="action ink"
+            :disabled="mapSaving"
             data-map-finish
-            @click="finishHere"
+            @click="finishOnMap(action)"
           >
-            {{ bi(currentStep.index === steps.length - 1 ? walk.finish : walk.confirm) }}
+            <span
+              ><small v-if="action.item.when" class="map-action-when">{{ bi(action.item.when) }}</small
+              >{{ bi(action.item.label) }}</span
+            >
           </button>
           <button type="button" class="small-link" data-map-open-guide @click="openGuide">
             <Glyph name="guide" :size="17" /> {{ bi(labels.previewGuide) }}
           </button>
         </div>
         <button
-          v-else-if="!localSteps.length && view.track && !trackedClue && followingPoint !== undefined"
+          v-else-if="
+            !followingSession &&
+            !localSteps.length &&
+            view.track &&
+            !trackedClue &&
+            followingPoint !== undefined
+          "
           class="small-link"
           type="button"
           @click="resumeRoute"
         >
           <Glyph name="back" :size="15" /> {{ bi(labels.returnToRoute) }}
         </button>
+        <p v-if="mapTurnFailed" role="alert">
+          {{ bi(read.choicesError) }}
+          <button type="button" class="small-link" data-retry-map-turn @click="retryMapTurn">
+            {{ bi(read.retry) }}
+          </button>
+        </p>
+        <p v-if="mapSaveFailed" role="status">{{ bi(walk.tryAgain) }}</p>
         <button
-          v-if="undoStep && !trackedClue"
+          v-if="undoStep && !trackedClue && !view.mapReading.browsing"
+          :disabled="mapSaving"
           type="button"
           class="small-link"
           data-map-undo-step
@@ -662,8 +776,8 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
             <li v-for="row in otherSteps" :key="row.step.id">
               <button :data-map-step="row.step.id" type="button" @click="readStep(row)">
                 {{ stepLabel(row) }}
-                <small v-if="row.following">{{ bi(walk.follow) }}</small>
                 <small v-if="row.complete">{{ bi(walk.completed) }}</small>
+                <small v-else-if="row.following">{{ bi(walk.follow) }}</small>
               </button>
             </li>
           </ul>

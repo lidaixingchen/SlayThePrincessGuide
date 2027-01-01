@@ -121,7 +121,7 @@
   color: var(--red);
   overflow-wrap: anywhere;
 }
-.map-tracking-copy .icon {
+.map-tracking-copy strong > :is(.icon, .achievement-art) {
   vertical-align: -0.2em;
   margin-inline-end: 5px;
 }
@@ -161,12 +161,19 @@
   border-inline-start: 1px solid var(--line);
   padding-inline: 9px;
 }
+@container (width < 720px) {
+  .map-tracking:has(> .map-tracking-actions:first-child) {
+    display: none;
+  }
+}
 @container (min-width: 720px) {
   .map-more {
     display: none;
   }
   .map-tracking-actions {
     display: flex;
+  }
+  * + .map-tracking-actions {
     margin-inline-start: -8px;
   }
 }

@@ -1,6 +1,8 @@
-import { DATA_READY, choiceFile } from './domain/sections.ts'
+import { shallowReactive } from 'vue'
+import { DATA_READY, OPTIONS_FILE, choiceFile } from './domain/sections.ts'
 import { indexChoices } from './domain/choices.ts'
 import type { ChoiceCatalog, ChoiceLookup } from './domain/choices.ts'
+import type { IndexedOption } from './domain/option-search.ts'
 
 // 同目录的脚本在本地双击打开时也能读取，数据只传给发起请求的 script 元素。
 function sectionText(file: string): Promise<string> {
@@ -39,9 +41,13 @@ export async function readSection(file: string): Promise<Response> {
 
 type ChoiceSource = ChoiceLookup | Promise<ChoiceLookup>
 // 返回已读章节时同步渲染原文，让浏览器按完整的卡片高度恢复阅读位置。
-const loaded: Map<string, ChoiceSource> = new Map()
+const loaded: Map<string, ChoiceLookup> = shallowReactive(new Map<string, ChoiceLookup>())
+const pending: Map<string, Promise<ChoiceLookup>> = new Map()
+export function loadedChoices(key: string): ChoiceLookup | undefined {
+  return loaded.get(key)
+}
 export function getChoices(key: string): ChoiceSource {
-  const cached: ChoiceSource | undefined = loaded.get(key)
+  const cached: ChoiceSource | undefined = loadedChoices(key) ?? pending.get(key)
   if (cached) return cached
   const lookup: Promise<ChoiceLookup> = readSection(choiceFile(key))
     .then(async (response: Response): Promise<ChoiceLookup> => {
@@ -49,10 +55,23 @@ export function getChoices(key: string): ChoiceSource {
       loaded.set(key, choices)
       return choices
     })
-    .catch((e: unknown): never => {
-      loaded.delete(key)
-      throw e
+    .finally((): void => {
+      pending.delete(key)
     })
-  loaded.set(key, lookup)
+  pending.set(key, lookup)
   return lookup
+}
+
+let optionRequest: Promise<readonly IndexedOption[]> | undefined
+export function getSearchOptions(): Promise<readonly IndexedOption[]> {
+  optionRequest ??= readSection(OPTIONS_FILE)
+    .then(
+      async (response: Response): Promise<readonly IndexedOption[]> =>
+        (await response.json()) as IndexedOption[],
+    )
+    .catch((error: unknown): never => {
+      optionRequest = undefined
+      throw error
+    })
+  return optionRequest
 }

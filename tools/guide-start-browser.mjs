@@ -1,0 +1,383 @@
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { chromium } from 'playwright-core'
+import { START, variant } from '../src/domain/catalog.ts'
+import { shareURL } from '../src/domain/sharing.ts'
+import { chooseChapter, stored } from './browser-actions.mjs'
+
+const entry = process.argv[2] ?? 'http://127.0.0.1:4177/'
+const executablePath = [
+  process.env.GUIDE_BROWSER,
+  ...[process.env.LOCALAPPDATA, process.env.ProgramFiles, process.env['ProgramFiles(x86)']]
+    .filter(Boolean)
+    .flatMap((base) => [
+      join(base, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+      join(base, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    ]),
+].find((file) => file && existsSync(file))
+assert.ok(executablePath, '请使用 GUIDE_BROWSER 指定 Edge 或 Chrome。')
+
+const browser = await chromium.launch({ executablePath })
+const desktop = { width: 1260, height: 820 }
+const compact = { width: 320, height: 560 }
+const errors = []
+const firstChoice = 'script:1625'
+
+async function snapshot(page) {
+  const progress = await stored(page)
+  const walks = await page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('stp-guide-progress')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const db = open.result
+          const read = db.transaction('walk').objectStore('walk').getAll()
+          read.onerror = () => {
+            db.close()
+            reject(read.error)
+          }
+          read.onsuccess = () => {
+            db.close()
+            resolve(read.result)
+          }
+        }
+      }),
+  )
+  return { ...progress, walks }
+}
+
+async function open(viewport) {
+  const page = await browser.newPage({ viewport, locale: 'zh-CN', reducedMotion: 'reduce' })
+  page.setDefaultTimeout(18000)
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto(entry, { waitUntil: 'commit' })
+  await page.locator('[data-welcome] [data-reading-mode="full"]').click()
+  await page.locator('[data-page="guide"]').click()
+  return page
+}
+
+async function guideStart(page) {
+  const start = page.locator('[data-guide-start]')
+  await start.waitFor()
+  assert.equal(await start.locator('h1').innerText(), '从哪里开始？')
+  assert.equal(await page.locator('.walk-current, .walk-locate, .walk-counter').count(), 0)
+  return start
+}
+
+async function desktopStart() {
+  const page = await open(desktop)
+  const tab = (name) => page.locator(`[data-page="${name}"]`)
+  const selected = page.locator('.sidebar [aria-current="location"]')
+  const search = page.locator('.sidebar input')
+  const walk = page.locator('.walk-current')
+  try {
+    let start = await guideStart(page)
+    const initial = await snapshot(page)
+    assert.equal(await selected.count(), 1)
+    assert.equal(await selected.getAttribute('data-guide-start-link'), '')
+    const forestLabel = start.locator('[data-guide-forest] strong')
+    assert.equal(
+      await forestLabel.evaluate((label) => {
+        const text = document.createRange()
+        text.selectNodeContents(label.firstChild)
+        const line = text.getBoundingClientRect()
+        const arrow = label.querySelector('svg').getBoundingClientRect()
+        return arrow.y < line.bottom && arrow.x >= line.right
+      }),
+      true,
+      '宽屏题图的箭头紧接标题',
+    )
+    await start.locator('[data-guide-memory]').click()
+    await page.locator('.album-page').waitFor()
+    assert.equal(await tab('gallery').getAttribute('aria-current'), 'page')
+    await tab('guide').click()
+    start = await guideStart(page)
+    await start.locator('[data-guide-achievement]').click()
+    await page.locator('.album-page').waitFor()
+    assert.equal(await tab('achievements').getAttribute('aria-current'), 'page')
+    await tab('guide').click()
+    start = await guideStart(page)
+
+    await start.locator('[data-guide-find]').click()
+    assert.equal(await search.getAttribute('aria-label'), '查找章节')
+    assert.equal(await search.evaluate((element) => element === document.activeElement), true)
+    await page.keyboard.type('第2章')
+    assert.ok((await page.locator('[data-chapter-result]').count()) > 1)
+    await search.fill('The Adversary')
+    assert.equal(await page.locator('[data-chapter-result]').count(), 1)
+    await search.press('Enter')
+    await walk.waitFor()
+    assert.equal(await selected.count(), 1)
+    assert.equal(await selected.getAttribute('data-chapter'), 'adversary')
+    await page.goBack({ waitUntil: 'commit' })
+    start = await guideStart(page)
+    assert.deepEqual(await snapshot(page), initial)
+
+    await start.locator('[data-guide-forest]').click()
+    await walk.locator(`[data-walk-option="${firstChoice}"]`).waitFor()
+    await walk.locator(`[data-walk-option="${firstChoice}"]`).click()
+    await walk.locator(`[data-walk-option="${firstChoice}"]`).waitFor({ state: 'detached' })
+    const step = await walk.getAttribute('data-step')
+    const progress = await snapshot(page)
+
+    await page.locator('[data-guide-start-link]').click()
+    await guideStart(page)
+    await page.reload({ waitUntil: 'commit' })
+    start = await guideStart(page)
+    assert.deepEqual(await snapshot(page), progress)
+    await start.locator('[data-guide-forest]').click()
+    await page.locator('.walk-current[data-preview="true"]').waitFor()
+    assert.notEqual(await walk.getAttribute('data-step'), step)
+    await tab('guide').click()
+    await page.locator(`.walk-current[data-step="${step}"][data-preview="false"]`).waitFor()
+    assert.deepEqual(await snapshot(page), progress)
+
+    await page.getByRole('button', { name: '结束跟随', exact: true }).click()
+    await tab('guide').click()
+    start = await guideStart(page)
+    await start.locator('[data-guide-forest]').click()
+    await start.getByRole('button', { name: '从头查看' }).click()
+    await page.locator('.walk-current[data-preview="true"]').waitFor()
+    assert.deepEqual(await snapshot(page), progress)
+
+    await tab('guide').click()
+    await guideStart(page)
+    await search.fill('[拒绝接受她的款待。]')
+    const result = page.locator('[data-search-kind="option"]').filter({ hasText: '游戏之夜' }).first()
+    const group = page.locator('.sidebar .match-group').filter({ hasText: '拒绝接受她的款待' }).first()
+    await result.or(group).first().waitFor()
+    if (!(await result.isVisible())) await group.click()
+    await result.click()
+    await page.locator('[data-option-menu="happily_ever_after:851"]').waitFor()
+    assert.equal(await page.locator('[data-guide-start]').count(), 0)
+    await page.reload({ waitUntil: 'commit' })
+    await page.locator('[data-option-menu="happily_ever_after:851"]').waitFor()
+
+    const sharedStep = variant(START).steps[1].id
+    const link = shareURL(
+      { kind: 'route', id: START, origin: '', page: 'guide', lang: 'zh', stepId: sharedStep },
+      4,
+    )
+    assert.ok(link)
+    const hash = link.slice(link.indexOf('#'))
+    await chooseChapter(page, START)
+    await page.goto(entry + hash, { waitUntil: 'commit' })
+    await page.locator(`.walk-current[data-step="${sharedStep}"]`).waitFor()
+    assert.equal(await page.locator('[data-guide-start]').count(), 0)
+  } finally {
+    await page.close()
+  }
+}
+
+async function mobileStart() {
+  const page = await open(compact)
+  const search = page.locator('.sidebar input')
+  try {
+    const start = await guideStart(page)
+    const find = start.locator('[data-guide-find]')
+    await find.click()
+    await page.locator('.shell.menu-open').waitFor()
+    assert.equal(await search.evaluate((element) => element === document.activeElement), true)
+    await page.keyboard.type('幽灵')
+    assert.equal(await page.locator('[data-chapter-result]').getAttribute('data-chapter-result'), 'spectre')
+    await page.keyboard.press('Escape')
+    assert.equal(await search.getAttribute('aria-label'), '搜索全攻略')
+    await page.keyboard.press('Escape')
+    await page.locator('.shell.menu-open').waitFor({ state: 'detached' })
+    assert.equal(await find.evaluate((element) => element === document.activeElement), true)
+    await find.click()
+    await search.fill('Specter')
+    await page.locator('[data-chapter-result="spectre"]').click()
+    await page.locator('.shell.menu-open').waitFor({ state: 'detached' })
+    const heading = page.locator('.workspace h1')
+    assert.equal(await heading.evaluate((element) => element === document.activeElement), true)
+  } finally {
+    await page.close()
+  }
+}
+
+async function chapterSections() {
+  const page = await open({ width: 1570, height: 834 })
+  const heading = page.locator('.walk-current-heading h3')
+  const counter = page.locator('.walk-counter')
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const checkWidth = async () => {
+    await page.evaluate(() => document.fonts.ready)
+    const { x, width } = await page.locator('.walk-current').boundingBox()
+    assert.equal(await page.locator('.walk-locate').count(), 1)
+    return { x, width }
+  }
+  try {
+    await page.locator('[data-guide-forest]').click()
+    await page.locator(`[data-walk-option="${firstChoice}"]`).click()
+    await page.locator(`[data-walk-option="${firstChoice}"]`).waitFor({ state: 'detached' })
+    await page.locator('[data-walk-option]').first().waitFor()
+    const original = await snapshot(page)
+    const following = await heading.innerText()
+    for (const [key, title] of [
+      ['adversary', '再见对手'],
+      ['tower', '塔楼里的命令'],
+      ['wraith', '走向镜子'],
+    ]) {
+      await chooseChapter(page, key)
+      assert.equal(await heading.innerText(), title)
+      assert.match(await counter.innerText(), /第 1 步，共 1 步/)
+      assert.equal(await button('本章攻略').getAttribute('aria-pressed'), 'true')
+    }
+    assert.equal(await page.locator('.origin-row button[aria-pressed=true]').count(), 0)
+    const shape = await checkWidth()
+    await button('怎么进入').click()
+    await page.locator('[data-choose-origin]').waitFor()
+    assert.equal(await page.locator('.walk-current').count(), 0)
+    await button('本章攻略').click()
+    for (const [origin, title, count] of [
+      ['梦魇', '空手下楼', 5],
+      ['幽灵', '直接动手', 6],
+    ]) {
+      await page.locator('.origin-row').getByText(origin, { exact: true }).click()
+      assert.match(await page.locator('[data-walk-here]').innerText(), /改为跟随「亡灵」/)
+      await button('怎么进入').click()
+      assert.equal(await heading.innerText(), title)
+      assert.ok((await counter.innerText()).includes(`第 1 步，共 ${count} 步`))
+      assert.equal(await page.locator('[data-walk-here],[data-start-menu]').count(), 0)
+      assert.equal(
+        await page.locator('.sidebar [aria-current=location]').getAttribute('data-chapter'),
+        'wraith',
+      )
+      const next = page.locator('.walk-nav button').last()
+      const previous = page.locator('.walk-nav button').first()
+      for (let n = 0; n < count; n++) {
+        assert.deepEqual(await checkWidth(), shape)
+        if (n + 1 < count) await next.click()
+      }
+      assert.equal(await next.isDisabled(), true)
+      while (await previous.isEnabled()) await previous.click()
+      await button('逐步查看如何进入「亡灵」').click()
+      const advance = page.locator('[data-entry-option]').first()
+      await advance.click()
+      await advance.waitFor()
+      const option = await advance.getAttribute('data-entry-option')
+      await page.locator('.walk-companion-entry').click()
+      const companion = page.locator('.walk-companion[open]')
+      assert.equal(
+        await companion.locator('[data-entry-option]').first().getAttribute('data-entry-option'),
+        option,
+      )
+      assert.equal(await companion.locator('[data-walk-option]').count(), 0)
+      await companion.locator('.walk-return').click()
+      await page.reload({ waitUntil: 'commit' })
+      assert.equal(await advance.getAttribute('data-entry-option'), option)
+      await button('查看整步选项').click()
+      await button('逐步查看如何进入「亡灵」').click()
+      assert.equal(await advance.getAttribute('data-entry-option'), option)
+      const origins = page.locator('.origin-row')
+      const other = origin === '梦魇' ? '幽灵' : '梦魇'
+      await origins.getByText(other, { exact: true }).click()
+      await origins.getByText(origin, { exact: true }).click()
+      assert.equal(await advance.getAttribute('data-entry-option'), option)
+      const arrived = button('查看本章攻略')
+      while (!(await arrived.isVisible())) {
+        await advance.click()
+        await advance.or(arrived).first().waitFor()
+      }
+      await arrived.click()
+      assert.equal(await heading.innerText(), '走向镜子')
+      assert.deepEqual(await checkWidth(), shape)
+      assert.deepEqual(await snapshot(page), original)
+    }
+    await page.locator('[data-page="guide"]').click()
+    await page.locator('[data-walk-option]').first().waitFor()
+    assert.equal(await heading.innerText(), following)
+    assert.deepEqual(await snapshot(page), original)
+  } finally {
+    await page.close()
+  }
+}
+
+async function denMenus(armed) {
+  const page = await open(desktop)
+  const reader = await open(desktop)
+  const menu = 'beast_2:405'
+  const option = (id) => page.locator('[data-walk-option="' + id + '"]')
+  try {
+    await chooseChapter(page, 'den')
+    await page.locator('[data-walk-here]').click()
+    for (const id of ['beast_2:189', 'beast_2:281']) await option(id).click()
+    if (armed) await option('beast_2:345').click()
+    await option('beast_2:363').click()
+    await option(menu).waitFor()
+    const original = await snapshot(page)
+    await page.getByRole('button', { name: '怎么进入', exact: true }).click()
+    await page.getByRole('button', { name: '本章攻略', exact: true }).click()
+    await option(menu).waitFor()
+    assert.deepEqual(await snapshot(page), original)
+    await page.reload({ waitUntil: 'commit' })
+    await option(menu).waitFor()
+    await page.locator('.languages').getByText('EN', { exact: true }).click()
+    assert.match(await option(menu).innerText(), /mirror/i)
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (url) => {
+            window.copied = url
+          },
+        },
+      }),
+    )
+    await page.locator('.walk-share summary').click()
+    await page.locator('.walk-share [data-share]').first().click()
+    const url = new URL(await page.evaluate(() => window.copied))
+    const location = new URLSearchParams(url.hash.slice(1))
+    assert.equal(location.get('section'), 'chapter')
+    assert.equal(location.get('step'), 'den-cabin-blade')
+    assert.equal(location.get('menu'), menu)
+    assert.equal(location.get('lang'), 'en')
+    assert.deepEqual([...location.keys()].sort(), [
+      'lang',
+      'menu',
+      'route',
+      'section',
+      'step',
+      'via',
+      'view',
+    ])
+    const clean = await snapshot(reader)
+    await reader.goto(entry + url.hash, { waitUntil: 'commit' })
+    const target = reader.locator('[data-shared-menu="' + menu + '"]')
+    await target.waitFor()
+    assert.match(await target.innerText(), /mirror/i)
+    assert.deepEqual(await snapshot(reader), clean)
+    await reader.locator('[data-walk-here]').click()
+    await reader.locator('[data-walk-option="' + menu + '"]').waitFor()
+    assert.deepEqual(await snapshot(page), original)
+    await page.goto(entry + url.hash, { waitUntil: 'commit' })
+    await page.locator('[data-shared-menu="' + menu + '"]').waitFor()
+    await page.locator('[data-walk-here]').click()
+    await option(menu).waitFor()
+    assert.deepEqual(await snapshot(page), original)
+    await option(menu).click()
+    await option('beast_2:496').click()
+    await option('beast_2:540').waitFor()
+    await page.locator('[data-walk-undo]').click()
+    await option('beast_2:496').waitFor()
+    return url.hash
+  } finally {
+    await reader.close()
+    await page.close()
+  }
+}
+
+try {
+  assert.equal(await denMenus(true), await denMenus(false))
+  console.log('巢穴持刀与空手两种走法的刷新、语言、菜单分享、独立接续和撤销验收通过。')
+  await chapterSections()
+  await desktopStart()
+  await mobileStart()
+  assert.deepEqual(errors, [])
+  console.log('攻略起点、四个入口、目录焦点、历史、刷新以及跟随与查阅验收通过。')
+} finally {
+  await browser.close()
+}

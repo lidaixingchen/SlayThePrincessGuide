@@ -59,8 +59,15 @@ test('存档已知交付总数时，缺失的容器细节仍计入路线和空�
   assert.equal(entryAvailability(incomplete, 'beast', 'den').state, 'unknown')
   const finale = projectState({ first_mound: 'stranger', loops_finished: 5, loops_destroyed: 0 })
   assert.equal(entryAvailability(finale, 'beast', 'den').reason, 'full')
+  assert.equal(forecast(finale).special, true)
   assert.ok(!forecast(finale).endings.includes('annihilation'))
   assert.ok(forecast(finale).possibleEndings.includes('annihilation'))
+  const laterStranger = projectState({ third_mound: 'stranger', loops_finished: 5 })
+  assert.equal(forecast(laterStranger).special, false)
+  assert.deepEqual(
+    redRounds(laterStranger).map((slot) => slot.key),
+    ['stranger'],
+  )
 })
 test('同一周目的父路线和共享章节分别占用，空手离开也占用入口', () => {
   const run = runOf('fury-slay_unarmed')

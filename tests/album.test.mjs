@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { albumNeighbor, albumRelations, canReadAlbumEntry } from '../src/domain/album.ts'
+import { albumNeighbor, albumRelations, albumScopeCounts, canReadAlbumEntry } from '../src/domain/album.ts'
+
+test('目录按画廊归属和当前可见范围分别计算两类收集', () => {
+  const progress = { images: ['zch1_13'], badges: [], vessels: [] }
+  const all = albumScopeCounts(4, progress)
+  assert.deepEqual(all.total.memories, { confirmed: 1, total: 439 })
+  assert.deepEqual(all.total.achievements, { confirmed: 0, total: 131 })
+  assert.deepEqual(all.chapters.get('adversary').memories, { confirmed: 0, total: 20 })
+  assert.deepEqual(all.chapters.get('adversary').achievements, { confirmed: 0, total: 5 })
+  assert.equal(all.chapters.get('zch1').memories.confirmed, 1)
+  const limited = albumScopeCounts(1, progress)
+  assert.equal(limited.chapters.has('adversary'), false)
+  assert.equal(limited.total.memories.confirmed, 0)
+  assert.ok(limited.total.memories.total < all.total.memories.total)
+  assert.ok(limited.total.achievements.total < all.total.achievements.total)
+})
 
 test('详情按打开时的结果顺序浏览，标记变化后保留当前格位', () => {
   const entries = ['zch1_1', 'zch1_3', 'zch1_4', 'thorn_1']

@@ -7,6 +7,7 @@ import { fromGroup } from '../domain/navigation.ts'
 import { bi, goal, inspect, localName, prefs, showGroup, t, trace, view } from '../state.ts'
 import { inspectorText } from '../i18n/inspector.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
+import { saveWalkView } from '../walk.ts'
 import Glyph from './Glyph.vue'
 
 interface Props {
@@ -16,7 +17,9 @@ interface Props {
 }
 const props: Readonly<Props> = defineProps<Props>()
 const key: ComputedRef<string> = computed((): string => props.chapterKey ?? view.key)
-const activeOrigin: ComputedRef<string> = computed((): string => props.origin ?? view.origin)
+const activeOrigin: ComputedRef<string> = computed((): string =>
+  props.scope !== 'map' && view.walkReading?.pickOrigin ? '' : (props.origin ?? view.origin),
+)
 const choices: ComputedRef<Variant[]> = computed((): Variant[] =>
   variants[key.value]!.filter(
     (entry: Variant): boolean => !!entry.origin && atTier(entry.origin, prefs.level),
@@ -32,6 +35,13 @@ const pending: Ref<string> = ref('')
 function select(origin: string): void {
   pending.value = ''
   if (!single.value && origin === activeOrigin.value) return
+  if (props.scope !== 'map') {
+    saveWalkView()
+    if (view.track && key.value === view.key && !single.value && !fixed.value)
+      trace({ ...view.track, origin }, 'guide')
+    else change(origin)
+    return
+  }
   if (single.value && props.scope === 'map') {
     inspect(fromGroup(origin))
     return
@@ -46,8 +56,14 @@ function select(origin: string): void {
 function change(origin: string): void {
   pending.value = ''
   const scope: NonNullable<Props['scope']> = props.scope ?? 'guide'
-  if (single.value) showGroup(origin, scope)
-  else showGroup(key.value, scope, origin)
+  if (single.value) showGroup(origin, scope, '', 'chapter')
+  else
+    showGroup(
+      key.value,
+      scope,
+      origin,
+      scope === 'guide' ? (view.walkReading?.section ?? 'chapter') : undefined,
+    )
 }
 </script>
 <template>

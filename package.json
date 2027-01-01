@@ -13,6 +13,7 @@
     "assets": "node tools/assets.mjs",
     "verify:game": "node tools/assets.mjs --verify && pnpm run verify:routes",
     "verify:map": "node tools/map-events-catalog.mjs && node tools/map-report.mjs",
+    "verify:walk": "node tools/walk-report.mjs",
     "verify:routes": "pnpm run verify:map && node tools/assets.mjs --routes",
     "format": "prettier --write \"src/**/*.{vue,ts,css}\" \"tests/*.mjs\" \"tools/*.mjs\" vite.config.mjs package.json tsconfig.json",
     "format:check": "prettier --check \"src/**/*.{vue,ts,css}\" \"tests/*.mjs\" \"tools/*.mjs\" vite.config.mjs package.json tsconfig.json",
@@ -28,6 +29,7 @@
     "test:reading": "node tools/reading-browser.mjs web-dist/index.html",
     "test:gallery": "node tools/album-browser.mjs web-dist/index.html",
     "test:walk": "node tools/walk-browser.mjs web-dist/index.html",
+    "test:progress": "node tools/progress-suite.mjs",
     "test:pwa": "node tools/pwa-browser.mjs",
     "test:map": "node tools/trace-browser.mjs web-dist/index.html",
     "test:experience": "pnpm run test:reading && pnpm run test:walk && pnpm run test:gallery && pnpm run test:map && pnpm run test:pwa"
@@ -43,6 +45,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.0",
+    "fake-indexeddb": "^6.2.9",
     "playwright-core": "^1.57.0",
     "prettier": "3.5.0",
     "sharp": "0.35.6",

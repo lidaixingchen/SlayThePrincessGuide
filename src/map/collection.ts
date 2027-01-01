@@ -7,7 +7,9 @@ import type { MapExit } from '../domain/navigation.ts'
 import type { MapConditions } from '../domain/map-path.ts'
 import { view, prefs, run, progress, hasGameProgress } from '../state.ts'
 import { eventReadable, readablePoint } from './access.ts'
-import { currentConditions, focusKey, focusOrigin } from './tracking.ts'
+import { walkNotes } from '../progress-store.ts'
+import { canCheckWalkEvent, verifiedWalkEvents } from '../domain/walk-route-view.ts'
+import { currentConditions, focusKey, focusOrigin, trackingKey } from './tracking.ts'
 
 export function collectionQuery(origin?: string): EventQuery {
   return {
@@ -47,8 +49,15 @@ export function branchQuery(
 function onEntrance(site: MapEvent): boolean {
   return site.key !== focusKey.value || !site.origins.length || site.origins.includes(focusOrigin.value)
 }
+const confirmedEvents: ComputedRef<ReadonlySet<string>> = computed(
+  (): ReadonlySet<string> => verifiedWalkEvents(walkNotes.value[trackingKey.value]?.history ?? []),
+)
 function allowed(item: EventEntry): boolean {
-  return onEntrance(item.event) && eventReadable(item.item)
+  return (
+    onEntrance(item.event) &&
+    eventReadable(item.item) &&
+    canCheckWalkEvent(view.track?.id, item.item.id, confirmedEvents.value)
+  )
 }
 export const here: ComputedRef<EventEntry[]> = computed((): EventEntry[] =>
   eventsAt(view.focus, branchQuery()).filter(allowed),

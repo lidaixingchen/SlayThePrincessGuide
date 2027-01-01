@@ -1,14 +1,14 @@
 <script lang="ts">
-import { ref as persistentRef, watch as watchReading } from 'vue'
-import type { Ref as PersistentRef } from 'vue'
+import { ref as persistentRef, shallowRef as persistentShallowRef, watch as watchReading } from 'vue'
+import type { Ref as PersistentRef, ShallowRef as PersistentShallowRef } from 'vue'
 import type { Run as RecordedRun } from '../domain/planner.ts'
 import { prefs as plannerPrefs } from '../state.ts'
 
 interface RunEdit {
   before: RecordedRun
-  after: RecordedRun
+  after: number
 }
-const savedEdit: PersistentRef<RunEdit | null> = persistentRef(null)
+const savedEdit: PersistentShallowRef<RunEdit | null> = persistentShallowRef(null)
 const revealed: PersistentRef<boolean> = persistentRef(false)
 watchReading(
   [(): string => plannerPrefs.reading.mode, (): number => plannerPrefs.level],
@@ -27,10 +27,10 @@ import { logo } from '../media.ts'
 import type { Chapter, Outcome } from '../domain/catalog.ts'
 import {
   startRun,
+  blankRun,
   buildItinerary,
   canUse,
   record,
-  reserve,
   forecast,
   redRounds,
   suggest,
@@ -58,6 +58,7 @@ import type {
 } from '../domain/planner.ts'
 import { plannerLabels, plannerStatus } from '../i18n/planner.ts'
 import { entryHint, entryLabel } from '../game-progress.ts'
+import { commitRun, runRevision, storageStatus } from '../progress-store.ts'
 import {
   t,
   bi,
@@ -82,6 +83,8 @@ import Glyph from './Glyph.vue'
 import ToolButton from './ToolButton.vue'
 import CheckMark from './CheckMark.vue'
 import CollectionPlans from './CollectionPlans.vue'
+import ReturnGuide from './ReturnGuide.vue'
+import AchievementIcon from './AchievementIcon.vue'
 
 const endingBadges: Record<Ending, string> = {
   good: 'ACH_GOOD',
@@ -123,17 +126,16 @@ const option: ComputedRef<Outcome | undefined> = computed(
     choices.value.find((choice: Outcome): boolean => choice.id === picked.value) ?? choices.value[0],
 )
 const restrict: Ref<boolean> = ref(false)
-const confirm: Ref<boolean> = ref(false)
+const confirm: Ref<'new' | 'clear' | null> = ref(null)
+const confirmRevision: Ref<number> = ref(0)
+const savingRun: Ref<boolean> = ref(false)
 const undo: ComputedRef<RunEdit | null> = computed((): RunEdit | null =>
-  savedEdit.value?.after === run.value ? savedEdit.value : null,
+  savedEdit.value?.after === runRevision.value ? savedEdit.value : null,
 )
 const completed: ComputedRef<Forecast> = computed((): Forecast => forecast(run.value))
 const status: ComputedRef<Status> = computed((): Status => canUse(run.value, source.value, entry.value))
 const availability: ComputedRef<EntryAvailability> = computed(
   (): EntryAvailability => entryAvailability(run.value, source.value, entry.value),
-)
-const emptyStatus: ComputedRef<Status> = computed(
-  (): Status => canUse(run.value, source.value, entry.value, true),
 )
 const locks: ComputedRef<string[]> = computed((): string[] => [...new Set(used(run.value))])
 const missing: ComputedRef<string[]> = computed((): string[] =>
@@ -173,30 +175,43 @@ const blockedNames: ComputedRef<string> = computed((): string =>
 const lockLast: ComputedRef<boolean> = computed(
   (): boolean => delivered.value === 1 && run.value.away.includes('stranger'),
 )
-function replace(nextRun: Run): void {
+async function replace(nextRun: Run, revision: number = runRevision.value): Promise<void> {
+  if (savingRun.value || storageStatus.value !== 'ready') return
   const before: Run = run.value
-  run.value = nextRun
-  savedEdit.value = { before, after: run.value }
-  confirm.value = false
+  savingRun.value = true
+  const result: Awaited<ReturnType<typeof commitRun>> = await commitRun(revision, nextRun)
+  savingRun.value = false
+  if (result.status === 'saved') {
+    if (result.value !== revision) savedEdit.value = { before, after: result.value }
+    confirm.value = null
+  } else if (result.status === 'conflict') confirm.value = null
 }
-function restore(): void {
-  if (undo.value) {
-    run.value = undo.value.before
-    savedEdit.value = null
-  }
-  confirm.value = false
+async function restore(): Promise<void> {
+  const previous: RunEdit | null = undo.value
+  if (!previous || savingRun.value || storageStatus.value !== 'ready') return
+  savingRun.value = true
+  const result: Awaited<ReturnType<typeof commitRun>> = await commitRun(previous.after, previous.before)
+  savingRun.value = false
+  if (result.status !== 'failed') savedEdit.value = null
+  confirm.value = null
 }
 function reset(): void {
-  if (confirm.value) replace(startRun())
-  else confirm.value = true
+  if (confirm.value === 'new') void replace(startRun(), confirmRevision.value)
+  else {
+    confirm.value = 'new'
+    confirmRevision.value = runRevision.value
+  }
+}
+function clearRun(): void {
+  if (confirm.value === 'clear') void replace(blankRun(), confirmRevision.value)
+  else {
+    confirm.value = 'clear'
+    confirmRevision.value = runRevision.value
+  }
 }
 function recordPicked(): void {
   if (hasGameProgress.value && status.value === 'open' && option.value)
     replace(record(run.value, option.value.id, source.value))
-}
-function fromEmpty(): void {
-  if (hasGameProgress.value && emptyStatus.value === 'open')
-    replace(reserve(run.value, source.value, entry.value))
 }
 function remove(i: number): void {
   const slots: Slot[] = run.value.slots.filter((_: Slot, index: number): boolean => i !== index)
@@ -256,7 +271,7 @@ const slotOriginLabel = (slot: Slot): string =>
 watch(
   (): PlanTab => view.planTab,
   (): void => {
-    confirm.value = false
+    confirm.value = null
   },
 )
 watch(
@@ -298,17 +313,22 @@ watch(
     </div>
     <section v-if="view.planTab === 'currentRun' && !hasGameProgress" class="progress-setup">
       <div class="line-heading">
-        <h2 data-run-status="unrecorded">{{ bi(plannerStatus.unrecorded) }}</h2>
+        <h2 id="current-run" data-plan-section data-run-status="unrecorded">
+          {{ bi(plannerStatus.unrecorded) }}
+        </h2>
         <button class="small-link" @click="openReference('endingRules')">{{ t('endingRules') }}</button>
       </div>
       <p>{{ bi(plannerLabels.startToRecord) }}</p>
       <div class="row-opts">
-        <button class="action ink" @click="reset">
+        <button class="action ink" :disabled="savingRun || storageStatus !== 'ready'" @click="reset">
           <Glyph name="bookmark" :size="17" />{{
             bi(confirm ? plannerLabels.confirmStart : plannerLabels.newGame)
           }}
         </button>
-        <button v-if="confirm" class="small-link" @click="confirm = false">{{ t('cancel') }}</button>
+        <button v-if="confirm" class="small-link" @click="confirm = null">{{ t('cancel') }}</button>
+        <button v-else-if="undo" class="small-link" :disabled="savingRun" @click="restore">
+          <Glyph name="undo" :size="14" />{{ t('undo') }}
+        </button>
         <button v-else class="action" @click="openModal('progress')">
           <Glyph name="upload" :size="17" />{{ bi(plannerLabels.importGame) }}
         </button>
@@ -317,19 +337,37 @@ watch(
         </button>
       </div>
       <p class="fine">{{ bi(plannerLabels.localOnly) }}</p>
+      <ReturnGuide planner />
     </section>
     <template v-else-if="view.planTab === 'currentRun'">
       <div class="plan-top">
         <div>
-          <strong :data-run-status="runStatus(run)">{{ bi(plannerStatus[runStatus(run)]) }}</strong>
+          <h2 id="current-run" data-plan-section :data-run-status="runStatus(run)">
+            {{ bi(plannerStatus[runStatus(run)]) }}
+          </h2>
           <p class="fine">{{ bi(plannerLabels.currentNote) }}</p>
         </div>
         <div class="row-opts">
           <button v-if="undo" class="small-link" @click="restore">
             <Glyph name="undo" :size="14" />{{ t('undo') }}
           </button>
-          <button v-if="confirm" class="small-link" @click="confirm = false">{{ t('cancel') }}</button>
-          <button class="small-link" @click="reset">{{ t(confirm ? 'confirmRun' : 'newRun') }}</button>
+          <button v-if="confirm" class="small-link" @click="confirm = null">{{ t('cancel') }}</button>
+          <button
+            v-if="confirm !== 'clear'"
+            class="small-link"
+            :disabled="savingRun || storageStatus !== 'ready'"
+            @click="reset"
+          >
+            {{ t(confirm === 'new' ? 'confirmRun' : 'newRun') }}
+          </button>
+          <button
+            v-if="confirm !== 'new'"
+            class="small-link"
+            :disabled="savingRun || storageStatus !== 'ready'"
+            @click="clearRun"
+          >
+            {{ t(confirm === 'clear' ? 'confirmClearRun' : 'clearCurrentRun') }}
+          </button>
         </div>
       </div>
       <p v-if="run.unresolvedSlots" class="fine">
@@ -386,7 +424,7 @@ watch(
         <section>
           <template v-if="!endOfRun">
             <div class="line-heading">
-              <h2>{{ t('addVessel') }}</h2>
+              <h2 id="deliveries" data-plan-section>{{ t('addVessel') }}</h2>
               <small>{{ uiText(delivered, CAPACITY) }}</small>
             </div>
             <aside v-if="run.active" class="save-box" data-active-route>
@@ -445,23 +483,13 @@ watch(
               >
                 <Glyph name="plus" :size="17" />{{ t(status === 'open' ? 'addVessel' : status) }}
               </button>
-              <button
-                class="action"
-                data-return
-                :disabled="emptyStatus !== 'open'"
-                :title="t(emptyStatus)"
-                @click="fromEmpty"
-              >
-                {{ t('emptyReturn') }}
-              </button>
             </div>
             <p v-if="availability.state === 'unknown'" class="fine" data-entry-availability="unknown">
               {{ entryHint(availability) }}
             </p>
-            <p class="restriction" v-if="emptyStatus !== 'open'">{{ t(emptyStatus) }}</p>
           </template>
           <div class="line-heading">
-            <h2>{{ t('replies') }}</h2>
+            <h2 id="mirror-replies" data-plan-section>{{ t('replies') }}</h2>
             <span>{{ redCount }} / {{ steps.length }}</span>
           </div>
           <p class="fine">{{ t('reverseOrder') }}</p>
@@ -483,7 +511,7 @@ watch(
         </section>
         <section>
           <div class="line-heading">
-            <h2>{{ t('ending') }}</h2>
+            <h2 id="ending-conditions" data-plan-section>{{ t('ending') }}</h2>
             <button class="small-link" @click="openReference('endingRules')">
               {{ t('endingRules') }}
             </button>
@@ -500,7 +528,7 @@ watch(
               :data-goal="endingBadges[end]"
               @click="goal(endingBadges[end])"
             >
-              <Glyph name="diamond" :size="12" /><span>{{ t(end) }}</span
+              <AchievementIcon :id="endingBadges[end]" size="small" /><span>{{ t(end) }}</span
               ><Glyph name="right" :size="15" />
             </button>
             <template v-if="completed.possibleEndings.length">
@@ -513,7 +541,7 @@ watch(
                 :data-goal="endingBadges[end]"
                 @click="goal(endingBadges[end])"
               >
-                <Glyph name="diamond" :size="12" /><span>{{ t(end) }}</span>
+                <AchievementIcon :id="endingBadges[end]" size="small" /><span>{{ t(end) }}</span>
                 <Glyph name="right" :size="15" />
               </button>
             </template>
@@ -535,7 +563,7 @@ watch(
           </div>
           <template v-if="!endOfRun">
             <div class="line-heading">
-              <h2>{{ t('recommend') }}</h2>
+              <h2 id="recommendations" data-plan-section>{{ t('recommend') }}</h2>
               <label class="check-text"
                 ><input v-model="restrict" type="checkbox" />{{ t('targetRed') }}</label
               >
@@ -562,6 +590,7 @@ watch(
           </template>
         </section>
       </div>
+      <ReturnGuide planner :planned-key="entry" :planned-origin="source" />
     </template>
     <template v-else-if="view.planTab === 'plans'">
       <div class="segmented plan-mode">
@@ -578,7 +607,7 @@ watch(
       </template>
       <div v-for="(plan, j) in itinerary" :key="j" class="itinerary">
         <div class="line-heading">
-          <h2>{{ t('run') }} {{ j + 1 }}</h2>
+          <h2 :id="'itinerary-run-' + (j + 1)" data-plan-section>{{ t('run') }} {{ j + 1 }}</h2>
           <small>{{ uiText(plan.slots.length, CAPACITY) }}</small>
           <button v-if="plan.slots.length" class="small-link" @click="inspectPlan(plan)">
             {{ bi(plannerLabels.lookupDelivery) }}
@@ -609,11 +638,17 @@ watch(
       <div class="vessel-index">
         <div v-for="s in states" :key="s.state" class="vessel-line">
           <CheckMark kind="vessels" :id="s.state" :label="stateName(s)" />
-          <button :data-goal="s.cell" @click="preview({ kind: 'memory', id: s.cell })">
-            <img :src="logo(s.key)" alt="" loading="lazy" /><span
-              >{{ stateName(s) }}<small>{{ bi(achievements.get(s.achievement)!.title) }}</small></span
-            >
-          </button>
+          <div class="vessel-heading">
+            <img :src="logo(s.key)" alt="" loading="lazy" />
+            <div>
+              <h3 :id="'vessel-' + s.state" data-plan-section>
+                <button :data-goal="s.cell" @click="preview({ kind: 'memory', id: s.cell })">
+                  {{ stateName(s) }}
+                </button>
+              </h3>
+              <small>{{ bi(achievements.get(s.achievement)!.title) }}</small>
+            </div>
+          </div>
         </div>
       </div>
     </template>

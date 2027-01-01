@@ -5,9 +5,10 @@ import {
   cell,
   achievements,
   variant,
+  variants,
   chapterKey,
+  chapterTier,
   atTier,
-  blankProgress,
   asPair,
   reverse,
   visibleMemory,
@@ -23,7 +24,6 @@ import type {
   Checklist,
   Language,
   Pair,
-  Progress,
   Step,
   Tier,
   Variant,
@@ -46,9 +46,8 @@ import {
   solutionInScope,
 } from './domain/navigation.ts'
 import type { Route, Hit, Fact, Vertex, MapRouteResult, MapStepLocation } from './domain/navigation.ts'
-import { blankRun, encountered } from './domain/planner.ts'
+import { encountered } from './domain/planner.ts'
 import type { MapConditions } from './domain/map-path.ts'
-import type { Run } from './domain/planner.ts'
 import { messages } from './i18n/messages.ts'
 import type { Label } from './i18n/messages.ts'
 import { newReading } from './domain/reading.ts'
@@ -60,10 +59,31 @@ import { eventPoint, eventTarget, replayPoint } from './domain/map-events.ts'
 import type { EventDestination, MapEvent } from './domain/map-events.ts'
 import { actionFor } from './domain/map-actions.ts'
 import type { MapAction } from './domain/map-actions.ts'
-import { walkContextKey } from './domain/walk-progress.ts'
-import type { WalkContext } from './domain/walk-progress.ts'
+import { readWalkProgress, walkContextKey, walkSource } from './domain/walk-progress.ts'
+import { switchSection } from './domain/walk-section.ts'
+import type { SectionReading, WalkSection } from './domain/walk-section.ts'
+import { selectedWalkContext } from './walk-context.ts'
+import { alignWalkMenu, confirmedMapRoute } from './domain/walk-map.ts'
+import { createWalkRoute, currentWalkActions } from './domain/walk-actions.ts'
+import type { WalkAction } from './domain/walk-actions.ts'
+import { loadedChoices } from './sections.ts'
+import type { ChoiceLookup } from './domain/choices.ts'
+import type { WalkContext, WalkNote } from './domain/walk-progress.ts'
+import type { IndexedOption } from './domain/option-search.ts'
 import { captureSource, applySource, focusSource } from './list-return.ts'
 import type { ListSource } from './list-return.ts'
+import {
+  collectionRows,
+  commitMark,
+  markIsCurrent,
+  progress,
+  run,
+  storageIssue,
+  storageStatus,
+  walkNotes,
+} from './progress-store.ts'
+import type { MarkRevision } from './progress-store.ts'
+export { progress, run } from './progress-store.ts'
 
 export type Page = 'map' | 'guide' | 'gallery' | 'achievements' | 'plan'
 export type Filter = 'displayAll' | 'available' | 'missing'
@@ -80,8 +100,8 @@ export interface Camera {
   y: number
   scale: number
 }
-export interface WalkReading {
-  previewId?: string
+export interface WalkReading extends SectionReading {
+  option?: IndexedOption
   leaving?: boolean
   back?: { id: string; top: number; leaving: boolean }
 }
@@ -91,6 +111,7 @@ export interface MapActionTarget {
   action: string
 }
 export interface MapReading {
+  browsing?: boolean
   scene?: MapActionTarget
   endpoint?: string
   origin?: string
@@ -101,8 +122,21 @@ export interface MapReading {
   back?: { stepId: string; camera: Camera }
   manual?: boolean
 }
+export interface FollowingSession {
+  context: WalkContext
+  compact: boolean
+  revision?: number
+  page: 'guide' | 'map'
+  source: ListSource | undefined
+  scroll: number
+  camera: Camera
+  mapReading: MapReading
+  focus: number
+  stepId?: string
+}
 export interface View {
   mapReading: MapReading
+  guideStart?: boolean
   source?: ListSource
   checklist?: 'gallery' | 'endings'
   walkReading?: WalkReading
@@ -111,6 +145,7 @@ export interface View {
   origin: string
   focus: number
   track: Target | null
+  compactTracking: boolean
   inspect: boolean
   camera: Camera
   gallery: string
@@ -133,18 +168,17 @@ interface Preferences {
 }
 interface UserData {
   preferences: Preferences
-  progress: Progress
-  run: Run
   view: View
 }
 type StoredView = Omit<View, 'focus'> & { position: string | null }
 interface StoredData extends Omit<UserData, 'view'> {
   view: StoredView
 }
-export interface CollectionChange {
+export interface CollectionChange extends MarkRevision {
   kind: Checklist
   id: string
   checked: boolean
+  reminderDismissed?: boolean
 }
 interface Ui {
   menu: boolean
@@ -178,6 +212,7 @@ const initial = (): View => ({
   origin: '',
   focus: -1,
   track: null,
+  compactTracking: false,
   inspect: false,
   camera: { x: 0, y: 0, scale: 0 },
   gallery: START,
@@ -193,8 +228,6 @@ const initial = (): View => ({
 })
 const defaults = (): UserData => ({
   preferences: { lang: 'zh', dark: false, level: 1, mini: true, reading: newReading() },
-  progress: blankProgress(),
-  run: blankRun(),
   view: initial(),
 })
 function storeView(frame: View): StoredView {
@@ -211,7 +244,7 @@ const initialData = (): UserData => {
     const json: string | null = localStorage.getItem(STORE_KEY)
     if (json) {
       const data: StoredData = JSON.parse(json) as StoredData
-      return { ...data, view: readView(data.view) }
+      return { preferences: data.preferences, view: readView(data.view) }
     }
   } catch {
     return defaults()
@@ -221,12 +254,16 @@ const initialData = (): UserData => {
 const saved: UserData = initialData()
 export const prefs: Preferences = reactive(saved.preferences)
 export const view: View = reactive(saved.view)
-export const progress: Ref<Progress> = ref(saved.progress)
-export const run: Ref<Run> = ref(saved.run)
 export const hasGameProgress: ComputedRef<boolean> = computed(
   (): boolean => run.value.source !== 'unrecorded',
 )
 export const mobile: Ref<boolean> = ref(window.innerWidth <= BREAKPOINT)
+export const navigationLifecycle: {
+  beforeTravel?: () => void
+  endFollowing?: () => void
+  beforeLevel?: () => void
+  afterLevel?: () => void
+} = {}
 export const ui: Ui = reactive({
   menu: false,
   collapsed: false,
@@ -246,6 +283,8 @@ export const t = (k: Label): string => asPair(messages[k], prefs.lang)
 export const bi = (pair: Pair): string => asPair(pair, prefs.lang)
 export const other = (pair: Pair): string => asPair(pair, reverse(prefs.lang))
 export const localName = (key: string): string => (key === ALL ? t('chapterAll') : bi(chapter(key).title))
+export const chapterTitle = (key: string): string =>
+  t(partLabels[chapterTier(key)]) + ' · ' + localName(key)
 export const current: ComputedRef<Chapter> = computed((): Chapter => chapter(view.key))
 export const activeVariant: ComputedRef<Variant> = computed((): Variant => variant(view.key, view.origin))
 export const visibleGroups: ComputedRef<Chapter[]> = computed((): Chapter[] =>
@@ -343,6 +382,26 @@ export const previewingAction: ComputedRef<boolean> = computed((): boolean => {
     scene.action.id !== actionFor(view.track.id, view.origin, view.track.action)?.id
   )
 })
+function followedPlan(plan: MapRouteResult): MapRouteResult {
+  const context: WalkContext = selectedWalkContext({
+    key: view.key,
+    origin: view.origin,
+    track: view.track,
+  })
+  const note: WalkNote | undefined = walkNotes.value[walkContextKey(context)]
+  const route: MapRouteResult = confirmedMapRoute(plan, note)
+  if (note?.cursor === null || !route.steps.length) return route
+  const available: Step[] = stepsFor(context)
+  const { index }: { index: number } = readWalkProgress(note, available)
+  const choices: ChoiceLookup | undefined = loadedChoices(walkSource(context, index).key)
+  if (!choices) return route
+  const actions: WalkAction[] = currentWalkActions(
+    createWalkRoute(context, available, (): ChoiceLookup => choices),
+    note,
+  )
+  return alignWalkMenu(route, actions, prefs.level)
+}
+
 export const routePlan: ComputedRef<MapRouteResult> = computed((): MapRouteResult => {
   const scene: FocusedAction | undefined = view.track ? undefined : sceneAction.value
   const endpoint: number | undefined = view.mapReading.endpoint
@@ -364,7 +423,10 @@ export const routePlan: ComputedRef<MapRouteResult> = computed((): MapRouteResul
     action: view.track?.action,
   })
   const goalId: string | undefined = view.track?.id
-  if (!goalId) return walkMapRoute(plan, view.mapReading.trail)
+  if (!goalId)
+    return target === undefined && view.mapReading.stepId
+      ? followedPlan(plan)
+      : walkMapRoute(plan, view.mapReading.trail)
   if (!solutionInScope(goalId, prefs.level, view.origin, view.track?.action)) {
     const finishId: string = 'goal-' + goalId
     return {
@@ -380,7 +442,7 @@ export const routePlan: ComputedRef<MapRouteResult> = computed((): MapRouteResul
     })
     return { ...general, issue: plan.issue, blocked: plan.blocked }
   }
-  return plan
+  return followedPlan(plan)
 })
 export const hasMapSelection: ComputedRef<boolean> = computed(
   (): boolean => view.page === 'map' && (view.focus >= 0 || !!view.track),
@@ -410,29 +472,31 @@ export const revealedCells = (g: Chapter): Memory[] =>
   g.cells.filter((m: Memory): boolean => visibleMemory(m, prefs.level))
 export const tally = (g: Chapter): number =>
   revealedCells(g).filter((m: Memory): boolean => hasProgress('images', m.id)).length
-function toggleMark(kind: Checklist, id: string): void {
-  const list: string[] = progress.value[kind]
-  progress.value[kind] = list.includes(id) ? list.filter((x: string): boolean => x !== id) : [...list, id]
-}
-export function mark(kind: Checklist, id: string): void {
-  toggleMark(kind, id)
+export async function mark(kind: Checklist, id: string): Promise<void> {
+  const checked: boolean = !hasProgress(kind, id)
+  const result: Awaited<ReturnType<typeof commitMark>> = await commitMark(
+    kind,
+    id,
+    checked,
+    collectionRows.value[kind].cleared,
+  )
+  if (result.status !== 'saved' || !result.value || !markIsCurrent(kind, id, result.value)) return
   const earlier: number = ui.changes.findIndex(
     (item: CollectionChange): boolean => item.kind === kind && item.id === id,
   )
   if (earlier >= 0) ui.changes.splice(earlier, 1)
-  ui.changes.unshift({ kind, id, checked: hasProgress(kind, id) })
+  ui.changes.unshift({ kind, id, checked, ...result.value })
 }
-export function undoMark(previous: CollectionChange | undefined = ui.changes[0]): void {
+export async function undoMark(previous: CollectionChange | undefined = ui.changes[0]): Promise<void> {
   if (!previous) return
-  const index: number = ui.changes.indexOf(previous)
-  if (index < 0) return
-  if (hasProgress(previous.kind, previous.id) === previous.checked) toggleMark(previous.kind, previous.id)
-  ui.changes.splice(index, 1)
+  await commitMark(previous.kind, previous.id, !previous.checked, previous.cleared, previous.item)
 }
 watch(
-  progress,
+  collectionRows,
   (): void => {
-    ui.changes = []
+    ui.changes = ui.changes.filter((item: CollectionChange): boolean =>
+      markIsCurrent(item.kind, item.id, item),
+    )
   },
   { flush: 'sync' },
 )
@@ -446,15 +510,21 @@ export function flash(label: Label): void {
     ui.toast = null
   }, FLASH_DURATION)
 }
+watch(storageIssue, (issue: typeof storageIssue.value): void => {
+  if (issue) flash(issue.status === 'conflict' ? 'progressConflict' : 'progressWriteFailed')
+})
+watch(storageStatus, (status: typeof storageStatus.value): void => {
+  ui.error = status === 'unavailable'
+})
 function persist(): void {
   try {
-    const lastView: View = { ...view, walkReading: undefined }
-    if (view.walkReading?.previewId) lastView.scroll = view.walkReading.back?.top ?? 0
+    const reading: WalkReading | undefined = view.walkReading
     const payload: StoredData = {
-      view: storeView(lastView),
+      view: storeView({
+        ...view,
+        walkReading: reading?.previewId || reading?.option ? reading : undefined,
+      }),
       preferences: prefs,
-      progress: progress.value,
-      run: run.value,
     }
     localStorage.setItem(STORE_KEY, JSON.stringify(payload))
   } catch {
@@ -462,7 +532,7 @@ function persist(): void {
   }
 }
 watch(
-  [view, prefs, progress, run],
+  [view, prefs],
   (): void => {
     window.clearTimeout(saveTimer)
     saveTimer = window.setTimeout(persist, SAVE_DELAY)
@@ -483,7 +553,18 @@ export const setLanguage = (lang: Language): void => {
 }
 export const changeLanguage = (): void => setLanguage(reverse(prefs.lang))
 const copyView = (): View => JSON.parse(JSON.stringify(view)) as View
-const timeline: View[] = [copyView()]
+export type PreviewControl = 'delivery' | 'entry'
+interface PreviewReturn {
+  target: Target
+  parents: Target[]
+  list?: ListSource
+  top: number
+  control: PreviewControl
+}
+interface Visit extends View {
+  detail?: PreviewReturn
+}
+const timeline: Visit[] = [copyView()]
 const pointer: Ref<number> = ref(0)
 const maximum: Ref<number> = ref(0)
 interface HistoryFrame {
@@ -500,7 +581,16 @@ const docArea = (): HTMLElement | null => document.querySelector<HTMLElement>('.
 function storeFrame(): void {
   const region: HTMLElement | null = docArea()
   if (region) view.scroll = region.scrollTop
-  timeline[pointer.value] = copyView()
+  const detail: PreviewReturn | undefined = timeline[pointer.value]?.detail
+  const frame: Visit = copyView()
+  if (
+    detail &&
+    ui.modal === 'preview' &&
+    detail.target.kind === ui.preview?.kind &&
+    detail.target.id === ui.preview.id
+  )
+    frame.detail = detail
+  timeline[pointer.value] = frame
 }
 function savePosition(push: boolean): void {
   if (!nativeNavigation) return
@@ -546,15 +636,22 @@ export function dismiss(): void {
   ui.menu = false
   ui.search = ''
 }
-function travel(change: () => void, replace: boolean = false): void {
+function travel(change: () => void, replace: boolean = false, detail?: PreviewReturn): void {
+  navigationLifecycle.beforeTravel?.()
   storeFrame()
+  if (detail) timeline[pointer.value]!.detail = JSON.parse(JSON.stringify(detail)) as PreviewReturn
   if (!replace) savePosition(false)
   const reuse: boolean = replace && !!historyShare && history.state?.share === historyShare
   historyShare = undefined
   dismiss()
   view.scroll = 0
   view.walkReading = undefined
+  view.guideStart = undefined
+  const previousTrack: Target | null = view.track
+  const previousSource: ListSource | undefined = view.source
   change()
+  if ((view.track && view.track !== previousTrack) || view.source !== previousSource)
+    view.compactTracking = false
   if (reuse) {
     timeline[pointer.value] = copyView()
     savePosition(false)
@@ -576,10 +673,12 @@ function travel(change: () => void, replace: boolean = false): void {
 export function rememberSharedPreview(hash: string, replace: boolean): void {
   const scroll: number = docArea()?.scrollTop ?? view.scroll
   const reading: WalkReading | undefined = view.walkReading
+  const guideStart: boolean | undefined = view.guideStart
   travel((): void => {
     historyShare = hash
     view.scroll = scroll
     view.walkReading = reading
+    view.guideStart = guideStart
   }, replace)
 }
 export function historyStep(direction: -1 | 1): void {
@@ -588,17 +687,44 @@ export function historyStep(direction: -1 | 1): void {
   else moveFrame(pointer.value + direction)
 }
 function moveFrame(target: number): void {
+  const fromMap: boolean = view.page === 'map'
   const source: ListSource | undefined = view.source
   storeFrame()
   dismiss()
   ui.pendingFocus = false
   pointer.value = target
   view.walkReading = undefined
+  view.guideStart = undefined
   view.source = undefined
   view.checklist = undefined
-  Object.assign(view, structuralCopy(timeline[pointer.value]!))
+  const { detail, ...destination }: Visit = timeline[pointer.value]!
+  Object.assign(view, structuralCopy(destination))
   guardLevel()
   restoreScroll(source)
+  if (detail && targetVisible(detail.target) && (!detail.target.origin || enough(detail.target.origin))) {
+    ui.list = detail.list
+    ui.parents = detail.parents.filter(targetVisible)
+    ui.preview = detail.target
+    ui.modal = 'preview'
+    void nextTick((): void => {
+      if (ui.modal !== 'preview' || ui.preview?.id !== detail.target.id) return
+      const dialog: HTMLElement | null = document.querySelector('dialog.modal-preview')
+      const body: HTMLElement | null | undefined = dialog?.querySelector('.detail-scroll')
+      if (body) body.scrollTop = detail.top
+      const action: HTMLElement | null | undefined = dialog?.querySelector(
+        `[data-preview-progress="${detail.control}"]`,
+      )
+      const focus: HTMLElement | null | undefined =
+        action ??
+        dialog?.querySelector('[data-preview-path], [data-preview-entry]') ??
+        dialog?.querySelector('#dialog-title')
+      focus?.focus()
+    })
+  } else if (fromMap && view.page === 'guide' && !view.checklist && !view.guideStart) {
+    void nextTick((): void => {
+      document.querySelector<HTMLElement>('.walk-locate')?.focus({ preventScroll: true })
+    })
+  }
 }
 const structuralCopy = (frame: View): View => JSON.parse(JSON.stringify(frame)) as View
 window.addEventListener('popstate', (event: PopStateEvent): void => {
@@ -630,6 +756,11 @@ window.addEventListener('pagehide', (): void => {
   savePosition(false)
   persist()
 })
+document.addEventListener('visibilitychange', (): void => {
+  if (document.visibilityState !== 'hidden') return
+  storeFrame()
+  persist()
+})
 window.addEventListener('resize', (): void => {
   mobile.value = window.innerWidth <= BREAKPOINT
 })
@@ -659,15 +790,30 @@ export function home(): void {
     resetCamera()
   })
 }
+function showGameProgress(): void {
+  view.page = 'plan'
+  view.planTab = 'currentRun'
+  view.checklist = undefined
+}
 export function openGameProgress(): void {
+  travel(showGameProgress)
+}
+export function reviewFromPreview(target: Target, control: PreviewControl, top: number): void {
+  travel(showGameProgress, false, { target, control, top, parents: ui.parents, list: ui.list })
+}
+export function showGuideStart(): void {
+  if (view.page === 'guide' && view.guideStart) {
+    dismiss()
+    return
+  }
   travel((): void => {
-    view.page = 'plan'
-    view.planTab = 'currentRun'
+    view.page = 'guide'
+    view.guideStart = true
     view.checklist = undefined
   })
 }
 export function page(p: Page, previewStep?: string): void {
-  if (p === view.page) {
+  if (p === view.page && !previewStep) {
     dismiss()
     return
   }
@@ -691,27 +837,57 @@ export function page(p: Page, previewStep?: string): void {
       centerAt(fromGroup(view.key, view.origin))
   })
 }
-export function showGroup(key: string, scope: Page = view.page, origin: string = ''): void {
-  if (!enough(key)) return
+export function showGroup(
+  key: string,
+  scope: Page = view.page,
+  origin: string = '',
+  section?: WalkSection,
+): void {
+  if (key !== ALL && !enough(key)) return
+  const finishTracking: boolean =
+    !section &&
+    scope === 'guide' &&
+    view.page === 'guide' &&
+    key === view.key &&
+    origin === view.origin &&
+    !!view.track
+  if (finishTracking) navigationLifecycle.endFollowing?.()
+  const previousOrigin: string = view.origin
+  const reading: WalkReading | undefined =
+    view.page === 'guide' && view.key === key && !view.track ? view.walkReading : undefined
   travel((): void => {
     view.page = scope === 'plan' ? 'guide' : scope
     view.checklist = undefined
     if (scope === 'achievements') {
       view.badges = key
-      view.awardQuery = ''
       return
     }
     if (scope === 'gallery') {
       view.gallery = key
-      view.galleryQuery = ''
       return
     }
     view.mapReading = {}
-    view.source = undefined
+    if (!section) view.source = undefined
     view.key = key
     view.origin = variant(key, origin).origin
     view.track = null
     view.inspect = scope === 'map'
+    if ((section || finishTracking) && view.page === 'guide') {
+      view.walkReading = switchSection(
+        key,
+        stepsFor(view),
+        section ?? 'chapter',
+        view.origin,
+        previousOrigin,
+        reading,
+      )
+      if (
+        !origin &&
+        view.walkReading &&
+        variants[key]!.filter((v: Variant): boolean => !!v.origin && enough(v.origin)).length > 1
+      )
+        view.walkReading.pickOrigin = true
+    }
     if (key === START && scope === 'map') {
       view.camera = { x: 0, y: 0, scale: 0 }
       view.focus = -1
@@ -723,10 +899,8 @@ export function browseAll(): void {
   travel((): void => {
     if (view.page === 'gallery') {
       view.gallery = ALL
-      view.galleryQuery = ''
     } else {
       view.badges = ALL
-      view.awardQuery = ''
     }
   })
 }
@@ -752,7 +926,9 @@ export function trace(request: Target, scope: Page = 'map'): void {
     view.track = { ...target, origin }
     view.source = source
     view.checklist = undefined
-    if (destination === 'gallery') {
+    if (scope === 'guide' && (destination === 'gallery' || destination === 'endings')) {
+      view.checklist = destination
+    } else if (destination === 'gallery') {
       view.checklist = destination
       view.page = 'gallery'
       view.memoryFilter = 'missing'
@@ -771,7 +947,9 @@ export function trace(request: Target, scope: Page = 'map'): void {
 }
 export function returnToSource(): void {
   const source: ListSource | undefined = ui.list ?? view.source
-  if (!source) return
+  if (source) restorePageSource(source)
+}
+export function restorePageSource(source: ListSource): void {
   travel((): void => {
     view.checklist = undefined
     applySource(view, source)
@@ -808,7 +986,7 @@ export function inspect(id: number, reading: MapReading = {}): void {
     const scene: MapActionTarget | undefined =
       browsingRoute && !view.track ? view.mapReading.scene : undefined
     const trail: string[] | undefined = browsingRoute ? view.mapReading.trail : undefined
-    view.mapReading = { back, endpoint, trail, ...(scene && { scene }), ...reading }
+    view.mapReading = { back, endpoint, trail, ...(scene && { scene }), ...reading, browsing: true }
     view.source = source
     view.checklist = undefined
     view.page = 'map'
@@ -816,26 +994,83 @@ export function inspect(id: number, reading: MapReading = {}): void {
     centerAt(id)
   })
 }
-export function moveToStep(step: Step, index: number): void {
-  const point: number = routeStepPoint(
-    view.key,
-    view.origin,
-    view.track?.id ?? '',
-    step,
-    index,
-    view.track?.action,
+export function focusedStepPoint(step: Step, index: number): number {
+  const plan: MapRouteResult = followedPlan(
+    mapRoute(view.key, view.origin, undefined, view.track?.id, {
+      action: view.track?.action,
+      conditions: runConditions.value,
+    }),
   )
-  inspect(point, { stepId: step.id })
+  return (
+    plan.steps.find((entry: MapStepLocation): boolean => entry.id === step.id)?.point ??
+    routeStepPoint(view.key, view.origin, view.track?.id ?? '', step, index, view.track?.action)
+  )
+}
+
+export function restoreFollowingPosition(
+  session: FollowingSession,
+  destination: 'guide' | 'map',
+  step: Step | undefined,
+  index: number,
+): void {
+  travel((): void => {
+    const { key, origin, track }: WalkContext = session.context
+    view.page = destination
+    view.key = key
+    view.origin = origin
+    view.track = track ? { ...track, origin } : null
+    view.source = session.source
+    view.checklist = undefined
+    view.mapReading = {}
+    const sameStep: boolean = !!step && step.id === session.stepId && destination === session.page
+    if (destination === 'guide') {
+      view.scroll = sameStep ? session.scroll : 0
+      resetCamera()
+      return
+    }
+    if (!step) {
+      resetCamera()
+      return
+    }
+    // 刷新后章节原文可能仍在加载。相同操作沿用保存时的视角，待菜单可读后再对齐位置。
+    const restoreMenu: boolean =
+      sameStep &&
+      session.mapReading.stepId === step.id &&
+      session.revision === walkNotes.value[walkContextKey(session.context)]?.revision &&
+      !loadedChoices(walkSource(session.context, index).key) &&
+      visible(session.focus, prefs.level)
+    const point: number = restoreMenu ? session.focus : focusedStepPoint(step, index)
+    if (!visible(point, prefs.level)) {
+      resetCamera()
+      return
+    }
+    view.inspect = true
+    if (sameStep && point === session.focus) {
+      view.camera = { ...session.camera }
+      view.focus = point
+      view.mapReading = { ...session.mapReading, stepId: step.id, manual: true }
+      ui.pendingFocus = false
+      ui.revision++
+    } else {
+      view.mapReading = { stepId: step.id }
+      centerAt(point)
+    }
+  })
+}
+
+export function moveToStep(step: Step, index: number): void {
+  inspect(focusedStepPoint(step, index), { stepId: step.id })
+}
+export function focusLoadedMenu(point: number): boolean {
+  if (view.focus === point || !view.mapReading.stepId || view.mapReading.browsing) return false
+  if (view.mapReading.manual) view.focus = point
+  else centerAt(point)
+  storeFrame()
+  savePosition(false)
+  return true
 }
 export function followMapStep(step: Step, index: number): void {
-  const point: number = routeStepPoint(
-    view.key,
-    view.origin,
-    view.track?.id ?? '',
-    step,
-    index,
-    view.track?.action,
-  )
+  const point: number = focusedStepPoint(step, index)
   if (!visible(point, prefs.level)) return
   const savedCamera: MapReading['back'] = view.mapReading.back
   travel((): void => {
@@ -850,7 +1085,7 @@ export function followMapStep(step: Step, index: number): void {
     } else centerAt(point)
   })
 }
-export function openSharedView(link: Destination, replace: boolean = false): void {
+export function openSharedView(link: Destination, replace: boolean = false, option?: IndexedOption): void {
   const route: SharedRoute | null = sharedRoute(link)
   if (!route || unlockTier(link) > prefs.level) return
   const target: Target | null =
@@ -863,11 +1098,17 @@ export function openSharedView(link: Destination, replace: boolean = false): voi
     return
   }
   const map: boolean = link.page === 'map'
+  const checklist: EventDestination | undefined =
+    !map && target && !link.stepId
+      ? eventTarget(target.id, route.origin, prefs.level, target.action)?.destination
+      : undefined
   const point: number | undefined =
     link.point ?? (target ? targetPoint(target) : fromGroup(route.key, route.origin))
   travel((): void => {
     const retain: boolean = map && !!view.track
-    view.mapReading = retain ? { back: saveCamera(), origin: route.origin } : {}
+    view.mapReading = retain
+      ? { back: saveCamera(), origin: route.origin, browsing: true }
+      : { browsing: map }
     if (map && link.action)
       view.mapReading.scene = { id: link.id, origin: route.origin, action: link.action }
     if (!retain) {
@@ -884,13 +1125,16 @@ export function openSharedView(link: Destination, replace: boolean = false): voi
       }
     }
     view.page = map ? 'map' : 'guide'
-    view.checklist = undefined
+    view.checklist = checklist === 'gallery' || checklist === 'endings' ? checklist : undefined
     if (point === undefined) resetCamera()
     else {
       centerAt(point)
       view.inspect = map
     }
-    if (!map && link.stepId) view.walkReading = { previewId: link.stepId }
+    if (!map && !view.checklist) {
+      const previewId: string | undefined = link.stepId ?? stepsFor(view)[0]?.id
+      view.walkReading = { previewId, option, section: link.section, menu: link.menu }
+    }
   }, replace)
 }
 export function closeTrace(): void {
@@ -901,8 +1145,9 @@ export function closeTrace(): void {
   view.mapReading = {}
   view.source = undefined
 }
-export function clearMapSelection(camera: Camera = view.camera): void {
+export function clearMapSelection(camera: Camera = view.camera, stopFollowing: boolean = false): void {
   if (!hasMapSelection.value) return
+  if (stopFollowing) navigationLifecycle.endFollowing?.()
   const source: View['source'] = view.track ? undefined : view.source
   travel((): void => {
     closeTrace()
@@ -985,6 +1230,7 @@ function guardLevel(): void {
   if (!enough(view.key) || (view.track && !targetVisible(view.track))) {
     view.key = START
     view.origin = ''
+    view.walkReading = undefined
     closeTrace()
     resetCamera()
   } else if (view.focus >= 0 && !visible(view.focus, prefs.level)) {
@@ -998,11 +1244,13 @@ function guardLevel(): void {
   if (view.badges !== ALL && !enough(view.badges)) view.badges = ALL
 }
 export function level(value: Tier): void {
+  navigationLifecycle.beforeLevel?.()
   if (value < prefs.level) view.mapReading = {}
   prefs.level = value
   clearOverlay()
   ui.changes = []
   guardLevel()
+  navigationLifecycle.afterLevel?.()
 }
 export function groupMatches(key: string): boolean {
   return view.page === 'gallery'

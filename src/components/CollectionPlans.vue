@@ -30,6 +30,7 @@ import {
 } from '../state.ts'
 import type { Target } from '../state.ts'
 import Glyph from './Glyph.vue'
+import CollectionIcon from './CollectionIcon.vue'
 
 interface Batch {
   stage: Stage
@@ -123,10 +124,14 @@ function openTarget(item: ChecklistGoal, group: ChecklistGroup, tracking: boolea
             :data-plan-origin="selectedEntry(item, g)?.origin ?? g.origin"
           >
             <div class="plan-target-actions">
-              <button :data-goal="item.id" :aria-label="goalLabel(item)" @click="openTarget(item, g)">
-                <Glyph :name="item.kind === 'achievement' ? 'achievements' : 'gallery'" :size="15" />{{
-                  label(item, g.key)
-                }}
+              <button
+                class="plan-collection-link"
+                :data-goal="item.id"
+                :aria-label="goalLabel(item) + ' · ' + t(item.kind)"
+                @click="openTarget(item, g)"
+              >
+                <CollectionIcon :kind="item.kind" :id="item.id" />{{ label(item, g.key) }}
+                <small>{{ t(item.kind) }}</small>
               </button>
               <select
                 v-if="item.entries.length > 1"
@@ -168,3 +173,15 @@ function openTarget(item: ChecklistGoal, group: ChecklistGroup, tracking: boolea
   </section>
   <p v-if="!batches.length" class="empty">{{ bi(plannerLabels.scopeDone) }}</p>
 </template>
+
+<style scoped>
+.plan-collection-link {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+.plan-collection-link small {
+  color: var(--muted);
+}
+</style>

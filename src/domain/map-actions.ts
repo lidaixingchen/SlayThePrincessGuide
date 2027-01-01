@@ -10,6 +10,7 @@ export interface MapAction {
   origin?: string
   secondary?: boolean
   title: Pair
+  scene?: Pair
   detail: Pair
   mode: 'choice' | 'auto' | 'replay'
   steps: readonly (readonly string[])[]

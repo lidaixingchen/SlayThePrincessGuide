@@ -1,0 +1,233 @@
+{
+  "menus": {
+    "happily_ever_after:498": [
+      "happily_ever_after:553",
+      "happily_ever_after:615",
+      "happily_ever_after:664",
+      "happily_ever_after:736",
+      "happily_ever_after:787",
+      "happily_ever_after:793",
+      "happily_ever_after:1038",
+      "happily_ever_after:1225",
+      "happily_ever_after:1280",
+      "happily_ever_after:1306"
+    ],
+    "happily_ever_after:851": ["happily_ever_after:854", "happily_ever_after:880"],
+    "script:1636": ["script:1745"],
+    "script:1789": ["script:1840"],
+    "caught:151": ["caught:154", "caught:163"],
+    "caught:254": ["caught:257", "caught:261"],
+    "adversary_1_start:46": ["adversary_1_start:247"],
+    "tower_1_start:39": ["tower_1_start:238"],
+    "spectre_1_start:55": ["spectre_1_start:224"],
+    "nightmare_1_start:39": ["nightmare_1_start:238"],
+    "razor_1_start:39": ["razor_1_start:240"],
+    "beast_1_start:39": ["beast_1_start:210"],
+    "witch_1_start:38": ["witch_1_start:248"],
+    "prisoner_1_start:39": ["prisoner_1_start:244"],
+    "damsel_1_start:38": ["damsel_1_start:217"],
+    "stranger_1_start:42": ["stranger_1_start:152"],
+    "adversary_2_start:146": ["adversary_2_start:187"],
+    "fury_start:225": ["fury_start:307"],
+    "beast_2:95": ["beast_2:186", "beast_2:189", "beast_2:192"],
+    "beast_2:278": ["beast_2:281"],
+    "beast_2:342": ["beast_2:345", "beast_2:363"],
+    "beast_2:402": ["beast_2:405", "beast_2:411"],
+    "beast_2:464": ["beast_2:496"],
+    "beast_2:525": ["beast_2:540", "beast_2:543"],
+    "witch_2_start:118": ["witch_2_start:248"],
+    "cage:150": ["cage:430"],
+    "grey_start:230": ["grey_start:324"],
+    "wraith_start:200": ["wraith_start:269", "wraith_start:310", "wraith_start:313"],
+    "nightmare_2_start:284": ["nightmare_2_start:290"],
+    "nightmare_2_start:120": ["nightmare_2_start:246"]
+  },
+  "conditions": {
+    "happily_ever_after:615": "happy_torch_comment_immediate and happy_torch_just_explore == False and happy_torches <= 3",
+    "happily_ever_after:664": "happy_torch_comment_immediate and happy_torches <= 3 and happy_torch_leave_explore == False and happy_torch_shadow_known",
+    "happily_ever_after:787": "happy_what_do_explore == False and happy_eaten == False and happy_refused_food == False",
+    "happily_ever_after:793": "happy_eaten == False and happy_refused_food == False",
+    "happily_ever_after:1038": "happy_post_eat_explore == False and happy_eaten and happy_played == False",
+    "happily_ever_after:1225": "happy_post_eat_explore == False and happy_refused_food and happy_played == False",
+    "adversary_1_start:247": "mound_can_attempt_flee",
+    "tower_1_start:238": "mound_can_attempt_flee",
+    "spectre_1_start:224": "mound_can_attempt_flee",
+    "nightmare_1_start:238": "mound_can_attempt_flee",
+    "razor_1_start:240": "mound_can_attempt_flee",
+    "beast_1_start:210": "mound_can_attempt_flee",
+    "witch_1_start:248": "mound_can_attempt_flee",
+    "prisoner_1_start:244": "mound_can_attempt_flee",
+    "damsel_1_start:217": "mound_can_attempt_flee",
+    "stranger_1_start:152": "mound_can_attempt_flee and loops_finished >= 1",
+    "adversary_2_start:187": "mound_can_attempt_flee",
+    "fury_start:307": "mound_can_attempt_flee",
+    "beast_2:192": "mound_can_attempt_flee",
+    "beast_2:345": "beast_2_blade_taken == False",
+    "beast_2:411": "trait_stubborn",
+    "witch_2_start:248": "mound_can_attempt_flee",
+    "cage:430": "mound_can_attempt_flee",
+    "grey_start:324": "mound_can_attempt_flee",
+    "wraith_start:269": "wraith_woods_leave_explore == False",
+    "wraith_start:310": "wraith_woods_leave_explore and mound_can_attempt_flee",
+    "wraith_start:313": "wraith_woods_leave_explore == False and mound_can_attempt_flee",
+    "nightmare_2_start:290": "mound_can_attempt_flee",
+    "nightmare_2_start:246": "nightmare_2_wait_attempt == False",
+    "happily_ever_after:1306": "happy_get_up_attempt == False",
+    "happily_ever_after:1280": "happy_get_up_attempt and happy_cant_up_explore == False",
+    "happily_ever_after:736": "happy_him_mentioned and happy_him_explore == False",
+    "happily_ever_after:553": "trait_skeptic == False and happy_shadow_talk_attempt == False and happy_him_explore"
+  },
+  "gameNight": {
+    "chapter": "happy",
+    "origin": "damsel",
+    "goals": ["ACH_HAPPY_GAMES", "happy_5"],
+    "parlor": "happily_ever_after:498",
+    "dinner": ["happily_ever_after:787", "happily_ever_after:793"],
+    "hospitality": "happily_ever_after:851",
+    "afterDinner": ["happily_ever_after:1038", "happily_ever_after:1225"],
+    "torches": ["happily_ever_after:615", "happily_ever_after:664"],
+    "shadowPreparation": [
+      "happily_ever_after:1306",
+      "happily_ever_after:1280",
+      "happily_ever_after:736",
+      "happily_ever_after:553"
+    ]
+  },
+  "emptyReturn": {
+    "vesselLimit": 2,
+    "secondChapter": ["script:1745", "script:1840"],
+    "first": "caught:151",
+    "sixth": "caught:254",
+    "sites": [
+      {
+        "chapter": "adversary",
+        "origins": [""],
+        "menu": "adversary_1_start:46",
+        "leave": ["adversary_1_start:247"],
+        "success": "turn_and_leave_join"
+      },
+      {
+        "chapter": "tower",
+        "origins": [""],
+        "menu": "tower_1_start:39",
+        "leave": ["tower_1_start:238"],
+        "success": "turn_and_leave_join"
+      },
+      {
+        "chapter": "spectre",
+        "origins": [""],
+        "menu": "spectre_1_start:55",
+        "leave": ["spectre_1_start:224"],
+        "success": "turn_and_leave_join"
+      },
+      {
+        "chapter": "nightmare",
+        "origins": [""],
+        "menu": "nightmare_1_start:39",
+        "leave": ["nightmare_1_start:238"],
+        "success": "turn_and_leave_join"
+      },
+      {
+        "chapter": "razor",
+        "origins": [""],
+        "menu": "razor_1_start:39",
+        "leave": ["razor_1_start:240"],
+        "success": "turn_and_leave_join"
+      },
+      {
+        "chapter": "beast",
+        "origins": [""],
+        "menu": "beast_1_start:39",
+        "leave": ["beast_1_start:210"],
+        "success": "turn_and_leave_join"
+      },
+      {
+        "chapter": "witch",
+        "origins": [""],
+        "menu": "witch_1_start:38",
+        "leave": ["witch_1_start:248"],
+        "success": "turn_and_leave_join"
+      },
+      {
+        "chapter": "prisoner",
+        "origins": [""],
+        "menu": "prisoner_1_start:39",
+        "leave": ["prisoner_1_start:244"],
+        "success": "turn_and_leave_join"
+      },
+      {
+        "chapter": "damsel",
+        "origins": [""],
+        "menu": "damsel_1_start:38",
+        "leave": ["damsel_1_start:217"],
+        "success": "turn_and_leave_join"
+      },
+      {
+        "chapter": "stranger",
+        "origins": [""],
+        "menu": "stranger_1_start:42",
+        "leave": ["stranger_1_start:152"],
+        "success": "caught_late_join",
+        "minimumVessels": 1
+      },
+      {
+        "chapter": "needle",
+        "origins": ["adversary"],
+        "menu": "adversary_2_start:146",
+        "leave": ["adversary_2_start:187"],
+        "success": "caught_start"
+      },
+      {
+        "chapter": "fury",
+        "origins": ["adversary", "tower"],
+        "menu": "fury_start:225",
+        "leave": ["fury_start:307"],
+        "success": "caught_start"
+      },
+      {
+        "chapter": "den",
+        "origins": ["beast"],
+        "menu": "beast_2:95",
+        "leave": ["beast_2:192"],
+        "success": "caught_start"
+      },
+      {
+        "chapter": "thorn",
+        "origins": ["witch"],
+        "menu": "witch_2_start:118",
+        "leave": ["witch_2_start:248"],
+        "success": "caught_start"
+      },
+      {
+        "chapter": "cage",
+        "origins": ["prisoner"],
+        "menu": "cage:150",
+        "leave": ["cage:430"],
+        "success": "caught_start"
+      },
+      {
+        "chapter": "grey",
+        "origins": ["damsel", "prisoner"],
+        "menu": "grey_start:230",
+        "leave": ["grey_start:324"],
+        "success": "caught_late_join"
+      },
+      {
+        "chapter": "wraith",
+        "origins": ["nightmare", "spectre"],
+        "menu": "wraith_start:200",
+        "leave": ["wraith_start:310", "wraith_start:313"],
+        "success": "caught_start",
+        "explore": "wraith_start:269"
+      },
+      {
+        "chapter": "clarity",
+        "origins": ["nightmare"],
+        "menu": "nightmare_2_start:284",
+        "leave": ["nightmare_2_start:290"],
+        "success": "caught_late_join",
+        "prepare": ["nightmare_2_start:246"]
+      }
+    ]
+  }
+}

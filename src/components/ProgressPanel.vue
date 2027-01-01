@@ -1,151 +1,711 @@
 <script setup lang="ts">
-import { ref, computed, onUnmounted, watch } from 'vue'
-import type { Ref, ComputedRef } from 'vue'
-import { progressKinds, totals } from '../domain/catalog.ts'
+import { ref, shallowRef, computed, nextTick } from 'vue'
+import type { Ref, ShallowRef, ComputedRef } from 'vue'
+import {
+  achievements,
+  atTier,
+  blankProgress,
+  chapters,
+  memories,
+  progressKinds,
+  states,
+  totals,
+} from '../domain/catalog.ts'
 import type { Checklist, Progress } from '../domain/catalog.ts'
-import { merge, exportNotes, progressDifference, readFileData } from '../domain/import.ts'
+import { galleryVerified, visibleCollection } from '../domain/collection.ts'
+import type { CollectionRow, GallerySummary } from '../domain/collection.ts'
+import { exportNotes, readFileData } from '../domain/import.ts'
 import type { Loaded } from '../domain/import.ts'
+import { blankRun, deliveryCount } from '../domain/planner.ts'
 import type { Run, Slot } from '../domain/planner.ts'
-import { progress, run, t, uiText, localName, prefs } from '../state.ts'
+import { reconcileReturnSave, returnPhase, returnTally } from '../domain/return-progress.ts'
+import type { WalkNotes } from '../domain/walk-progress.ts'
+import {
+  applyProgress,
+  canUndoReset,
+  collectionRows,
+  discardTemporaryWalks,
+  importUndo,
+  previewProgress,
+  readBackup,
+  refreshProgress,
+  resetCollections,
+  sameWalkContent,
+  storageStatus,
+  temporaryWalkStatus,
+  undoImport,
+  undoReset,
+} from '../progress-store.ts'
+import type { ImportPreview, ImportSelection } from '../progress-store.ts'
+import { bi, flash, goalLabel, localName, prefs, progress, t, targetVisible, uiText } from '../state.ts'
+import type { Target } from '../state.ts'
+import type { Label } from '../i18n/messages.ts'
+import { facts } from '../domain/navigation.ts'
 import Glyph from './Glyph.vue'
 import { saveFile } from '../download.ts'
-import { applyWalkImport, discardWalkImportUndo, undoWalkImport, walkNotes } from '../walk.ts'
+import { getChoices } from '../sections.ts'
 
-const pending: Ref<Loaded | null> = ref(null)
+const props: Readonly<{ category?: Checklist }> = defineProps<{ category?: Checklist }>()
+const pending: ShallowRef<Loaded | null> = shallowRef(null)
+const reading: Ref<boolean> = ref(false)
 const busy: Ref<boolean> = ref(false)
-const failed: Ref<boolean> = ref(false)
-interface ImportUndo {
-  added: Progress
-  run?: Run
-  steps: boolean
-}
-const undo: Ref<ImportUndo | null> = ref(null)
-watch(
-  progress,
-  (current: Progress): void => {
-    if (!undo.value) return
-    const added: Progress = undo.value.added
-    for (const kind of progressKinds) {
-      added[kind] = added[kind].filter((id: string): boolean => current[kind].includes(id))
-    }
+const message: Ref<Label | null> = ref(null)
+const affectedImport: Ref<string> = ref('')
+const compareSave: Ref<boolean> = ref(false)
+const confirmDiscard: Ref<boolean> = ref(false)
+const preview: Ref<ImportPreview | null> = ref(null)
+const kinds: Ref<Checklist[]> = ref([])
+const paths: Ref<string[]> = ref([])
+const replaceRun: Ref<boolean> = ref(false)
+const resetSelection: Ref<Checklist[]> = ref([])
+const resetPreview: Ref<Record<Checklist, CollectionRow> | null> = ref(null)
+const cancelReset: Ref<HTMLButtonElement | null> = ref(null)
+const openReset: Ref<HTMLButtonElement | null> = ref(null)
+const resetUndoButton: Ref<HTMLButtonElement | null> = ref(null)
+const ready: ComputedRef<boolean> = computed((): boolean => storageStatus.value === 'ready')
+const savedExportLabel: ComputedRef<string> = computed((): string =>
+  temporaryWalkStatus.value.active ? bi(['导出已保存的记录', 'Export saved progress']) : t('export'),
+)
+const saveAlignment: ComputedRef<ReturnType<typeof reconcileReturnSave> | undefined> = computed(
+  (): ReturnType<typeof reconcileReturnSave> | undefined => {
+    if (pending.value?.kind !== 'slot' || !pending.value.run || !preview.value) return
+    return reconcileReturnSave(preview.value.run.value, pending.value.run)
   },
-  { deep: true, flush: 'sync' },
 )
-onUnmounted(discardWalkImportUndo)
-const merged: ComputedRef<Progress> = computed(
-  (): Progress => (pending.value ? merge(progress.value, pending.value.progress) : progress.value),
+const alignText: Record<'earlier' | 'mismatch' | 'unclear', Label> = {
+  earlier: 'saveEarlier',
+  mismatch: 'saveEvidenceMismatch',
+  unclear: 'saveEvidenceUnknown',
+}
+const phaseText: Record<ReturnType<typeof returnPhase>, Label | undefined> = {
+  inProgress: undefined,
+  unknown: 'saveReturnPhaseUnknown',
+  awaitingChoice: 'saveReturnAwaiting',
+  dissolved: 'saveReturnDissolved',
+  completed: 'saveReturnCompleted',
+}
+const menuText: Record<GallerySummary['menu'], Label> = {
+  open: 'saveGalleryMenuOpen',
+  closed: 'saveGalleryMenuClosed',
+  unknown: 'saveGalleryMenuUnknown',
+}
+interface GalleryReadout {
+  counts: string
+  status: Label
+  menu: Label
+}
+const galleryReadouts: ComputedRef<{ current?: GalleryReadout; incoming?: GalleryReadout }> = computed(
+  (): { current?: GalleryReadout; incoming?: GalleryReadout } =>
+    prefs.level === 4
+      ? {
+          current: galleryReadout(collectionRows.value.images.gallery),
+          incoming: galleryReadout(pending.value?.gallery),
+        }
+      : {},
 )
-const delta = (key: Checklist): number => merged.value[key].length - progress.value[key].length
+const knownCount = (count: number | null): string =>
+  count === null ? t('saveReturnCountUnknown') : String(count)
+function returnReadout(value: Run): string {
+  const count: ReturnType<typeof returnTally> = returnTally(value)
+  return count.pending
+    ? t(value.source === 'started' ? 'saveReturnManualTally' : 'saveReturnTally')
+        .replace('{total}', knownCount(value.empty))
+        .replace('{reported}', knownCount(count.reported))
+        .replace('{pending}', String(count.pending))
+    : knownCount(value.empty)
+}
+function galleryReadout(summary: GallerySummary | undefined): GalleryReadout | undefined {
+  if (!summary) return
+  const groups: GallerySummary['groups'] = summary.groups
+  const cells: GallerySummary['cells'] = summary.cells
+  const closedGroup: boolean = [...chapters.keys()].some((key: string): boolean => groups[key] === 'closed')
+  const uncertain: boolean =
+    [...chapters.keys()].some((key: string): boolean => (groups[key] ?? 'unknown') === 'unknown') ||
+    [...memories.keys()].some((id: string): boolean => (cells[id] ?? 'unknown') === 'unknown')
+  const count: number = [...memories.keys()].filter((id: string): boolean => cells[id] === 'open').length
+  const status: Label = galleryVerified(summary)
+    ? 'saveGalleryComplete'
+    : uncertain
+      ? 'saveGalleryEvidenceUnknown'
+      : closedGroup
+        ? 'saveGalleryGroupClosed'
+        : 'saveGalleryMissing'
+  return { counts: uiText(count, totals.images), status, menu: menuText[summary.menu] }
+}
+const total: ComputedRef<Progress> = computed(
+  (): Progress => ({
+    images: [...memories.keys()].filter((id: string): boolean =>
+      visibleCollection('images', id, prefs.level),
+    ),
+    badges: [...achievements.keys()].filter((id: string): boolean =>
+      visibleCollection('badges', id, prefs.level),
+    ),
+    vessels: states
+      .map((state: (typeof states)[number]): string => state.state)
+      .filter((id: string): boolean => visibleCollection('vessels', id, prefs.level)),
+  }),
+)
+const visibleCount = (kind: Checklist): number =>
+  progress.value[kind].filter((id: string): boolean => total.value[kind].includes(id)).length
+const resettable = (key: Checklist, row: CollectionRow): boolean =>
+  row.ids.length > 0 || (key === 'images' && !!row.gallery)
+const eligible: ComputedRef<Checklist[]> = computed((): Checklist[] => {
+  const rows: Record<Checklist, CollectionRow> = resetPreview.value ?? collectionRows.value
+  return progressKinds.filter((key: Checklist): boolean => resettable(key, rows[key]))
+})
+const selectedReset: ComputedRef<Checklist[]> = computed((): Checklist[] =>
+  resetSelection.value.filter((key: Checklist): boolean => eligible.value.includes(key)),
+)
+const hiddenReset: ComputedRef<number> = computed((): number =>
+  selectedReset.value.reduce(
+    (sum: number, key: Checklist): number =>
+      sum +
+      (resetPreview.value?.[key].ids.filter((id: string): boolean => !total.value[key].includes(id))
+        .length ?? 0),
+    0,
+  ),
+)
+interface PathPreview {
+  key: string
+  conflict: boolean
+  label: string
+}
+const routeRows: ComputedRef<PathPreview[]> = computed((): PathPreview[] => {
+  const incoming: WalkNotes = pending.value?.steps ?? {}
+  return Object.keys(incoming)
+    .filter((key: string): boolean => !sameWalkContent(incoming[key], preview.value?.steps[key]))
+    .map(
+      (key: string, index: number): PathPreview => ({
+        key,
+        conflict: !!preview.value?.steps[key],
+        label: pathLabel(key, index),
+      }),
+    )
+})
+const collectionsOnly: ComputedRef<boolean> = computed(
+  (): boolean =>
+    pending.value?.kind === 'backup' && kinds.value.length > 0 && !replaceRun.value && !paths.value.length,
+)
 const showRun = (slot: Slot): string => localName(slot.key)
-async function choose(e: Event): Promise<void> {
-  const input: HTMLInputElement = e.target as HTMLInputElement
+const delta = (key: Checklist): number =>
+  pending.value?.progress[key].filter(
+    (id: string): boolean => !preview.value?.collections[key].ids.includes(id),
+  ).length ?? 0
+
+type PathIdentity = [
+  chapter: string,
+  origin: string,
+  kind: Target['kind'] | null,
+  id: string | null,
+  action?: string | null,
+  branch?: string,
+]
+function pathLabel(identifier: string, index: number): string {
+  const [key, origin, kind, id, , branch]: PathIdentity = JSON.parse(identifier)
+  if (!chapters.has(key) || !atTier(key, prefs.level) || (origin && !atTier(origin, prefs.level)))
+    return t('protectedRoute')
+  const route: string =
+    localName(key) +
+    (origin ? ' · ' + localName(origin) : '') +
+    (branch ? ' · ' + t('savedWalkBranch').replace('{number}', String(index + 1)) : '')
+  if (!kind || !id) return route
+  if (
+    (kind === 'memory' && !memories.has(id)) ||
+    (kind === 'achievement' && !achievements.has(id)) ||
+    (kind === 'fact' && !facts[Number(id)])
+  )
+    return route
+  const target: Target = { kind, id }
+  return targetVisible(target) ? route + ' · ' + goalLabel(target) : t('protectedRoute')
+}
+
+async function choose(event: Event): Promise<void> {
+  const input: HTMLInputElement = event.target as HTMLInputElement
   const file: File | undefined = input.files?.[0]
   if (!file) return
   pending.value = null
-  failed.value = false
-  busy.value = true
+  compareSave.value = false
+  message.value = null
+  reading.value = true
   try {
-    pending.value = await readFileData(new Uint8Array(await file.arrayBuffer()))
-  } catch {
-    failed.value = true
+    const loaded: Loaded = await readFileData(new Uint8Array(await file.arrayBuffer()), getChoices)
+    await refreshProgress()
+    const initial: ImportPreview = previewProgress()
+    preview.value = initial
+    kinds.value =
+      loaded.kind === 'slot'
+        ? []
+        : progressKinds.filter(
+            (kind: Checklist): boolean =>
+              loaded.progress[kind].length > 0 || (kind === 'images' && !!loaded.gallery),
+          )
+    replaceRun.value = false
+    paths.value = []
+    pending.value = loaded
+  } catch (error) {
+    message.value =
+      error instanceof Error && error.message === 'backup-format' ? 'backupFormat' : 'importError'
   } finally {
     input.value = ''
-    busy.value = false
+    reading.value = false
   }
 }
-function accept(load: boolean): void {
+
+function mayImport(key: Checklist): boolean {
+  if (!pending.value) return false
+  if (
+    key === 'images' &&
+    (pending.value.gallery ||
+      (pending.value.kind === 'backup' && preview.value?.collections.images.gallery))
+  )
+    return true
+  return pending.value.progress[key].length > 0
+}
+
+async function accept(loadRun: boolean, saveMode?: ImportSelection['saveMode']): Promise<void> {
   const incoming: Loaded | null = pending.value
-  if (!incoming) return
-  const nextRun: Run | undefined = load ? incoming.run : undefined
-  const nextProgress: Progress = merged.value
-  undo.value = {
-    added: progressDifference(nextProgress, progress.value),
-    run: nextRun ? run.value : undefined,
-    steps: !!incoming.steps,
-  }
-  progress.value = nextProgress
-  if (incoming.steps) applyWalkImport(incoming.steps)
-  else discardWalkImportUndo()
-  if (nextRun) run.value = nextRun
-  pending.value = null
-}
-function restore(): void {
-  const previous: ImportUndo | null = undo.value
-  if (!previous) return
-  undo.value = null
-  progress.value = progressDifference(progress.value, previous.added)
-  if (previous.run) run.value = previous.run
-  if (previous.steps) undoWalkImport()
-}
-function download(): void {
-  const file: Blob = new Blob([exportNotes(progress.value, run.value, walkNotes.value)], {
-    type: 'application/json;charset=utf-8',
+  const expected: ImportPreview | null = preview.value
+  if (!incoming || !expected || busy.value) return
+  busy.value = true
+  message.value = null
+  const result: Awaited<ReturnType<typeof applyProgress>> = await applyProgress(incoming, expected, {
+    collections: kinds.value,
+    run: loadRun,
+    steps: paths.value,
+    saveMode,
   })
-  saveFile(file, 'slay-the-princess-' + new Date().toISOString().split('T')[0] + '.json')
+  if (result.status === 'saved') {
+    pending.value = null
+    message.value = 'done'
+  } else {
+    await refreshProgress()
+    preview.value = previewProgress()
+    paths.value = []
+    replaceRun.value = false
+    compareSave.value = false
+    message.value = result.status === 'conflict' ? 'progressReviewAgain' : 'progressWriteFailed'
+  }
+  busy.value = false
+}
+
+async function restoreImport(): Promise<void> {
+  if (busy.value) return
+  const undo: typeof importUndo.value = importUndo.value
+  const labels: string[] = progressKinds
+    .filter((key: Checklist): boolean => !!undo?.collections[key])
+    .map((key: Checklist): string => t(key))
+  if (undo?.run) labels.push(t('currentRun'))
+  if (undo && Object.keys(undo.walk).length) labels.push(t('routeBookmarks'))
+  busy.value = true
+  const result: Awaited<ReturnType<typeof undoImport>> = await undoImport()
+  busy.value = false
+  affectedImport.value = result.status === 'conflict' ? labels.join(' · ') : ''
+  message.value =
+    result.status === 'saved'
+      ? 'importUndone'
+      : result.status === 'conflict'
+        ? 'importUndoConflict'
+        : 'progressWriteFailed'
+}
+
+async function beginReset(): Promise<void> {
+  if (busy.value || pending.value || reading.value) return
+  busy.value = true
+  message.value = null
+  const refreshed: boolean = await refreshProgress()
+  busy.value = false
+  if (!refreshed) return
+  resetPreview.value = collectionRows.value
+  resetSelection.value = []
+  await nextTick()
+  cancelReset.value?.focus()
+}
+
+async function dismissReset(): Promise<void> {
+  resetPreview.value = null
+  resetSelection.value = []
+  message.value = null
+  await nextTick()
+  openReset.value?.focus()
+}
+
+async function reset(): Promise<void> {
+  const rows: Record<Checklist, CollectionRow> | null = resetPreview.value
+  if (!rows || !selectedReset.value.length || busy.value) return
+  const expected: Partial<Record<Checklist, CollectionRow>> = Object.fromEntries(
+    selectedReset.value.map((key: Checklist): [Checklist, CollectionRow] => [key, rows[key]]),
+  )
+  busy.value = true
+  message.value = null
+  const result: Awaited<ReturnType<typeof resetCollections>> = await resetCollections(expected)
+  if (result.status === 'saved') {
+    busy.value = false
+    await dismissReset()
+    message.value = 'resetDone'
+    resetUndoButton.value?.focus()
+    return
+  }
+  await refreshProgress()
+  resetPreview.value = collectionRows.value
+  message.value = result.status === 'conflict' ? 'progressReviewAgain' : 'resetFailed'
+  busy.value = false
+}
+
+async function restoreReset(): Promise<void> {
+  if (busy.value) return
+  busy.value = true
+  const result: Awaited<ReturnType<typeof undoReset>> = await undoReset()
+  busy.value = false
+  message.value =
+    result.status === 'saved'
+      ? 'resetUndone'
+      : result.status === 'conflict'
+        ? 'resetExpired'
+        : 'resetFailed'
+}
+
+async function download(temporary: boolean = false): Promise<void> {
+  try {
+    const backup: ImportPreview = await readBackup(temporary ? 'temporary' : 'saved')
+    const rows: Record<Checklist, CollectionRow> = backup.collections
+    const payload: Progress = {
+      images: rows.images.ids,
+      badges: rows.badges.ids,
+      vessels: rows.vessels.ids,
+    }
+    const file: Blob = new Blob(
+      [
+        temporary
+          ? exportNotes(blankProgress(), blankRun(), backup.steps)
+          : exportNotes(payload, backup.run.value, backup.steps, rows.images.gallery),
+      ],
+      {
+        type: 'application/json;charset=utf-8',
+      },
+    )
+    const prefix: string = temporary ? 'slay-the-princess-temporary-' : 'slay-the-princess-'
+    saveFile(file, prefix + new Date().toISOString().split('T')[0] + '.json')
+  } catch {
+    flash('progressWriteFailed')
+  }
+}
+
+function discardTemporary(): void {
+  if (!confirmDiscard.value) {
+    confirmDiscard.value = true
+    return
+  }
+  discardTemporaryWalks()
+  confirmDiscard.value = false
+}
+
+async function retry(): Promise<void> {
+  if (busy.value) return
+  busy.value = true
+  await refreshProgress()
+  busy.value = false
 }
 </script>
 <template>
   <div class="reader-body scrollable">
+    <p v-if="!ready" role="alert" class="restriction">
+      {{ t('progressUnavailable') }}
+      <button class="small-link" :disabled="busy" @click="retry">{{ t('retryProgress') }}</button>
+    </p>
+    <section v-if="temporaryWalkStatus.active" class="import-check" data-temporary-walks>
+      <h3>{{ bi(['临时跟随', 'Temporary walkthroughs']) }}</h3>
+      <p>
+        {{
+          bi([
+            '临时跟随仍可在本页继续。可单独导出，再通过备份预览选择要保存的走法。',
+            'Temporary walkthroughs can continue on this page. Export them separately and choose which records to save in the backup preview.',
+          ])
+        }}
+      </p>
+      <p v-if="confirmDiscard" class="fine">
+        {{
+          bi([
+            '确认后将移除本页的临时跟随，恢复显示已保存的记录。',
+            'Confirm to remove temporary walkthroughs from this page and show saved records again.',
+          ])
+        }}
+      </p>
+      <div class="row-opts">
+        <button
+          type="button"
+          class="action"
+          :disabled="!temporaryWalkStatus.exportable"
+          data-export-temporary
+          @click="download(true)"
+        >
+          {{ bi(['导出临时跟随', 'Export temporary walkthroughs']) }}
+        </button>
+        <button
+          v-if="ready"
+          type="button"
+          class="small-link"
+          data-discard-temporary
+          @click="discardTemporary"
+        >
+          {{
+            confirmDiscard
+              ? bi(['确认恢复已保存的记录', 'Confirm showing saved records'])
+              : bi(['恢复已保存的记录', 'Show saved records'])
+          }}
+        </button>
+        <button v-if="confirmDiscard" type="button" class="small-link" @click="confirmDiscard = false">
+          {{ t('cancel') }}
+        </button>
+      </div>
+    </section>
+    <p v-if="prefs.level < 4" class="fine">{{ t('visibleProgress') }}</p>
     <div class="score-sheet">
-      <div v-for="key in progressKinds" :key="key">
+      <div
+        v-for="key in progressKinds"
+        :key="key"
+        :data-progress-category="key"
+        :tabindex="key === props.category ? -1 : undefined"
+        :autofocus="key === props.category"
+        :role="key === props.category ? 'group' : undefined"
+        :aria-label="
+          key === props.category ? t(key) + ' · ' + uiText(visibleCount(key), total[key].length) : undefined
+        "
+      >
         <p>{{ t(key) }}</p>
-        <strong>{{ uiText(progress[key].length, totals[key]) }}</strong>
+        <strong>{{ uiText(visibleCount(key), total[key].length) }}</strong>
         <span class="meter"
-          ><span :style="{ width: (100 * progress[key].length) / totals[key] + '%' }"
+          ><span
+            :style="{
+              width: (total[key].length ? (100 * visibleCount(key)) / total[key].length : 0) + '%',
+            }"
         /></span>
       </div>
     </div>
+    <div v-if="galleryReadouts.current" class="fine" data-gallery-evidence>
+      <strong>{{ t('saveGalleryCurrent') }} · {{ galleryReadouts.current.counts }}</strong>
+      <p>{{ t(galleryReadouts.current.status) }} {{ t(galleryReadouts.current.menu) }}</p>
+    </div>
+    <div class="file-actions">
+      <button type="button" class="action" @click="download()">
+        <Glyph name="download" />{{ savedExportLabel }}
+      </button>
+    </div>
+
+    <section class="collection-management">
+      <h3>{{ t('manageCollection') }}</h3>
+      <button
+        v-if="!resetPreview && eligible.length"
+        ref="openReset"
+        type="button"
+        class="small-link"
+        :disabled="!ready || reading || busy || !!pending"
+        data-reset-start
+        @click="beginReset"
+      >
+        {{ t('resetCollection') }}
+      </button>
+      <p v-else-if="!resetPreview" class="fine">{{ t('emptyCollection') }}</p>
+      <div v-if="resetPreview" class="import-check" data-reset-preview>
+        <h4>{{ t('resetCollection') }}</h4>
+        <p>{{ t('resetScope') }}</p>
+        <fieldset class="progress-choices" :disabled="busy">
+          <legend>{{ t('choose') }}</legend>
+          <button
+            class="small-link"
+            :disabled="!eligible.length"
+            type="button"
+            @click="resetSelection = [...eligible]"
+          >
+            {{ t('selectAllProgress') }}
+          </button>
+          <label v-for="key in progressKinds" :key="key">
+            <input
+              type="checkbox"
+              v-model="resetSelection"
+              :value="key"
+              :disabled="!eligible.includes(key)"
+              :data-reset-kind="key"
+            />
+            {{ t(key) }} · {{ uiText(resetPreview[key].ids.length, totals[key]) }}
+          </label>
+        </fieldset>
+        <div v-if="selectedReset.length" class="progress-impact" data-reset-impact>
+          <strong>{{ t('resetImpact') }}</strong>
+          <ul>
+            <li v-for="key in selectedReset" :key="key">
+              {{ t(key) }} · {{ resetPreview[key].ids.length }}
+            </li>
+          </ul>
+          <p v-if="hiddenReset">{{ t('hiddenResetCount').replace('{count}', String(hiddenReset)) }}</p>
+          <p v-if="selectedReset.includes('images') && resetPreview.images.gallery">
+            {{ t('resetGallerySummary') }}
+          </p>
+        </div>
+        <p class="fine">{{ t('resetOtherData') }}</p>
+        <p class="fine">{{ t('resetExpiry') }}</p>
+        <div class="row-opts">
+          <button type="button" class="action" @click="download()">{{ savedExportLabel }}</button>
+          <button type="button" ref="cancelReset" class="action" :disabled="busy" @click="dismissReset">
+            {{ t('cancel') }}
+          </button>
+          <button
+            type="button"
+            class="action ink"
+            :disabled="!ready || busy || !selectedReset.length"
+            data-reset-confirm
+            @click="reset"
+          >
+            {{ t('confirmResetCollection') }}
+          </button>
+        </div>
+      </div>
+      <div v-if="canUndoReset && !resetPreview && !pending" class="row-opts import-ok" role="status">
+        {{ t('resetDone')
+        }}<button
+          type="button"
+          ref="resetUndoButton"
+          class="small-link"
+          :disabled="!ready || busy"
+          data-reset-undo
+          @click="restoreReset"
+        >
+          {{ t('undoResetCollection') }}
+        </button>
+      </div>
+    </section>
+
     <h3>{{ t('archive') }}</h3>
     <p>{{ t('readInfo') }}</p>
     <div class="file-actions">
       <label class="action ink file-pick"
-        ><Glyph name="upload" />{{ t('readFile')
-        }}<input type="file" :aria-label="t('readFile')" :disabled="busy" @change="choose"
-      /></label>
-      <button class="action" @click="download"><Glyph name="download" />{{ t('export') }}</button>
+        ><Glyph name="upload" />{{ t('readFile') }}
+        <input
+          type="file"
+          :aria-label="t('readFile')"
+          :disabled="reading || busy || !!resetPreview"
+          @change="choose"
+        />
+      </label>
     </div>
-    <p v-if="busy" role="status">{{ t('reading') }}</p>
-    <p v-if="failed" role="alert" class="restriction">{{ t('importError') }}</p>
+    <p v-if="reading" role="status">{{ t('reading') }}</p>
+    <p
+      v-if="message && !(message === 'resetDone' && canUndoReset)"
+      role="status"
+      class="restriction"
+      data-progress-message
+    >
+      {{ t(message) }}
+      <span v-if="message === 'importUndoConflict' && affectedImport">{{ affectedImport }}</span>
+    </p>
     <section v-if="pending" class="import-check" data-import-preview>
       <h3>{{ t('importTitle') }} · {{ t(pending.kind) }}</h3>
-      <div class="gain" v-for="key in progressKinds" :key="key">
-        <span>{{ t(key) }}</span
-        ><b>{{ pending.progress[key].length }}</b
-        ><small>{{ t('addNew') }} +{{ delta(key) }}</small>
-      </div>
-      <p v-if="pending.kind === 'persistent'" class="fine">{{ t('importNote') }}</p>
-      <p v-if="pending.steps" class="fine" data-import-steps>
-        {{ t('routeBookmarks') }} · {{ Object.keys(pending.steps).length }}<br />{{ t('mergeBookmarks') }}
+      <fieldset class="progress-choices" :disabled="busy">
+        <legend>{{ t('chooseImport') }}</legend>
+        <label v-for="key in progressKinds" :key="key" class="gain">
+          <input
+            type="checkbox"
+            v-model="kinds"
+            :value="key"
+            :disabled="!mayImport(key)"
+            :data-import-kind="key"
+          />
+          <span>{{ t(key) }}</span
+          ><b>{{ pending.progress[key].length }}</b
+          ><small>{{ t('addNew') }} +{{ delta(key) }}</small>
+        </label>
+        <label v-if="pending.run && pending.kind === 'backup'">
+          <input type="checkbox" v-model="replaceRun" data-import-select-run />{{ t('replaceRun') }}
+        </label>
+      </fieldset>
+      <p v-if="kinds.includes('images') && pending.kind === 'backup' && !pending.gallery" class="fine">
+        {{ t('backupGalleryUnknown') }}
       </p>
-      <template v-if="pending.run"
-        ><p>{{ t('delivered') }} · {{ pending.run.slots.length }}</p>
+      <p v-if="pending.kind === 'persistent'" class="fine">{{ t('importNote') }}</p>
+      <div v-if="galleryReadouts.incoming" class="fine" data-gallery-evidence-preview>
+        <strong>{{ t('saveGalleryFile') }} · {{ galleryReadouts.incoming.counts }}</strong>
+        <p>{{ t(galleryReadouts.incoming.status) }} {{ t(galleryReadouts.incoming.menu) }}</p>
+      </div>
+      <fieldset v-if="routeRows.length" class="progress-choices" data-import-steps :disabled="busy">
+        <legend>{{ t('routeBookmarks') }} · {{ routeRows.length }}</legend>
+        <label v-for="route in routeRows" :key="route.key">
+          <input type="checkbox" v-model="paths" :value="route.key" data-import-walk />
+          <span
+            >{{ route.label
+            }}<small>{{ t(route.conflict ? 'replaceSavedRoute' : 'restoreSavedRoute') }}</small></span
+          >
+        </label>
+      </fieldset>
+      <template v-if="pending.run">
+        <p>{{ t('delivered') }} · {{ deliveryCount(pending.run) }}</p>
+        <p data-save-returns>{{ t('returnCount') }} · {{ returnReadout(pending.run) }}</p>
+        <p v-if="phaseText[returnPhase(pending.run)]" class="fine" data-save-return-phase>
+          {{ t(phaseText[returnPhase(pending.run)]!) }}
+        </p>
         <p class="fine" v-if="prefs.level === 4">{{ pending.run.slots.map(showRun).join(' → ') }}</p>
         <p v-if="prefs.level === 4 && pending.run.active">
           {{ t('activeRoute') }} · {{ localName(pending.run.active.key) }}
         </p>
-        <p class="fine">{{ t('replaceRun') }}</p>
+        <template v-if="pending.kind === 'slot' && saveAlignment">
+          <p v-if="saveAlignment.status === 'ready'" class="fine" data-save-continues>
+            {{ t('saveContinueExpected') }} · {{ returnReadout(saveAlignment.run) }}
+          </p>
+          <p v-else class="fine restriction" data-save-conflict>{{ t(alignText[saveAlignment.status]) }}</p>
+          <div v-if="compareSave && preview" class="progress-impact" data-save-current>
+            <strong>{{ t('currentRun') }}</strong>
+            <p>{{ t('delivered') }} · {{ deliveryCount(preview.run.value) }}</p>
+            <p>{{ t('returnCount') }} · {{ returnReadout(preview.run.value) }}</p>
+            <p v-if="prefs.level === 4 && preview.run.value.active">
+              {{ t('activeRoute') }} · {{ localName(preview.run.value.active.key) }}
+            </p>
+          </div>
+          <p class="fine">{{ t('saveRewindEffect') }}</p>
+        </template>
       </template>
       <p class="fine">{{ t('previewNote') }}</p>
       <div class="row-opts">
-        <button v-if="pending.run" class="action ink" data-import-run @click="accept(true)">
-          {{ t('applyRun') }}
-        </button>
+        <template v-if="pending.kind === 'slot'">
+          <button
+            class="action ink"
+            :disabled="!ready || busy || saveAlignment?.status !== 'ready'"
+            data-import-run
+            @click="accept(true, 'continue')"
+          >
+            {{ t('saveContinue') }}
+          </button>
+          <button
+            class="action"
+            :disabled="!ready || busy"
+            data-import-rewind
+            @click="accept(true, 'rewind')"
+          >
+            {{ t('saveRewind') }}
+          </button>
+          <button
+            v-if="saveAlignment?.status !== 'ready' && !compareSave"
+            type="button"
+            class="small-link"
+            :disabled="busy"
+            data-save-compare
+            @click="compareSave = true"
+          >
+            {{ t('saveContinueChecking') }}
+          </button>
+        </template>
         <button
-          v-if="pending.kind !== 'slot'"
-          class="action"
-          :class="{ ink: !pending.run }"
+          v-else
+          class="action ink"
+          :disabled="!ready || busy || !(kinds.length || replaceRun || paths.length)"
           data-import-go
-          @click="accept(false)"
+          @click="accept(replaceRun)"
         >
-          {{ t('apply') }}
+          {{ t(collectionsOnly ? 'restoreOnlyCollections' : 'apply') }}
         </button>
-        <button class="small-link" @click="pending = null">{{ t('cancel') }}</button>
+        <button class="small-link" :disabled="busy" @click="pending = null">{{ t('cancel') }}</button>
       </div>
     </section>
-    <div v-else-if="undo" class="row-opts import-ok" role="status">
-      {{ t('done')
-      }}<button class="small-link" data-undo @click="restore">
-        <Glyph name="undo" :size="15" />{{ t('undo') }}
+    <div v-else-if="importUndo && !resetPreview" class="row-opts import-ok">
+      <button class="small-link" :disabled="!ready || busy" data-undo @click="restoreImport">
+        <Glyph name="undo" :size="15" />{{ t('undoImportProgress') }}
       </button>
     </div>
     <details class="fold">

@@ -175,6 +175,31 @@ test('普通攻略步骤全部可分享，前置步骤只属于可达路线', ()
   assert.equal(readShare(`#route=tower&step=${stepId}`), null)
 })
 
+test('本章、进入方法及步内菜单只分享公开位置，按场景核对查看范围', () => {
+  const link = {
+    kind: 'route',
+    id: 'den',
+    origin: 'beast',
+    page: 'guide',
+    lang: 'zh',
+    section: 'chapter',
+    stepId: 'den-cabin-blade',
+    menu: 'beast_2:405',
+  }
+  const url = new URL(shareURL({ ...link, blade: 'armed', history: ['beast_2:345'] }))
+  assert.deepEqual(readShare(url.hash), link)
+  assert.doesNotMatch(url.href, /armed|history|345/)
+  assert.equal(readShare(url.hash.replace('chapter', 'entry')), null)
+  assert.equal(readShare(url.hash.replace('chapter', 'elsewhere')), null)
+  assert.equal(readShare('#route=den&via=beast&menu=beast_2%3A405'), null)
+  assert.equal(shareURL({ ...link, stepId: undefined }), '')
+  assert.equal(shareURL({ ...link, page: 'map' }), '')
+  const entry = { ...link, stepId: detailSteps('den', 'beast')[0].id, section: 'entry' }
+  delete entry.menu
+  assert.deepEqual(readShare(new URL(shareURL(entry)).hash), entry)
+  assert.equal(shareURL({ ...entry, section: 'chapter' }), '')
+})
+
 test('步骤分享保留稳定标识，校验步骤所属路线、目标及页面', () => {
   const destination = {
     kind: 'memory',

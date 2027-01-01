@@ -505,9 +505,13 @@ export function mapRoute(
   for (const point of [...menuStops, ...(site?.action?.through ?? goalPath?.through ?? [])].map(mapPoint))
     waypoints.push({ id: '', scene: vertices[point]!.key, points: [point] })
 
-  const dest: number =
-    picked ??
-    (key === START || key === BETWEEN || key === FINALE ? (waypoints.at(-1)?.points[0] ?? gate) : gate)
+  const last: PathWaypoint | undefined = waypoints.at(-1)
+  const endsAtStep: boolean =
+    key === START ||
+    key === BETWEEN ||
+    key === FINALE ||
+    (!goal && last?.scene === key && last.points.length === 1)
+  const dest: number = picked ?? (endsAtStep ? last?.points[0] : undefined) ?? gate
   const detached: boolean = dest !== from && !incoming.has(dest) && !gameplay.has(dest)
   const isNote: boolean = !collection && (detached || site?.kind === 'note')
   const owner: number | undefined = site?.kind === 'note' ? site.owner : undefined
@@ -735,6 +739,40 @@ function exitState(
   return { visit: state, via, conditions, reachedTarget }
 }
 
+// 在已经确认的分岔后接续寻路，保留这一次来路、循环计数与后续的必经步骤。
+export function routeThroughChoice(route: MapRouteResult, index: number, link: MapLink): MapRouteResult {
+  const start: PathVisit | undefined = route.visits[index]
+  if (!start || route.status !== 'complete' || !link.segments.every(route.plan.allows)) return route
+  const final: PathWaypoint | undefined = route.plan.waypoints.at(-1)
+  const targets: readonly number[] =
+    !route.goal && final?.points.includes(route.target) ? final.points : route.plan.targets
+  const plan: PathPlan = { ...route.plan, targets }
+  const { visit, via, conditions }: ReturnType<typeof exitState> = exitState(plan, start, link)
+  if (conditions.some((condition: MapExitCondition): boolean => condition.status !== 'satisfied'))
+    return route
+  const tail: PathResult | undefined = findMapPath(plan, visit)
+  if (!tail?.complete) return route
+  const trail: number[] = [
+    ...route.nodes.slice(0, index + 1),
+    ...via,
+    ...tail.visits.map((step: PathVisit): number => step.point),
+  ]
+  const target: number = trail.at(-1)!
+  const candidate: MapRouteResult = { ...route, target, plan: { ...plan, targets: [target] } }
+  const next: MapRouteResult = walkMapRoute(
+    candidate,
+    trail.map((point: number): string => vertices[point]!.id),
+  )
+  if (next === candidate) return route
+  if (route.goal) {
+    const goal: MapStepLocation | undefined = route.steps.find(
+      (step: MapStepLocation): boolean => step.id === 'goal-' + route.goal,
+    )
+    if (goal) next.steps.push({ ...goal, index: next.nodes.lastIndexOf(goal.point) })
+  }
+  return next
+}
+
 function returnToTarget(
   route: MapRouteResult,
   plan: PathPlan,
@@ -885,11 +923,11 @@ function routeOccurrenceRank(key: string, origin: string, route: Route): (point:
   }
 }
 
-const fold = (s: string): string =>
+export const fold = (s: string): string =>
   s
     .normalize('NFKC')
     .toLowerCase()
-    .replace(/[\s·.、，。“”"'‘’_（）()\-/—]+/gu, '')
+    .replace(/[\s·.,!?！？、，。“”"'‘’_（）()\[\]【】\-/—]+/gu, '')
 export const textMatches = (value: string, query: string): boolean => fold(value).includes(fold(query))
 function searchableFactTier(fact: Fact): Tier {
   // 一则说明可能会在正文里交代更晚的章节去向。

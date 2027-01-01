@@ -1,5 +1,7 @@
 import { branches, outcomes, roots, states, variants } from './catalog.ts'
 import type { Chapter, Outcome, Variant } from './catalog.ts'
+import type { ReturnHistory, ReturnWalk } from './return-progress.ts'
+import menus from '../data/conditional-menus.json' with { type: 'json' }
 
 export const CAPACITY: number = 5
 export const LAST_EMPTY: number = 6
@@ -13,17 +15,15 @@ export const FIELDS: string[] = [
   'fifth_mound',
 ]
 const STRANGER: string = 'stranger'
-const RETURN_CHAPTERS: Set<string> = new Set([
-  'needle',
-  'den',
-  'clarity',
-  'cage',
-  'fury',
-  'grey',
-  'wraith',
-  'thorn',
-])
+const RETURN_CHAPTERS: ReadonlySet<string> = new Set(
+  menus.emptyReturn.sites.map(({ chapter }: { chapter: string }): string => chapter),
+)
 const SHARED: string[] = Object.keys(variants).filter((key: string): boolean => variants[key]!.length > 1)
+const ENCOUNTER_CHAPTERS: ReadonlySet<string> = new Set([
+  ...roots.map((chapter: Chapter): string => chapter.key),
+  ...SHARED,
+  ...RETURN_CHAPTERS,
+])
 export type Status =
   | 'open'
   | 'full'
@@ -58,18 +58,23 @@ export interface Slot extends RouteOrigin {
 export interface ActiveRoute extends RouteOrigin {
   key: string
   state: string
+  wraithExplored?: boolean
+  clarityWaited?: boolean
 }
 export type RunStatus = 'unrecorded' | 'started' | 'imported'
 export interface Run {
   source: RunStatus
   slots: Slot[]
   unresolvedSlots: number
+  deliveryLayout?: (string | null)[]
   away: string[]
   locks: string[]
   knownEncounters: string[]
   empty: number | null
   cruel: number | null
   active?: ActiveRoute
+  returnHistory?: ReturnHistory
+  returnWalk?: ReturnWalk
 }
 export type RunCounter = 'empty' | 'cruel'
 export type RunCondition = 'met' | 'conflict' | 'unknown'
@@ -106,6 +111,25 @@ export const blankRun = (): Run => ({
 })
 export const startRun = (): Run => ({ ...blankRun(), source: 'started', empty: 0, cruel: 0 })
 export const deliveryCount = (run: Run): number => run.slots.length + run.unresolvedSlots
+function deliveryLayout(run: Run): (string | null)[] | undefined {
+  const keys: string[] = run.slots.map((slot: Slot): string => slot.key)
+  if (!run.unresolvedSlots) return keys
+  if (!run.deliveryLayout) return
+
+  // 编辑使用已辨认容器的列表。换序沿用这些容器占用的位置，删除会留下原有的未知容器。
+  const retained: Set<string> = new Set(keys)
+  const layout: (string | null)[] = run.deliveryLayout.filter(
+    (key: string | null): boolean => key === null || retained.has(key),
+  )
+  let index: number = 0
+  return layout
+    .map((key: string | null): string | null => (key === null ? null : keys[index++]!))
+    .concat(keys.slice(index))
+}
+export function deliveryOrder(run: Run, key: string): number | undefined {
+  const index: number | undefined = deliveryLayout(run)?.indexOf(key)
+  if (index !== undefined && index >= 0) return index + 1
+}
 export const runStatus = (run: Run): RunStatus => run.source
 export const runCount = (run: Run, counter: RunCounter): number | null => run[counter]
 function requireRun(run: Run): void {
@@ -133,7 +157,7 @@ export function encountered(run: Run, key: string): boolean | undefined {
   if (run.source === 'started' || run.knownEncounters.includes(key)) return false
   return undefined
 }
-export const specialCabin = (run: Run): boolean => !run.unresolvedSlots && run.slots[0]?.state === STRANGER
+export const specialCabin = (run: Run): boolean => deliveryOrder(run, STRANGER) === 1
 export const matchesState = (run: Run, outcome: Outcome): boolean =>
   !run.active?.state || run.active.state === outcome.state
 
@@ -215,6 +239,10 @@ export function record(run: Run, id: string, origin?: string): Run {
     certain: true,
   }
   const next: Run = { ...run, slots: [...run.slots, slot] }
+  if (run.unresolvedSlots) {
+    const layout: (string | null)[] | undefined = deliveryLayout(run)
+    if (layout) next.deliveryLayout = [...layout, slot.key]
+  }
   delete next.active
   return next
 }
@@ -413,7 +441,14 @@ function activeRoute(flags: Flags, taken: string[]): ActiveRoute | undefined {
       : variants[key]!.map((v: Variant): string => v.origin || key)
   const available: string[] = origins.filter((origin: string): boolean => !taken.includes(origin))
   if (!available.length || taken.includes(key)) return
-  return { key, ...routeOrigin(key, available, flags), state: match && value !== key ? value : '' }
+  // 灰公主在林中开场时按来路写入形态名。
+  const state: string = match && value !== key && key !== 'grey' ? value : ''
+  const active: ActiveRoute = { key, ...routeOrigin(key, available, flags), state }
+  if (key === 'wraith' && typeof flags.wraith_woods_leave_explore === 'boolean')
+    active.wraithExplored = flags.wraith_woods_leave_explore
+  if (key === 'clarity' && typeof flags.nightmare_2_wait_attempt === 'boolean')
+    active.clarityWaited = flags.nightmare_2_wait_attempt
+  return active
 }
 function knownCount(value: unknown, maximum: number = Infinity): number | null {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= maximum
@@ -422,8 +457,11 @@ function knownCount(value: unknown, maximum: number = Infinity): number | null {
 }
 export function projectState(flags: Flags): Run {
   const run: Run = { ...blankRun(), source: 'imported' }
+  const layout: (string | null)[] = FIELDS.map((): null => null)
   run.cruel = knownCount(flags.mirror_n_cruel_count)
   run.empty = knownCount(flags.loops_destroyed, LAST_EMPTY)
+  if (run.empty === LAST_EMPTY && flags.final_ending === 'oblivion')
+    run.returnHistory = { reported: LAST_EMPTY, pending: [], phase: 'dissolved' }
   FIELDS.forEach((field: string, index: number): void => {
     const list: Outcome[] = branches.filter((b: Outcome): boolean => b.state === flags[field])
     if (!list.length) return
@@ -431,6 +469,7 @@ export function projectState(flags: Flags): Run {
     const specific: Outcome[] = list.filter((b: Outcome): boolean => flags[b.flag] === b.value)
     const possible: Outcome[] = specific.length ? specific : list
     const key: string = possible[0]!.key
+    layout[index] = key
     const origins: string[] = [
       ...new Set(possible.flatMap((outcome: Outcome): string[] => outcome.origins)),
     ]
@@ -445,6 +484,7 @@ export function projectState(flags: Flags): Run {
   })
   const finished: number | null = knownCount(flags.loops_finished, CAPACITY)
   if (finished !== null) run.unresolvedSlots = Math.max(run.unresolvedSlots, finished - run.slots.length)
+  if (run.unresolvedSlots) run.deliveryLayout = layout.slice(0, deliveryCount(run))
   // 第一个容器交付前使用另一组镜前选项，残酷回应的计数分支尚未开放。
   if (finished === 0 && !deliveryCount(run) && !Object.hasOwn(flags, 'mirror_n_cruel_count')) run.cruel = 0
   if (
@@ -460,7 +500,7 @@ export function projectState(flags: Flags): Run {
     run.active = active
     taken.push(active.key, ...(active.possibleOrigins ?? [active.origin]))
   }
-  run.knownEncounters = [...roots.map((c: Chapter): string => c.key), ...SHARED].filter(
+  run.knownEncounters = [...ENCOUNTER_CHAPTERS].filter(
     (key: string): boolean => typeof flags[key + '_encountered'] === 'boolean',
   )
   run.locks = run.knownEncounters.filter(

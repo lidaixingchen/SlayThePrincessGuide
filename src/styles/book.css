@@ -445,20 +445,46 @@
   color: #e5daca;
 }
 .tracking-banner {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
-  align-items: center;
+  align-items: start;
   background: var(--washed);
   padding: 10px 15px;
   font-size: 14px;
 }
-.tracking-banner span {
-  flex: 1;
+.walk-notice-content {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 12px;
 }
-.tracking-banner .small-link {
-  flex-shrink: 0;
+.walk-notice-content button {
+  min-height: var(--tool);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
 }
-.reading-columns,
+.walk-guide-tracking + .walk-guide-source {
+  margin-block-start: 2px;
+}
+.walk-guide-source .small-link {
+  min-height: var(--tool);
+  justify-self: start;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.target-label {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  gap: 0.5em;
+  line-height: 1.5;
+}
+.target-label:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .planner-columns {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(230px, 1fr);
@@ -528,20 +554,6 @@
   font-size: var(--reading-size);
   margin: 5px 0 0;
   line-height: 1.7;
-}
-.target-label {
-  flex: 1;
-  text-align: left;
-  justify-content: flex-start;
-  min-width: 0;
-  line-height: 1.5;
-}
-.target-label:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.tracking-banner .small-link {
-  flex-shrink: 0;
 }
 .photo-sheet {
   gap: 5px;
@@ -630,7 +642,7 @@
   .catalog-filters .paper-search {
     min-width: 210px;
   }
-  .reading-columns,
+
   .planner-columns {
     gap: 26px;
     grid-template-columns: minmax(0, 1.3fr) minmax(210px, 1fr);
@@ -643,7 +655,6 @@
   }
 }
 @media (max-width: 970px) and (min-width: 821px), (max-width: 680px) {
-  .reading-columns,
   .planner-columns {
     display: block;
   }
@@ -820,7 +831,7 @@
     width: 34px;
     height: 36px;
   }
-  .reading-columns .line-heading {
+  .walk-guide-reading .line-heading {
     margin: 20px 0 13px;
   }
 }

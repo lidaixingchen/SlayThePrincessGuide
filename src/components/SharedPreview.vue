@@ -37,8 +37,8 @@ const stepIndex: ComputedRef<number> = computed((): number => {
 })
 const context: ComputedRef<WalkContext> = computed((): WalkContext => {
   const { key, origin }: SharedRoute = route.value
-  const { kind, id }: Destination = props.link
-  return { key, origin, track: kind === 'route' ? null : { kind, id, origin } }
+  const { kind, id, action }: Destination = props.link
+  return { key, origin, track: kind === 'route' ? null : { kind, id, origin, action } }
 })
 const source: ComputedRef<WalkSource | undefined> = computed((): WalkSource | undefined =>
   stepIndex.value < 0 ? undefined : walkSource(context.value, stepIndex.value),
@@ -99,7 +99,7 @@ const note: ComputedRef<MapNote | undefined> = computed((): MapNote | undefined 
 )
 const scene: ComputedRef<MapEvent | undefined> = computed((): MapEvent | undefined => {
   const { link }: Props = props
-  if (link.point === undefined || !link.action) return
+  if (!link.action || (link.point === undefined && link.page !== 'preview')) return
   return eventTarget(link.id, route.value.origin, tier.value, link.action)
 })
 const finale: ComputedRef<boolean> = computed(
@@ -141,12 +141,13 @@ const rows: ComputedRef<Step[]> = computed((): Step[] => {
     </p>
     <article v-if="scene?.action">
       <h4 v-if="scene.kind === 'replay'">{{ local(finale ? replayText.finale : replayText.delivery) }}</h4>
-      <p class="shared-point">{{ pointTitle }}</p>
+      <p v-if="pointTitle" class="shared-point">{{ pointTitle }}</p>
       <MapActionDetail
         :action="scene.action"
         :chapter="scene.key"
         :origin="route.origin"
         :finale="finale"
+        :show-finale="scene.kind === 'replay' && link.page === 'preview'"
         :shared-lang="link.lang"
       />
     </article>
@@ -175,7 +176,10 @@ const rows: ComputedRef<Step[]> = computed((): Step[] => {
         {{ local(step.title ?? labels.goalCheck) }}
       </li>
     </ol>
-    <article v-for="(step, index) in outline ? [] : rows" :key="step.id ?? index">
+    <article
+      v-for="(step, index) in outline || scene?.kind === 'replay' ? [] : rows"
+      :key="step.id ?? index"
+    >
       <h4 v-if="step.title">{{ local(step.title) }}</h4>
       <p>{{ local(step.text) }}</p>
     </article>

@@ -6,6 +6,7 @@ import actions from '../src/data/map-actions.json' with { type: 'json' }
 import events from '../src/data/map-events.json' with { type: 'json' }
 import entryMenus from '../src/data/map-entry-menus.json' with { type: 'json' }
 import sequences from '../src/data/walk-menu.json' with { type: 'json' }
+import conditionalMenus from '../src/data/conditional-menus.json' with { type: 'json' }
 import { menuKey } from '../src/domain/menu-spec.ts'
 import {
   achievements,
@@ -23,6 +24,31 @@ import { chapterChoices } from '../tools/sections.mjs'
 import { walkSource } from '../src/domain/walk-progress.ts'
 
 const choiceFor = indexChoices(data)
+const conditionalOptions = Object.values(conditionalMenus.menus).flat()
+
+test('条件攻略保留独立菜单、真实来路与游戏原有的操作顺序', () => {
+  const { gameNight, emptyReturn, menus } = conditionalMenus
+  assert.deepEqual(menus[gameNight.hospitality], ['happily_ever_after:854', 'happily_ever_after:880'])
+  assert.deepEqual(gameNight.afterDinner, ['happily_ever_after:1038', 'happily_ever_after:1225'])
+  assert.deepEqual(gameNight.torches, ['happily_ever_after:615', 'happily_ever_after:664'])
+  assert.deepEqual(emptyReturn.secondChapter, ['script:1745', 'script:1840'])
+  assert.deepEqual(menus[emptyReturn.first], ['caught:154', 'caught:163'])
+  assert.deepEqual(menus[emptyReturn.sixth], ['caught:257', 'caught:261'])
+  assert.equal(emptyReturn.sites.flatMap((site) => site.leave).length, 19)
+  for (const site of emptyReturn.sites) {
+    for (const origin of site.origins) {
+      assert.ok(
+        variants[site.chapter].some((part) => part.origin === origin),
+        [site.chapter, origin],
+      )
+    }
+    for (const choice of [...site.leave, ...(site.explore ? [site.explore] : [])]) {
+      assert.ok(menus[site.menu].includes(choice), choice)
+    }
+  }
+  for (const ref of conditionalOptions) assert.ok(data.options[ref], ref)
+})
+
 test('剃刀的拿刀选择在第三章上限才揭示两条后果', () => {
   const key = 'razor'
   const branch = choiceFor(routeStep(key, '', chapter(key).anchor), key, '')
@@ -158,6 +184,7 @@ test('每条双语选项记录有效且能对应攻略或追踪步骤', () => {
   const selectors = new Set()
   const visited = new Set()
   const options = new Set([
+    ...conditionalOptions,
     ...events.replay.opening,
     ...events.replay.advance,
     ...Object.values(entryMenus).flat(),

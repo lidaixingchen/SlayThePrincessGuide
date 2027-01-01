@@ -36,7 +36,7 @@ watch([mobile, (): Page => view.page, (): string => view.key], (): void => {
         <div class="tools">
           <ToolButton :label="t('back')" :disabled="!hasBack" icon="back" @click="historyStep(-1)" />
           <ToolButton :label="t('forward')" :disabled="!hasNext" icon="forward" @click="historyStep(1)" />
-          <ShareButton v-if="view.page === 'guide'" />
+          <ShareButton v-if="view.page === 'guide' && !view.guideStart" />
         </div>
         <button class="text-button" @click="openReference('endingRules')">
           <Glyph name="scroll" :size="16" />{{ t('notes') }}

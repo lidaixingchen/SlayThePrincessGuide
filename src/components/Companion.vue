@@ -3,7 +3,7 @@ import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { ComputedRef, Ref, ShallowRef } from 'vue'
 import type { Step } from '../domain/catalog.ts'
 import { walkLabels } from '../i18n/walk.ts'
-import { bi, goalLabel, localName, prefs, t, view, trackText } from '../state.ts'
+import { bi, goalLabel, localName, openGameProgress, prefs, t, view, trackText } from '../state.ts'
 import {
   canSeeWalk,
   companionSession,
@@ -17,7 +17,6 @@ import type { WalkContext } from '../domain/walk-progress.ts'
 import Glyph from './Glyph.vue'
 import WalkSequence from './WalkSequence.vue'
 import { shareTypefaces } from '../typography.ts'
-import { previewRouteStep } from '../links.ts'
 
 const WINDOW_WIDTH: number = 488
 const WINDOW_HEIGHT: number = 680
@@ -125,11 +124,6 @@ function openPopup(): void {
   popupBlocked.value = false
   child.focus()
 }
-function openStep(chapter: string, stepId: string): void {
-  closeCompanion()
-  previewRouteStep(chapter, stepId)
-  window.focus()
-}
 function locate(_step: Step, index: number): void {
   if (popup && !sameGuide.value) {
     mapTrigger = popup.document.activeElement as HTMLElement | null
@@ -155,6 +149,11 @@ function openMap(index: number): void {
   locateWalkStep(session.context, step, index)
   if (popup) window.focus()
 }
+function checkDelivery(): void {
+  if (!popup) closeCompanion()
+  openGameProgress()
+  if (popup) window.focus()
+}
 
 watch(
   [companionSession, popupRoot],
@@ -163,6 +162,11 @@ watch(
   },
   { flush: 'post' },
 )
+watch(companionSession, (): void => {
+  mapRequest.value = null
+  mapTrigger = null
+  if (popup && companionSession.value) popup.focus()
+})
 watch(permitted, (allowed: boolean): void => {
   if (!allowed && companionSession.value) closeCompanion()
 })
@@ -232,9 +236,10 @@ onUnmounted((): void => {
       <WalkSequence
         :context="companionSession.context"
         :steps="companionSession.steps"
+        :initial-reading="companionSession.reading"
         compact
         @locate="locate"
-        @open-step="openStep"
+        @check-delivery="checkDelivery"
       />
       <footer v-if="!popupRoot" class="walk-companion-foot">
         <small v-if="popupBlocked" role="status">{{ bi(walkLabels.blocked) }}</small>

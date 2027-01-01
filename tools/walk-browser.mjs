@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict'
-import { access } from 'node:fs/promises'
+import { access, readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
-import { exportNotes } from '../src/domain/import.ts'
-import { blankProgress } from '../src/domain/catalog.ts'
-import { blankRun } from '../src/domain/planner.ts'
-import { walkContextKey } from '../src/domain/walk-progress.ts'
+import { positionIndex } from '../src/domain/map-positions.ts'
+import { record, startRun } from '../src/domain/planner.ts'
+import { chooseChapter, seedProgress } from './browser-actions.mjs'
+import { pointOperations } from '../src/domain/walk-map.ts'
 
-const WAIT_MS = 8000
+const WAIT_MS = 15000
 const NARROW_VIEWPORT = { width: 320, height: 700 }
+const PHONE_VIEWPORT = { width: 390, height: 844 }
 const windowsAppData = process.env.USERPROFILE && join(process.env.USERPROFILE, 'AppData', 'Local')
 const browserOptions = [
   process.env.GUIDE_BROWSER,
@@ -44,22 +45,52 @@ const errors = []
 context.on('page', (page) => page.on('pageerror', (error) => errors.push(error.message)))
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
-const position = (page) => page.locator('.walk-counter span')
-const route = (chapter, via = '') =>
-  new URL(`#route=${chapter}&via=${via}&view=guide&lang=zh`, address).href
-const memory = (id) => new URL(`#memory=${id}&view=guide&lang=zh`, address).href
+const resumeButton = (page) =>
+  page.locator('[data-walk-resume]:visible,[data-sidebar-return-following]:visible')
+const card = (page, id) =>
+  page.locator('.walk-action-card').and(page.locator('[data-walk-option="' + id + '"]'))
+const narrative = (page, step) => page.locator('.walk-current[data-step="' + step + '"]')
+const directLink = (kind, id, step = '', lang = 'zh') =>
+  new URL('#' + new URLSearchParams({ [kind]: id, ...(step && { step }), view: 'guide', lang }), address)
+    .href
+const route = (chapter, step, lang) => directLink('route', chapter, step, lang)
+const achievement = (id) => directLink('achievement', id)
+const memory = (id) => directLink('memory', id)
+const chapter = 'zch1'
+const start = 'zch1-forest-path'
+const table = 'zch1-cabin-blade'
+const basement = 'zch1-basement-encounter'
+const cabinChoice = 'script:1625'
+const leaveChoice = 'script:1628'
+const bladeChoice = 'script:2125'
+const descend = 'script:2139'
+const armedStairs = 'basement_1_knife:55'
+const emptyStairs = 'basement_1_empty:64'
 
-async function loadGuide(page, destination) {
-  await page.goto(destination)
+async function loadGuide(page, destination, { browsing = false } = {}) {
+  await page.goto(destination, { waitUntil: 'commit' })
   await page.locator('[data-welcome],.shell').first().waitFor()
   if (await page.locator('[data-welcome]').count())
     await page.locator('[data-welcome] [data-reading-mode=full]').click()
-  const params = new URLSearchParams(new URL(destination).hash.slice(1))
-  if (params.get('view') === 'guide' && !params.has('step')) {
-    await page.locator('[data-shared-follow]').click()
-  }
+  const follow = page.locator(browsing ? '[data-shared-read]' : '[data-shared-follow]')
+  const step = new URLSearchParams(new URL(destination).hash.slice(1)).has('step')
+  if (!step) await follow.click()
   await page.locator('.walk-current').waitFor()
   await page.locator('.walk-loading').waitFor({ state: 'hidden' })
+  if (!browsing && !step) {
+    assert.equal(
+      await page.locator('[data-walk-here]:visible').count(),
+      0,
+      '明确跟随分享路线后，无需再点一次继续',
+    )
+    assert.equal(await resumeButton(page).count(), 0)
+  }
+}
+
+async function expectHere(page, step, count, lang = 'zh') {
+  await narrative(page, step).waitFor()
+  const label = (lang === 'zh' ? '已完成 ' : '') + count + (lang === 'zh' ? ' 步' : ' steps completed')
+  await page.locator('.walk-tally small').getByText(label, { exact: true }).waitFor()
 }
 
 async function noHorizontalOverflow(page, selector) {
@@ -71,436 +102,535 @@ async function noHorizontalOverflow(page, selector) {
   assert.deepEqual(overflow, [])
 }
 
+async function press(page, id) {
+  await card(page, id).click()
+  await page.locator('.walk-loading').waitFor({ state: 'hidden' })
+}
+
 try {
   const page = await context.newPage()
-  await loadGuide(page, memory('grey_1'))
-  const entryChoice = (name) => page.locator('.origin-row').getByRole('button', { name, exact: true })
-  await entryChoice('囚徒').click()
-  assert.equal(await page.locator('.tracking-banner').count(), 1, '重按当前入口应保持追踪')
-  await entryChoice('少女').click()
-  await button(page, '保留追踪').click()
-  assert.match(await page.locator('.tracking-banner').innerText(), /灰公主 1-1/)
-  await entryChoice('少女').click()
-  await button(page, '结束追踪并查看少女入口').click()
-  assert.equal(await page.locator('.tracking-banner').count(), 0)
-  assert.equal(await entryChoice('少女').getAttribute('aria-pressed'), 'true')
-  console.log('✓ 固定入口重选、取消切换和明确结束追踪')
-  await loadGuide(page, route('zch1'))
-  const primary = (p) => p.locator('[data-walk-finish]')
-  const tally = (p) => p.locator('.walk-tally small')
-  const reviewNext = (p) => p.locator('.walk-nav button').last().click()
-  const stepPage = async (p, n) => {
-    while (n-- > 1) await reviewNext(p)
-    await p.locator('.walk-loading').waitFor({ state: 'hidden' })
-  }
-  const expectHere = async (p, pos, count) => {
-    assert.equal(await position(p).textContent(), pos)
-    assert.equal(await tally(p).innerText(), '已完成 ' + count)
-  }
-  assert.equal(await page.locator('.walk-route li').count(), 3)
-  assert.equal(await page.locator('.walk-route input').count(), 0)
-  assert.match(await page.locator('.walk-choice-list').innerText(), /默默走向小屋/)
-  await page.locator('.walk-choice-list li').first().click()
-  await expectHere(page, '1 / 3', '0 / 3')
-  await button(page, '收起步骤目录').click()
-  await page.reload()
-  await page.locator('.walk-current').waitFor()
-  assert.equal(await page.locator('.walk-route').count(), 0)
-  await button(page, '显示步骤目录').click()
-  assert.equal(await page.locator('.walk-choice-heading button').count(), 0)
-  await button(page, 'EN').click()
-  assert.match(await page.locator('.walk-choice-list').innerText(), /Silently continue to the cabin/)
-  await button(page, '中').click()
-  await button(page, '游戏伴随模式').click()
-  const dialog = page.locator('.walk-companion[open]')
-  await dialog.locator('[data-walk-leave]').click()
-  await dialog.locator('[data-walk-away]').click()
-  await dialog.waitFor({ state: 'detached' })
-  await page.locator('[data-step=stranger-choose-staircase][data-preview=true]').waitFor()
-  await expectHere(page, '2 / 2', '0 / 2')
-  await loadGuide(page, route('zch1'))
-  await expectHere(page, '1 / 3', '0 / 3')
-  await page.locator('[data-walk-leave]').click()
-  await page.locator('.walk-choice-list li').first().waitFor()
-  assert.equal(await page.locator('.walk-choice-list li').count(), 4)
-  await expectHere(page, '1 / 3', '0 / 3')
-  await button(page, '我改了主意，已到小屋').click()
-  await expectHere(page, '2 / 3', '1 / 3')
-  await page.locator('[data-walk-undo]').click()
-  await expectHere(page, '1 / 3', '0 / 3')
-  await button(page, '预览下一步').press('ArrowRight')
-  await expectHere(page, '2 / 3', '0 / 3')
-  await page.locator('[data-walk-resume]').click()
-  await primary(page).click()
-  await expectHere(page, '2 / 3', '1 / 3')
-  assert.match(await page.locator('.walk-save-now').innerText(), /拿刀或下楼前/)
-  const mapPin = page.locator('.walk-route .walk-locate').last()
-  await mapPin.scrollIntoViewIfNeeded()
-  const scrollBefore = await page.locator('.paper-scroll').evaluate((el) => el.scrollTop)
-  assert.ok(scrollBefore > 0)
-  await mapPin.click()
-  await page.locator('canvas.world').waitFor()
-  await page.locator('[data-page=guide]').click()
-  await expectHere(page, '2 / 3', '1 / 3')
-  await page.waitForFunction(
-    (top) => Math.abs(document.querySelector('.paper-scroll').scrollTop - top) <= 1,
-    scrollBefore,
-  )
-  await page.reload()
-  await page.locator('.walk-current').waitFor()
-  await expectHere(page, '2 / 3', '1 / 3')
-  await page.locator('.walk-stage').first().click()
-  await expectHere(page, '1 / 3', '1 / 3')
-  await page.locator('[data-walk-resume]').click()
-  await expectHere(page, '2 / 3', '1 / 3')
-  await button(page, '预览下一步').press('Enter')
-  await page.locator('.walk-current-heading h3:focus').waitFor()
-  await expectHere(page, '3 / 3', '1 / 3')
-  await button(page, '空手').click()
-  assert.match(await page.locator('.walk-menu-group').last().innerText(), /我想想办法/)
-  assert.equal(await page.locator('.walk-menu-group').count(), 2)
-  await button(page, '持刀').click()
-  assert.match(await page.locator('.walk-menu-group').last().innerText(), /握紧/)
-  assert.equal(await page.locator('.walk-menu-group').count(), 3)
-  await expectHere(page, '3 / 3', '1 / 3')
-  await page.locator('[data-walk-here]').click()
-  await primary(page).click()
-  await expectHere(page, '3 / 3', '2 / 3')
-  await button(page, '查看第一个未完成步骤').click()
-  await page.locator('[data-walk-here]').click()
-  await primary(page).click()
-  await expectHere(page, '3 / 3', '3 / 3')
-  await page.locator('.walk-finished').waitFor()
-  await page.locator('[data-walk-undo]').click()
-  await expectHere(page, '2 / 3', '2 / 3')
-  console.log('✓ 第一章转身与折返、预览、定位、目录偏好、恢复、完成、撤销及末步空缺')
-  await loadGuide(page, route('grey', 'damsel'))
-  await primary(page).click()
-  await loadGuide(page, route('grey', 'prisoner'))
-  await expectHere(page, '1 / 7', '0 / 7')
-  await loadGuide(page, route('grey', 'damsel'))
-  await expectHere(page, '2 / 7', '1 / 7')
-  await loadGuide(page, memory('grey_1'))
-  await expectHere(page, '1 / 7', '0 / 7')
-  await stepPage(page, await page.locator('.walk-route li').count())
-  await expectHere(page, '7 / 7', '0 / 7')
-  await page.locator('.walk-current [data-scene-action="drowned-grey-reach-cabin-exterior"]').waitFor()
-  await loadGuide(page, route('thorn', 'witch'))
-  await primary(page).click()
-  await loadGuide(page, memory('thorn_15'))
-  await expectHere(page, '1 / 8', '0 / 8')
-  await button(page, '结束追踪').click()
-  await expectHere(page, '2 / 7', '1 / 7')
-  console.log('✓ 切换入口和记忆目标时保持各自的跟随位置')
-  for (const [id, required, other] of [
-    ['ACH_RAZOR_FINAL', '持刀下楼', '空手下楼'],
-    ['ACH_RAZOR_PACIFISM', '空手下楼', '持刀下楼'],
-  ]) {
-    await loadGuide(page, new URL('#achievement=' + id + '&view=guide&lang=zh', address).href)
-    await stepPage(page, 3)
-    const recipe = await page.locator('.walk-menu-group').innerText()
-    assert.ok(recipe.includes(required) && !recipe.includes(other), recipe)
-  }
-  await loadGuide(page, route('razor'))
-  await button(page, 'EN').click()
-  await stepPage(page, 3)
-  assert.match(await page.locator('.walk-menu-group').first().innerText(), /Take the blade/)
-  await button(page, '中').click()
-  assert.match(await page.locator('.walk-menu-group').first().innerText(), /拿起利刃/)
-  await loadGuide(page, route('stranger'))
-  assert.equal(await page.locator('.walk-choice-list li').count(), 5)
-  await stepPage(page, 2)
-  const stairs = page.locator('[data-relation=choose] .walk-option-text')
-  assert.equal(await stairs.count(), 3)
-  assert.match(await page.locator('.walk-save-now').innerText(), /三道楼梯/)
+  await loadGuide(page, route(chapter))
+  await expectHere(page, start, 0)
+  const collection = page.locator('.walk-route-context')
+  const guideMap = page.locator('.walk-guide-reading .walk-locate')
+  assert.equal(await guideMap.count(), 1)
+  assert.equal(await page.locator('.walk-local-map,.walk-show-path').count(), 0)
+  const event = (id) => collection.locator(`[data-walk-event="${id}"]`)
+  await event('zch1_1').locator('[data-mark]').waitFor()
+  await page.mouse.move(0, 0)
+  const forest = await narrative(page, start).boundingBox()
+  const optionColor = () =>
+    card(page, cabinChoice)
+      .locator('.walk-option-text')
+      .evaluate((node) => getComputedStyle(node).color)
+  const normalColor = await optionColor()
+  await card(page, cabinChoice).hover()
+  await card(page, cabinChoice).and(page.locator('[data-highlighted=true]')).waitFor()
+  await event('zch1_3').waitFor()
+  assert.match(await event('zch1_2').innerText(), /抵达小屋外/)
+  assert.equal(await optionColor(), normalColor, '选项文字悬浮时仍为浅色')
+  assert.equal(await event('zch1_14').count(), 0)
+  await card(page, leaveChoice).hover()
+  await event('zch1_14').waitFor()
+  assert.equal(await event('zch1_3').count(), 0)
+  assert.match(await event('zch1_2').innerText(), /继续远离小屋/)
+  assert.equal(await collection.locator('[data-walk-timing="next"] [data-mark]').count(), 0)
+  assert.deepEqual(await narrative(page, start).boundingBox(), forest)
+  await expectHere(page, start, 0)
+  await page.mouse.move(0, 0)
+  await event('zch1_2').waitFor({ state: 'detached' })
+  await guideMap.focus()
+  await card(page, leaveChoice).hover()
+  await event('zch1_14').waitFor()
+  await page.keyboard.press('Tab')
+  await card(page, cabinChoice).and(page.locator(':focus-visible')).waitFor()
   assert.equal(
-    await page
-      .locator('.walk-current')
-      .evaluate(
-        (el) =>
-          el.querySelector('.walk-save-now').getBoundingClientRect().bottom <
-          el.querySelector('.walk-choice-list').getBoundingClientRect().top,
-      ),
-    true,
+    await card(page, cabinChoice).getAttribute('data-highlighted'),
+    'true',
+    '按 Tab 后预览跟随焦点',
   )
-  await loadGuide(page, route('dragon', 'spectre'))
-  await stepPage(page, 6)
-  assert.equal(await page.locator('.walk-menu-group').count(), 2)
-  assert.deepEqual(await page.locator('.walk-menu-group h4 b').allTextContents(), [
-    '楼下已经持刀',
-    '楼下仍然空手',
-  ])
-  await button(page, '持刀').click()
-  assert.equal(await page.locator('.walk-choice-list li').count(), 1)
-  await button(page, '空手').click()
-  assert.equal(await page.locator('.walk-choice-list li').count(), 3)
-  assert.match(await page.locator('.walk-option-text').first().innerText(), /离开地下室/)
-  await loadGuide(page, route('fury', 'tower'))
-  await stepPage(page, 6)
-  assert.equal(await page.locator('.walk-condition').count(), 3)
-  assert.match(await page.locator('.walk-current').innerText(), /若仍可攻击/)
-  await page.locator('.walk-help summary').click()
-  assert.match(await page.locator('.walk-help').innerText(), /握紧利刃/)
-  console.log('✓ 必选楼梯、持刀条件、剃刀相反成就、三次攻击条件与原文语言')
-  await loadGuide(page, route('zch1'))
-  await page.locator('.walk-stage').first().click()
-  await page.locator('[data-walk-here]').click()
+  await event('zch1_3').waitFor()
+  assert.equal(await event('zch1_14').count(), 0)
+  await page.mouse.move(0, 0)
+  await page.keyboard.press('Escape')
+  assert.equal(await card(page, cabinChoice).getAttribute('data-highlighted'), 'false')
+  await event('zch1_2').waitFor({ state: 'detached' })
+  await card(page, cabinChoice).press('Enter')
+  await expectHere(page, table, 1)
+  await card(page, bladeChoice).waitFor()
+  await card(page, descend).waitFor()
+  await event('zch1_2').locator('[data-mark]').waitFor()
+  await event('zch1_3').locator('[data-mark]').waitFor()
+  const beforePreview = await narrative(page, table).boundingBox()
+  await card(page, bladeChoice).hover()
+  await event('zch1_4').waitFor()
+  assert.equal(await event('zch1_4').locator('[data-mark]').count(), 0)
+  await card(page, descend).hover()
+  await event('zch1_4').waitFor()
+  assert.deepEqual(await narrative(page, table).boundingBox(), beforePreview)
+  await page.keyboard.press('Escape')
+  await event('zch1_4').waitFor({ state: 'detached' })
+  await press(page, bladeChoice)
+  await expectHere(page, table, 1)
+  await card(page, bladeChoice).waitFor({ state: 'hidden' })
+  assert.match(await narrative(page, table).innerText(), /持刀/)
+  await page.reload()
+  await expectHere(page, table, 1)
+  await card(page, descend).waitFor()
+  assert.match(await narrative(page, table).innerText(), /持刀/)
+  await press(page, descend)
+  await expectHere(page, basement, 2)
+  await card(page, armedStairs).waitFor()
+  assert.equal(await card(page, emptyStairs).count(), 0)
+  await page.locator('[data-walk-undo]').click()
+  await expectHere(page, table, 1)
+  await card(page, descend).waitFor()
+  assert.equal(await card(page, bladeChoice).count(), 0)
+  console.log('✓ 拿刀留在桌边，刷新、下楼与撤销保持实际持刀状态')
 
-  const gameDir = process.env.STP_GAME
-  const localFonts = gameDir && !/^https?:/.test(address)
-  if (localFonts) {
-    await page.locator('[data-artwork]').click()
-    const file = page.locator('[data-typeface-input]')
-    const fonts = join(gameDir, 'game/gui/fonts')
-    await file.setInputFiles(join(fonts, 'KelmscottRomanNF.ttf'))
-    await page.locator('.typeface-status').first().waitFor()
-    await file.setInputFiles(join(fonts, 'tl/chinese/KaiTi.ttf'))
-    await page.locator('.typeface-status').nth(1).waitFor()
-    await page.keyboard.press('Escape')
-    assert.match(
-      await page
-        .locator('.walk-choice-list li')
-        .first()
-        .evaluate((n) => getComputedStyle(n).fontFamily),
-      /Local KaiTi/,
-    )
-    await button(page, 'EN').click()
-    assert.match(
-      await page
-        .locator('.walk-choice-list li')
-        .first()
-        .evaluate((n) => getComputedStyle(n).fontFamily),
-      /Local Kelmscott/,
-    )
-    await button(page, '中').click()
+  const left = await context.newPage()
+  const right = await context.newPage()
+  await Promise.all([loadGuide(left, route(chapter)), loadGuide(right, route(chapter))])
+  const clickDescent = (tab) =>
+    tab.evaluate((id) => {
+      const option = [...document.querySelectorAll('[data-walk-option]')].find(
+        (node) => node.dataset.walkOption === id,
+      )
+      option?.click()
+    }, descend)
+  await Promise.all([card(left, descend).waitFor(), card(right, descend).waitFor()])
+  await Promise.all([clickDescent(left), clickDescent(right)])
+  for (const tab of [left, right]) {
+    await expectHere(tab, basement, 2)
+    await card(tab, armedStairs).waitFor()
+    assert.equal(await card(tab, emptyStairs).count(), 0)
   }
-  await page.setViewportSize(NARROW_VIEWPORT)
-  await button(page, '游戏伴随模式').click()
-  const companion = page.locator('.walk-companion[open]')
-  await companion.waitFor()
-  await noHorizontalOverflow(page, '.walk-companion,.walk-current,.walk-controls')
-  assert.match(await companion.locator('h2').innerText(), /英雄和公主/)
-  const popupEvent = page.waitForEvent('popup')
-  await companion.getByRole('button', { name: '在小窗口打开' }).click()
-  const popup = await popupEvent
-  await popup.setViewportSize(NARROW_VIEWPORT)
-  await popup.locator('.walk-companion-popup[open]').waitFor()
-  assert.equal(await popup.locator('#app').count(), 0)
-  await page.locator('.mobile-language').click()
-  assert.match(await popup.locator('.walk-choice-list').innerText(), /Silently continue to the cabin/)
-  await page.locator('.mobile-language').click()
-  assert.match(await popup.locator('.walk-choice-list').innerText(), /默默走向小屋/)
-  if (localFonts) {
-    const faces = await popup.evaluate(() =>
-      [...document.fonts].filter((f) => f.family.includes('Local ')).map((f) => f.family),
-    )
-    assert.deepEqual(faces.sort(), ['Local KaiTi', 'Local Kelmscott'])
+  await right.reload()
+  await card(right, armedStairs).waitFor()
+  assert.equal(await right.locator('[data-walk-undo]').count(), 1, '刷新可撤销同一份跟随记录的最新确认')
+  await right.locator('[data-walk-undo]').click()
+  for (const tab of [left, right]) {
+    await card(tab, descend).waitFor()
+    assert.equal(await card(tab, bladeChoice).count(), 0)
+    assert.equal(await tab.locator('[data-walk-undo]').count(), 0)
   }
-  await expectHere(popup, '1 / 3', '2 / 3')
-  await page.locator('.book-line .text-button').last().click()
-  const towerKey = walkContextKey({ key: 'tower', origin: '', track: null })
-  const imported = exportNotes(blankProgress(), blankRun(), {
-    [towerKey]: { stepId: 'tower-yield-fight', complete: ['tower-hold-blade'] },
+  await press(left, descend)
+  await card(right, armedStairs).waitFor()
+  await right.locator('[data-walk-undo]').waitFor()
+  await Promise.all([left.close(), right.close()])
+  console.log('✓ 两窗只确认一次下楼，刷新后可跨窗撤销最后一次确认并恢复持刀状态')
+
+  const touch = await browser.newContext({ viewport: NARROW_VIEWPORT, hasTouch: true, isMobile: true })
+  touch.setDefaultTimeout(WAIT_MS)
+  const unarmed = await touch.newPage()
+  unarmed.on('pageerror', (error) => errors.push(error.message))
+  await unarmed.setViewportSize(PHONE_VIEWPORT)
+  await loadGuide(unarmed, route(chapter))
+  await unarmed.locator('[data-walk-event=zch1_1] .walk-event-open').tap()
+  await unarmed.locator('dialog #dialog-title').waitFor()
+  await unarmed.keyboard.press('Escape')
+  await card(unarmed, cabinChoice).tap()
+  await expectHere(unarmed, table, 1)
+  await unarmed.locator('.walk-route-collect [data-mark=zch1_2]').waitFor()
+  await card(unarmed, bladeChoice).waitFor()
+  await unarmed.waitForFunction(() => {
+    const reader = document.querySelector('.walk-sequence').closest('.paper-scroll').getBoundingClientRect()
+    const locate = document.querySelector('.walk-locate').getBoundingClientRect()
+    const step = document.querySelector('.walk-current').getBoundingClientRect()
+    return (
+      Math.round(locate.top) >= Math.round(reader.top) &&
+      Math.round(step.bottom) <= Math.round(reader.bottom)
+    )
   })
-  await page
-    .locator('.modal-progress input[type=file]')
-    .setInputFiles({ name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from(imported) })
-  await page.locator('[data-import-go]').click()
-  await button(popup, '继续下一步').click()
-  await primary(popup).click()
-  await page.locator('[data-undo]').click()
-  await page.keyboard.press('Escape')
-  await expectHere(popup, '3 / 3', '3 / 3')
-  await expectHere(page, '3 / 3', '3 / 3')
-  await noHorizontalOverflow(popup, '.walk-companion,.walk-current,.walk-controls')
-  const reopened = await context.newPage()
-  await loadGuide(reopened, route('zch1'))
-  await reopened.locator('[data-walk-reopen]').click()
-  await popup.waitForFunction(() => document.querySelector('.walk-tally').innerText.includes('2 / 3'))
-  await reopened.close()
-  await loadGuide(page, route('tower'))
-  await popup.locator('.walk-main-target').waitFor()
-  await expectHere(popup, '3 / 3', '2 / 3')
-  await popup.locator('.walk-controls .walk-locate').click()
-  await popup.locator('[data-map-in-main]').waitFor()
-  assert.equal(await page.locator('.chapter-hero h1').innerText(), '塔楼')
-  await button(popup, '保留主窗口当前页面').click()
-  assert.equal(await page.locator('.chapter-hero h1').innerText(), '塔楼')
-  const closed = popup.waitForEvent('close')
-  await button(popup, '只关闭小窗').click()
-  await closed
-  assert.equal(await page.locator('.chapter-hero h1').innerText(), '塔楼')
-  await loadGuide(page, route('thorn', 'witch'))
+  await unarmed.setViewportSize(NARROW_VIEWPORT)
+  await card(unarmed, descend).tap()
+  await expectHere(unarmed, basement, 2)
+  await card(unarmed, emptyStairs).waitFor()
+  await unarmed.locator('.walk-route-collect [data-mark=zch1_4]').waitFor()
+  assert.equal(await unarmed.locator('.walk-route-collect [data-mark=zch1_2]').count(), 0)
+  await unarmed.locator('.walk-locate').tap()
+  await unarmed.locator('canvas.world').waitFor()
+  const activePoint = await unarmed.evaluate(() => history.state?.frame?.position)
+  assert.ok(
+    pointOperations(positionIndex(activePoint)).includes(emptyStairs),
+    '空手下楼后须定位到温柔的公主一侧',
+  )
+  await unarmed.locator('[data-page=guide]').click()
+  if (await resumeButton(unarmed).count()) await resumeButton(unarmed).click()
+  await unarmed.locator('.paper-scroll').evaluate((reader) => reader.scrollTo({ top: 0 }))
+  await unarmed.locator('.mobile-language').click()
+  await unarmed.reload()
+  await expectHere(unarmed, basement, 2, 'en')
+  await card(unarmed, emptyStairs).waitFor()
+  assert.equal(await card(unarmed, armedStairs).count(), 0)
+  await noHorizontalOverflow(unarmed, '.walk-current,.walk-controls')
+  await touch.close()
+  console.log('✓ 触屏选择、地图返回、英文和刷新保留空手分支')
+
+  await loadGuide(page, achievement('ACH_HAPPY_GAMES'))
+  await press(page, descend)
+  await press(page, emptyStairs)
+  await expectHere(page, 'damsel-free-first-princess', 1)
   await button(page, '游戏伴随模式').click()
-  const again = page.waitForEvent('popup')
-  await page.locator('.walk-companion[open]').getByRole('button', { name: '在小窗口打开' }).click()
-  const pinned = await again
-  await pinned.locator('.walk-companion-popup').waitFor()
-  await loadGuide(page, route('tower'))
-  await pinned.locator('.walk-controls .walk-locate').click()
-  await pinned.locator('[data-map-in-main]').click()
-  await page.locator('canvas.world').waitFor()
-  const returned = pinned.waitForEvent('close')
-  await pinned.locator('.walk-main-target button').click()
-  await returned
-  assert.equal(await page.locator('.chapter-hero h1').innerText(), '棘刺')
-  await expectHere(page, '2 / 7', '1 / 7')
-  console.log('✓ 同步勾选、撤销导入、固定小窗、关闭和在主窗口打开')
-  const collected = await browser.newPage({ viewport: { width: 1260, height: 900 } })
-  collected.setDefaultTimeout(WAIT_MS)
-  collected.on('pageerror', (error) => errors.push(error.message))
-  const trackedMemory = memory('zch1_1')
-  await loadGuide(collected, trackedMemory)
-  await expectHere(collected, '1 / 1', '0 / 1')
-  assert.match(await collected.locator('.walk-scene').innerText(), /当前目标.*1-1/)
-  await primary(collected).click()
-  const record = '我已获得，记入收集'
-  await button(collected, record).waitFor()
-  await button(collected, '游戏伴随模式').click()
-  const goalWindow = collected.waitForEvent('popup')
-  await collected.locator('.walk-companion[open]').getByRole('button', { name: '在小窗口打开' }).click()
-  const note = await goalWindow
-  note.on('pageerror', (error) => errors.push(error.message))
-  await note.locator('.walk-companion-popup').waitFor()
-  await collected.locator('.book-line .text-button').last().click()
-  const additions = exportNotes({ ...blankProgress(), images: ['zch1_2'] }, blankRun(), {})
-  await collected
-    .locator('.modal-progress input[type=file]')
-    .setInputFiles({ name: 'memory.json', mimeType: 'application/json', buffer: Buffer.from(additions) })
-  await collected.locator('[data-import-go]').click()
-  await button(note, record).click()
-  await collected.locator('[data-undo]').click()
-  await collected.keyboard.press('Escape')
-  await note.close()
-  await collected.reload()
-  await collected.locator('.walk-finished').getByText('已记入收集', { exact: true }).waitFor()
-  await loadGuide(collected, memory('zch1_2'))
-  await primary(collected).click()
-  await button(collected, record).waitFor()
-  await collected.close()
-  console.log('✓ 完成步骤与确认收集分开，撤销导入保留小窗手记')
-  await loadGuide(page, memory('thorn_3'))
-  await primary(page).click()
-  await loadGuide(
-    page,
-    new URL('#memory=thorn_3&via=witch&step=witch-gain-trust&view=guide&lang=zh', address).href,
-  )
-  await page.locator('[data-walk-resume]').waitFor()
-  await page.locator('.walk-controls .walk-locate').click()
-  await page.locator('canvas.world').waitFor()
-  await page.goBack()
-  await page.locator('[data-walk-resume]').waitFor()
-  await expectHere(page, '1 / 7', '1 / 7')
-  await page.locator('[data-walk-resume]').click()
-  await expectHere(page, '2 / 7', '1 / 7')
-  await loadGuide(page, route('cage', 'prisoner'))
-  await stepPage(page, 7)
+  const popupEvent = page.waitForEvent('popup')
+  const dialog = page.locator('.walk-companion[open]')
+  await dialog.getByRole('button', { name: '在小窗口打开' }).click()
+  const companion = await popupEvent
+  await companion.setViewportSize(NARROW_VIEWPORT)
+  await companion.locator('.walk-companion-popup[open]').waitFor()
+  const pinned = await companion.locator('.walk-companion h2').innerText()
+  assert.match(pinned, /游戏之夜/)
+  await loadGuide(page, memory('happy_5'), { browsing: true })
+  await resumeButton(page).waitFor()
+  assert.equal(await resumeButton(page).count(), 1)
+  assert.equal(await companion.locator('.walk-companion h2').innerText(), pinned)
   await page.locator('[data-walk-here]').click()
-  const previewNext = page.locator('.walk-nav button').last()
-  await previewNext.scrollIntoViewIfNeeded()
-  const topBeforePreview = await page.locator('.paper-scroll').evaluate((el) => el.scrollTop)
-  await previewNext.click()
-  await page.locator('[data-walk-resume]').click()
-  await page.waitForFunction(
-    (top) => Math.abs(document.querySelector('.paper-scroll').scrollTop - top) <= 1,
-    topBeforePreview,
-  )
-  await expectHere(page, '7 / 8', '0 / 8')
-  console.log('✓ 追踪目标跨章预览、查图后返回以及长步骤滚动位置')
-  for (const [width, height, lang] of [
-    [390, 844, 'zh'],
-    [320, 700, 'en'],
-  ]) {
-    await page.setViewportSize({ width, height })
-    await loadGuide(page, route('thorn', 'witch').replace('lang=zh', 'lang=' + lang))
-    await page.locator('.walk-stage').first().click()
-    await stepPage(page, 5)
-    await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-    )
-    const bounds = await page.evaluate(() => {
-      const top = document.querySelector('.paper-scroll').getBoundingClientRect().top
-      const heading = document.querySelector('.walk-current-heading').getBoundingClientRect()
-      const first = document.querySelector('.walk-option-text').getBoundingClientRect()
-      return { top, heading: heading.top, first: first.top, screen: window.innerHeight }
+  await expectHere(page, 'damsel-free-first-princess', 1)
+  const sharedChoice = 'basement_1_empty:605'
+  await press(page, sharedChoice)
+  await card(companion, sharedChoice).waitFor()
+  await page.locator('[data-walk-undo]').click()
+  await card(page, sharedChoice).waitFor()
+  await card(companion, sharedChoice).waitFor()
+  await noHorizontalOverflow(companion, '.walk-companion,.walk-current,.walk-controls')
+  await button(page, '在伴随窗口跟随').click()
+  await companion.locator('.walk-companion h2').filter({ hasText: '1-5' }).waitFor()
+  await card(companion, sharedChoice).waitFor()
+  await companion.close()
+  console.log('✓ 仅主动换目标时接续共同操作，小窗固定原目标且可独立撤销')
+
+  await page.locator('.progress-launch').click()
+  const download = page.waitForEvent('download')
+  await page.locator('.file-actions button.action').click()
+  const saved = await readFile(await (await download).path())
+  const savedPaths = Object.keys(JSON.parse(saved.toString('utf8')).steps)
+  const goals = ['ACH_HAPPY_GAMES', 'happy_5']
+  for (const id of goals) assert.ok(savedPaths.some((key) => JSON.parse(key)[3] === id))
+  const restored = await browser.newContext({ reducedMotion: 'reduce' })
+  restored.setDefaultTimeout(WAIT_MS)
+  try {
+    const importer = await restored.newPage()
+    await importer.goto(address)
+    await importer.locator('[data-welcome] [data-reading-mode=full]').click()
+    await importer.locator('.progress-launch').click()
+    await importer.locator('input[type=file]').setInputFiles({
+      name: '两份跟随记录.json',
+      mimeType: 'application/json',
+      buffer: saved,
     })
-    assert.ok(
-      bounds.heading >= bounds.top - 1 && bounds.first > bounds.heading && bounds.first < bounds.screen,
-      JSON.stringify(bounds),
-    )
-    await noHorizontalOverflow(page, '.walk-current,.walk-controls,.walk-route-row,.walk-menu-group')
-    await page.locator('[data-walk-resume]').click()
-    assert.equal(await position(page).textContent(), '2 / 7')
+    const rows = importer.locator('[data-import-walk]')
+    await rows.first().waitFor()
+    assert.equal(await rows.count(), savedPaths.length)
+    for (const row of await rows.all()) await row.check()
+    await importer.locator('[data-import-go]').click()
+    await importer.locator('[data-import-preview]').waitFor({ state: 'hidden' })
+    for (const link of [achievement('ACH_HAPPY_GAMES'), memory('happy_5')]) {
+      const tab = await restored.newPage()
+      await loadGuide(tab, link)
+      await expectHere(tab, 'damsel-free-first-princess', 1)
+      await card(tab, sharedChoice).waitFor()
+      await tab.close()
+    }
+  } finally {
+    await restored.close()
   }
-  console.log('✓ 中英文窄屏第 5 步从标题和首条选项开始')
-  await page.setViewportSize({ width: 1260, height: 900 })
-  await loadGuide(page, route('zch1'))
-  const firstStep = await page.locator('.walk-stage').first().innerText()
-  assert.match(firstStep, /林间小路/)
-  await page.goto(memory('thorn_3'))
-  await page.locator('[data-shared-follow]').waitFor()
-  assert.equal(await page.locator('.tracking-banner').count(), 0)
-  await page.keyboard.press('Escape')
-  await expectHere(page, '3 / 3', '2 / 3')
-  await loadGuide(page, new URL('#route=zch1&step=zch1-turn-away&view=guide&lang=zh', address).href)
-  await page.locator('[data-walk-resume]').waitFor()
-  assert.match(await page.locator('.walk-current h3').innerText(), /离开小屋后/)
-  assert.equal(await page.locator('.walk-choice-list li').count(), 4)
-  await page.locator('[data-walk-resume]').click()
-  await expectHere(page, '3 / 3', '2 / 3')
-  await loadGuide(page, new URL('#route=zch1&step=zch1-forest-path&view=guide&lang=zh', address).href)
-  await page.locator('[data-walk-resume]').waitFor()
-  await expectHere(page, '1 / 3', '2 / 3')
-  await page.locator('.walk-controls .walk-locate').click()
-  await page.locator('canvas.world').waitFor()
-  await page.locator('[data-page=guide]').click()
-  await page.locator('[data-walk-resume]').waitFor()
-  await expectHere(page, '1 / 3', '2 / 3')
-  await page.locator('[data-walk-resume]').click()
-  await expectHere(page, '3 / 3', '2 / 3')
-  const spoiler = await browser.newPage({ viewport: NARROW_VIEWPORT })
-  spoiler.setDefaultTimeout(WAIT_MS)
-  await spoiler.goto(route('zch1'))
-  await spoiler.locator('[data-welcome] [data-reading-mode=first]').click()
-  await spoiler.locator('[data-shared-follow]').click()
-  await spoiler.locator('.walk-current').waitFor()
-  await spoiler.goto(
-    new URL('#route=thorn&via=witch&step=witch-gain-trust&view=guide&lang=zh', address).href,
-  )
-  await spoiler.locator('[data-shared-once]').click()
-  await spoiler.locator('[data-shared-menu]').waitFor()
-  assert.match(await spoiler.locator('[data-shared-menu]').innerText(), /继续走下楼梯/)
-  assert.equal(
-    await spoiler.locator('[data-shared-preview] img,[data-shared-preview] .walk-outcome').count(),
-    0,
-  )
-  await spoiler.keyboard.press('Escape')
-  await spoiler.goto(route('zfinale'))
-  await spoiler.locator('[data-shared-once]').click()
-  await spoiler.locator('[data-shared-preview]').waitFor()
-  await spoiler.keyboard.press('Escape')
-  await spoiler.reload()
-  await spoiler.locator('.walk-current').waitFor()
-  assert.equal(await spoiler.locator('[data-chapter=zfinale]').count(), 0)
-  assert.equal(await spoiler.locator('.chapter-hero h1').innerText(), '英雄和公主')
-  await spoiler.close()
-  console.log('✓ 精确链接预览保留本地位置，临时查看后刷新仍遵守原剧透范围')
-  if (localFonts) {
-    await page.setViewportSize({ width: 1260, height: 900 })
-    await page.locator('[data-artwork]').click()
-    await page.locator('.typeface-status button').first().click()
-    await page.locator('.typeface-status button').click()
-    assert.equal(await page.locator('.typeface-status').count(), 0)
-    assert.deepEqual(
-      await page.evaluate(() =>
-        [...document.fonts].filter((f) => f.family.includes('Local ')).map((f) => f.family),
-      ),
-      [],
-    )
-    console.log('✓ 读取本机两种原版字体、伴随窗同步、恢复内置字体')
+  console.log('✓ 从导出的真实攻略备份在空环境恢复，成就和记忆各自接上最后一次选择')
+
+  const mapGuide = await browser.newPage()
+  mapGuide.setDefaultTimeout(WAIT_MS)
+  await loadGuide(mapGuide, route(chapter))
+  await press(mapGuide, cabinChoice)
+  await card(mapGuide, descend).waitFor()
+  await button(mapGuide, '游戏伴随模式').click()
+  const mapPopup = mapGuide.waitForEvent('popup')
+  await mapGuide.locator('.walk-companion[open]').getByRole('button', { name: '在小窗口打开' }).click()
+  const companionMap = await mapPopup
+  await card(companionMap, descend).waitFor()
+  await mapGuide.locator('.walk-locate').click()
+  const onMap = (option) => mapGuide.locator('.inspector [data-walk-action="' + option + '"]')
+  await onMap(bladeChoice).waitFor()
+  const tablePoint = await mapGuide.evaluate(() => history.state.frame.position)
+  await mapGuide.locator('[data-map-step="' + table + '"]').click()
+  await onMap(bladeChoice).waitFor({ state: 'detached', timeout: 3000 })
+  assert.equal(await onMap(descend).count(), 0)
+  await mapGuide.locator('[data-map-continue]').click()
+  await onMap(bladeChoice).waitFor()
+  await press(companionMap, descend)
+  await onMap(emptyStairs).waitFor()
+  await mapGuide.locator('[data-map-step="' + basement + '"]').click()
+  await onMap(emptyStairs).waitFor({ state: 'detached' })
+  const viewed = await mapGuide.evaluate(() => history.state.frame.position)
+  await companionMap.locator('[data-walk-undo]').click()
+  await card(companionMap, bladeChoice).waitFor()
+  assert.equal(await mapGuide.evaluate(() => history.state.frame.position), viewed)
+  await mapGuide
+    .locator('[data-map-return-following]:visible,[data-sidebar-return-following]:visible')
+    .click()
+  await onMap(bladeChoice).waitFor()
+  await companionMap.close()
+  await onMap(descend).hover()
+  assert.equal(await mapGuide.evaluate(() => history.state.frame.position), tablePoint)
+  await onMap(bladeChoice).click()
+  await onMap(bladeChoice).waitFor({ state: 'detached' })
+  await onMap(descend).waitFor()
+  assert.equal(await mapGuide.evaluate(() => history.state.frame.position), tablePoint)
+  await onMap(descend).click()
+  await onMap(armedStairs).waitFor()
+  assert.equal(await onMap(emptyStairs).count(), 0)
+  await mapGuide.locator('[data-map-undo-step]').click()
+  await onMap(descend).waitFor()
+  assert.equal(await onMap(bladeChoice).count(), 0)
+  await mapGuide.close()
+  console.log('✓ 路线图整卡确认一次只前进一项，拿刀后仍在桌边，下楼后可在图中撤销')
+
+  for (const [target, entry, stairs] of [
+    [achievement('ACH_HAPPY_GAMES'), descend, emptyStairs],
+    [route('razor'), bladeChoice, armedStairs],
+  ]) {
+    const guided = await browser.newPage()
+    guided.setDefaultTimeout(WAIT_MS)
+    await loadGuide(guided, target)
+    await card(guided, entry).waitFor()
+    await guided.locator('.walk-locate').click()
+    const pending = (id) => guided.locator('.inspector [data-walk-action="' + id + '"]')
+    await pending(entry).waitFor()
+    assert.equal(await guided.evaluate(() => history.state.frame.position), tablePoint)
+    if (entry === bladeChoice) {
+      await pending(entry).click()
+      await pending(descend).waitFor()
+      assert.equal(await guided.evaluate(() => history.state.frame.position), tablePoint)
+    }
+    await pending(descend).click()
+    await pending(stairs).waitFor()
+    assert.notEqual(await guided.evaluate(() => history.state.frame.position), tablePoint)
+    await guided.locator('[data-map-undo-step]').click()
+    await pending(descend).waitFor()
+    assert.equal(await guided.evaluate(() => history.state.frame.position), tablePoint)
+    await guided.close()
   }
+  console.log('✓ 游戏之夜和剃刀的复合步骤按实际菜单定位，撤销下楼回到桌边')
+
+  const detour = await browser.newPage({ viewport: { width: 1260, height: 900 }, reducedMotion: 'reduce' })
+  detour.setDefaultTimeout(WAIT_MS)
+  await detour.goto(address, { waitUntil: 'commit' })
+  await detour.locator('[data-welcome] [data-reading-mode=full]').click()
+  await detour.locator('[data-page=achievements]').click()
+  await detour.locator('[data-award=ACH_HAPPY_GAMES]').click()
+  await detour.locator('[data-follow-guide]').click()
+  for (const choice of [
+    descend,
+    emptyStairs,
+    'basement_1_empty:605',
+    'basement_1_empty:668',
+    'basement_1_empty:726',
+    'basement_1_empty:789',
+    'basement_1_empty:842',
+    'basement_1_empty:1010',
+    'basement_1_empty:1105',
+    'continue',
+  ])
+    await press(detour, choice)
+  await expectHere(detour, 'happy-rescue-and-go-upstairs', 4)
+  const pendingChoice = 'damsel_1_start:463'
+  await detour.locator('.walk-locate').click()
+  const activeChoice = detour.locator('.inspector [data-walk-action="' + pendingChoice + '"]')
+  await activeChoice.waitFor()
+  const frame = () =>
+    detour.evaluate(() => {
+      const { position, origin, source, mapReading } = history.state.frame
+      return { position, origin, source, step: mapReading.stepId }
+    })
+  const initial = await frame()
+  assert.ok(initial.position)
+  assert.equal(initial.step, 'happy-rescue-and-go-upstairs')
+  await activeChoice.hover()
+  await detour.locator('.inspector header').hover()
+  await activeChoice.focus()
+  await detour.keyboard.press('Escape')
+  assert.deepEqual(await frame(), initial)
+  for (const key of ['prisoner', 'adversary']) {
+    await chooseChapter(detour, key)
+    await resumeButton(detour).waitFor()
+    assert.equal(await resumeButton(detour).count(), 1)
+    await resumeButton(detour).click()
+    await activeChoice.waitFor()
+    assert.deepEqual(await frame(), initial)
+  }
+  await detour.close()
+  console.log('✓ 游戏之夜第五步从囚徒和对手返回，恢复原菜单、来路、位置及来源列表')
+
+  const change = await browser.newPage()
+  change.setDefaultTimeout(WAIT_MS)
+  await loadGuide(change, achievement('ACH_HAPPY_GAMES'))
+  await card(change, descend).waitFor()
+  assert.equal(await card(change, bladeChoice).count(), 0)
+  await change.locator('.walk-alternatives:not(.walk-help) summary').click()
+  const other = change.locator('[data-other-choice="' + bladeChoice + '"]')
+  await other.click()
+  await button(change, '保留目标').click()
+  await card(change, descend).waitFor()
+  await other.click()
+  await button(change, '改走这条路').click()
+  await expectHere(change, table, 0)
+  await card(change, descend).waitFor()
+  assert.match(await narrative(change, table).innerText(), /持刀/)
+  assert.equal(await change.locator('.walk-guide-tracking .target-label').count(), 0)
+  await loadGuide(change, achievement('ACH_HAPPY_GAMES'))
+  await card(change, descend).waitFor()
+  assert.equal(await card(change, bladeChoice).count(), 0)
+  await change.close()
+  console.log('✓ 改走持刀分支须先确认，原目标可重新接续，未走过的步骤保持空白')
+
+  const fromSave = await browser.newPage()
+  fromSave.setDefaultTimeout(WAIT_MS)
+  const gameStep = 'goal-ACH_HAPPY_GAMES'
+  await loadGuide(fromSave, directLink('achievement', 'ACH_HAPPY_GAMES', gameStep))
+  await fromSave.locator('[data-walk-here]').click()
+  await expectHere(fromSave, gameStep, 0)
+  await fromSave.locator('[data-hospitality-start=declinedMeal]').click()
+  await card(fromSave, 'happily_ever_after:1225').waitFor()
+  assert.equal(await card(fromSave, 'happily_ever_after:1038').count(), 0)
+  assert.equal(await fromSave.locator('.walk-finished').count(), 0)
+  await press(fromSave, 'happily_ever_after:1225')
+  await card(fromSave, 'verify:happy-opportunist').waitFor()
+  assert.equal(await card(fromSave, 'event:ACH_HAPPY_GAMES').count(), 0)
+  await press(fromSave, 'verify:happy-opportunist')
+  await press(fromSave, 'event:ACH_HAPPY_GAMES')
+  await fromSave.locator('.walk-finished').waitFor()
+  await button(fromSave, '稍后确认').click()
+  assert.equal(await button(fromSave, '我已获得，记入收集').count(), 0)
+  await fromSave.close()
+
+  const alreadyPlaying = await browser.newPage()
+  alreadyPlaying.setDefaultTimeout(WAIT_MS)
+  await loadGuide(alreadyPlaying, directLink('achievement', 'ACH_HAPPY_GAMES', gameStep))
+  await alreadyPlaying.locator('[data-walk-here]').click()
+  await alreadyPlaying.locator('[data-hospitality-start=alreadyPlaying]').click()
+  await card(alreadyPlaying, 'verify:happy-skeptic').waitFor()
+  assert.equal(await card(alreadyPlaying, 'event:ACH_HAPPY_GAMES').count(), 0)
+  await press(alreadyPlaying, 'verify:happy-skeptic')
+  assert.equal(await card(alreadyPlaying, 'event:ACH_HAPPY_GAMES').count(), 0)
+  await button(alreadyPlaying, '回看少女的分岔').click()
+  await narrative(alreadyPlaying, 'happy-stand-by-staying').waitFor()
+  await alreadyPlaying.close()
+  console.log('✓ 从存档或已开始的棋局接续先核对同行声音，怀疑路线可以回看少女的分岔')
+
+  const board = await browser.newPage()
+  board.setDefaultTimeout(WAIT_MS)
+  await loadGuide(board, directLink('memory', 'happy_5', 'goal-happy_5'))
+  await board.locator('[data-walk-here]').click()
+  await board.locator('[data-hospitality-start=alreadyPlaying]').click()
+  await card(board, 'verify:happy-opportunist').waitFor()
+  await board.locator('.walk-locate').click()
+  const boardAction = (id) => board.locator('.inspector [data-walk-action="' + id + '"]')
+  const awardCheck = board.locator('.inspector [data-mark="ACH_HAPPY_GAMES"]')
+  const memoryCheck = board.locator('.inspector [data-mark="happy_5"]')
+  await boardAction('verify:happy-opportunist').click()
+  await boardAction('event:ACH_HAPPY_GAMES').waitFor()
+  assert.match(await boardAction('event:ACH_HAPPY_GAMES').innerText(), /获胜/)
+  assert.equal(await awardCheck.count(), 0)
+  assert.equal(await memoryCheck.count(), 0)
+  await boardAction('event:ACH_HAPPY_GAMES').click()
+  await boardAction('event:happy_5').waitFor()
+  await awardCheck.waitFor()
+  assert.equal(await memoryCheck.count(), 0)
+  await boardAction('event:happy_5').click()
+  await memoryCheck.waitFor()
+  await board.close()
+  console.log('✓ 地图和分步攻略都在棋局获胜后确认成就，看完后续剧情再确认记忆')
+
+  const replay = await browser.newPage()
+  replay.setDefaultTimeout(WAIT_MS)
+  await loadGuide(replay, directLink('memory', 'thorn_19', 'goal-thorn_19'))
+  await replay.locator('[data-walk-here]').click()
+  const waitForDelivery = replay.locator('.walk-current [data-await-delivery]')
+  await waitForDelivery.waitFor()
+  assert.equal(await replay.locator('.walk-current [data-replay-menu]').count(), 0)
+  assert.equal(await card(replay, 'continue').count(), 0)
+  const delivered = record(startRun(), 'thorn-free_kiss')
+  await seedProgress(replay, { run: delivered })
+  await waitForDelivery.waitFor()
+  assert.equal(await card(replay, 'continue').count(), 0)
+  const finishedRun = ['stranger-merge', 'prisoner-free', 'tower-submit', 'razor-fight'].reduce(
+    (run, id) => record(run, id),
+    delivered,
+  )
+  await seedProgress(replay, { run: finishedRun })
+  await replay.locator('.walk-current [data-replay-menu][open]').waitFor()
+  assert.match(await card(replay, 'continue').innerText(), /我已在终局见到棘刺/)
+  await press(replay, 'continue')
+  await replay.locator('.walk-finished-target').waitFor()
+  await replay.close()
+  console.log('✓ 交付棘刺后可查出场顺序，五次交付完成后才核对终局记忆')
+
+  const shared = await browser.newPage({ viewport: NARROW_VIEWPORT })
+  shared.setDefaultTimeout(WAIT_MS)
+  await loadGuide(shared, route(chapter, start))
+  assert.equal(await resumeButton(shared).count(), 0)
+  await shared.locator('[data-walk-here]').click()
+  await press(shared, cabinChoice)
+  await loadGuide(shared, route(chapter))
+  await expectHere(shared, table, 1)
+  await card(shared, bladeChoice).waitFor()
+  await shared.close()
+  console.log('✓ 整条分享路线一次跟随并回到上次操作，首步只读预览仅提供一个开始入口')
+
+  const review = await browser.newPage({ viewport: NARROW_VIEWPORT })
+  review.setDefaultTimeout(WAIT_MS)
+  await loadGuide(review, route(chapter, table))
+  const startChoice = review.locator('button[data-start-menu="' + descend + '"]').first()
+  await startChoice.waitFor()
+  const resumeBox = await review.locator('[data-walk-here]').boundingBox()
+  assert.ok(resumeBox.y < (await startChoice.boundingBox()).y)
+  assert.equal(await review.getByText('从这个菜单继续', { exact: true }).count(), 0)
+  const branchLabel = await startChoice.innerText()
+  assert.match(branchLabel, /走进地下室/)
+  await startChoice.press('Enter')
+  await card(review, descend).waitFor()
+  await expectHere(review, table, 0)
+  await noHorizontalOverflow(review, '.walk-current,.walk-task-actions')
+  await review.close()
+  console.log('✓ 预览先给出接续入口，整行游戏原文可从对应菜单接上，接续不代选')
+
+  const fresh = await browser.newPage({ viewport: NARROW_VIEWPORT })
+  fresh.setDefaultTimeout(WAIT_MS)
+  await loadGuide(fresh, route(chapter, basement))
+  await expectHere(fresh, basement, 0)
+  assert.match(await resumeButton(fresh).innerText(), /从第一步开始/)
+  assert.equal(await fresh.locator('.walk-action-card').count(), 0)
+  await fresh.locator('[data-walk-here]').click()
+  await expectHere(fresh, basement, 0)
+  await fresh.reload()
+  await expectHere(fresh, basement, 0)
+  await fresh.close()
+  console.log('✓ 深链接只查阅公开步骤，手动接入不补填此前选择')
+
+  const first = await browser.newPage({ viewport: NARROW_VIEWPORT })
+  const requested = []
+  first.on('request', (request) => requested.push(new URL(request.url()).pathname))
+  await first.goto(route(chapter, table), { waitUntil: 'commit' })
+  await first.locator('[data-welcome] [data-reading-mode=first]').click()
+  await expectHere(first, table, 0)
+  assert.equal(await first.locator('.hero-drawing,.walk-route-collect,[data-achievement-image]').count(), 0)
+  assert.equal(await first.locator('[data-walk-timing=next]').count(), 0)
+  assert.ok(requested.every((path) => !path.includes('/images/full/')))
+  await first.close()
+  console.log('✓ 初次游玩只显示当前允许阅读的内容，未请求整章插图')
   assert.deepEqual(errors, [])
-  console.log('✓ 分步攻略与伴随阅读回归通过')
+} catch (error) {
+  if (errors.length) console.error(errors.join('\n'))
+  const failed = context.pages().find((page) => !page.isClosed())
+  if (failed) {
+    console.error(failed.url())
+    console.error(
+      await failed
+        .locator('.walk-current')
+        .first()
+        .innerText({ timeout: 1000 })
+        .catch(() => ''),
+    )
+  }
+  throw error
 } finally {
   await browser.close()
 }

@@ -1,12 +1,21 @@
 .album-page .catalog-filters {
   align-items: stretch;
 }
+.album-page .counter > .icon {
+  align-self: center;
+}
 .album-search-fields {
   flex: 1;
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
+}
+.album-chapter-filter {
+  flex: none;
+  max-width: 45%;
+  color: var(--muted);
+  overflow-wrap: anywhere;
 }
 .album-chapter-name,
 .preview-title {
@@ -83,6 +92,12 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+@media (min-width: 641px) {
+  .album-page .award-row > button:last-child {
+    grid-template-columns: auto minmax(0, 32%) minmax(0, 1fr) auto;
+    gap: 14px;
+  }
+}
 @media (max-width: 820px) {
   .album-page .catalog-filters {
     gap: 6px;
@@ -147,6 +162,9 @@
   }
 }
 @media (max-width: 640px) {
+  .album-page .award-row .achievement-art-frame .icon {
+    display: block;
+  }
   .album-page .page-title {
     margin: 3px 0 7px;
   }
@@ -287,9 +305,17 @@
   margin-block: 12px;
 }
 .album-undo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   margin-block: 8px;
 }
+.album-undo > .small-link {
+  justify-self: start;
+  text-align: start;
+}
 .album-undo .fold {
+  grid-column: 1 / -1;
   display: block;
   max-height: 12rem;
   overflow: auto;

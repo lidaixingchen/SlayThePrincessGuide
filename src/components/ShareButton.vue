@@ -2,6 +2,7 @@
 import { computed, ref, onUnmounted, nextTick } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import { currentLink, currentMapDestination, currentRouteDestination } from '../links.ts'
+import type { StepLocation } from '../domain/sharing.ts'
 import { shareURL, sharedRoute, sharedSteps, unlockTier } from '../domain/sharing.ts'
 import type { Destination, MapPositionDestination, SharedRoute } from '../domain/sharing.ts'
 import { mapNote } from '../domain/map-notes.ts'
@@ -23,6 +24,7 @@ import {
 import type { Target } from '../state.ts'
 import type { Label } from '../i18n/messages.ts'
 import { sharingLabels as labels } from '../i18n/sharing.ts'
+import { replayText } from '../i18n/album.ts'
 import { walkLabels } from '../i18n/walk.ts'
 import Glyph from './Glyph.vue'
 import ToolButton from './ToolButton.vue'
@@ -30,6 +32,7 @@ import ToolButton from './ToolButton.vue'
 interface Props {
   item?: Target
   stepId?: string
+  location?: StepLocation
   routeOnly?: boolean
 }
 const props: Readonly<Props> = defineProps<Props>()
@@ -41,7 +44,7 @@ const manual: Ref<HTMLDialogElement | null> = ref(null)
 const field: Ref<HTMLInputElement | null> = ref(null)
 const link: Ref<string> = ref('')
 const href: ComputedRef<string> = computed((): string =>
-  currentLink(props.item, props.stepId, props.routeOnly),
+  currentLink(props.item, props.stepId, props.routeOnly, props.location),
 )
 const label: ComputedRef<Label> = computed(
   (): Label => (props.stepId !== undefined ? 'shareStep' : props.routeOnly ? 'shareRoute' : 'copyLink'),
@@ -74,7 +77,10 @@ const options: ComputedRef<ShareOption[]> = computed((): ShareOption[] => {
             : nodeTitle(point)
       list.push({
         kind: 'position',
-        label: bi(labels.position),
+        label:
+          location.action && focusedAction.value?.action.mode === 'replay'
+            ? bi(point === focusedAction.value.finale ? replayText.finale : replayText.delivery)
+            : bi(labels.position),
         name: title,
         scope: scope(location, name),
         href,

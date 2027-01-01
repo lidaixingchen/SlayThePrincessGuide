@@ -1,3 +1,4 @@
+import { chooseChapter, stored, seedProgress } from './browser-actions.mjs'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -12,6 +13,7 @@ import {
   caption,
   originAt,
   mapLinksFrom,
+  mapOptionSources,
   mapRoute,
   routeExits,
 } from '../src/domain/navigation.ts'
@@ -34,7 +36,10 @@ const executablePath = [
 assert.ok(executablePath, '请用 GUIDE_BROWSER 指定浏览器')
 const entry = process.argv[2] ?? 'web-dist/index.html'
 const address = pathToFileURL(resolve(entry)).href
-const output = join('artifacts', '路线图验收', entry.includes('web-dist') ? '网页版' : '完整版')
+const output = join(
+  process.env.GUIDE_TRACE_OUTPUT || join('artifacts', '路线图验收'),
+  entry.includes('web-dist') ? '网页版' : '完整版',
+)
 const TIMEOUT_MS = 7000
 const PHONE = { width: 390, height: 844 }
 const LANDSCAPE = { width: 844, height: 390 }
@@ -177,24 +182,20 @@ async function locate(page, id, lang = 'zh', origin = '') {
   await position(page, id)
 }
 async function markIs(page, id, value, scope = '') {
-  assert.equal(
-    await page
-      .locator(scope + ' [data-mark="' + id + '"]')
-      .first()
-      .getAttribute('aria-checked'),
-    String(value),
-    id,
+  const selector = scope + ' [data-mark="' + id + '"]'
+  await page.waitForFunction(
+    ({ selector, expected }) => document.querySelector(selector)?.getAttribute('aria-checked') === expected,
+    { selector, expected: String(value) },
   )
+  assert.equal(await page.locator(selector).first().getAttribute('aria-checked'), String(value), id)
 }
 async function traceItem(page, id, key = 'thorn') {
   const award = id.startsWith('ACH_')
   await tab(page, award ? 'achievements' : 'gallery')
-  const select = page.locator('.catalog-filters select')
-  if (!(await select.isVisible())) await button(page, '[aria-controls=album-search-fields]')
-  await select.selectOption(key)
+  await chooseChapter(page, key)
   await button(page, '[data-filter=missing]')
   await button(page, '[data-' + (award ? 'award' : 'memory') + '=' + id + ']')
-  await button(page, '.dialog-actions .ink')
+  await button(page, '[data-track-map]')
   await page.locator('.map-tracking-copy').waitFor()
   await settled(page)
 }
@@ -538,6 +539,14 @@ async function branchDevices() {
   console.log('✓ 触屏轻触前进、独立展开收集、返回分岔和英文暗色小屏')
 }
 
+async function returnToFollowing(page) {
+  const control = page.locator(
+    '[data-sidebar-return-following]:visible,[data-map-return-following]:visible',
+  )
+  await control.first().waitFor()
+  assert.equal(await control.count(), 1)
+  await control.click()
+}
 async function fullTrace(viewport) {
   const page = await open(viewport)
   await traceItem(page, 'thorn_15')
@@ -565,20 +574,28 @@ async function fullTrace(viewport) {
   assert.doesNotMatch(await page.locator('.inspector').innerText(), /正在预览|点选预览/)
   await button(page, '.inspector .map-thorn-review summary')
   await button(page, '.inspector .map-thorn-review button')
-  await position(page, 405)
+  const answer = mapRoute('thorn', 'witch', undefined, 'thorn_15').steps.find(
+    (step) => step.id === 'thorn-answer-witch',
+  )
+  const menus = mapOptionSources(answer.point)
+  assert.equal(menus.length, 1)
+  const [dialogue] = menus
+  await position(page, answer.point)
   await page.locator('[data-map-step=thorn-answer-witch][aria-current=step]').waitFor()
   await button(page, '[data-map-open-guide]')
   await page.locator('[data-step=thorn-answer-witch][data-preview=true]').waitFor()
   await button(page, '[data-walk-here]')
   await page.locator('[data-step=thorn-answer-witch][data-preview=false]').waitFor()
   await tab(page, 'map')
-  await button(page, '.map-resume')
-  await position(page, 405)
+  await returnToFollowing(page)
+  await position(page, dialogue)
+  await page.locator('.inspector [data-walk-action="witch_1_encounter:444"]').waitFor()
   const camera = (await drawing(page)).cam
   await button(page, '.map-home')
   assert.match(await tracking.innerText(), /棘刺 3-5/)
-  await button(page, '.map-resume')
-  await position(page, 405)
+  await returnToFollowing(page)
+  await position(page, dialogue)
+  await page.locator('.inspector [data-walk-action="witch_1_encounter:444"]').waitFor()
   assert.deepEqual((await drawing(page)).cam, camera)
   if (!(await by(page, '定位目标').count())) await button(page, '.map-more summary')
   await by(page, '定位目标').first().click()
@@ -597,9 +614,21 @@ async function fullTrace(viewport) {
   await page.reload()
   await page.locator('.map-tracking-copy').waitFor()
   await goalVisible(page)
-  await button(page, '.map-resume')
-  await position(page, 405)
+  await returnToFollowing(page)
+  await position(page, dialogue)
+  await page.locator('.inspector [data-walk-action="witch_1_encounter:444"]').waitFor()
   assert.equal(await page.locator('[data-map-continue]').count(), 0)
+  if (viewport === DESKTOP) {
+    const adjusted = await arrange(page, centerOf(dialogue), 0.96, { keepPanel: true })
+    await chooseChapter(page, 'prisoner')
+    await page.locator('[data-sidebar-return-following]').waitFor()
+    await page.reload()
+    await returnToFollowing(page)
+    await page.locator('.inspector [data-walk-action="witch_1_encounter:444"]').waitFor()
+    await position(page, dialogue)
+    assert.deepEqual((await drawing(page)).cam, adjusted.cam)
+    assert.equal(await page.locator('[data-sidebar-return-following]').count(), 0)
+  }
   await page.close()
   console.log('✓ 棘刺双向追踪、分岔、攻略、撤销与刷新', viewport.width)
 }
@@ -1187,10 +1216,38 @@ async function protectedPreview() {
   await button(page, '[data-shared-once]')
   const shared = page.locator('[data-shared-preview]')
   assert.match(await shared.innerText(), /梦魇 3-1/)
+  assert.equal(await shared.locator('[data-shared-map]').count(), 0)
   assert.doesNotMatch(await shared.innerText(), /面具下的整段记忆|和她永远留下/)
   assert.match(await shared.innerText(), /后续内容已隐藏/)
   await page.close()
   console.log('✓ 单次查看仅开放获准的章节范围，历史前进重新保护，刷新保留原范围')
+}
+
+async function sharedDelivery() {
+  const page = await open(DESKTOP, 'collect')
+  const site = eventTarget('needle_20')
+  const point = replayPoint(site, 4)
+  const before = await stored(page)
+  await page.goto(
+    sharedAddress({
+      kind: 'memory',
+      id: 'needle_20',
+      page: 'map',
+      lang: 'zh',
+      origin: site.origins[0],
+      action: site.action.id,
+      point,
+    }),
+  )
+  await button(page, '[data-shared-once]')
+  const shared = page.locator('[data-shared-preview]')
+  await shared.waitFor()
+  await shared.locator('[data-shared-map]').click()
+  await position(page, point)
+  assert.equal(await page.locator('dialog[open]').count(), 0)
+  assert.deepEqual(await stored(page), before)
+  await page.close()
+  console.log('✓ 查漏时可从获准的单次预览定位终局，保留本机收集和周目记录')
 }
 
 async function sceneSwitching() {
@@ -1251,10 +1308,13 @@ async function sceneSwitching() {
     const shared = once.locator('[data-shared-preview]')
     const detail = shared.locator('[data-scene-action=' + action.id + ']')
     await detail.waitFor()
-    assert.ok((await detail.innerText()).includes(action.title[lang === 'zh' ? 0 : 1]))
+    const isFinale = action.mode === 'replay' && at === replayPoint(replay, 4)
+    assert.ok(
+      (await detail.innerText()).includes((isFinale ? action.scene : action.title)[lang === 'zh' ? 0 : 1]),
+    )
     assert.equal(await shared.locator('[data-scene-picker],[data-track-action],[data-mark]').count(), 0)
     if (action.mode === 'replay') {
-      const expected = at === eventPoint(replay) ? '前置交付' : 'Final confrontation'
+      const expected = at === eventPoint(replay) ? '前置交付' : 'Finale unlock'
       assert.ok((await shared.innerText()).includes(expected))
     }
     await escape(once)
@@ -1305,27 +1365,26 @@ async function gameProgressEntry() {
 async function partialGameProgress() {
   const page = await open()
   await tab(page, 'achievements')
-  const chapter = page.locator('.catalog-filters select')
   const dialog = page.locator('dialog[open]')
-  await chapter.selectOption('tower')
+  await chooseChapter(page, 'tower')
   await button(page, '[data-award=ACH_TOWER_SLAY]')
   assert.match(await dialog.innerText(), /只有.*「愤怒」.*才能/)
   assert.doesNotMatch(await dialog.innerText(), /本轮尚未进入|选项仍可选择/)
   await escape(page)
   await withRun(page, { ...blankRun(), source: 'imported' })
   await tab(page, 'achievements')
-  await chapter.selectOption('apotheosis')
+  await chooseChapter(page, 'apotheosis')
   await button(page, '[data-award=ACH_APOTH_GRACE]')
   assert.match(await dialog.locator('[data-entry-state=unknown]').innerText(), /是否进入过「塔楼」/)
   await escape(page)
-  await chapter.selectOption('ztlq')
+  await chooseChapter(page, 'ztlq')
   await button(page, '[data-award=ACH_VOID3]')
   assert.match(await dialog.locator('[data-empty-returns]').innerText(), /存档没有记录空手返回的次数/)
   await page.close()
   const started = await open()
   await withRun(started, startRun())
   await tab(started, 'achievements')
-  await started.locator('.catalog-filters select').selectOption('ztlq')
+  await chooseChapter(started, 'ztlq')
   await button(started, '[data-award=ACH_VOID3]')
   assert.match(await started.locator('[data-empty-returns]').innerText(), /0\s*\/\s*3/)
   await started.close()
@@ -1342,7 +1401,8 @@ async function collectionGuidance() {
   assert.equal(catalog.match(/入口待核对|本轮|尚未记录|次数未知|在周目规划中查看/)?.[0], undefined)
   assert.match(catalog, /按章节查找/)
   const grace = page.locator('[data-plan-item=ACH_APOTH_GRACE]')
-  assert.equal(await grace.locator('small').count(), 0)
+  assert.equal(await grace.locator(':scope > small').count(), 0)
+  assert.match(await grace.locator('[data-goal] small').textContent(), /成就/)
   const wild = page.locator('[data-plan-item=wild_1] select option')
   assert.deepEqual((await wild.allTextContents()).sort(), ['女巫', '野兽'])
   const returns = page.locator('[data-plan-item=ACH_VOID3]')
@@ -1408,7 +1468,7 @@ async function gameNight() {
 async function achievementEntrance() {
   const page = await open()
   await tab(page, 'achievements')
-  await page.locator('.catalog-filters select').selectOption('apotheosis')
+  await chooseChapter(page, 'apotheosis')
   await button(page, '[data-award=ACH_APOTH_GRACE]')
   const dialog = page.locator('dialog[open]')
   assert.doesNotMatch(await dialog.innerText(), /本轮尚未记录|入口待核对|在周目规划中查看/)
@@ -1425,7 +1485,7 @@ async function achievementEntrance() {
   await dialog.locator('[data-mark=ACH_APOTH_GRACE]').waitFor()
   await escape(page)
   await tab(page, 'gallery')
-  await page.locator('.catalog-filters select').selectOption('wild')
+  await chooseChapter(page, 'wild')
   await button(page, '[data-memory=wild_2]')
   const picker = dialog.locator('[data-preview-entry]')
   assert.deepEqual((await picker.locator('option').allTextContents()).sort(), ['女巫', '野兽'])
@@ -1439,7 +1499,7 @@ async function achievementEntrance() {
 async function entries() {
   const page = await open()
   await tab(page, 'gallery')
-  await page.locator('.catalog-filters select').selectOption('wild')
+  await chooseChapter(page, 'wild')
   await button(page, '[data-memory=wild_2]')
   const entry = page.locator('dialog [data-preview-entry]')
   await entry.selectOption('witch')
@@ -1501,7 +1561,7 @@ async function entries() {
 async function listEnd() {
   const page = await open()
   await tab(page, 'gallery')
-  await page.locator('.catalog-filters select').selectOption('thorn')
+  await chooseChapter(page, 'thorn')
   await button(page, '[data-filter=missing]')
   const query = page.locator('.catalog-filters input').first()
   for (const [search, target, expected] of [
@@ -1511,7 +1571,7 @@ async function listEnd() {
     await query.fill(search)
     if (!expected) assert.equal(await page.locator('[data-memory]').count(), 1)
     await button(page, '[data-memory=' + target + ']')
-    await button(page, '.dialog-actions .ink')
+    await button(page, '[data-track-map]')
     await page.locator('.map-tracking-copy').waitFor()
     await button(page, '.map-tracking-copy')
     await button(page, 'dialog [data-mark=' + target + ']')
@@ -1520,12 +1580,12 @@ async function listEnd() {
     assert.equal(await query.inputValue(), search)
     assert.equal(await page.locator('[data-filter=missing]').getAttribute('aria-pressed'), 'true')
     if (expected) assert.equal(await page.evaluate(() => document.activeElement.dataset.memory), expected)
-    else assert.equal(await page.evaluate(() => document.activeElement.dataset.filter), 'missing')
+    else assert.ok(await page.evaluate(() => document.activeElement.matches('[data-list-empty]')))
     await button(page, '[data-album-undo]')
     await markIs(page, target, false)
   }
   await page.close()
-  console.log('✓ 末项返回前驱，唯一项返回筛选控件，撤销后保留原查询')
+  console.log('✓ 末项返回前驱，唯一项返回结果提示，撤销后保留原查询')
 }
 async function scope() {
   const page = await open()
@@ -1536,9 +1596,11 @@ async function scope() {
   await settled(page)
   assert.equal(await page.locator('[data-map-step=goal-nightmare_11]').count(), 0)
   await tab(page, 'guide')
+  await page.locator('[data-guide-start]').waitFor()
+  await button(page, '[data-guide-trace]')
   await page.locator('[data-solution-range]').waitFor()
   assert.equal(await page.locator('[data-step=goal-nightmare_11]').count(), 0)
-  await button(page, '.tracking-banner button')
+  await button(page, '.walk-guide-tracking .target-label')
   await page.locator('dialog [data-solution-range]').waitFor()
   assert.equal(
     await page
@@ -1648,18 +1710,8 @@ async function appearance() {
   console.log('✓ 英文暗色清晰大字，桌面与手机横竖屏保留目标')
 }
 
-const JOURNAL = 'princess-guide.journal'
-async function stored(page) {
-  await page.waitForFunction((key) => localStorage.getItem(key), JOURNAL)
-  return page.evaluate((key) => JSON.parse(localStorage.getItem(key)), JOURNAL)
-}
 async function withRun(page, run) {
-  const journal = await stored(page)
-  await page.addInitScript(({ key, json }) => localStorage.setItem(key, json), {
-    key: JOURNAL,
-    json: JSON.stringify({ ...journal, run }),
-  })
-  await page.reload()
+  await seedProgress(page, { run })
   await settled(page)
 }
 async function collectionRules() {
@@ -1688,10 +1740,6 @@ async function collectionRules() {
   await markIs(page, 'thorn_17', true)
   await markIs(page, 'thorn_18', false)
   await markIs(page, 'ACH_THORN', false)
-  await page.waitForFunction(
-    (key) => JSON.parse(localStorage.getItem(key)).progress.images.includes('thorn_17'),
-    JOURNAL,
-  )
   const { run, progress } = await stored(page)
   assert.deepEqual(run, blankRun())
   assert.deepEqual(progress, { images: ['thorn_17'], badges: [], vessels: [] })
@@ -1723,7 +1771,7 @@ async function alternateActions() {
     if (run) await withRun(page, run)
     const achievement = id.startsWith('ACH_')
     await tab(page, achievement ? 'achievements' : 'gallery')
-    await page.locator('.catalog-filters select').selectOption('beast')
+    await chooseChapter(page, 'beast')
     const tile = '[data-' + (achievement ? 'award' : 'memory') + '=' + id + ']'
     await button(page, tile)
     const container = page.locator('dialog [data-preview-action=' + wounded + ']')
@@ -1770,9 +1818,8 @@ async function mirrorRules() {
     const page = await open()
     if (count !== null) await withRun(page, setCruelReplies(recorded, count))
     await tab(page, 'gallery')
-    const select = page.locator('.catalog-filters select')
     if (count === null) {
-      await select.selectOption('ztlq')
+      await chooseChapter(page, 'ztlq')
       await button(page, '[data-memory=ztlq_8]')
       const choice = page.locator('dialog [data-event-relation=route][data-related-fork=mirror-questions]')
       for (const id of ['ACH_MIRROR_BREAK', 'ACH_MIRRORQUEST'])
@@ -1787,7 +1834,7 @@ async function mirrorRules() {
       await escape(page)
       await escape(page)
     }
-    await select.selectOption('zfinale')
+    await chooseChapter(page, 'zfinale')
     await button(page, '[data-memory=zfinale_15]')
     const block = page.locator('dialog [data-event-relation=route][data-related-fork=finale-slay-replies]')
     assert.match(await page.locator('dialog .save-box').innerText(), /回应声音前/)
@@ -1809,6 +1856,38 @@ async function mirrorRules() {
   }
   console.log('✓ 镜前提问与打碎镜子分别确认，终局按未知、一次和两次残酷回应分流')
 }
+async function deliveryReturn() {
+  for (const viewport of [DESKTOP, PHONE]) {
+    const page = await open(viewport)
+    const id = 'prisoner_17'
+    const action = eventsFor(id).find((site) => site.action.delivery === 'prisonerhead').action
+    await withRun(page, record(startRun(), 'prisoner-free'))
+    await tab(page, 'gallery')
+    await chooseChapter(page, 'prisoner')
+    await button(page, '[data-memory=' + id + ']')
+    const dialog = page.locator('dialog[open]')
+    const path = dialog.locator('[data-preview-path]')
+    await path.selectOption(action.id)
+    const progress = dialog.getByRole('button', { name: '在周目规划中核对交付' })
+    await progress.focus()
+    await page.keyboard.press('Enter')
+    await page.locator('[data-run-status]').waitFor()
+    await page.goBack()
+    await dialog.waitFor()
+    assert.equal(await path.inputValue(), action.id)
+    await page.waitForFunction(() => document.activeElement?.matches('[data-preview-progress=delivery]'))
+    await page.goForward()
+    await page.locator('[data-run-status]').waitFor()
+    await page.goBack()
+    await dialog.waitFor()
+    assert.equal(await path.inputValue(), action.id)
+    await escape(page)
+    await page.locator('[data-memory=' + id + ']').waitFor()
+    await page.close()
+  }
+  console.log('✓ 桌面与触屏从周目规划后退，回到同一格记忆、所选走法及交付按钮')
+}
+
 async function actionPaths() {
   for (const viewport of [DESKTOP, PHONE]) {
     const page = await open(viewport)
@@ -1818,9 +1897,7 @@ async function actionPaths() {
     const { action } = alternate
     await withRun(page, record(startRun(), 'prisoner-free'))
     await tab(page, 'gallery')
-    const select = page.locator('.catalog-filters select')
-    if (!(await select.isVisible())) await button(page, '[aria-controls=album-search-fields]')
-    await select.selectOption('prisoner')
+    await chooseChapter(page, 'prisoner')
     await button(page, '[data-memory=' + id + ']')
     const dialog = page.locator('dialog[open]')
     const selectPath = dialog.locator('[data-preview-path]')
@@ -1830,6 +1907,9 @@ async function actionPaths() {
     await dialog.locator(detail).waitFor()
     const turn = '本轮第 1 个交付，终局第 ' + CAPACITY + ' 回合出场。'
     assert.equal(await dialog.locator('[data-replay-order]').innerText(), turn)
+    await selectPath.selectOption(choices.find((site) => site.action.id !== action.id).action.id)
+    assert.match(await dialog.locator('[data-preview-event]').innerText(), /也能解锁这格记忆/)
+    await selectPath.selectOption(action.id)
     await dialog.locator('[data-action-steps] summary').click()
     assert.equal(
       await dialog.locator('[data-action-steps] li').count(),
@@ -1837,7 +1917,7 @@ async function actionPaths() {
     )
     await shot(page, '囚徒两种交付-' + viewport.width)
     await dialog.locator('[data-action-steps] summary').click()
-    await button(page, '.dialog-actions .ink')
+    await button(page, '[data-track-map]')
     const owner = eventPoint(alternate)
     await position(page, owner)
     await page.locator('.inspector ' + detail).waitFor()
@@ -1852,10 +1932,10 @@ async function actionPaths() {
     await button(page, '.inspector [data-replay-stage=delivery]')
     const finale = replayPoint(alternate, 4)
     await position(page, finale)
-    const menu = page.locator('.inspector [data-replay-menu][open]')
-    await menu.waitFor()
+    const menu = page.locator('.inspector [data-replay-menu]')
+    await menu.locator('summary').click()
     assert.equal(await page.locator('.inspector [data-replay-order]').innerText(), turn)
-    const moves = await menu.locator('li').allInnerTexts()
+    const moves = await menu.locator('li > span').allInnerTexts()
     assert.deepEqual(
       moves.slice(0, -1),
       replayChoices.opening.map(([zh]) => zh),
@@ -1877,7 +1957,7 @@ async function actionPaths() {
     await page.locator('.map-tracking-copy').waitFor()
     await button(page, '.inspector [data-map-open-guide]')
     await page.locator('[data-step=goal-prisoner_17] ' + detail).waitFor()
-    await page.locator('[data-step=goal-prisoner_17] [data-replay-menu][open]').waitFor()
+    await page.locator('[data-step=goal-prisoner_17] [data-replay-menu]').waitFor()
     await shot(page, '回放走法-' + viewport.width)
     await tab(page, 'map')
     await button(page, '[data-map-clear-selection]')
@@ -1912,7 +1992,7 @@ async function replay() {
   const single = await open()
   await withRun(single, record(startRun(), 'stranger-merge'))
   await tab(single, 'gallery')
-  await single.locator('.catalog-filters select').selectOption('stranger')
+  await chooseChapter(single, 'stranger')
   await button(single, '[data-memory=stranger_12]')
   await button(single, 'dialog [data-replay-location]')
   await position(single, 532)
@@ -1941,9 +2021,7 @@ async function replay() {
     await position(page, 478)
     await returnToList(page)
     assert.equal(await page.evaluate(() => document.activeElement.dataset.memory), 'dragon_20')
-    const filter = page.locator('.catalog-filters select')
-    if (!(await filter.isVisible())) await button(page, '[aria-controls=album-search-fields]')
-    await filter.selectOption('stranger')
+    await chooseChapter(page, 'stranger')
     await button(page, '[data-memory=stranger_12]')
     await button(page, 'dialog [data-replay-location]')
     await position(page, 532)
@@ -1960,6 +2038,57 @@ async function replay() {
     await page.close()
   }
   console.log('✓ 回放记忆先定位到交付，再预览终局，保留来源、追踪与各项记录')
+}
+async function finaleMemory() {
+  const id = 'needle_20'
+  const site = eventTarget(id)
+  const owner = eventPoint(site)
+  const finale = replayPoint(site, 4)
+  for (const viewport of [DESKTOP, NARROW, PHONE]) {
+    const page = await open(viewport)
+    await locate(page, owner, 'zh', 'adversary')
+    const before = await stored(page)
+    const panel = page.locator('.inspector')
+    assert.deepEqual(
+      await panel
+        .locator('[data-replay-group=delivery] [data-mark]')
+        .evaluateAll((marks) => marks.map((mark) => mark.dataset.mark).sort()),
+      ['ACH_NEEDLE', 'needle_18', 'needle_19'],
+    )
+    assert.equal(await panel.locator('[data-replay-group=finale] [data-mark]').count(), 0)
+    const trigger = panel.locator(`[data-replay-requirements=${id}]`)
+    const detail = panel.locator(`[data-replay-item=${id}]`)
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+    await detail.locator('h3:focus').waitFor()
+    assert.equal(await trigger.count(), 0)
+    assert.equal(await detail.locator('[data-replay-order]').count(), 0)
+    await detail.getByRole('button', { name: '收起解锁条件' }).click()
+    await panel.locator(`[data-replay-requirements=${id}]:focus`).waitFor()
+    await trigger.click()
+    await button(page, '[data-replay-stage=delivery]')
+    await position(page, finale)
+    await detail.locator('h3:focus').waitFor()
+    await button(page, '[data-replay-stage=finale]')
+    await position(page, owner)
+    assert.deepEqual(await stored(page), before)
+    await assertDisplay(page)
+    await shot(page, '针眼终局条件-' + viewport.width)
+    await page.close()
+  }
+  const page = await open()
+  const partial = record(record(startRun(), 'stranger-merge'), 'needle-free')
+  await withRun(page, partial)
+  await tab(page, 'achievements')
+  await chooseChapter(page, 'needle')
+  await button(page, '[data-award=ACH_NEEDLE]')
+  const dialog = page.locator('dialog[open]')
+  await dialog.locator('[data-event-relation=later] [data-related-item=needle_20]').click()
+  await dialog.locator('[data-replay-order=round]').waitFor()
+  assert.match(await dialog.locator('[data-replay-order]').innerText(), /第 2 个交付，终局第 4 回合/)
+  assert.match(await dialog.locator('[data-action-mode=replay]').innerText(), /还需交付 3 个/)
+  await page.close()
+  console.log('✓ 针眼交付和终局分组，键盘可展开和返回，关联成就显示之后可收集的记忆')
 }
 try {
   const cases = {
@@ -1982,6 +2111,8 @@ try {
     cancellation,
     sharing,
     protectedPreview,
+    sharedDelivery,
+    deliveryReturn,
     sceneSwitching,
     achievementEntrance,
     gameProgressEntry,
@@ -1998,6 +2129,7 @@ try {
     mirrorRules,
     actionPaths,
     replay,
+    finaleMemory,
   }
   for (const [key, run] of Object.entries(cases)) {
     if (process.env.ONLY && !process.env.ONLY.split(',').includes(key)) continue

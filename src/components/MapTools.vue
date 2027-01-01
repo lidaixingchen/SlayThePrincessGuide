@@ -4,15 +4,13 @@ import type { ComputedRef, Ref } from 'vue'
 import { START } from '../domain/catalog.ts'
 import { mapNote } from '../domain/map-notes.ts'
 import { mapToolsText as labels } from '../i18n/map-tools.ts'
+import { searchText } from '../i18n/search.ts'
+import { chapterNavigation, directoryVisible } from '../chapter-navigation.ts'
+import { canReturnToChecklist, returnToChecklist } from '../checklist.ts'
+import { checklistLabels } from '../i18n/checklist.ts'
+import { endCurrentFollowing } from '../walk.ts'
 import { readablePoint } from '../map/access.ts'
-import {
-  afterBranch,
-  beforeBranch,
-  followingPoint,
-  locateTarget,
-  resumeRoute,
-  visitBranch,
-} from '../map/tracking.ts'
+import { afterBranch, beforeBranch, locateTarget, visitBranch } from '../map/tracking.ts'
 import {
   bi,
   focusedAction,
@@ -31,6 +29,7 @@ import {
   ui,
   view,
 } from '../state.ts'
+import AchievementIcon from './AchievementIcon.vue'
 import Glyph from './Glyph.vue'
 import ShareButton from './ShareButton.vue'
 import ToolButton from './ToolButton.vue'
@@ -46,9 +45,17 @@ const routeControls: ComputedRef<boolean> = computed((): boolean => {
 const targetAvailable: ComputedRef<boolean> = computed((): boolean => {
   return !!view.track && routePlan.value.status !== 'collection' && readablePoint(routePlan.value.target)
 })
+const trackingActions: ComputedRef<boolean> = computed(
+  (): boolean =>
+    !view.compactTracking && (targetAvailable.value || !!view.source || canReturnToChecklist.value),
+)
+const pinned: ComputedRef<boolean> = computed((): boolean => !view.inspect && readablePoint(view.focus))
 const canResume: ComputedRef<boolean> = computed((): boolean => {
-  const point: number | undefined = followingPoint.value
-  return routeControls.value && point !== undefined && readablePoint(point)
+  return !!chapterNavigation.following?.(true) && (!directoryVisible() || !chapterNavigation.following?.())
+})
+const collapseLabel: ComputedRef<string> = computed((): string => {
+  if (view.track) return t('collapseTracking')
+  return view.source ? t('closeReturn') : t('collapseMapInfo')
 })
 const sourceText: ComputedRef<string> = computed(
   (): string => t('sourceRoute') + (prefs.lang === 'zh' ? '' : ' ') + localName(view.origin || START),
@@ -69,6 +76,14 @@ function onPointerDown(event: PointerEvent): void {
 function act(action: () => void): void {
   closeMore(true)
   action()
+}
+function closeMapRoute(): void {
+  if (view.track) endCurrentFollowing()
+  emit('clearSelection')
+}
+function collapseTracking(): void {
+  closeMore(false)
+  view.compactTracking = true
 }
 watch(
   (): number => ui.revision,
@@ -94,11 +109,36 @@ onUnmounted((): void => document.removeEventListener('pointerdown', onPointerDow
         class="map-clear-selection map-control-group"
         type="button"
         data-map-clear-selection
-        @click="emit('clearSelection')"
+        @click="closeMapRoute"
       >
         <Glyph name="close" :size="16" />
         {{ view.track ? t('exitTrack') : bi(labels.clearSelection) }}
       </button>
+      <div
+        v-if="view.compactTracking && (view.track || pinned || canResume)"
+        class="map-control-group tools"
+      >
+        <ToolButton
+          v-if="view.track"
+          :label="t('expandTracking')"
+          icon="pin"
+          @click="view.compactTracking = false"
+        />
+        <ToolButton
+          v-if="pinned"
+          :label="t('focusItem')"
+          icon="panel"
+          data-open-details
+          @click="view.inspect = true"
+        />
+        <ToolButton
+          v-if="canResume"
+          :label="bi(searchText.follow)"
+          icon="locate"
+          data-map-return-following
+          @click="chapterNavigation.resume?.()"
+        />
+      </div>
       <div v-if="routeControls && (beforeBranch || afterBranch)" class="map-control-group map-branches">
         <button
           v-if="beforeBranch"
@@ -121,7 +161,7 @@ onUnmounted((): void => document.removeEventListener('pointerdown', onPointerDow
         </button>
       </div>
       <details
-        v-if="targetAvailable || view.source"
+        v-if="trackingActions"
         ref="more"
         class="map-more map-control-group"
         @focusout="onFocusOut"
@@ -134,17 +174,28 @@ onUnmounted((): void => document.removeEventListener('pointerdown', onPointerDow
           <button v-if="targetAvailable" type="button" @click="act(locateTarget)">
             <Glyph name="pin" :size="17" />{{ bi(labels.target) }}
           </button>
-          <button v-if="view.source" type="button" @click="act(returnToSource)">
-            <Glyph name="undo" :size="17" />{{ bi(labels.source) }}
+          <button
+            v-if="canReturnToChecklist"
+            data-return-checklist
+            type="button"
+            @click="act(returnToChecklist)"
+          >
+            <Glyph name="back" :size="17" />{{ bi(checklistLabels.returnToChecklist) }}
+          </button>
+          <button v-else-if="view.source" type="button" @click="act(returnToSource)">
+            <Glyph name="back" :size="17" />{{ bi(labels.source) }}
+          </button>
+          <button v-if="!view.track && !canResume && !pinned" type="button" @click="collapseTracking">
+            <Glyph name="close" :size="17" />{{ t('closeReturn') }}
           </button>
         </div>
       </details>
     </div>
     <div
-      v-if="view.track || view.source || canResume || (!view.inspect && readablePoint(view.focus))"
+      v-if="!view.compactTracking && (view.track || trackingActions || canResume || pinned)"
       class="map-tracking map-control-group"
     >
-      <div v-if="!view.inspect && readablePoint(view.focus)" class="pinned-goal">
+      <div v-if="pinned" class="pinned-goal">
         <button
           type="button"
           :aria-label="t('focusItem')"
@@ -170,22 +221,34 @@ onUnmounted((): void => document.removeEventListener('pointerdown', onPointerDow
         aria-haspopup="dialog"
         @click="preview(view.track)"
       >
-        <strong
-          ><Glyph name="pin" :size="15" /><span>{{ bi(labels.tracking) }} · {{ trackText }}</span></strong
-        >
+        <strong>
+          <AchievementIcon v-if="view.track.kind === 'achievement'" :id="view.track.id" size="small" />
+          <Glyph v-else name="pin" :size="15" />
+          <span>{{ bi(labels.tracking) }} · {{ trackText }}</span>
+        </strong>
         <small>{{ sourceText }}</small>
       </button>
-      <button v-if="canResume" class="map-resume" type="button" @click="resumeRoute">
-        <Glyph name="locate" :size="16" />{{ bi(labels.resume) }}
+      <button
+        v-if="canResume"
+        class="map-resume"
+        type="button"
+        data-map-return-following
+        @click="chapterNavigation.resume?.()"
+      >
+        <Glyph name="locate" :size="16" />{{ bi(searchText.follow) }}
       </button>
-      <div v-if="targetAvailable || view.source" class="map-tracking-actions">
+      <div v-if="trackingActions" class="map-tracking-actions">
         <button v-if="targetAvailable" type="button" @click="locateTarget">
           <Glyph name="pin" :size="16" />{{ bi(labels.target) }}
         </button>
-        <button v-if="view.source" type="button" @click="returnToSource">
-          <Glyph name="undo" :size="16" />{{ bi(labels.source) }}
+        <button v-if="canReturnToChecklist" type="button" data-return-checklist @click="returnToChecklist">
+          <Glyph name="back" :size="16" />{{ bi(checklistLabels.returnToChecklist) }}
+        </button>
+        <button v-else-if="view.source" type="button" @click="returnToSource">
+          <Glyph name="back" :size="16" />{{ bi(labels.source) }}
         </button>
       </div>
+      <ToolButton icon="close" :label="collapseLabel" @click="collapseTracking" />
     </div>
     <slot name="overview" />
   </div>

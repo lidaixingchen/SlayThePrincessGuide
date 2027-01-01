@@ -1,4 +1,132 @@
-import { menuKey, type MenuQuery, type MenuGroupSpec, type MenuPlan } from './menu-spec.ts'
+import conditional from '../data/conditional-menus.json' with { type: 'json' }
+import { walkLabels } from '../i18n/walk.ts'
+import { menuKey, type MenuQuery, type MenuGroupSpec, type MenuOption, type MenuPlan } from './menu-spec.ts'
+
+const gameNight = conditional.gameNight
+const offerFood: string = 'happily_ever_after:880'
+const refuseFood: string = 'happily_ever_after:854'
+const ateQuestion: string = 'happily_ever_after:1038'
+const refusedQuestion: string = 'happily_ever_after:1225'
+const gameNightAward: string = 'ACH_HAPPY_GAMES'
+const gameNightMemory: string = 'happy_5'
+const gameResult: string = 'event:' + gameNightAward
+
+function gameNightMenu({ choices, context, labels, resolve }: MenuQuery): MenuPlan | undefined {
+  const goal: string = context.track?.id ?? ''
+  if (
+    context.key !== gameNight.chapter ||
+    context.origin !== gameNight.origin ||
+    !gameNight.goals.includes(goal)
+  )
+    return
+  const firstDinner: number = choices.pickIds.findIndex((ref: string): boolean =>
+    gameNight.dinner.includes(ref),
+  )
+  if (firstDinner < 0) return
+  const hospitality: MenuOption[] = [
+    { id: refuseFood, hospitalityAfter: 'refused', menu: gameNight.hospitality },
+    { id: offerFood, hospitalityAfter: 'ate', menu: gameNight.hospitality },
+  ]
+  const afterDinner: MenuOption[] = [
+    { id: ateQuestion, hospitalityBefore: 'ate', menu: gameNight.parlor },
+    { id: refusedQuestion, hospitalityBefore: 'refused', menu: gameNight.parlor },
+  ]
+  if (![...hospitality, ...afterDinner].every((item: MenuOption): boolean => labels.has(item.id))) return
+  const talkTorch = (id: string): MenuOption => ({
+    id,
+    menu: gameNight.parlor,
+    once: true,
+    hospitalityBefore: 'decided',
+    ...(id === gameNight.torches.at(-1) && { requiresOption: gameNight.shadowPreparation.at(-1) }),
+    when:
+      id === gameNight.torches.at(-1)
+        ? [
+            '刚熄灭一支火炬，且已经知道影子的存在',
+            'A torch has just gone out and you know about the shadow',
+          ]
+        : ['当一支火炬刚熄灭并出现此句时', 'When a torch has just gone out and this line appears'],
+  })
+  const torches: MenuOption[] = gameNight.torches
+    .filter((id: string): boolean => labels.has(id))
+    .map(talkTorch)
+  // 正常开场的第一支火炬在款待后熄灭，接入存档时按眼前的菜单与款待状态分流。
+  const beforeDinnerTorches: MenuOption[] = torches.map(
+    (item: MenuOption): MenuOption => ({
+      ...item,
+      hospitalityBefore: 'pending',
+      resumeOnly: true,
+      when: item.requiresOption ? walkLabels.torchBeforeDinnerWithShadow : walkLabels.torchBeforeDinner,
+    }),
+  )
+  const dinner: MenuOption[] = gameNight.dinner
+    .filter((id: string): boolean => labels.has(id))
+    .map((id: string): MenuOption => ({ id, menu: gameNight.parlor }))
+  const shadowPreparation: MenuOption[] = gameNight.shadowPreparation
+    .filter((id: string): boolean => labels.has(id))
+    .map((id: string): MenuOption => ({ id, menu: gameNight.parlor }))
+  const groups: MenuGroupSpec[] = [
+    { kind: 'sequence', options: choices.pickIds.slice(0, firstDinner) },
+    { kind: 'choose', alternative: true, options: dinner },
+    { kind: 'choose', alternative: true, options: beforeDinnerTorches },
+    {
+      kind: 'sequence',
+      alternative: true,
+      title: ['先探究影子的存在，再主动提起晚餐', 'Investigate the shadow, then ask about dinner'],
+      options: [...shadowPreparation, dinner.at(-1)!],
+    },
+    { kind: 'choose', options: hospitality },
+    { kind: 'choose', options: [...torches, ...afterDinner] },
+    {
+      kind: 'choose',
+      options: [
+        {
+          id: 'verify:happy-opportunist',
+          menu: gameResult,
+          label: walkLabels.confirmOpportunist,
+          voiceUnknown: true,
+          voiceAfter: 'opportunist',
+          stayInMenu: true,
+        },
+        {
+          id: 'verify:happy-skeptic',
+          menu: gameResult,
+          label: walkLabels.confirmSkeptic,
+          voiceUnknown: true,
+          voiceAfter: 'skeptic',
+          stayInMenu: true,
+        },
+        {
+          id: gameResult,
+          label: ['看完棋局并继续', 'Finish watching the game and continue'],
+          voiceBefore: 'opportunist',
+          when: ['投机者同行，看到自己获胜后', 'After you win with the Opportunist'],
+        },
+      ],
+    },
+  ]
+  if (goal === gameNightMemory)
+    groups.push({
+      kind: 'single',
+      options: [
+        {
+          id: 'event:' + gameNightMemory,
+          label: ['继续看完这段剧情', 'Continue watching the scene'],
+          voiceBefore: 'opportunist',
+          checkpoint: gameNightAward,
+        },
+      ],
+    })
+  return resolve(
+    groups,
+    [
+      '棋局的成就和记忆需要投机者同行。若已经开始棋局，请从棋局结果接续。',
+      'The game award and memory require the Opportunist. If the game has started, resume from its result.',
+    ],
+    [...shadowPreparation, ...dinner, ...hospitality, ...afterDinner, ...torches].map(
+      (item: MenuOption): string => item.id,
+    ),
+  )
+}
 
 const recall: readonly string[] = ['wild_start:489', 'wild_start:506']
 const stay: readonly string[] = ['wild_start:574', 'wild_start:593']
@@ -78,7 +206,10 @@ const wraithExit: MenuGroupSpec = {
   options: exits,
 }
 
-export function branchMenu({ context, picksKey, labels, resolve }: MenuQuery): MenuPlan | undefined {
+export function branchMenu(query: MenuQuery): MenuPlan | undefined {
+  const { context, picksKey, labels, resolve }: MenuQuery = query
+  const chess: MenuPlan | undefined = gameNightMenu(query)
+  if (chess) return chess
   const goal: string = context.track?.id ?? ''
   if (picksKey === menuKey([...recall, ...stay]) && (labels.has(fear) || labels.has(hatred))) {
     const beast: boolean = labels.has(fear)

@@ -22,7 +22,7 @@ import {
 } from './catalog.ts'
 import type { Achievement, Memory, Pair, Progress, Tier } from './catalog.ts'
 
-export type EventRelation = 'together' | 'route' | 'exclusive' | 'delivery' | 'clue'
+export type EventRelation = 'together' | 'route' | 'exclusive' | 'delivery' | 'later' | 'clue'
 export type EventKind = 'action' | 'note' | 'delivery' | 'cumulative' | 'global' | 'replay'
 export type EventStatus = 'satisfied' | 'conflict' | 'unknown'
 export type EventDestination = 'gallery' | 'endings' | 'emptyReturns'
@@ -947,6 +947,17 @@ for (const alternatives of exclusive.values()) {
   }
 }
 
+for (const replay of authored) {
+  if (replay.kind !== 'replay' || replay.node === undefined) continue
+  for (const delivery of byPoint.get(replay.node) ?? []) {
+    if (delivery.kind !== 'delivery' || delivery.key !== replay.key) continue
+    for (const award of delivery.items) {
+      if (award.kind !== 'achievement') continue
+      for (const memory of replay.items) setRelation(award.id, memory.id, 'later')
+    }
+  }
+}
+
 export function relatedEventItems(id: string, query: EventQuery = {}): EventEntry[] {
   const accepted: MapEvent[] = eventsFor(id, query)
   if (!accepted.length) return []
@@ -965,7 +976,18 @@ export function relatedEventItems(id: string, query: EventQuery = {}): EventEntr
     const sameChapter: boolean = scope.some((candidate: MapEvent): boolean =>
       accepted.some((current: MapEvent): boolean => current.key === candidate.key),
     )
-    const events: MapEvent[] = eventsFor(other, sameChapter ? query : { ...query, origin: undefined })
+    const candidates: MapEvent[] = eventsFor(other, sameChapter ? query : { ...query, origin: undefined })
+    const events: MapEvent[] =
+      relation === 'later'
+        ? candidates.filter(
+            (site: MapEvent): boolean =>
+              site.kind === 'replay' &&
+              accepted.some(
+                (current: MapEvent): boolean =>
+                  current.key === site.key && eventPoint(current) === eventPoint(site),
+              ),
+          )
+        : candidates
     const event: MapEvent | undefined = events[0]
     const item: EventItem | undefined = event?.items.find(
       (candidate: EventItem): boolean => candidate.id === other,

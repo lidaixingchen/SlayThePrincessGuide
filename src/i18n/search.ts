@@ -1,7 +1,30 @@
 import type { Pair } from '../domain/catalog.ts'
 
 export const searchText = {
-  guide: ['搜索路线、标注或收集项', 'Search routes, map labels or collectibles'],
-  guideTip: ['中英名称、地图说明、格位或编号', 'Names, map notes, grid positions or IDs'],
+  guide: ['搜索全攻略', 'Search the guide'],
+  guideTip: [
+    '中英名称、游戏选项、地图说明、格位或编号',
+    'Names, in-game choices, map notes, grid positions or IDs',
+  ],
+  option: ['游戏选项', 'In-game choice'],
+  locations: ['{count} 个位置', '{count} locations'],
+  resultGroups: ['{count} 个结果组', '{count} result groups'],
+  loadingOptions: ['正在读取游戏选项', 'Loading in-game choices'],
+  optionsFailed: ['游戏选项加载失败', 'Could not load in-game choices'],
+  retryOptions: ['重试', 'Retry'],
+  backResults: ['返回搜索结果', 'Back to search results'],
+  follow: ['回到跟随位置', 'Return to following position'],
+  closeFollow: ['关闭跟随提示', 'Dismiss following reminder'],
+  closePlanner: ['关闭规划返回提示', 'Dismiss planner reminder'],
+  closeSearch: ['关闭搜索返回提示', 'Dismiss search reminder'],
+  step: ['第 {step} 步', 'Step {step}'],
+  origin: ['选择来路', 'Choose an entry'],
+  triggers: ['触发章节', 'Triggers in'],
+  progress: ['进度与存档', 'Progress and saves'],
+  visible: ['当前可见范围', 'Within the current spoiler range'],
+  chapterGuide: ['查看章节攻略', 'View chapter walkthrough'],
+  returnPlan: ['返回周目规划', 'Return to playthrough planner'],
+  readingOption: ['正在查看游戏选项', 'Reading an in-game choice'],
+  optionOnMap: ['查看对应地图位置', 'View this position on the map'],
   routeLocking: ['路线锁定机制', 'Route locking mechanism'],
 } satisfies Record<string, Pair>

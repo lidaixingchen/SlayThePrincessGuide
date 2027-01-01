@@ -3,20 +3,77 @@ import assert from 'node:assert/strict'
 import { deflateSync } from 'node:zlib'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { readFileData, merge, exportNotes, progressDifference } from '../src/domain/import.ts'
+import { readFileData, exportNotes } from '../src/domain/import.ts'
 import { readFields } from '../src/domain/renpy.ts'
 import {
   blankRun,
   startRun,
   runStatus,
   runCount,
+  deliveryOrder,
   record,
   projectState,
   suggest,
   buildItinerary,
 } from '../src/domain/planner.ts'
-import { blankProgress } from '../src/domain/catalog.ts'
+import { blankProgress, chapters, memories } from '../src/domain/catalog.ts'
+import { galleryVerified } from '../src/domain/collection.ts'
+import { recordReturn, repeatVoidChoice, returnPhase, undoReturn } from '../src/domain/return-progress.ts'
 import { walkContextKey } from '../src/domain/walk-progress.ts'
+import choiceData from '../src/data/choices.json' with { type: 'json' }
+import { indexChoices } from '../src/domain/choices.ts'
+import { detailSteps, START } from '../src/domain/catalog.ts'
+import {
+  confirmWalkAction,
+  createWalkRoute,
+  currentWalkActions,
+  menuForWalkStep,
+  walkMenuStart,
+} from '../src/domain/walk-actions.ts'
+import { startWalkAt } from '../src/domain/walk-progress.ts'
+
+const loadChoices = () => indexChoices(choiceData)
+const readBackup = (notes) =>
+  readFileData(Buffer.from(exportNotes(blankProgress(), blankRun(), notes)), loadChoices)
+
+test('备份预览确认真实起点、游标和操作历史，接纳手动从指定菜单另开走法', async () => {
+  const context = { key: START, origin: '', track: null }
+  const route = createWalkRoute(context, detailSteps(START), loadChoices)
+  const first = confirmWalkAction(route, undefined, currentWalkActions(route)[0])
+  const groups = menuForWalkStep(route, 1).groups
+  const pick = groups.find((group) => group.blade === 'unarmed')
+  const manual = startWalkAt(undefined, route.steps, 1, walkMenuStart(pick, pick.options[0]))
+  const branch = confirmWalkAction(route, manual, currentWalkActions(route, manual)[0])
+  const key = walkContextKey(context)
+  const branchKey = walkContextKey({ ...context, branch: 'independent' })
+  assert.deepEqual((await readBackup({ [key]: first, [branchKey]: branch })).steps, {
+    [key]: first,
+    [branchKey]: branch,
+  })
+  const nonexistent = { ...manual, start: { ...manual.start, stepId: 'missing' }, cursor: 'missing' }
+  await assert.rejects(readBackup({ [key]: nonexistent }), { message: 'steps' })
+  const fabricatedAction = {
+    ...first,
+    history: [{ ...first.history[0], option: 'invented', menu: 'invented' }],
+  }
+  await assert.rejects(readBackup({ [key]: fabricatedAction }), { message: 'steps' })
+  const fabricatedResult = {
+    ...first,
+    cursor: first.start.stepId,
+    history: [{ ...first.history[0], nextStepId: first.start.stepId }],
+  }
+  await assert.rejects(readBackup({ [key]: fabricatedResult }), { message: 'steps' })
+  const fabricatedCondition = {
+    ...first,
+    history: [{ ...first.history[0], after: { voice: 'skeptic' } }],
+  }
+  await assert.rejects(readBackup({ [key]: fabricatedCondition }), { message: 'steps' })
+  const fabricatedAnchor = {
+    ...manual,
+    start: { ...manual.start, anchor: { ...manual.start.anchor, conditions: { voice: 'skeptic' } } },
+  }
+  await assert.rejects(readBackup({ [branchKey]: fabricatedAnchor }), { message: 'steps' })
+})
 
 const word = (s) => {
   const b = Buffer.from(s),
@@ -26,6 +83,68 @@ const word = (s) => {
 }
 const toBuf = (data) =>
   Buffer.concat(data.map((d) => (typeof d === 'string' ? Buffer.from(d, 'binary') : Buffer.from(d))))
+const boolean = (value) => [value ? 136 : 137]
+const entries = (values) => values.flatMap(([key, value]) => [word(key), boolean(value)])
+const persistent = (fields, root = 'dictionary') =>
+  deflateSync(
+    toBuf([
+      [128, 2],
+      ...(root === 'dictionary' ? [] : ['c', root, 'Persistent\n)', [129]]),
+      '}(',
+      ...entries(fields),
+      'u',
+      ...(root === 'dictionary' ? [] : ['b']),
+      '.',
+    ]),
+  )
+
+test('单份画廊区分明确关闭、可判断的缺省关闭与结构未知', async () => {
+  const fields = [
+    ['gallery_unlocked', true],
+    ['zch1_flag', false],
+    ['gallery_zch1_1', true],
+  ]
+  const complete = await readFileData(persistent(fields, 'renpy.persistent\n'))
+  const opaque = await readFileData(persistent(fields, 'another\n'))
+  assert.equal(complete.gallery.menu, 'open')
+  assert.equal(complete.gallery.groups.zch1, 'closed')
+  assert.equal(complete.gallery.cells.zch1_1, 'open')
+  assert.equal(complete.gallery.cells.zch1_2, 'closed')
+  assert.equal(opaque.gallery.groups.zch1, 'closed')
+  assert.equal(opaque.gallery.cells.zch1_2, 'unknown')
+})
+
+test('只有成就的记录不提供独立画廊依据', async () => {
+  const decoded = await readFileData(
+    deflateSync(toBuf([[128, 2], '}(', word('_achievements'), '](', word('ACH_RAZOR'), 'eu.'])),
+  )
+  assert.deepEqual(decoded.progress.badges, ['ACH_RAZOR'])
+  assert.equal(decoded.gallery, undefined)
+})
+
+test('两份画廊记录互补时各自仍缺一格，集齐独立于主菜单与成就', async () => {
+  const groups = [...chapters.keys()].map((key) => [key + '_flag', true])
+  const readGallery = (omit, extra = []) =>
+    readFileData(
+      persistent([
+        ...groups,
+        ...[...memories.keys()].filter((id) => id !== omit).map((id) => ['gallery_' + id, true]),
+        ...extra,
+      ]),
+    )
+  const a = await readGallery('ztlq_9')
+  const b = await readGallery('zch1_13')
+  assert.equal(new Set([...a.progress.images, ...b.progress.images]).size, memories.size)
+  assert.equal(b.progress.images.length, memories.size - 1)
+  assert.equal(b.gallery.cells.zch1_13, 'closed')
+  assert.equal(galleryVerified(b.gallery), false)
+  const all = await readGallery()
+  assert.equal(galleryVerified(all.gallery), true)
+  assert.equal(all.gallery.menu, 'closed')
+  assert.deepEqual(all.progress.badges, [])
+  const closed = await readGallery(null, [['zch1_flag', false]])
+  assert.equal(galleryVerified(closed.gallery), false)
+})
 test('同名时间戳、假值和普通剧情文本不会解锁记忆，引用的真值按格合并', async () => {
   const raw = toBuf([
     [128, 2],
@@ -60,21 +179,28 @@ test('同名时间戳、假值和普通剧情文本不会解锁记忆，引用�
   assert.deepEqual(decoded.progress, { images: ['zch1_1'], badges: ['ACH_RAZOR'], vessels: ['razor'] })
   assert.equal(decoded.kind, 'persistent')
 })
-test('本地攻略进度可导出、恢复周目和合并，重复合并幂等', async () => {
+test('攻略备份保留收集、明确的周目与跟随起点', async () => {
   const run = record(startRun(), 'stranger-merge')
   const progress = { ...blankProgress(), images: ['den_7'], badges: ['ACH_DEN_LION'] }
+  const witch = detailSteps('witch')[0].id
   const steps = {
     [walkContextKey({ key: 'witch', origin: '', track: null })]: {
-      stepId: 'witch-choice',
-      complete: ['witch-cabin'],
+      revision: 1,
+      start: { kind: 'route', stepId: witch },
+      cursor: witch,
+      history: [],
+    },
+    [walkContextKey({ key: 'witch', origin: '', track: null, branch: 'branch' })]: {
+      revision: 2,
+      start: { kind: 'manual', stepId: witch },
+      cursor: witch,
+      history: [],
     },
   }
-  const parsed = await readFileData(Buffer.from(exportNotes(progress, run, steps)))
+  const parsed = await readFileData(Buffer.from(exportNotes(progress, run, steps)), loadChoices)
   assert.deepEqual(parsed.steps, steps)
   assert.deepEqual(parsed.run, run)
-  const merged = merge({ ...blankProgress(), images: ['den_3'] }, parsed.progress)
-  assert.deepEqual(merged.images, ['den_3', 'den_7'])
-  assert.deepEqual(merge(merged, parsed.progress), merged)
+  assert.deepEqual(parsed.progress, progress)
 })
 test('攻略备份原样保留未记录、明确开始和存档导入的周目', async () => {
   const backup = (run) => readFileData(Buffer.from(exportNotes(blankProgress(), run, {})))
@@ -98,10 +224,42 @@ test('导入的共享章节保留可能来源，备份来回不会变成已确�
   assert.deepEqual(run.active.possibleOrigins, ['adversary', 'tower'])
 })
 test('备份保留存档可确定的交付总数，不补写形态未知的容器', async () => {
-  const imported = projectState({ first_mound: 'stranger', loops_finished: 3 })
+  const imported = projectState({ first_mound: 'stranger', third_mound: 'needle', loops_finished: 4 })
   const backedUp = await readFileData(Buffer.from(exportNotes(blankProgress(), imported, {})))
   assert.deepEqual(backedUp.run, imported)
+  assert.equal(deliveryOrder(backedUp.run, 'stranger'), 1)
+  assert.equal(deliveryOrder(backedUp.run, 'needle'), 3)
   assert.deepEqual(backedUp.progress.vessels, [])
+})
+test('备份保留一次画廊核对依据，拒绝旧格式和无效跟随记录', async () => {
+  const gallery = { menu: 'unknown', groups: { zch1: 'open' }, cells: { zch1_1: 'closed' } }
+  const backup = exportNotes(blankProgress(), blankRun(), {}, gallery)
+  assert.deepEqual((await readFileData(Buffer.from(backup))).gallery, gallery)
+  const obsolete = JSON.stringify({ ...JSON.parse(backup), edition: 'slay-the-princess/reading-notes' })
+  await assert.rejects(readFileData(Buffer.from(obsolete)), { message: 'backup-format' })
+  const invalid = {
+    invalid: { revision: 0, start: { kind: 'manual', stepId: 'start' }, cursor: 'start', history: [] },
+  }
+  await assert.rejects(readFileData(Buffer.from(exportNotes(blankProgress(), blankRun(), invalid))))
+})
+test('备份恢复在途菜单、空手返回手记及第六次阶段', async () => {
+  const starting = projectState({ loops_destroyed: 3, current_princess: 'prisoner' })
+  starting.returnWalk = {
+    key: 'prisoner',
+    origin: 'prisoner',
+    choices: ['prisoner_1_start:244'],
+  }
+  const noted = recordReturn(starting, 'prisoner', 'prisoner')
+  const backed = await readFileData(Buffer.from(exportNotes(blankProgress(), noted, {})))
+  assert.deepEqual(backed.run, noted)
+  assert.deepEqual(undoReturn(backed.run), starting)
+
+  const loop = repeatVoidChoice(recordReturn(projectState({ loops_destroyed: 5 }), 'prisoner', 'prisoner'))
+  const confirmed = await readFileData(Buffer.from(exportNotes(blankProgress(), loop, {})))
+  assert.deepEqual(confirmed.run, loop)
+  assert.equal(returnPhase(confirmed.run), 'awaitingChoice')
+  const invalid = { ...starting, returnWalk: { ...starting.returnWalk, choices: ['invalid'] } }
+  await assert.rejects(readFileData(Buffer.from(exportNotes(blankProgress(), invalid, {}))))
 })
 test('存档字典分批写入时读取末批字段，导出再导入保留进行中的章节', async () => {
   const raw = toBuf([
@@ -161,17 +319,4 @@ test('本机 Ren’Py 存档只读兼容性', { skip: !folder }, async () => {
     total += parsed.run.slots.length
   }
   console.log('可读存档数、历次交付记录数、进行中的章节数', slots.length, total, active)
-})
-
-test('撤销导入只移除本次新增的收集项，保留导入后手动确认或取消的收集', () => {
-  const before = { ...blankProgress(), images: ['zch1_1'] }
-  const imported = { ...blankProgress(), images: ['zch1_3'], badges: ['ACH_RAZOR'] }
-  const after = merge(before, imported)
-  const added = progressDifference(after, before)
-  const live = { ...after, images: ['zch1_3', 'zch1_2'], badges: ['ACH_RAZOR', 'ACH_WINDOW'] }
-  assert.deepEqual(progressDifference(live, added), {
-    images: ['zch1_2'],
-    badges: ['ACH_WINDOW'],
-    vessels: [],
-  })
 })

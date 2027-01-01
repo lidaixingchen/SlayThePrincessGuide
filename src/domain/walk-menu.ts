@@ -31,6 +31,11 @@ const denChase: readonly string[] = [
   'beast_1_encounter:898',
 ]
 const denCounter: string = 'beast_1_encounter:777'
+const denWoods: readonly string[] = ['beast_2:186', 'beast_2:189']
+const denBlade: string = 'beast_2:345'
+const denMirror: string = 'beast_2:363'
+const denWipe: string = 'beast_2:405'
+const denEncounter: readonly string[] = ['beast_2:540', 'beast_2:543']
 
 const needleFree: readonly string[] = [
   'adversary_1_shared:128',
@@ -114,6 +119,18 @@ const rules: readonly MenuRule[] = [
       },
       { kind: 'sequence', alternative: true, title: ['继续闪避', 'Keep dodging'], options: denChase },
     ],
+  },
+  {
+    picks: denWoods,
+    groups: [{ kind: 'choose', options: denWoods }],
+  },
+  {
+    picks: [denBlade, denMirror, denWipe],
+    groups: [...bladeGroups(denBlade, denMirror), { kind: 'single', options: [denWipe] }],
+  },
+  {
+    picks: denEncounter,
+    groups: [{ kind: 'choose', options: denEncounter }],
   },
 
   {
@@ -262,14 +279,19 @@ const rulesByAlternatives: Map<string, readonly MenuGroupSpec[]> = new Map(
     ]),
 )
 const referencePicksTitle: Pair = ['可对照的原文', 'Game dialogue for reference']
+const happyVoiceChoices: ReadonlyMap<string, NonNullable<MenuItem['voiceAfter']>> = new Map([
+  ['damsel_1_encounter:556', 'skeptic'],
+  ['damsel_1_encounter:1389', 'opportunist'],
+])
 
 export function walkMenu(choices: ChoiceSet, context: WalkContext): MenuPlan {
   const alternatives: Map<string, Alternative> = new Map(
     choices.others.map((item: Alternative): [string, Alternative] => [item.option, item]),
   )
-  const labels: Map<string, Pair> = new Map(
-    choices.pickIds.map((id: string, index: number): [string, Pair] => [id, choices.picks[index]!]),
-  )
+  const labels: Map<string, Pair> = new Map(choices.labels)
+  choices.pickIds.forEach((id: string, index: number): void => {
+    labels.set(id, choices.picks[index]!)
+  })
   for (const item of choices.others) labels.set(item.option, item.label)
 
   function resolve(
@@ -283,14 +305,30 @@ export function walkMenu(choices: ChoiceSet, context: WalkContext): MenuPlan {
         kind: spec.kind,
         blade: spec.blade,
         alternative: spec.alternative,
+        after: spec.after,
         title: spec.title,
         options: spec.options.map((entry: string | MenuOption): MenuItem => {
           const item: MenuOption = typeof entry === 'string' ? { id: entry } : entry
           promoted.add(item.id)
           return {
-            label: labels.get(item.id)!,
+            id: item.id,
+            label: item.label ?? labels.get(item.id)!,
             when: item.when,
             optional: item.optional,
+            menu: item.menu,
+            repeat: item.repeat,
+            bladeAfter: item.bladeAfter,
+            bladeBefore: item.bladeBefore,
+            hospitalityAfter: item.hospitalityAfter,
+            hospitalityBefore: item.hospitalityBefore,
+            voiceAfter: item.voiceAfter ?? happyVoiceChoices.get(item.id),
+            voiceBefore: item.voiceBefore,
+            voiceUnknown: item.voiceUnknown,
+            requiresOption: item.requiresOption,
+            resumeOnly: item.resumeOnly,
+            once: item.once,
+            stayInMenu: item.stayInMenu,
+            checkpoint: item.checkpoint,
             outcome: item.showOutcome === false ? undefined : alternatives.get(item.id),
           }
         }),

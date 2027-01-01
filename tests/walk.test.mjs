@@ -1,17 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { detailSteps } from '../src/domain/catalog.ts'
+import { createWalkRoute, currentWalkActions } from '../src/domain/walk-actions.ts'
 import { walkContextKey } from '../src/domain/walk-progress.ts'
+import { indexChoices } from '../src/domain/choices.ts'
+import data from '../src/data/choices.json' with { type: 'json' }
 
-const storageKey = 'princess-guide.reading-notes'
 const chapter = { key: 'zch1', origin: '', track: null }
-const goal = { ...chapter, track: { kind: 'memory', id: 'zch1_1' } }
-const steps = ['path', 'cabin', 'stairs'].map((id) => ({ id }))
-const chapterKey = walkContextKey(chapter)
-const goalKey = walkContextKey(goal)
+const goal = { key: 'happy', origin: 'damsel', track: { kind: 'memory', id: 'happy_5' } }
+const steps = detailSteps(chapter.key)
+const route = createWalkRoute(chapter, steps, () => indexChoices(data))
 const storage = new Map()
 
-globalThis.window = new EventTarget()
-globalThis.document = { documentElement: { dataset: {} }, createElement: () => ({}) }
+globalThis.window = Object.assign(new EventTarget(), { setTimeout, clearTimeout })
+globalThis.document = Object.assign(new EventTarget(), {
+  documentElement: { dataset: {} },
+  createElement: () => ({}),
+  querySelector: () => null,
+})
 globalThis.history = { state: null, replaceState: () => {} }
 Object.defineProperty(globalThis, 'localStorage', {
   value: {
@@ -21,63 +27,48 @@ Object.defineProperty(globalThis, 'localStorage', {
 })
 
 const walk = await import('../src/walk.ts')
-const { canUndoWalk, getWalkProgress, undoWalk, updateWalkProgress, saveWalkNotes } = walk
+const { commitWalk, storageStatus } = await import('../src/progress-store.ts')
+storageStatus.value = 'unavailable'
 
-test('撤销最近完成或勾选，保留其他目标和后来指定的跟随位置', () => {
-  saveWalkNotes({})
-  updateWalkProgress(chapter, steps, { type: 'finish', index: 0 })
-  updateWalkProgress(goal, steps, { type: 'finish', index: 0 })
-  assert.deepEqual(getWalkProgress(chapter, steps), { index: 1, complete: [0] })
-  assert.equal(canUndoWalk(chapter), true)
-  undoWalk(chapter, steps)
-  assert.deepEqual(getWalkProgress(chapter, steps), { index: 0, complete: [] })
-  assert.deepEqual(getWalkProgress(goal, steps), { index: 1, complete: [0] })
-  assert.equal(canUndoWalk(chapter), false)
-  assert.equal(canUndoWalk(goal), true)
-
-  updateWalkProgress(chapter, steps, { type: 'check', index: 1 })
-  updateWalkProgress(chapter, steps, { type: 'go', index: 2 })
-  undoWalk(chapter, steps)
-  assert.deepEqual(getWalkProgress(chapter, steps), { index: 2, complete: [] })
+test('同一菜单同时两次提交只确认一次，撤销只影响当前路线', async () => {
+  const action = currentWalkActions(route)[0]
+  const turn = { route, expected: undefined, actions: [action] }
+  const attempts = await Promise.all([
+    walk.confirmCurrentWalkAction(turn, action, true),
+    walk.confirmCurrentWalkAction(turn, action, true),
+  ])
+  assert.deepEqual(attempts.sort(), [false, true])
+  const current = walk.walkNotes.value[walkContextKey(chapter)]
+  assert.equal(current.history.length, 1)
+  const other = { ...current, revision: 0 }
+  await commitWalk(walkContextKey(goal), undefined, other)
+  assert.equal(walk.canUndoWalk(chapter), true)
+  assert.equal(walk.canUndoWalk(goal), false, '复制已有经历不产生新的撤销资格')
+  assert.equal(await walk.undoWalk(chapter), true)
+  assert.equal(walk.canUndoWalk(chapter), false)
+  assert.equal(walk.walkNotes.value[walkContextKey(chapter)], undefined)
+  assert.deepEqual(walk.walkNotes.value[walkContextKey(goal)].history, other.history)
 })
 
-test('同路线导入及撤销导入保留其他目标，撤销完成不会覆盖导入', () => {
-  saveWalkNotes({})
-  updateWalkProgress(chapter, steps, { type: 'finish', index: 0 })
-  updateWalkProgress(goal, steps, { type: 'check', index: 1 })
-  const imported = { [chapterKey]: { stepId: 'stairs', complete: ['stairs'] } }
-  walk.applyWalkImport(imported)
-  assert.equal(canUndoWalk(chapter), false)
-  assert.equal(canUndoWalk(goal), true)
-  undoWalk(chapter, steps)
-  assert.deepEqual(getWalkProgress(chapter, steps), { index: 1, complete: [0, 2] })
-  updateWalkProgress(goal, steps, { type: 'go', index: 2 })
-  walk.undoWalkImport()
-  assert.deepEqual(getWalkProgress(chapter, steps), { index: 1, complete: [0] })
-  assert.deepEqual(getWalkProgress(goal, steps), { index: 2, complete: [1] })
-})
-
-test('同步其他窗口只取消相应路线的撤销，也处理尚未派发的存储事件', () => {
-  saveWalkNotes({})
-  updateWalkProgress(chapter, steps, { type: 'finish', index: 0 })
-  updateWalkProgress(goal, steps, { type: 'check', index: 1 })
-  const remote = {
-    ...walk.walkNotes.value,
-    [chapterKey]: { stepId: 'stairs', complete: ['path', 'stairs'] },
-  }
-  storage.set(storageKey, JSON.stringify(remote))
-  window.dispatchEvent(Object.assign(new Event('storage'), { key: storageKey }))
-  assert.equal(canUndoWalk(chapter), false)
-  assert.equal(canUndoWalk(goal), true)
-  assert.deepEqual(getWalkProgress(chapter, steps), { index: 2, complete: [0, 2] })
-
-  storage.set(
-    storageKey,
-    JSON.stringify({ ...remote, [goalKey]: { stepId: 'stairs', complete: ['cabin'] } }),
-  )
-  undoWalk(goal, steps)
-  assert.equal(canUndoWalk(goal), false)
-  assert.deepEqual(getWalkProgress(goal, steps), { index: 2, complete: [1] })
+test('跟随请求尚未写完时，回到攻略起点或更换伴随章节都保留新位置', async () => {
+  const { view } = await import('../src/state.ts')
+  Object.assign(view, chapter, {
+    page: 'guide',
+    guideStart: undefined,
+    walkReading: { previewId: steps[1].id },
+  })
+  const start = walk.startFollowingAt(chapter, steps, 1)
+  view.guideStart = true
+  view.walkReading = undefined
+  assert.equal(await start, false)
+  assert.equal(walk.followingSession.value, null)
+  walk.companionSession.value = { context: chapter, steps }
+  const fromPanel = walk.startFollowingAt(chapter, steps, 2, true)
+  const next = { context: goal, steps: detailSteps(goal.key, goal.origin) }
+  walk.companionSession.value = next
+  assert.equal(await fromPanel, false)
+  assert.equal(walk.companionSession.value, next)
+  walk.companionSession.value = null
 })
 
 test('目录开关跨路线及刷新保留，并按阅读方式分别记住', async () => {
@@ -90,42 +81,4 @@ test('目录开关跨路线及刷新保留，并按阅读方式分别记住', as
   const reloaded = await import('../src/walk.ts?reload')
   assert.equal(reloaded.getWalkDisplay(goal, 'full'), 'step')
   assert.equal(reloaded.getWalkDisplay(goal, 'first'), 'all')
-})
-
-test('撤销导入保留重新完成的步骤和主动移回的位置', () => {
-  saveWalkNotes({})
-  walk.applyWalkImport({ [chapterKey]: { stepId: 'cabin', complete: ['path', 'cabin'] } })
-  updateWalkProgress(chapter, steps, { type: 'reopen', index: 1 })
-  updateWalkProgress(chapter, steps, { type: 'finish', index: 1 })
-  updateWalkProgress(chapter, steps, { type: 'go', index: 1 })
-  walk.undoWalkImport()
-  assert.deepEqual(getWalkProgress(chapter, steps), { index: 1, complete: [1] })
-})
-
-test('撤销导入识别跨窗口事件里回到相同值的完成和位置改动', () => {
-  saveWalkNotes({})
-  walk.applyWalkImport({ [chapterKey]: { stepId: 'cabin', complete: ['path', 'cabin'] } })
-  const same = storage.get(storageKey)
-  const temporary = JSON.stringify({ [chapterKey]: { stepId: 'stairs', complete: ['path'] } })
-  window.dispatchEvent(
-    Object.assign(new Event('storage'), { key: storageKey, oldValue: same, newValue: temporary }),
-  )
-  window.dispatchEvent(
-    Object.assign(new Event('storage'), { key: storageKey, oldValue: temporary, newValue: same }),
-  )
-  walk.undoWalkImport()
-  assert.deepEqual(getWalkProgress(chapter, steps), { index: 1, complete: [1] })
-})
-
-test('两次取消完成在两窗口交错执行，第二次读取最新存档后保持未完成', async () => {
-  saveWalkNotes({})
-  updateWalkProgress(chapter, steps, { type: 'finish', index: 0 })
-  const peer = await import('../src/walk.ts?peer')
-  peer.updateWalkProgress(chapter, steps, { type: 'reopen', index: 0 })
-  assert.deepEqual(peer.getWalkProgress(chapter, steps), { index: 1, complete: [] })
-  assert.deepEqual(getWalkProgress(chapter, steps), { index: 1, complete: [0] })
-  updateWalkProgress(chapter, steps, { type: 'reopen', index: 0 })
-  assert.deepEqual(getWalkProgress(chapter, steps), { index: 1, complete: [] })
-  assert.equal(canUndoWalk(chapter), false)
-  assert.equal(peer.canUndoWalk(chapter), true)
 })

@@ -1,11 +1,17 @@
 import test from 'node:test'
+import 'fake-indexeddb/auto'
+import { gzipSync } from 'node:zlib'
+import { DATA_READY } from '../src/domain/sections.ts'
+import choices from '../src/data/choices.json' with { type: 'json' }
 import assert from 'node:assert/strict'
 import { nextTick } from 'vue'
 import { mapLinksFrom, originAt, search, vertices } from '../src/domain/navigation.ts'
 import { stablePosition } from '../src/domain/map-positions.ts'
 import { mapChoicePaths } from '../tools/map-forks.mjs'
 
+const optionData = gzipSync(JSON.stringify(choices)).toString('base64')
 const saved = new Map()
+const tabReading = new Map()
 const frames = []
 let persistOriginalWindow
 globalThis.window = Object.assign(new EventTarget(), {
@@ -19,8 +25,15 @@ globalThis.window = Object.assign(new EventTarget(), {
 })
 globalThis.document = {
   documentElement: { dataset: {} },
-  createElement: () => ({}),
+  createElement: () => Object.assign(new EventTarget(), { remove() {} }),
+  head: {
+    append(script) {
+      script.dispatchEvent(new CustomEvent(DATA_READY, { detail: optionData }))
+      script.onload()
+    },
+  },
   querySelector: () => null,
+  addEventListener() {},
 }
 globalThis.history = {
   state: null,
@@ -39,6 +52,18 @@ Object.defineProperty(globalThis, 'localStorage', {
     setItem: (key, value) => saved.set(key, value),
   },
 })
+Object.defineProperty(globalThis, 'sessionStorage', {
+  value: {
+    getItem: (key) => tabReading.get(key) ?? null,
+    setItem: (key, value) => tabReading.set(key, value),
+    removeItem: (key) => tabReading.delete(key),
+  },
+})
+const store = await import('../src/progress-store.ts')
+assert.equal(await store.refreshProgress(), true)
+async function setRun(run) {
+  assert.equal((await store.commitRun(store.runRevision.value, run)).status, 'saved')
+}
 const state = await import('../src/state.ts')
 const { view, prefs, ui, steps, trace, inspect, page, moveToStep, home } = state
 const walk = await import('../src/walk.ts')
@@ -72,7 +97,7 @@ test('查看分岔、跨章搜索和起点都保留原追踪，选中回应女�
   assert.equal(state.mapStepId.value, 'thorn-answer-witch')
   page('guide')
   assert.equal(view.walkReading.previewId, 'thorn-answer-witch')
-  assert.deepEqual(walk.getWalkProgress(context, steps.value), { index: 0, complete: [] })
+  assert.deepEqual(walk.getWalkProgress(context, steps.value), { index: 0, complete: [], finished: false })
   assert.deepEqual(walk.companionSession.value.context, context)
   await nextTick()
 })
@@ -80,7 +105,7 @@ test('查看分岔、跨章搜索和起点都保留原追踪，选中回应女�
 test('分享位置只增加一条历史，跟随路线和收集独立保留，刷新按图元标识恢复', async () => {
   trace(thorn)
   const context = walk.captureWalkContext()
-  walk.updateWalkProgress(context, steps.value, { type: 'go', index: 5 })
+  assert.ok(await walk.startFollowingAt(context, steps.value, 5))
   const before = frames.length
   state.openSharedView({ kind: 'route', id: 'ztlq', page: 'map', origin: '', point: 915, lang: 'en' })
   assert.equal(frames.length, before + 1)
@@ -110,7 +135,7 @@ test('从筛选后的成就经关联记忆返回，原查询与追踪保留，�
   assert.equal(ui.preview?.id, award.id)
   trace(ui.preview)
   assert.equal(view.focus, 934)
-  state.mark('images', thorn.id)
+  await state.mark('images', thorn.id)
   assert.deepEqual(state.progress.value.images, ['thorn_15'])
   assert.deepEqual(state.progress.value.badges, [])
   assert.deepEqual(state.progress.value.vessels, [])
@@ -120,7 +145,7 @@ test('从筛选后的成就经关联记忆返回，原查询与追踪保留，�
   assert.equal(view.awardQuery, '真爱')
   assert.equal(view.awardFilter, 'missing')
   assert.equal(view.track.id, award.id)
-  state.undoMark()
+  await state.undoMark()
   assert.deepEqual(state.progress.value.images, [])
   await nextTick()
 })
@@ -129,7 +154,7 @@ test('回到跟随位置恢复镜头，小窗推进后改为定位最新步骤',
   const tracking = await import('../src/map/tracking.ts')
   trace(thorn)
   const context = walk.captureWalkContext()
-  walk.updateWalkProgress(context, steps.value, { type: 'go', index: 5 })
+  assert.ok(await walk.startFollowingAt(context, steps.value, 5))
   tracking.resumeRoute()
   assert.equal(view.focus, 405)
   const remembered = { x: 1200, y: 2300, scale: 0.66 }
@@ -149,14 +174,23 @@ test('回到跟随位置恢复镜头，小窗推进后改为定位最新步骤',
   assert.deepEqual(view.camera, remembered)
   assert.equal(view.focus, 405)
   inspect(513)
-  walk.updateWalkProgress(context, steps.value, { type: 'finish', index: 5 })
+  while (walk.getWalkProgress(context, steps.value).index === 5) {
+    const turn = await walk.loadWalkTurn(context, steps.value)
+    assert.ok(turn.actions.length)
+    assert.ok(await walk.confirmCurrentWalkAction(turn, turn.actions[0], true))
+  }
   tracking.resumeRoute()
   assert.equal(view.focus, 403)
   assert.equal(state.mapStepId.value, 'thorn-enter-thorn')
   assert.equal(walk.getWalkProgress(context, steps.value).index, 6)
   moveToStep(steps.value[1], 1)
-  tracking.continueFromMap()
-  assert.deepEqual(walk.getWalkProgress(context, steps.value), { index: 1, complete: [5] })
+  await tracking.continueFromMap()
+  assert.deepEqual(walk.getWalkProgress(walk.captureWalkContext(), steps.value), {
+    index: 1,
+    complete: [],
+    finished: false,
+  })
+  assert.deepEqual(walk.getWalkProgress(context, steps.value), { index: 6, complete: [5], finished: false })
 })
 
 test('降低范围后保留可见记忆，位置回到当前章节最后一个可见选择', () => {
@@ -179,9 +213,9 @@ test('星标按可见成就计数，亲吻与故事节点共享查询，退出�
   state.level(4)
   trace(thorn)
   assert.deepEqual(map.starProgress.value.get(555), { collected: 0, total: 2 })
-  state.mark('badges', 'ACH_MIRROR_BREAK')
+  await state.mark('badges', 'ACH_MIRROR_BREAK')
   assert.deepEqual(map.starProgress.value.get(555), { collected: 1, total: 2 })
-  state.mark('badges', 'ACH_MIRROR5')
+  await state.mark('badges', 'ACH_MIRROR5')
   assert.deepEqual(map.starProgress.value.get(555), { collected: 2, total: 2 })
   assert.deepEqual(
     here.value
@@ -212,7 +246,12 @@ test('星标按可见成就计数，亲吻与故事节点共享查询，退出�
 test('全局清单直达缺项与片尾列表，集齐一格后只提示手动核对成就', async () => {
   const { memories } = await import('../src/domain/catalog.ts')
   page('achievements')
-  state.progress.value.images = [...memories.keys()].slice(1)
+  const imported = await store.applyProgress(
+    { kind: 'persistent', progress: { images: [...memories.keys()].slice(1), badges: [], vessels: [] } },
+    store.previewProgress(),
+    { collections: ['images'], steps: [], run: false },
+  )
+  assert.equal(imported.status, 'saved')
   const gallery = { kind: 'achievement', id: 'ACH_GALLERY_FIXED' }
   trace(gallery)
   assert.equal(view.page, 'gallery')
@@ -220,12 +259,12 @@ test('全局清单直达缺项与片尾列表，集齐一格后只提示手动�
   assert.equal(view.gallery, '*')
   assert.equal(view.track.id, gallery.id)
   assert.equal(state.currentTrail.value.nodes.length, 0)
-  state.mark('images', [...memories.keys()][0])
+  await state.mark('images', [...memories.keys()][0])
   assert.equal(state.progress.value.images.length, 439)
   assert.equal(state.progress.value.badges.includes(gallery.id), false)
   const lastCell = state.ui.changes[0]
-  state.mark('badges', gallery.id)
-  state.undoMark(lastCell)
+  await state.mark('badges', gallery.id)
+  await state.undoMark(lastCell)
   assert.equal(state.progress.value.images.length, 438)
   assert.equal(state.progress.value.badges.includes(gallery.id), true)
   assert.equal(state.ui.changes[0].id, gallery.id)
@@ -380,7 +419,7 @@ test('从地图直接打开每个选项标注，在适用的周目中点击一�
     const afterWild = record(startRun(), 'wild-joined', 'witch')
     const emptyEnding = { ...startRun(), empty: LAST_EMPTY }
     for (const run of [startRun(), afterWild, emptyEnding]) {
-      state.run.value = run
+      await setRun(run)
       for (const point of pending) {
         inspect(point, { origin: originAt(point) })
         const choice = tracking.arrowChoice.value
@@ -394,7 +433,7 @@ test('从地图直接打开每个选项标注，在适用的周目中点击一�
     }
     assert.deepEqual([...pending], [])
   } finally {
-    state.run.value = saved
+    await setRun(saved)
   }
 })
 
@@ -465,7 +504,7 @@ test('追踪愤怒时改选死去再返回，仍能在当次搏斗中选择站�
 test('明确冲突的终局条件标出读档原因，保留通用走法的两个出口', async () => {
   const tracking = await import('../src/map/tracking.ts')
   const saved = state.run.value
-  state.run.value = { ...saved, source: 'started', cruel: 2 }
+  await setRun({ ...saved, source: 'started', cruel: 2 })
   trace({ kind: 'achievement', id: 'ACH_END_SLAY' })
   inspect(546)
   assert.equal(state.routePlan.value.issue, 'conflict')
@@ -475,7 +514,7 @@ test('明确冲突的终局条件标出读档原因，保留通用走法的两�
   )
   assert.equal(tracking.exits.value[0].conditions[0].recorded, 'conflict')
   assert.equal(tracking.exits.value[1].conditions[0].recorded, 'satisfied')
-  state.run.value = saved
+  await setRun(saved)
 })
 
 test('收紧范围时保留六格梦魇记忆及其跟随进度，按实际操作位置隐藏末步、图片、解法和深层搜索', async () => {
@@ -486,7 +525,7 @@ test('收紧范围时保留六格梦魇记忆及其跟随进度，按实际操�
     trace({ kind: 'memory', id })
     const context = walk.captureWalkContext()
     const last = steps.value.length - 1
-    walk.updateWalkProgress(context, steps.value, { type: 'go', index: last })
+    assert.ok(await walk.startFollowingAt(context, steps.value, last))
     const finish = steps.value[last]
     state.level(2)
     assert.equal(view.focus, 205)
@@ -546,11 +585,11 @@ test('事件核对读取到达分岔当时的刀和声音，首个容器只采�
   trace({ kind: 'memory', id: 'den_3' })
   assert.equal(map.here.value.find((entry) => entry.item.id === 'den_3').status, 'satisfied')
   const first = { key: 'stranger', origin: 'stranger', certain: true }
-  state.run.value = { ...run, source: 'started', slots: [first], unresolvedSlots: 0 }
+  await setRun({ ...run, source: 'started', slots: [first], unresolvedSlots: 0 })
   assert.equal(map.collectionQuery().firstVessel, 'stranger')
-  state.run.value.unresolvedSlots = 1
+  await setRun({ ...state.run.value, unresolvedSlots: 1 })
   assert.equal(map.collectionQuery().firstVessel, undefined)
-  state.run.value = run
+  await setRun(run)
 })
 
 test('上一个分岔按同一阅读模式过滤可用出口和隐藏的去向', async () => {
@@ -624,11 +663,11 @@ test('清除地图路线后保留镜头和章节，经历史、刷新及页签�
   assert.equal(view.focus, 511)
 })
 
-test('地图空白交互保留主动追踪，明确结束时保留进度与显示镜头', () => {
+test('地图空白交互保留主动追踪，明确结束时保留进度与显示镜头', async () => {
   trace(thorn)
   const context = walk.captureWalkContext()
   const route = steps.value
-  walk.updateWalkProgress(context, route, { type: 'go', index: 1 })
+  assert.ok(await walk.startFollowingAt(context, route, 1))
   const progress = walk.getWalkProgress(context, route)
   const collection = { ...state.progress.value }
   const run = { ...state.run.value }
@@ -694,4 +733,75 @@ test('从独立操作位置回看分岔和出口，按该操作的必经点重�
   inspect(150)
   assert.equal(view.mapReading.scene, undefined)
   assert.equal(state.focusedAction.value, undefined)
+})
+
+test('三类进度目标从详情进入攻略，缺项和结局保持在原清单内', async () => {
+  const checklist = await import('../src/checklist.ts')
+  state.level(4)
+  prefs.reading.mode = 'full'
+  for (const [id, kind, child] of [
+    ['ACH_GALLERY_FIXED', 'gallery', { kind: 'memory', id: 'ztlq_9' }],
+    ['ACH_CREDITS', 'endings', { kind: 'achievement', id: 'ACH_END_VOID' }],
+  ]) {
+    page('achievements')
+    view.awardQuery = id
+    const target = { kind: 'achievement', id }
+    assert.equal(await walk.followTarget(target), 'followed')
+    assert.equal(view.page, 'guide')
+    assert.equal(view.checklist, kind)
+    await checklist.followChecklistTarget(child, [child.id])
+    assert.equal(view.page, 'guide')
+    assert.equal(view.track.id, child.id)
+    assert.equal(view.checklist, undefined)
+    assert.ok(checklist.canReturnToChecklist.value)
+    checklist.returnToChecklist()
+    assert.equal(view.page, 'guide')
+    assert.equal(view.checklist, kind)
+    assert.equal(view.track.id, id)
+    state.returnToSource()
+    assert.equal(view.page, 'achievements')
+    assert.equal(view.awardQuery, id)
+  }
+})
+
+test('刷新子攻略后从本标签页恢复父清单、阅读位置和原列表', async () => {
+  const checklist = await import('../src/checklist.ts')
+  state.level(4)
+  prefs.reading.mode = 'full'
+  const cases = [
+    ['ACH_GALLERY_FIXED', { kind: 'memory', id: 'ztlq_9' }, 'gallery', 'gallery-refresh'],
+    ['ACH_CREDITS', { kind: 'achievement', id: 'ACH_END_FREE1' }, 'endings', 'credits-refresh'],
+  ]
+  for (const [id, child, kind, reload] of cases) {
+    page('achievements')
+    view.awardQuery = id
+    await walk.followTarget({ kind: 'achievement', id })
+    const top = 72
+    view.scroll = top
+    checklist.gallerySelection.chapter = 'ztlq'
+    checklist.gallerySelection.all = true
+    await checklist.followChecklistTarget(child, [child.id, 'ztlq_10'])
+    const restored = await import('../src/checklist.ts?' + reload)
+    assert.equal(restored.canReturnToChecklist.value, true)
+    const savedTab = new Map(tabReading)
+    tabReading.clear()
+    const otherTab = await import('../src/checklist.ts?new-' + reload)
+    assert.equal(otherTab.canReturnToChecklist.value, false)
+    for (const [key, value] of savedTab) tabReading.set(key, value)
+    prefs.level = 1
+    assert.equal(restored.canReturnToChecklist.value, false)
+    prefs.level = 4
+    if (kind === 'endings') assert.equal(restored.creditsParent.value.id, id)
+    restored.returnToChecklist()
+    assert.equal(view.checklist, kind)
+    assert.equal(view.scroll, top)
+    assert.equal(view.source.id, id)
+    assert.deepEqual(restored.checklistReturning.value.items, [child.id, 'ztlq_10'])
+    if (kind === 'gallery') {
+      assert.equal(restored.gallerySelection.chapter, 'ztlq')
+      assert.equal(restored.gallerySelection.all, true)
+    } else assert.equal(restored.endingSelection.item, child.id)
+    state.returnToSource()
+    assert.equal(view.awardQuery, id)
+  }
 })

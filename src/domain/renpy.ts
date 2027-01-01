@@ -89,6 +89,13 @@ export async function readLog(bytes: Uint8Array): Promise<Uint8Array> {
 }
 
 type Bag = Map<unknown, unknown>
+interface PickleFields {
+  data: Bag
+  complete: boolean
+}
+const PERSISTENT_CLASS: symbol = Symbol('renpy.persistent.Persistent')
+const classReference = (module: unknown, name: unknown): symbol | null =>
+  module === 'renpy.persistent' && name === 'Persistent' ? PERSISTENT_CLASS : null
 const TOKEN = Object.freeze({
   PROTO: 0x80,
   NEWOBJ: 0x81,
@@ -151,11 +158,14 @@ const assignPairs = (bag: unknown, fields: unknown[]): void => {
 }
 
 // 只还原数据容器与引用关系。GLOBAL、NEWOBJ、REDUCE 出现时保留被动数据，不加载模块或调用存档中的函数。
-export function readFields(bytes: Uint8Array, slot: boolean = false, archive: boolean = false): Bag {
+function readPickleFields(bytes: Uint8Array, slot: boolean, archive: boolean): PickleFields {
   const data: DataView = viewOf(bytes)
   const stack: unknown[] = []
   const memo: Map<number, unknown> = new Map()
   const marks: number[] = []
+  const dictionaries: WeakSet<Bag> = new WeakSet()
+  const persistentObjects: WeakSet<Bag> = new WeakSet()
+  const completeObjects: WeakSet<Bag> = new WeakSet()
   let pos: number = 0
   const one = (): number => data.getUint8(pos++)
   const two = (): number => {
@@ -173,10 +183,12 @@ export function readFields(bytes: Uint8Array, slot: boolean = false, archive: bo
     pos += FLOAT_BYTES
     return x
   }
-  const skipLine = (): void => {
+  const readLine = (): string => {
     const end: number = bytes.indexOf(NEWLINE, pos)
     if (end < 0) unexpected()
+    const text: string = decoder.decode(bytes.subarray(pos, end))
     pos = end + 1
+    return text
   }
   const str = (size: number): string => {
     const start: number = pos
@@ -217,7 +229,9 @@ export function readFields(bytes: Uint8Array, slot: boolean = false, archive: bo
       case TOKEN.STOP: {
         const value: unknown = last()
         const root: unknown = slot && Array.isArray(value) ? value[0] : value
-        return root instanceof Map ? root : unexpected()
+        return root instanceof Map
+          ? { data: root, complete: dictionaries.has(root) || completeObjects.has(root) }
+          : unexpected()
       }
       case TOKEN.POP:
         stack.pop()
@@ -321,13 +335,17 @@ export function readFields(bytes: Uint8Array, slot: boolean = false, archive: bo
       case TOKEN.ADD_ITEMS:
         append(pack())
         break
-      case TOKEN.EMPTY_DICT:
-        stack.push(new Map<unknown, unknown>())
+      case TOKEN.EMPTY_DICT: {
+        const bag: Bag = new Map()
+        dictionaries.add(bag)
+        stack.push(bag)
         break
+      }
       case TOKEN.DICT: {
         const fields: unknown[] = pack()
         const bag: Bag = new Map()
         assignPairs(bag, fields)
+        dictionaries.add(bag)
         stack.push(bag)
         break
       }
@@ -344,32 +362,37 @@ export function readFields(bytes: Uint8Array, slot: boolean = false, archive: bo
         break
       }
       case TOKEN.GLOBAL:
-        skipLine()
-        skipLine()
-        stack.push(null)
+        stack.push(classReference(readLine(), readLine()))
         break
-      case TOKEN.STACK_GLOBAL:
-        stack.pop()
-        stack.pop()
-        stack.push(null)
+      case TOKEN.STACK_GLOBAL: {
+        const name: unknown = stack.pop()
+        stack.push(classReference(stack.pop(), name))
         break
+      }
       case TOKEN.NEWOBJ_EX:
       case TOKEN.NEWOBJ:
       case TOKEN.REDUCE: {
         if (op === TOKEN.NEWOBJ_EX) stack.pop()
         const args: unknown = stack.pop()
-        stack.pop()
+        const factory: unknown = stack.pop()
         const payload: unknown = Array.isArray(args) ? args[0] : null
-        stack.push(op === TOKEN.REDUCE && Array.isArray(payload) ? payload : new Map<unknown, unknown>())
+        if (op === TOKEN.REDUCE && Array.isArray(payload)) stack.push(payload)
+        else {
+          const bag: Bag = new Map()
+          if (factory === PERSISTENT_CLASS) persistentObjects.add(bag)
+          stack.push(bag)
+        }
         break
       }
       case TOKEN.BUILD: {
         const state: unknown = stack.pop()
         const bag: unknown = last()
-        if (bag instanceof Map && state instanceof Map && state !== bag)
+        if (bag instanceof Map && state instanceof Map && state !== bag) {
           state.forEach((v: unknown, k: unknown): void => {
             bag.set(k, v)
           })
+          if (persistentObjects.has(bag) && dictionaries.has(state)) completeObjects.add(bag)
+        }
         break
       }
       default:
@@ -377,4 +400,12 @@ export function readFields(bytes: Uint8Array, slot: boolean = false, archive: bo
     }
   }
   return unexpected()
+}
+
+export function readFields(bytes: Uint8Array, slot: boolean = false, archive: boolean = false): Bag {
+  return readPickleFields(bytes, slot, archive).data
+}
+
+export function readPersistentFields(bytes: Uint8Array): PickleFields {
+  return readPickleFields(bytes, false, false)
 }

@@ -27,6 +27,7 @@ import { validateDrawing } from './map-positions.mjs'
 import { writeForkReport } from './map-forks.mjs'
 import { walkMenu } from '../src/domain/walk-menu.ts'
 import choiceData from '../src/data/choices.json' with { type: 'json' }
+import conditional from '../src/data/conditional-menus.json' with { type: 'json' }
 import {
   mapPositionDestination,
   readShare,
@@ -46,7 +47,6 @@ const tally = (rows) =>
   )
 const routes = []
 const choiceFor = indexChoices(choiceData)
-const menuIds = new Map(Object.entries(choiceData.options).map(([id, item]) => [item.label, id]))
 function menus(key, origin, track, action) {
   const context = { key, origin, track }
   const reader = sharedRoute({ ...track, origin })
@@ -56,19 +56,25 @@ function menus(key, origin, track, action) {
     const source = walkSource(context, index)
     const offer = choiceFor(step, source.key, source.origin)
     if (!offer) return []
+    if (conditional.gameNight.goals.includes(track.id) && step.id === 'goal-' + track.id) {
+      return [{ step: step.id, kind: 'sequence', optional: [], options: offer.pickIds }]
+    }
     const plan = walkMenu(offer, context)
-    return plan.groups.map((group) => ({
-      step: step.id,
-      kind: group.kind,
-      blade: group.blade,
-      alternative: group.alternative,
-      optional: group.options.filter((item) => item.optional).map((item) => menuIds.get(item.label)),
-      options: group.options.map((item) => {
-        const ref = menuIds.get(item.label)
-        assert.ok(ref, step.id)
-        return ref
-      }),
-    }))
+    return plan.groups.flatMap((group) => {
+      const options = group.options.filter((item) => !item.id.startsWith('event:'))
+      if (!options.length) return []
+      for (const { id } of options) assert.ok(choiceData.options[id], step.id + ' / ' + id)
+      return [
+        {
+          step: step.id,
+          kind: group.kind,
+          blade: group.blade,
+          alternative: group.alternative,
+          optional: options.filter((item) => item.optional).map((item) => item.id),
+          options: options.map((item) => item.id),
+        },
+      ]
+    })
   })
 }
 const { counter } = scenarios

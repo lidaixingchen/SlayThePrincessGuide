@@ -10,6 +10,21 @@
       "QBw_aP7iueodG4LaNlvlH",
       "-HiwmjQm-WIQJCoUivE_h"
     ],
+    "den-walk-to-cabin": [
+      "hqFi0-txhJ_UiLd5pRmlU"
+    ],
+    "den-enter-cabin": [
+      "fMtBRv5bgeCjnwGOl4bSr"
+    ],
+    "den-cabin-blade": [
+      "moMVmpsNTNeo7HGIfr0LT"
+    ],
+    "den-descend": [
+      "SHpo6s7VWbMwKPK_vjV8g"
+    ],
+    "den-face-her": [
+      "SHpo6s7VWbMwKPK_vjV8g"
+    ],
     "wild-fight-or-abandon-witch": [
       "SLOUxzhHI5bYoQE-uvk6t",
       "1C3dWM-okeaJvfaHcdkHC"
@@ -159,7 +174,17 @@
         "den_3"
       ],
       "point": "BaW6qDwTOjTLXwCjEYeKY",
+      "stopBefore": "den-face-her",
       "ref": "beast_2:540,591-620"
+    },
+    {
+      "ids": [
+        "den_18",
+        "den_19",
+        "ACH_DEN"
+      ],
+      "stopBefore": "den-walk-to-cabin",
+      "ref": "beast_2:1-17"
     },
     {
       "ids": [
@@ -619,6 +644,7 @@
         "den_2"
       ],
       "point": "moMVmpsNTNeo7HGIfr0LT",
+      "stopBefore": "den-enter-cabin",
       "ref": "beast_2:281-290,340"
     },
     {

@@ -1,3 +1,4 @@
+import { chooseChapter as chapter, seedProgress } from './browser-actions.mjs'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -25,7 +26,6 @@ const item = (page, id) => page.locator(`[data-memory="${id}"]`)
 const mark = (page, id) => page.locator(`[data-mark="${id}"]`)
 const tab = (page, name) => page.locator(`[data-page="${name}"]`).first().click()
 const status = (page, filter) => page.locator(`[data-filter="${filter}"]`).click()
-const chapter = (page, key) => page.locator('.catalog-filters select').selectOption(key)
 const search = (page, query) => page.locator('.paper-search input').fill(query)
 const close = async (page) => {
   await page.keyboard.press('Escape')
@@ -215,6 +215,37 @@ async function mobile() {
   console.log(`✓ 英文暗色 320/390 像素布局，390 像素首图 y=${Math.round(first.y)}`)
 }
 
+async function collectionReminders() {
+  const page = await open()
+  const undo = page.locator('[data-album-undo]')
+  const dismiss = page.getByRole('button', { name: '关闭撤销提示' })
+  await tab(page, 'achievements')
+  const award = mark(page, 'ACH_HAPPY_GAMES')
+  await award.click()
+  await undo.waitFor()
+  assert.equal(await dismiss.count(), 1)
+  await dismiss.click()
+  assert.equal(await undo.count(), 0)
+  assert.equal(await award.getAttribute('aria-checked'), 'true')
+  await tab(page, 'gallery')
+  await chapter(page, 'zch1')
+  assert.equal(await undo.count(), 0)
+  const memory = mark(page, 'zch1_1')
+  await memory.click()
+  await undo.waitFor()
+  await dismiss.click()
+  assert.equal(await page.locator('.album-undo').count(), 0)
+  assert.equal(await memory.getAttribute('aria-checked'), 'true')
+  await memory.click()
+  await undo.click()
+  await page.locator('[data-mark="zch1_1"][aria-checked=true]').waitFor()
+  assert.equal(await undo.count(), 0)
+  await tab(page, 'achievements')
+  assert.equal(await award.getAttribute('aria-checked'), 'true')
+  await page.close()
+  console.log('✓ 关闭收集撤销提示保留勾选，下一次标记可独立撤销')
+}
+
 async function relatedCollection() {
   const page = await open()
   await tab(page, 'achievements')
@@ -236,13 +267,13 @@ async function relatedCollection() {
   assert.equal(await dialog.locator('[data-related-item=thorn_15]').count(), 0)
   await page.keyboard.press('Escape')
   await title(page, /真爱之吻/)
-  await dialog.locator('.dialog-actions .ink').click()
+  await dialog.locator('[data-track-map]').click()
   await page.locator('.map-tracking-copy').waitFor()
   assert.match(await page.locator('.map-tracking-copy').innerText(), /真爱之吻/)
   await page.locator('.inspector [data-linked-memory=thorn_15]').first().click()
   await dialog.locator('[data-mark=thorn_15]').click()
-  assert.equal(await dialog.locator('[data-mark=thorn_15]').getAttribute('aria-checked'), 'true')
-  assert.equal(await dialog.locator('.dialog-actions .ink').innerText(), '切换追踪')
+  await dialog.locator('[data-mark=thorn_15][aria-checked=true]').waitFor()
+  assert.equal(await dialog.locator('[data-track-map]').innerText(), '切换追踪')
   await dialog.locator('[data-return-source]').click()
   assert.equal(await page.locator('.paper-search input').inputValue(), '真爱之吻')
   assert.equal(await page.locator('[data-filter=missing]').getAttribute('aria-pressed'), 'true')
@@ -267,12 +298,16 @@ async function creditChecklist() {
   await list.waitFor()
   assert.doesNotMatch(await list.innerText(), /条件待核对|本轮可达|以后周目/)
   assert.equal(await list.locator('[data-award=ACH_GOOD]').count(), 0)
-  await list.locator('[data-award=ACH_END_SLAY]').click()
+  await button(list, '选择一个结局').click()
+  await list.locator('[data-checklist-entry=ACH_END_SLAY]').click()
+  await list.locator('[data-checklist-entry=ACH_END_SLAY]').click()
+  await page.locator('.walk-guide-tracking .target-label').click()
   const alternative = page.locator('dialog [data-event-relation=exclusive]')
   assert.doesNotMatch(await alternative.innerText(), /当前条件冲突|条件待核对/)
   assert.match(await alternative.innerText(), /至少两次残酷回应/)
   assert.equal(await alternative.locator('[data-related-item=ACH_END_SLAY_ALT]').count(), 1)
   await close(page)
+  await page.locator('[data-return-checklist]').first().click()
   await list.locator('[data-return-source]').click()
   assert.equal(await award.evaluate((item) => document.activeElement === item), true)
   await page.close()
@@ -283,39 +318,40 @@ async function galleryChecklist() {
   const page = await open()
   const lastCell = 'thorn_15'
   const knownImages = [...memories.keys()].filter((id) => id !== lastCell)
-  const storageKey = 'princess-guide.journal'
-  await page.waitForFunction((key) => localStorage.getItem(key), storageKey)
-  const entry = JSON.parse(await page.evaluate((key) => localStorage.getItem(key), storageKey))
-  entry.progress.images = knownImages
-  await page.addInitScript(({ key, json }) => localStorage.setItem(key, json), {
-    key: storageKey,
-    json: JSON.stringify(entry),
-  })
-  await page.reload()
+  await seedProgress(page, { images: knownImages })
   await tab(page, 'achievements')
   await page.locator('[data-award=ACH_GALLERY_FIXED]').click()
   await page.locator('dialog .dialog-actions .ink').click()
   const list = page.locator('[data-album-checklist=gallery]')
-  const counter = list.locator('.album-checklist-summary strong')
+  const counter = list.locator('[data-checklist-total=cumulative] strong')
   await list.waitFor()
   assert.equal(await counter.innerText(), `${knownImages.length} / ${memories.size}`)
-  assert.equal(await page.locator('[data-memory]').count(), 1)
+  assert.equal(await list.locator('[data-checklist-entry]').count(), 1)
   await mark(page, lastCell).click()
+  await list.locator('[data-checklist-empty]').waitFor()
   assert.equal(await counter.innerText(), `${memories.size} / ${memories.size}`)
   const galleryAward = list.locator('[data-mark=ACH_GALLERY_FIXED]')
   assert.equal(await galleryAward.getAttribute('aria-checked'), 'false')
   await galleryAward.click()
+  await list.locator('[data-mark=ACH_GALLERY_FIXED][aria-checked=true]').waitFor()
   assert.equal(await galleryAward.getAttribute('aria-checked'), 'true')
-  await page.locator('[data-album-undo]').click()
+  await list.locator('[data-return-source]').click()
+  await tab(page, 'gallery')
+  await chapter(page, 'thorn')
+  await mark(page, lastCell).click()
+  await tab(page, 'achievements')
+  await page.locator('[data-award=ACH_GALLERY_FIXED]').click()
+  await page.locator('dialog [data-follow-guide]').click()
   assert.equal(await counter.innerText(), `${knownImages.length} / ${memories.size}`)
   assert.equal(await galleryAward.getAttribute('aria-checked'), 'true')
-  await item(page, lastCell).waitFor()
+  await list.locator('[data-checklist-entry=' + lastCell + ']').waitFor()
   await page.close()
   console.log('✓ 记忆缺项清单显示实际格数，集齐后单独确认成就')
 }
 
-async function collectionProgress() {
+async function collectionProgress(language) {
   const page = await open()
+  if (language === 'en') await button(page, 'EN').click()
   await tab(page, 'plan')
   await page.locator('[data-plan-tab=plans]').click()
   await page.locator('[data-collection-plan]').click()
@@ -327,13 +363,16 @@ async function collectionProgress() {
     const issues = []
     const personal =
       '[data-entry-state], [data-empty-returns], [data-event-status], [data-action-condition]'
-    const placeholder = /入口待核对|尚未记录本轮|本轮次数未知|条件待核对|核对当前周目/
+    const placeholder =
+      /入口待核对|尚未记录本轮|本轮次数未知|条件待核对|核对当前周目|Run unrecorded|entrance to verify|Conditions to verify/i
     for (const item of items) {
       const id = item.dataset.planItem
       item.querySelector('[data-goal]').click()
       await new Promise(requestAnimationFrame)
       const dialog = document.querySelector('dialog[open]')
       if (!dialog?.querySelector(`[data-mark="${id}"]`)) throw Error('未打开收集项 ' + id)
+      if (!dialog.querySelector('[data-follow-guide]')?.textContent.trim())
+        issues.push([id, '缺少跟随入口'])
       const match = (item.textContent + dialog.textContent).match(placeholder)
       if (match || dialog.querySelector(personal) || item.querySelector('[data-condition]'))
         issues.push([id, match?.[0] ?? '显示个人进度'])
@@ -349,7 +388,9 @@ async function collectionProgress() {
   })
   assert.deepEqual(findings, [])
   await page.close()
-  console.log(`✓ 逐项核对 ${awards.length} 个成就和 ${memories.size} 格记忆，默认仅显示攻略条件和可选来路`)
+  console.log(
+    `✓ ${language} 逐项核对 ${awards.length} 个成就和 ${memories.size} 格记忆，默认仅显示攻略条件和可选来路`,
+  )
 }
 
 async function assertMobileWidth(page) {
@@ -362,12 +403,13 @@ async function assertMobileWidth(page) {
 }
 
 try {
+  await collectionReminders()
   await previewOrder()
   await guarded()
   await relatedCollection()
   await creditChecklist()
   await galleryChecklist()
-  await collectionProgress()
+  for (const language of ['zh', 'en']) await collectionProgress(language)
   await mobile()
   assert.deepEqual(errors, [])
 } finally {

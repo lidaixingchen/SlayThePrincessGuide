@@ -3,9 +3,24 @@ import type { Alternative, ChoiceSet } from './choices.ts'
 import type { WalkContext } from './walk-progress.ts'
 
 export interface MenuItem {
+  id: string
   label: Pair
   when?: Pair
   optional?: boolean
+  menu?: string
+  repeat?: number
+  bladeAfter?: BladeState
+  bladeBefore?: BladeState
+  hospitalityAfter?: 'ate' | 'refused'
+  hospitalityBefore?: 'ate' | 'refused' | 'pending' | 'decided'
+  voiceAfter?: 'opportunist' | 'skeptic'
+  voiceBefore?: 'opportunist' | 'skeptic'
+  voiceUnknown?: boolean
+  requiresOption?: string
+  resumeOnly?: boolean
+  once?: boolean
+  stayInMenu?: boolean
+  checkpoint?: string
   outcome?: Alternative
 }
 
@@ -15,6 +30,7 @@ export interface MenuGroup {
   kind: 'sequence' | 'choose' | 'single' | 'reference'
   blade?: BladeState
   alternative?: boolean
+  after?: string
   title?: Pair
   options: MenuItem[]
 }
@@ -29,6 +45,21 @@ export interface MenuOption {
   id: string
   when?: Pair
   optional?: boolean
+  menu?: string
+  repeat?: number
+  bladeAfter?: BladeState
+  bladeBefore?: BladeState
+  hospitalityAfter?: 'ate' | 'refused'
+  hospitalityBefore?: MenuItem['hospitalityBefore']
+  voiceAfter?: 'opportunist' | 'skeptic'
+  voiceBefore?: MenuItem['voiceBefore']
+  voiceUnknown?: boolean
+  requiresOption?: string
+  resumeOnly?: boolean
+  once?: boolean
+  stayInMenu?: boolean
+  checkpoint?: string
+  label?: Pair
   showOutcome?: boolean
 }
 
@@ -36,6 +67,7 @@ export interface MenuGroupSpec {
   kind: MenuGroup['kind']
   blade?: BladeState
   alternative?: boolean
+  after?: string
   title?: Pair
   options: readonly (string | MenuOption)[]
 }
@@ -55,11 +87,21 @@ export function bladeGroups(blade: string, basement: string): [MenuGroupSpec, Me
       blade: 'armed',
       title: takeBladeBeforeDescending,
       options: [
-        { id: blade, when: ['桌上还有刀时', 'If the blade is still on the table'] },
-        { id: basement, when: pickUpThenDescend, showOutcome: false },
+        {
+          id: blade,
+          menu: blade,
+          bladeAfter: 'armed',
+          when: ['桌上还有刀时', 'If the blade is still on the table'],
+        },
+        { id: basement, menu: blade, bladeAfter: 'armed', when: pickUpThenDescend, showOutcome: false },
       ],
     },
-    { kind: 'single', blade: 'unarmed', title: descendUnarmed, options: [basement] },
+    {
+      kind: 'single',
+      blade: 'unarmed',
+      title: descendUnarmed,
+      options: [{ id: basement, menu: blade, bladeAfter: 'unarmed' }],
+    },
   ]
 }
 

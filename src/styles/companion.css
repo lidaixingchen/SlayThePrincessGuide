@@ -15,9 +15,6 @@
 .walk-hero-text .hero-copy {
   padding-block: 13px;
 }
-.walk-reading-text {
-  grid-template-columns: minmax(0, 760px);
-}
 .walk-guide-actions {
   display: flex;
   justify-content: end;
@@ -27,6 +24,37 @@
 .walk-guide-heading {
   flex-wrap: wrap;
 }
+.walk-sections,
+.walk-section-switch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.walk-sections {
+  gap: 10px 22px;
+  margin-block: 0 12px;
+}
+.walk-sections .origin-row {
+  margin: 0;
+}
+.walk-section-switch {
+  font: 0.95rem/1.5 var(--voice);
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.walk-section-switch button {
+  min-height: 44px;
+  padding: 7px 16px;
+}
+.walk-section-switch button:hover {
+  color: var(--red);
+}
+.walk-section-switch [aria-pressed='true'] {
+  background: var(--washed);
+  color: var(--red);
+  font-weight: bold;
+  box-shadow: inset 0 -2px var(--red);
+}
 .book-guide .book-line {
   margin-bottom: 12px;
 }
@@ -35,10 +63,6 @@
 }
 .book-guide .walk-guide-heading {
   margin-block: 10px 12px;
-}
-.walk-show-path {
-  min-width: 44px;
-  min-height: 44px;
 }
 .walk-companion-entry {
   color: var(--red);
@@ -115,6 +139,7 @@
   background: var(--red);
 }
 .walk-current {
+  display: flow-root;
   padding: var(--walk-gap) var(--walk-gap) 0;
   background: var(--walk-charcoal);
   color: var(--walk-cream);
@@ -137,8 +162,14 @@
   align-items: center;
 }
 .walk-scene {
+  flex-wrap: wrap;
   letter-spacing: 0.07em;
   overflow-wrap: anywhere;
+}
+.walk-scene span {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
 }
 .walk-scene svg {
   flex: none;
@@ -190,19 +221,21 @@
   display: flex;
   gap: 8px;
   align-items: baseline;
-  margin-top: 13px;
-  color: var(--walk-note);
-  padding: 9px 11px;
-  background: color-mix(in srgb, var(--chapter-light) 10%, transparent);
+  margin-block: 0 12px;
+  color: var(--ink);
+  padding: 10px 12px;
+  border-inline-start: 2px solid var(--red);
+  background: var(--washed);
   text-wrap: pretty;
 }
 .walk-save-now .icon {
   align-self: flex-start;
   margin-top: 2px;
-  color: var(--walk-highlight);
+  color: var(--red);
+  flex: none;
 }
 .walk-save-now b {
-  color: var(--walk-highlight);
+  color: var(--red);
   margin-inline-end: 10px;
 }
 .walk-instruction {
@@ -236,25 +269,6 @@
 }
 .walk-current button:hover:not(:disabled) {
   color: var(--walk-cream);
-  background: var(--walk-hover);
-}
-.walk-blade-filter {
-  display: flex;
-  flex-wrap: wrap;
-  margin: 4px 0 12px;
-  gap: 4px;
-  font: 0.86rem/1.35 var(--voice);
-  color: var(--walk-faded);
-}
-.walk-blade-filter button {
-  flex: 1 1 auto;
-  min-height: var(--walk-tap);
-  padding: 6px;
-  border: 1px solid var(--walk-rule);
-}
-.walk-blade-filter button[aria-pressed='true'] {
-  color: var(--walk-highlight);
-  border-color: currentColor;
   background: var(--walk-hover);
 }
 .walk-menu-group + .walk-menu-group {
@@ -306,7 +320,18 @@
   min-width: 1.2em;
 }
 .walk-option-main {
+  flex: 1;
   min-width: 0;
+}
+.walk-choice-list [data-shared-menu] {
+  border-inline-start: 2px solid var(--chapter-light);
+  padding: 0.5rem;
+  background: rgb(255 255 255 / 7%);
+}
+.walk-shared-menu {
+  display: block;
+  font: 600 0.9rem/1.5 var(--menu);
+  color: var(--chapter-light);
 }
 .walk-option-text {
   display: block;
@@ -351,6 +376,27 @@
   color: var(--walk-cream);
   font-weight: 400;
   font-size: 1.03rem;
+}
+.walk-divert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: start;
+  width: 100%;
+  min-height: var(--walk-tap);
+  gap: 8px;
+  padding: 5px 12px;
+  border: 1px solid var(--walk-border);
+  color: var(--walk-note);
+}
+.walk-divert:hover,
+.walk-divert[aria-expanded='true'] {
+  background: var(--walk-rule);
+  border-color: var(--walk-note);
+}
+.walk-change-path p {
+  flex-basis: 100%;
+  color: var(--walk-cream);
 }
 .walk-help p {
   margin-bottom: 10px;
@@ -432,12 +478,17 @@
   flex-wrap: wrap;
   gap: 3px;
 }
+.walk-nav button {
+  min-height: var(--walk-tap);
+  padding-inline: 4px;
+}
+.walk-nav button:hover:not(:disabled) {
+  color: var(--red);
+  background: var(--washed);
+}
 .walk-controls:lang(en) {
   font-family: var(--voice);
   font-size: 0.82rem;
-}
-.walk-controls:lang(en) .walk-locate span {
-  display: none;
 }
 .walk-controls button,
 .walk-route button,
@@ -455,7 +506,7 @@
   background: var(--washed);
   color: var(--red);
 }
-.walk-controls .walk-locate {
+.walk-controls .walk-toggle {
   margin-inline-start: auto;
 }
 .walk-controls .walk-toggle,
@@ -464,6 +515,8 @@
 }
 .walk-locate {
   min-width: var(--walk-tap);
+  min-height: var(--walk-tap);
+  gap: 0.45em;
 }
 .walk-route {
   list-style: none;
@@ -471,8 +524,7 @@
 }
 .walk-route-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
   border-bottom: 1px solid var(--line);
 }
 .walk-route h4 {
@@ -587,9 +639,6 @@
   border-color: var(--red);
 }
 @container walk (max-width: 490px) {
-  .walk-controls .walk-locate span {
-    display: none;
-  }
   .walk-controls {
     font-size: 0.83rem;
     column-gap: 4px;
@@ -611,10 +660,15 @@
 }
 @container walk (max-width:365px) {
   .walk-current-heading {
+    flex-direction: column;
     gap: 5px;
   }
-  .walk-toggle {
-    margin-left: auto;
+  .walk-counter {
+    width: 100%;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
   }
   .walk-task-actions > button:is(.walk-primary, .walk-secondary) {
     width: 100%;
@@ -622,9 +676,6 @@
   }
   .walk-task-actions {
     justify-content: center;
-  }
-  .walk-controls .walk-locate {
-    margin-inline-start: 0;
   }
   .walk-toolbar {
     font-size: 0.8rem;
@@ -635,12 +686,9 @@
   .walk-tally {
     margin-inline-start: 0;
   }
-  .walk-controls:lang(en) .walk-nav {
+  .walk-toolbar:lang(en) .walk-nav {
     width: 100%;
     justify-content: space-between;
-  }
-  .walk-controls:lang(en) .walk-locate span {
-    display: inline;
   }
   .walk-controls:lang(en) {
     justify-content: space-between;
@@ -722,11 +770,241 @@
   white-space: nowrap;
 }
 @media (max-width: 520px) {
-  .walk-show-path span {
-    display: none;
-  }
   .walk-companion-entry {
     min-height: 44px;
     padding-inline: 7px;
+  }
+}
+
+.walk-action-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.6rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--walk-gap);
+}
+.walk-action-card {
+  position: relative;
+  display: grid;
+  justify-content: stretch;
+  align-content: start;
+  gap: 0.3rem;
+  width: 100%;
+  height: 100%;
+  min-height: var(--walk-tap);
+  padding: 0.85rem 2.2rem 0.85rem 0.95rem;
+  border: 1px solid var(--walk-border);
+  border-radius: 3px;
+  background: var(--walk-hover);
+  color: var(--walk-cream);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.walk-action-card > .icon {
+  position: absolute;
+  inset-inline-end: 0.8rem;
+  top: 0.95rem;
+  color: var(--walk-highlight);
+}
+.walk-current button.walk-action-card[data-highlighted='true'] {
+  color: var(--walk-cream);
+  border-color: var(--walk-highlight);
+  background: color-mix(in srgb, var(--walk-rouge) 32%, var(--walk-charcoal));
+}
+.walk-action-card .walk-option-text {
+  font-weight: 650;
+}
+.walk-action-card .walk-outcome {
+  margin: 0;
+}
+.walk-checkpoint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-block: 0.7rem;
+  padding: 0.5rem 0.75rem;
+  border-inline-start: 2px solid var(--walk-highlight);
+  background: var(--walk-hover);
+}
+
+.walk-guide-reading {
+  min-width: 0;
+  margin-block-start: 12px;
+}
+.walk-menu-prompt {
+  color: var(--walk-faded);
+  margin-block: 0.75em;
+  font: 0.89rem/1.5 var(--voice);
+}
+.walk-current .walk-start-menu {
+  display: flex;
+  inline-size: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: start;
+  min-height: var(--walk-tap);
+  padding: 6px 10px;
+  border: 1px solid var(--walk-border);
+  background: var(--walk-rule);
+  color: var(--walk-cream);
+  font: inherit;
+}
+.walk-start-menu .icon {
+  color: var(--walk-note);
+  flex-shrink: 0;
+}
+.walk-current .walk-start-menu:is(:hover, :focus-visible) {
+  border-color: var(--walk-note);
+  background: var(--walk-hover);
+}
+.walk-task-actions.walk-preview {
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.walk-route-context {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin-block: 12px;
+}
+.walk-route-section {
+  min-width: 0;
+  border: 1px solid var(--line);
+  padding: clamp(10px, 2vw, 16px);
+  background: var(--washed);
+}
+.walk-route-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 12px;
+}
+.walk-route-heading h4 {
+  margin: 0;
+  color: var(--ink);
+}
+.walk-route-heading .small-link {
+  min-height: var(--walk-tap);
+  padding-block: 4px;
+}
+.walk-event-preview {
+  background: transparent;
+  border-inline-start: 2px solid var(--red);
+}
+.walk-event-preview h4 {
+  color: var(--red);
+}
+.walk-event-list {
+  margin: 0;
+  padding: 0;
+  list-style-type: none;
+}
+.walk-event-list li,
+.walk-event-open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.walk-event-list li {
+  padding-block: 10px;
+  border-block-start: 1px solid var(--line);
+}
+.walk-event-list li:last-child {
+  padding-block-end: 0;
+}
+.walk-event-open {
+  flex: 1;
+  padding: 0;
+  text-align: start;
+  min-height: var(--walk-tap);
+  color: var(--ink);
+}
+button.walk-event-open:is(:hover, :focus-visible) strong,
+.walk-event-open > .icon {
+  color: var(--red);
+}
+.walk-event-open > .icon {
+  flex: none;
+}
+.walk-event-copy {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.walk-event-copy strong {
+  font-size: 0.96rem;
+  line-height: 1.5;
+}
+.walk-event-copy small {
+  color: var(--muted);
+  font-size: 0.89rem;
+  line-height: 1.6;
+}
+.walk-event-list .collection-thumbnail,
+.walk-event-list .achievement-art {
+  font-size: 1.6rem;
+}
+.walk-finished-target {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-block: 8px;
+}
+.walk-finished-target p {
+  margin-block: 2px;
+}
+.walk-finish-requirements {
+  text-decoration: underline;
+}
+.walk-next-goal {
+  border-block-start: 1px solid var(--walk-rule);
+  margin-block-start: 8px;
+  padding-block-start: 8px;
+}
+.walk-chapter-notes {
+  margin-block: 20px;
+  border-block-start: 1px solid var(--line);
+}
+.walk-chapter-notes summary {
+  width: fit-content;
+  min-height: var(--walk-tap);
+  align-content: center;
+  cursor: pointer;
+}
+.walk-note-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+@container walk (min-width: 52rem) {
+  .walk-sequence:not(.walk-compact) .walk-step-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(15rem, 1fr);
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    column-gap: clamp(16px, 3cqi, 36px);
+  }
+  .walk-sequence:not(.walk-compact) .walk-toolbar {
+    grid-area: 1 / 1;
+  }
+  .walk-sequence:not(.walk-compact) .walk-current-target {
+    grid-area: 2 / 1 / span 2;
+    min-width: 0;
+  }
+  .walk-sequence:not(.walk-compact) .walk-route-context {
+    grid-area: 2 / 2;
+    margin-block: 0 14px;
+  }
+  .walk-sequence:not(.walk-compact) .walk-save-now {
+    grid-area: 3 / 2;
+    margin-block: 0;
   }
 }

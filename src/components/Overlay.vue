@@ -14,7 +14,9 @@ import {
   openReference,
 } from '../state.ts'
 import { saveDrawing } from '../download.ts'
-import { followProtected, followRoute, pendingLink } from '../links.ts'
+import { takeCollectionProgressCategory } from '../collection-progress.ts'
+import type { Checklist } from '../domain/catalog.ts'
+import { followProtected, followRoute, pendingLink, readRoute } from '../links.ts'
 import { unlockTier } from '../domain/sharing.ts'
 import { facts, visibleFact } from '../domain/navigation.ts'
 import type { Fact } from '../domain/navigation.ts'
@@ -29,6 +31,8 @@ import Preview from './Preview.vue'
 import Glyph from './Glyph.vue'
 import ToolButton from './ToolButton.vue'
 const modal: Ref<HTMLDialogElement | null> = ref(null)
+const progressCategory: Checklist | undefined =
+  ui.modal === 'progress' ? takeCollectionProgressCategory() : undefined
 const temporary: Ref<boolean> = ref(false)
 const permitted: ComputedRef<boolean> = computed(
   (): boolean => !!pendingLink.value && unlockTier(pendingLink.value) <= prefs.level,
@@ -91,7 +95,11 @@ function backdrop(e: MouseEvent): void {
   if (e.target !== modal.value || !modal.value) return
   const rect: DOMRect = modal.value.getBoundingClientRect()
   if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
-    closeOverlay()
+    closeDialog()
+}
+function closeDialog(): void {
+  if (ui.modal === 'progress' && progressCategory) modal.value?.close()
+  closeOverlay()
 }
 watch(
   (): number => ui.refTab,
@@ -129,7 +137,7 @@ onMounted((): void => modal.value?.showModal())
     :class="['modal-' + ui.modal]"
     aria-labelledby="dialog-title"
     @click="backdrop"
-    @cancel.prevent="closeOverlay"
+    @cancel.prevent="closeDialog"
   >
     <Preview v-if="ui.modal === 'preview' && ui.preview" />
     <template v-else>
@@ -137,9 +145,9 @@ onMounted((): void => modal.value?.showModal())
         <h2 id="dialog-title" ref="sharedHeading" :tabindex="temporary ? -1 : undefined">
           {{ ui.modal === 'reading' ? bi(read.reading) : ui.modal === 'art' ? bi(read.tools) : t(title) }}
         </h2>
-        <ToolButton :label="t('close')" icon="close" @click="closeOverlay" />
+        <ToolButton :label="t('close')" icon="close" @click="closeDialog" />
       </header>
-      <ProgressPanel v-if="ui.modal === 'progress'" />
+      <ProgressPanel v-if="ui.modal === 'progress'" :category="progressCategory" />
       <ReadingPanel v-if="ui.modal === 'reading'" />
       <PicturePanel v-if="ui.modal === 'art'" />
       <SharedPreview
@@ -150,7 +158,16 @@ onMounted((): void => modal.value?.showModal())
       >
         <div v-if="outline || stepPreview" class="row-opts">
           <button type="button" class="action ink" data-shared-follow autofocus @click="followRoute">
-            {{ t('shareFollow') }}
+            {{ t(outline ? 'shareFollow' : 'showSteps') }}
+          </button>
+          <button v-if="outline" type="button" class="small-link" data-shared-read @click="readRoute">
+            {{ t('shareRead') }}
+          </button>
+          <button type="button" class="small-link" @click="closeOverlay">{{ t('cancel') }}</button>
+        </div>
+        <div v-else-if="permitted && pendingLink.page === 'map'" class="row-opts">
+          <button type="button" class="action ink" data-shared-map @click="readRoute">
+            {{ t('jump') }}
           </button>
           <button type="button" class="small-link" @click="closeOverlay">{{ t('cancel') }}</button>
         </div>

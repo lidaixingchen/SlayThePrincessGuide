@@ -1,6 +1,7 @@
 import { variant } from './catalog.ts'
 import { actionFor } from './map-actions.ts'
 import type { Step, Variant } from './catalog.ts'
+import type { WalkActionRecord, WalkConditions, WalkMenuStart } from './walk-actions.ts'
 import type { Target } from '../state.ts'
 
 export interface WalkSource {
@@ -9,23 +10,32 @@ export interface WalkSource {
 }
 export interface WalkContext extends WalkSource {
   track: Target | null
+  branch?: string
 }
 export interface WalkProgress {
   index: number
   complete: number[]
+  finished: boolean
 }
-export type WalkCommand = { type: 'go' | 'check' | 'finish' | 'reopen'; index: number }
-
+export interface WalkStart {
+  stepId: string
+  kind: 'route' | 'manual'
+  anchor?: WalkMenuStart
+}
 export interface WalkNote {
-  stepId: string | null
-  complete: string[]
+  revision: number
+  start: WalkStart
+  cursor: string | null
+  history: WalkActionRecord[]
 }
-
 export type WalkNotes = Record<string, WalkNote>
 
-export function walkContextKey({ key, origin, track }: WalkContext): string {
+export function walkContextKey({ key, origin, track, branch }: WalkContext): string {
   const fields: (string | undefined)[] = [key, origin, track?.kind, track?.id]
-  if (track?.action && actionFor(track.id, origin)?.id !== track.action) fields.push(track.action)
+  const action: string | undefined =
+    track?.action && actionFor(track.id, origin)?.id !== track.action ? track.action : undefined
+  if (action || branch) fields.push(action)
+  if (branch) fields.push(branch)
   return JSON.stringify(fields)
 }
 
@@ -38,8 +48,17 @@ export function walkSource(context: WalkContext, index: number): WalkSource {
   return { key, origin }
 }
 
-function isStepId(value: unknown): value is string {
+function isId(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0
+}
+
+function validConditions(value: WalkConditions | undefined): boolean {
+  return (
+    !!value &&
+    (value.blade === undefined || value.blade === 'armed' || value.blade === 'unarmed') &&
+    (value.hospitality === undefined || value.hospitality === 'ate' || value.hospitality === 'refused') &&
+    (value.voice === undefined || value.voice === 'opportunist' || value.voice === 'skeptic')
+  )
 }
 
 export function parseWalkNotes(value: unknown): WalkNotes {
@@ -48,105 +67,73 @@ export function parseWalkNotes(value: unknown): WalkNotes {
   for (const note of Object.values(notes)) {
     if (
       !note ||
-      (note.stepId !== null && !isStepId(note.stepId)) ||
-      !Array.isArray(note.complete) ||
-      !note.complete.every(isStepId)
-    )
+      !Number.isSafeInteger(note.revision) ||
+      note.revision < 0 ||
+      !isId(note.start?.stepId) ||
+      (note.start.kind !== 'route' && note.start.kind !== 'manual') ||
+      (note.start.anchor !== undefined &&
+        (note.start.kind !== 'manual' ||
+          !isId(note.start.anchor?.menu) ||
+          (note.start.anchor.option !== undefined && !isId(note.start.anchor.option)) ||
+          !validConditions(note.start.anchor.conditions))) ||
+      (note.cursor !== null && !isId(note.cursor)) ||
+      !Array.isArray(note.history)
+    ) {
       throw new Error('steps')
+    }
+    let cursor: string | null = note.start.stepId
+    for (const [index, action] of note.history.entries()) {
+      if (
+        !action ||
+        action.stepId !== cursor ||
+        !isId(action.scene) ||
+        typeof action.origin !== 'string' ||
+        !isId(action.menu) ||
+        !isId(action.option) ||
+        action.occurrence !== index ||
+        (action.nextStepId !== null && !isId(action.nextStepId)) ||
+        !validConditions(action.before) ||
+        !validConditions(action.after)
+      ) {
+        throw new Error('steps')
+      }
+      cursor = action.nextStepId
+    }
+    if (cursor !== note.cursor) throw new Error('steps')
   }
   return notes
 }
 
 export function readWalkProgress(note: WalkNote | undefined, steps: readonly Step[]): WalkProgress {
-  const index: number = note?.stepId ? steps.findIndex((step: Step): boolean => step.id === note.stepId) : 0
-  const complete: number[] = []
-  steps.forEach((step: Step, index: number): void => {
-    if (step.id && note?.complete.includes(step.id)) complete.push(index)
-  })
-  return { index: Math.max(index, 0), complete }
+  const current: string | undefined = note?.cursor ?? note?.history.at(-1)?.stepId
+  const index: number = steps.findIndex((step: Step): boolean => !!current && step.id === current)
+  const complete: number[] = steps.flatMap((step: Step, position: number): number[] =>
+    note?.history.some(
+      (action: WalkActionRecord): boolean => action.stepId === step.id && action.nextStepId !== step.id,
+    )
+      ? [position]
+      : [],
+  )
+  return { index: Math.max(index, 0), complete, finished: note?.cursor === null }
+}
+
+export function startWalkAt(
+  note: WalkNote | undefined,
+  steps: readonly Step[],
+  index: number,
+  anchor?: WalkMenuStart,
+): WalkNote | undefined {
+  const stepId: string | undefined = steps[index]?.id
+  if (!stepId || (!anchor && note?.cursor === stepId)) return note
+  return {
+    revision: note?.revision ?? 0,
+    start: { stepId, kind: 'manual', ...(anchor && { anchor }) },
+    cursor: stepId,
+    history: [],
+  }
 }
 
 export function mergeWalkNotes(local: WalkNotes, fresh: WalkNotes): WalkNotes {
-  const merged: WalkNotes = { ...fresh, ...local }
-  for (const [key, own] of Object.entries(local)) {
-    const incoming: WalkNote | undefined = fresh[key]
-    if (incoming)
-      merged[key] = {
-        stepId: own.stepId,
-        complete: [...new Set([...own.complete, ...incoming.complete])].sort(),
-      }
-  }
-  return merged
-}
-
-interface WalkImportChange {
-  stepId?: string | null
-  complete: string[]
-}
-export type WalkImportChanges = Record<string, WalkImportChange>
-
-export function walkImportChanges(local: WalkNotes, imported: WalkNotes): WalkImportChanges {
-  const changes: WalkImportChanges = {}
-  for (const [key, incoming] of Object.entries(imported)) {
-    const previous: WalkNote | undefined = local[key]
-    changes[key] = {
-      ...(previous ? {} : { stepId: incoming.stepId }),
-      complete: incoming.complete.filter((id: string): boolean => !previous?.complete.includes(id)),
-    }
-  }
-  return changes
-}
-
-// 每次变动都让出玩家接手的记录，即使后来又回到导入时的值。
-export function trackWalkImportChanges(
-  changes: WalkImportChanges,
-  before: WalkNotes,
-  after: WalkNotes,
-): void {
-  for (const [key, imported] of Object.entries(changes)) {
-    const old: WalkNote | undefined = before[key]
-    const live: WalkNote | undefined = after[key]
-    if (old?.stepId === imported.stepId && old?.stepId !== live?.stepId) delete imported.stepId
-    imported.complete = imported.complete.filter(
-      (id: string): boolean => !old?.complete.includes(id) || !!live?.complete.includes(id),
-    )
-  }
-}
-
-export function undoWalkMerge(changes: WalkImportChanges, current: WalkNotes): WalkNotes {
-  const restored: WalkNotes = { ...current }
-  for (const [key, added] of Object.entries(changes)) {
-    const live: WalkNote | undefined = current[key]
-    if (!live) continue
-    const remaining: string[] = live.complete.filter((id: string): boolean => !added.complete.includes(id))
-    const resetPosition: boolean = added.stepId !== undefined && live.stepId === added.stepId
-    if (resetPosition && !remaining.length) delete restored[key]
-    else if (resetPosition || remaining.length !== live.complete.length)
-      restored[key] = { stepId: resetPosition ? null : live.stepId, complete: remaining }
-  }
-  return restored
-}
-
-export function changeWalkProgress(
-  note: WalkNote | undefined,
-  steps: readonly Step[],
-  { type, index }: WalkCommand,
-): WalkNote | undefined {
-  const id: string | undefined = steps[index]?.id
-  if (!id) return note
-  const position: string | null = note ? note.stepId : (steps[0]?.id ?? null)
-  const complete: string[] = note?.complete ?? []
-  if (type === 'go') return note?.stepId === id ? note : { stepId: id, complete }
-  const done: boolean = complete.includes(id)
-  if (type === 'reopen' || (type === 'check' && done))
-    return done
-      ? { stepId: position, complete: complete.filter((stepId: string): boolean => stepId !== id) }
-      : note
-  if (type === 'check') return { stepId: position, complete: [...complete, id].sort() }
-  const next: Step | undefined = steps
-    .slice(index + 1)
-    .find((step: Step): boolean => !!step.id && !complete.includes(step.id))
-  const nextId: string = next?.id ?? steps.at(-1)?.id ?? id
-  if (done && note?.stepId === nextId) return note
-  return { stepId: nextId, complete: done ? complete : [...complete, id].sort() }
+  // 同一路线的历史按连续记录保存，不能拼接不同走法或重放位置。
+  return { ...fresh, ...local }
 }

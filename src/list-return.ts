@@ -3,6 +3,7 @@ import { ALL } from './domain/catalog.ts'
 import type { Filter, PlanTab, View } from './state.ts'
 
 export interface ListSource {
+  noticeId: string
   page: 'gallery' | 'achievements' | 'plan'
   id: string
   ids: readonly string[]
@@ -33,6 +34,7 @@ export function captureSource(
         )
       : [id])
   return {
+    noticeId: crypto.randomUUID(),
     page,
     id,
     ids: order,
@@ -65,6 +67,12 @@ export function applySource(view: View, source: ListSource): void {
 }
 
 export function focusSource(container: HTMLElement, source: ListSource): void {
+  if (source.page === 'plan' && !source.id) {
+    container
+      .querySelector<HTMLElement>('[data-plan-tab][aria-pressed=true]')
+      ?.focus({ preventScroll: true })
+    return
+  }
   const selector: string =
     source.page === 'plan' ? '[data-goal]' : source.page === 'gallery' ? '[data-memory]' : '[data-award]'
   const items: Map<string, HTMLElement> = new Map()
@@ -82,8 +90,10 @@ export function focusSource(container: HTMLElement, source: ListSource): void {
   const element: HTMLElement | undefined | null = match
     ? items.get(match)
     : (container.querySelector<HTMLElement>(
-        source.page === 'plan' ? '[data-plan-tab][aria-pressed=true]' : '[data-filter][aria-pressed=true]',
-      ) ?? container.querySelector<HTMLElement>('button'))
+        source.page === 'plan' ? '[data-plan-tab][aria-pressed=true]' : '[data-list-empty]',
+      ) ??
+      container.querySelector<HTMLElement>('[data-filter][aria-pressed=true]') ??
+      container.querySelector<HTMLElement>('button'))
   if (!element) return
   const group: HTMLDetailsElement | null = element.closest('details')
   if (group) group.open = true

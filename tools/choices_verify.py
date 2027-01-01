@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LITERAL = r'"(?:[^"\\]|\\.)*"'
-MENU_OPTION = re.compile(rf"^\s+({LITERAL})\s*(?:if\s+.*?)?:\s*(?:#.*)?$")
+MENU_OPTION = re.compile(rf"^\s+({LITERAL})\s*(?:if\s+(?P<condition>.*?))?:\s*(?:#.*)?$")
 STYLE = re.compile(r"\{/?(?:i|b|u|s|alpha|color|size)(?:=[^}]*)?\}")
 BULLET = re.compile(r"^\s*[•-]\s*")
 
@@ -47,6 +47,8 @@ def verify_options(contents, catalog):
     for code, item in catalog["options"].items():
         source, source_line = item["source"]
         locale, locale_line = item["translation"]
+        if code != f"{Path(source).stem}:{source_line}":
+            raise ValueError(f"{code} 的选项编号与脚本位置不一致")
         english = menu_option(contents(source)[source_line - 1])
         old = translated_option(contents(locale)[locale_line - 2], "old")
         if translation_key(old) != translation_key(english):
@@ -55,6 +57,41 @@ def verify_options(contents, catalog):
         if item["label"] != [render_option(chinese), render_option(english)]:
             raise ValueError(f"{code} 攻略选项的文字与游戏脚本不一致")
     print(f"已核对 {len(catalog['options'])} 组选项的中英原文和脚本行号。")
+
+
+def verify_conditional_menus(flow, scripts, catalog, table):
+    """条件攻略中的菜单只列出该走法所需的操作，顺序沿用游戏菜单。"""
+    conditions = {}
+    for menu, refs in table["menus"].items():
+        statement = flow.statements.get(menu)
+        if statement is None or statement.kind != "menu":
+            raise ValueError(f"{menu} 缺少脚本菜单")
+        missing = set(refs) - catalog["options"].keys()
+        if missing:
+            raise ValueError(f"{menu} 缺少选项登记：{sorted(missing)}")
+        same_menu = [ref for ref in flow.arcs[menu] if ref in refs]
+        if same_menu != refs:
+            raise ValueError(f"{menu} 的所属菜单或选项顺序不符：{refs!r}")
+        for ref in refs:
+            source, line = ref.rsplit(":", 1)
+            condition = MENU_OPTION.fullmatch(scripts[source][int(line) - 1])["condition"]
+            if condition is not None:
+                conditions[ref] = condition
+    if conditions != table["conditions"]:
+        mismatches = sorted(ref for ref in conditions.keys() | table["conditions"].keys()
+                            if conditions.get(ref) != table["conditions"].get(ref))
+        raise ValueError(f"菜单显示条件与游戏脚本不一致：{mismatches}")
+    flee = {
+        ref for ref in flow.choices
+        if flow.statements[ref].payload is not None
+        and any(isinstance(node, ast.Name) and node.id == "mound_can_attempt_flee"
+                for node in ast.walk(flow.statements[ref].payload))
+    }
+    declared = [ref for site in table["emptyReturn"]["sites"] for ref in site["leave"]]
+    if flee != set(declared) or len(set(declared)) != len(declared):
+        missing = sorted(flee - set(declared))
+        extra = sorted(set(declared) - flee)
+        raise ValueError(f"离开菜单覆盖不一致：缺少 {missing}，多余 {extra}，请检查重复登记")
 
 
 if __name__ == "__main__":

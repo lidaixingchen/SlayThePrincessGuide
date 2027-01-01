@@ -2,14 +2,16 @@ import {
   awards,
   achievements,
   memories,
+  chapters,
   START,
   FINALE,
   BETWEEN,
   chapterTier,
   visibleMemory,
   visibleAward,
+  states,
 } from './catalog.ts'
-import type { Progress, Memory, Achievement, Tier } from './catalog.ts'
+import type { Checklist, Progress, Memory, Achievement, Outcome, Tier } from './catalog.ts'
 import {
   CRUEL_THRESHOLD,
   LAST_EMPTY,
@@ -22,6 +24,103 @@ import {
   runStatus,
 } from './planner.ts'
 import type { Run, RunCondition, EntryAvailability } from './planner.ts'
+
+export type GalleryEvidence = 'open' | 'closed' | 'unknown'
+export interface GallerySummary {
+  menu: GalleryEvidence
+  groups: Record<string, GalleryEvidence>
+  cells: Record<string, GalleryEvidence>
+}
+
+const GALLERY_MENU: string = 'gallery_unlocked'
+const GALLERY_GROUP_SUFFIX: string = '_flag'
+const GALLERY_CELL_PREFIX: string = 'gallery_'
+
+export function galleryEvidence(data: Map<unknown, unknown>, complete: boolean): GallerySummary {
+  const status = (key: string): GalleryEvidence => {
+    if (!data.has(key)) return complete ? 'closed' : 'unknown'
+    const value: unknown = data.get(key)
+    if (value === true) return 'open'
+    if (value === false) return 'closed'
+    return 'unknown'
+  }
+  return {
+    menu: status(GALLERY_MENU),
+    groups: Object.fromEntries(
+      Array.from(chapters.keys(), (key: string): [string, GalleryEvidence] => [
+        key,
+        status(key + GALLERY_GROUP_SUFFIX),
+      ]),
+    ),
+    cells: Object.fromEntries(
+      Array.from(memories.keys(), (id: string): [string, GalleryEvidence] => [
+        id,
+        status(GALLERY_CELL_PREFIX + id),
+      ]),
+    ),
+  }
+}
+
+export function galleryVerified(summary: GallerySummary | undefined): boolean {
+  return (
+    !!summary &&
+    Array.from(chapters.keys()).every((key: string): boolean => summary.groups[key] === 'open') &&
+    Array.from(memories.keys()).every((id: string): boolean => summary.cells[id] === 'open')
+  )
+}
+
+export function hasGalleryEvidence(data: Map<unknown, unknown>): boolean {
+  return (
+    data.has(GALLERY_MENU) ||
+    Array.from(chapters.keys()).some((key: string): boolean => data.has(key + GALLERY_GROUP_SUFFIX)) ||
+    Array.from(memories.keys()).some((id: string): boolean => data.has(GALLERY_CELL_PREFIX + id))
+  )
+}
+export interface CollectionRow {
+  ids: string[]
+  changed: Record<string, number>
+  revision: number
+  cleared: number
+  gallery?: GallerySummary
+}
+export const emptyCollection = (): CollectionRow => ({ ids: [], changed: {}, revision: 0, cleared: 0 })
+
+export function changeCollection(row: CollectionRow, id: string, checked: boolean): CollectionRow {
+  if (row.ids.includes(id) === checked) return row
+  const revision: number = row.revision + 1
+  return {
+    ...row,
+    ids: checked ? [...row.ids, id] : row.ids.filter((entry: string): boolean => entry !== id),
+    changed: { ...row.changed, [id]: revision },
+    revision,
+  }
+}
+
+export function clearCollection(row: CollectionRow): CollectionRow {
+  return { ...emptyCollection(), revision: row.revision + 1, cleared: row.cleared + 1 }
+}
+
+export function restoreCollection(row: CollectionRow, original: CollectionRow): CollectionRow {
+  const revision: number = row.revision + 1
+  return {
+    ...original,
+    changed: Object.fromEntries(original.ids.map((id: string): [string, number] => [id, revision])),
+    revision,
+    cleared: row.cleared + 1,
+  }
+}
+
+export function visibleCollection(kind: Checklist, id: string, level: Tier): boolean {
+  if (kind === 'images') {
+    const memory: Memory | undefined = memories.get(id)
+    return !!memory && visibleMemory(memory, level)
+  }
+  if (kind === 'badges') {
+    const award: Achievement | undefined = achievements.get(id)
+    return !!award && visibleAward(award, level)
+  }
+  return states.some((state: Outcome): boolean => state.state === id && chapterTier(state.key) <= level)
+}
 
 export type Stage = 'thisRun' | 'unknown' | 'later' | 'atFinale'
 export interface GroupGoal {

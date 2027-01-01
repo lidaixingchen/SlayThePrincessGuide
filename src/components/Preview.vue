@@ -35,6 +35,8 @@ import {
   globalEvents,
 } from '../domain/map-events.ts'
 import type { EventCounter, EventItem, EventQuery, MapEvent } from '../domain/map-events.ts'
+import { replayRequirement } from '../domain/map-replay.ts'
+import type { ReplayRequirement } from '../domain/map-replay.ts'
 import { checkRequirement } from '../domain/map-path.ts'
 import { stablePosition } from '../domain/map-positions.ts'
 import { entryOptions } from '../domain/planner.ts'
@@ -56,19 +58,25 @@ import {
   other,
   goalLabel,
   goalGroup,
+  stepsFor,
   goalOrigin,
   goal,
   preview,
   trace,
   inspect,
   inspectAction,
-  openGameProgress,
+  reviewFromPreview,
   nodeTitle,
   localName,
   closeOverlay,
   returnToSource,
 } from '../state.ts'
-import type { Target } from '../state.ts'
+import type { Target, PreviewControl } from '../state.ts'
+import { selectedWalkContext } from '../walk-context.ts'
+import { followTarget, getWalkProgress, walkNotes } from '../walk.ts'
+import { walkContextKey } from '../domain/walk-progress.ts'
+import type { WalkContext, WalkProgress } from '../domain/walk-progress.ts'
+import { isReturnGoal } from '../domain/return-guide.ts'
 import Glyph from './Glyph.vue'
 import CollectionCondition from './CollectionCondition.vue'
 import ToolButton from './ToolButton.vue'
@@ -76,6 +84,7 @@ import ShareButton from './ShareButton.vue'
 import CheckMark from './CheckMark.vue'
 import PreviewRelations from './PreviewRelations.vue'
 import MapActionDetail from './MapActionDetail.vue'
+import AchievementIcon from './AchievementIcon.vue'
 
 const target: ComputedRef<Target> = computed((): Target => ui.preview!)
 const group: ComputedRef<string> = computed((): string => goalGroup(target.value))
@@ -96,11 +105,20 @@ const revealedAnswers: Ref<Set<string>> = ref(new Set<string>())
 const pictureControl: Ref<HTMLElement | null> = ref(null)
 const answerTitle: Ref<HTMLElement | null> = ref(null)
 const inScope: ComputedRef<boolean> = computed((): boolean =>
-  solutionInScope(target.value.id, prefs.level, target.value.origin, target.value.action),
+  solutionInScope(
+    target.value.id,
+    prefs.level,
+    memory.value?.replay ? selectedTarget.value.origin : target.value.origin,
+    memory.value?.replay ? selectedTarget.value.action : target.value.action,
+  ),
 )
 const answerVisible: ComputedRef<boolean> = computed((): boolean => {
   const { kind, id }: Target = target.value
-  return kind === 'fact' || albumEntryReadable(kind, id, revealedAnswers.value.has(id))
+  return (
+    kind === 'fact' ||
+    ((!memory.value?.replay || inScope.value) &&
+      albumEntryReadable(kind, id, revealedAnswers.value.has(id)))
+  )
 })
 function artVisible(id: string): boolean {
   return albumEntryReadable('memory', id, revealedArt.value.has(id))
@@ -141,6 +159,12 @@ const selectedTarget: ComputedRef<Target> = computed(
     action: chosenAction.value,
   }),
 )
+const publicTarget: ComputedRef<Target> = computed((): Target => {
+  if (answerVisible.value && mainSite.value?.kind === 'replay' && mainSite.value.action)
+    return { ...selectedTarget.value, action: mainSite.value.action.id }
+  if (!answerVisible.value && memory.value?.replay) return { kind: 'memory', id: target.value.id }
+  return selectedTarget.value
+})
 const origin: ComputedRef<string> = computed((): string => goalOrigin(selectedTarget.value))
 const query: ComputedRef<EventQuery> = computed((): EventQuery => collectionQuery(origin.value))
 const routes: ComputedRef<EntryAvailability[]> = computed((): EntryAvailability[] => {
@@ -182,8 +206,11 @@ const related: ComputedRef<AlbumRelation[]> = computed((): AlbumRelation[] =>
 )
 const sites: ComputedRef<MapEvent[]> = computed((): MapEvent[] =>
   answerVisible.value && !note.value
-    ? eventsFor(target.value.id, query.value).filter((event: MapEvent): boolean =>
-        atTier(event.key, prefs.level),
+    ? eventsFor(target.value.id, query.value).filter(
+        (event: MapEvent): boolean =>
+          atTier(event.key, prefs.level) &&
+          (event.kind !== 'replay' ||
+            solutionInScope(target.value.id, prefs.level, origin.value, event.action?.id)),
       )
     : [],
 )
@@ -202,7 +229,14 @@ function changePath(event: Event): void {
   chosenAction.value = (event.currentTarget as HTMLSelectElement).value || undefined
 }
 function pathName(site: MapEvent): string {
-  return site.action ? bi(site.action.title) : (visiblePoint(eventPoint(site)) ?? bi(albumLabels.operation))
+  if (!site.action) return visiblePoint(eventPoint(site)) ?? bi(albumLabels.operation)
+  const result: ReplayRequirement = replayRequirement(run.value, site.action, origin.value)
+  return (
+    bi(site.action.title) +
+    ((result.kind === 'round' || result.kind === 'checkOrder') && result.action?.id === site.action.id
+      ? ` · ${bi(replayText.recordedPath)}`
+      : '')
+  )
 }
 const counter: ComputedRef<EventCounter | undefined> = computed((): EventCounter | undefined =>
   mainSite.value?.destination === 'emptyReturns' ? eventCounter(mainSite.value, query.value) : undefined,
@@ -214,6 +248,20 @@ const nextMilestone: ComputedRef<number | undefined> = computed((): number | und
     .filter((site: MapEvent): boolean => site.destination === 'emptyReturns' && (site.count ?? 0) > current)
     .map((site: MapEvent): number => site.count!)
   return milestones.length ? Math.min(...milestones) : undefined
+})
+const guideLabel: ComputedRef<string> = computed((): string => {
+  if (mainSite.value?.destination || isReturnGoal(selectedTarget.value.id))
+    return bi(albumLabels.followGuide)
+  const context: WalkContext = selectedWalkContext({
+    key: group.value,
+    origin: origin.value,
+    track: selectedTarget.value,
+  })
+  const key: string = walkContextKey(context)
+  const progress: WalkProgress = getWalkProgress(context, stepsFor(context))
+  return walkNotes.value[key] && !progress.finished
+    ? bi(albumLabels.resumeGuide).replace('{step}', String(progress.index + 1))
+    : bi(albumLabels.followGuide)
 })
 const canSwitch: ComputedRef<boolean> = computed(
   (): boolean =>
@@ -250,6 +298,9 @@ function locate(site: MapEvent, point: number | undefined = eventPoint(site)): v
   }
 }
 const detailsScroll: Ref<HTMLElement | null> = ref(null)
+function reviewProgress(control: PreviewControl): void {
+  reviewFromPreview(selectedTarget.value, control, detailsScroll.value?.scrollTop ?? 0)
+}
 const dialogTitle: Ref<HTMLElement | null> = ref(null)
 interface PreviewPosition {
   top: number
@@ -266,6 +317,12 @@ function openRelated(next: Target): void {
     action: chosenAction.value,
   })
   preview(next)
+}
+function openReplayPath(next: Target): void {
+  if (next.id === target.value.id) {
+    chosenOrigin.value = next.origin
+    chosenAction.value = next.action
+  } else openRelated(next)
 }
 const route: ComputedRef<Step[]> = computed((): Step[] =>
   group.value === START || group.value === BETWEEN
@@ -445,16 +502,24 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
   </template>
   <template v-else>
     <div class="dialog-heading preview-heading">
-      <div class="preview-title">
-        <small
-          >{{ bi(albumLabels.currentItem) }} · {{ t(target.kind) }} · {{ localName(previewChapter) }}</small
-        >
-        <h2 id="dialog-title" ref="dialogTitle" tabindex="-1" aria-live="polite">
-          {{ goalLabel(target) }}
-        </h2>
-      </div>
+      <component
+        :is="badge ? AchievementIcon : 'div'"
+        class="preview-title"
+        v-bind="badge ? { id: badge.id, size: 'detail' } : {}"
+      >
+        <div>
+          <small
+            >{{ bi(albumLabels.currentItem) }} · {{ t(target.kind) }} ·
+            {{ localName(previewChapter) }}</small
+          >
+          <h2 id="dialog-title" ref="dialogTitle" tabindex="-1" aria-live="polite">
+            {{ goalLabel(target) }}
+          </h2>
+          <small v-if="badge" :lang="prefs.lang === 'zh' ? 'en' : 'zh-CN'">{{ other(badge.title) }}</small>
+        </div>
+      </component>
       <div class="tools">
-        <ShareButton :item="selectedTarget" />
+        <ShareButton :item="publicTarget" />
         <template v-if="memory || scope"
           ><ToolButton
             :label="t('previous')"
@@ -510,13 +575,17 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
           </div>
         </div>
         <div class="detail-copy">
-          <img v-if="!pic && reading.mode === 'full'" class="story-icon" :src="logo(group)" alt="" />
+          <img
+            v-if="!pic && reading.mode === 'full' && reading.illustrated"
+            class="story-icon"
+            :src="logo(group)"
+            alt=""
+          />
           <template v-if="note"
             ><h3>{{ other(note.title) }}</h3>
             <p>{{ bi(note.body) }}</p></template
           >
           <template v-if="badge">
-            <p class="fine">{{ other(badge.title) }}</p>
             <div class="game-quote">
               <small>{{ t('official') }}</small>
               <p>{{ bi(badge.hint) }}</p>
@@ -541,7 +610,8 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
                 v-if="chapterProgress && entry?.state !== 'open' && reading.mode === 'full'"
                 class="small-link"
                 type="button"
-                @click="openGameProgress"
+                data-preview-progress="entry"
+                @click="reviewProgress('entry')"
               >
                 {{ bi(plannerLabels.viewProgress) }} <Glyph name="right" :size="14" />
               </button>
@@ -569,12 +639,6 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
             </section>
             <ul v-if="shownSites.length" class="preview-sites">
               <li v-for="site in shownSites" :key="site.id" :data-preview-event="site.id">
-                <MapActionDetail
-                  v-if="site.action"
-                  :action="site.action"
-                  :chapter="site.key"
-                  :origin="origin"
-                />
                 <p v-if="visiblePoint(eventPoint(site))">
                   <strong>{{ bi(locationLabel(site)) }}</strong
                   ><template v-if="!site.action || site.kind === 'replay'">
@@ -586,9 +650,21 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
                     class="small-link"
                     @click="locate(site)"
                   >
-                    <Glyph name="locate" :size="15" />{{ bi(albumLabels.inspect) }}
+                    <Glyph name="locate" :size="15" />{{
+                      bi(site.kind === 'replay' ? replayText.deliveryLocation : albumLabels.triggerLocation)
+                    }}
                   </button>
                 </p>
+                <MapActionDetail
+                  v-if="site.action"
+                  :action="site.action"
+                  :chapter="site.key"
+                  :origin="origin"
+                  :show-finale="site.kind === 'replay' && replayLocation !== undefined"
+                  preview-paths
+                  @path="openReplayPath"
+                  @review="reviewProgress('delivery')"
+                />
                 <p v-if="site.kind === 'replay' && replayLocation !== undefined">
                   <strong>{{ bi(replayText.finale) }}</strong> · {{ nodeTitle(replayLocation) }}
                   <button
@@ -672,22 +748,17 @@ onUnmounted((): void => window.removeEventListener('keydown', navigate))
         full
       />
       <template v-if="answerVisible">
-        <button v-if="!mainSite?.destination" class="action" @click="trace(selectedTarget, 'guide')">
-          <Glyph name="guide" />{{ bi(albumLabels.followGuide) }}
+        <button
+          v-if="!mainSite?.destination && !isReturnGoal(selectedTarget.id)"
+          type="button"
+          class="action"
+          data-track-map
+          @click="trace(selectedTarget)"
+        >
+          <Glyph name="map" />{{ bi(canSwitch ? albumLabels.switchTarget : albumLabels.follow) }}
         </button>
-        <button class="action ink" @click="trace(selectedTarget)">
-          <Glyph :name="mainSite?.destination === 'gallery' ? 'gallery' : 'map'" />
-          {{
-            bi(
-              mainSite?.destination === 'gallery'
-                ? albumLabels.galleryChecklist
-                : mainSite?.destination === 'endings'
-                  ? albumLabels.endingsChecklist
-                  : canSwitch
-                    ? albumLabels.switchTarget
-                    : albumLabels.follow,
-            )
-          }}
+        <button type="button" class="action ink" data-follow-guide @click="followTarget(selectedTarget)">
+          <Glyph name="guide" />{{ guideLabel }}
         </button>
       </template>
     </footer>

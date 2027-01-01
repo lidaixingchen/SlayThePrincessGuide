@@ -1262,6 +1262,79 @@
             "带刀反击而死会带来固执，持续闪避到死会带来怀疑。让她在吞下你之前杀死你。",
             "Die counterattacking for the Stubborn or keep dodging until you die for the Skeptic. The Beast must kill you before swallowing you."
           ]
+        },
+        {
+          "id": "den-walk-to-cabin",
+          "title": [
+            "穿过林间，前往小屋",
+            "Follow the path to the cabin"
+          ],
+          "scene": "den",
+          "anchor": 0,
+          "text": [
+            "巢穴从林间开始。被害者仍在，同行的另一个声音取决于你在野兽章如何死去。说出决定或沉默地前往小屋，抵达洞口时都会解锁第一格记忆。",
+            "The Den begins in the woods. The Hunted remains, joined by a voice determined by how you died in the Beast. Speak up or proceed in silence. Reaching the cave entrance unlocks the first memory."
+          ]
+        },
+        {
+          "id": "den-enter-cabin",
+          "title": [
+            "走进坍塌的小屋",
+            "Enter the ruined cabin"
+          ],
+          "scene": "den",
+          "anchor": 1,
+          "text": [
+            "在洞口选择进入小屋，抵达桌边时解锁第二格记忆。",
+            "Enter at the cave mouth. Reaching the table unlocks the second memory."
+          ]
+        },
+        {
+          "id": "den-cabin-blade",
+          "title": [
+            "在桌边选择是否拿刀",
+            "Choose whether to take the blade"
+          ],
+          "scene": "den",
+          "anchor": 3,
+          "text": [
+            "上一章的刀没有带过来。持刀就先拿刀，再走向镜子。空手可以直接走向镜子。两种走法都可以擦净镜面。",
+            "The blade from the last chapter is gone. Take it again before approaching the mirror, or approach the mirror unarmed. You can wipe the mirror clean either way."
+          ],
+          "saveBefore": [
+            "在桌边存档，便于重试持刀和空手的走法。",
+            "Save at the table to try both the armed and unarmed paths."
+          ]
+        },
+        {
+          "id": "den-descend",
+          "title": [
+            "沿着洞口下行",
+            "Descend through the opening"
+          ],
+          "scene": "den",
+          "anchor": 19,
+          "text": [
+            "镜面消失后，沉默地走下「楼梯」，直到来到黑暗的洞里。",
+            "When the mirror vanishes, descend the “stairs” in silence until you reach the dark cave."
+          ]
+        },
+        {
+          "id": "den-face-her",
+          "title": [
+            "在阴影里迎战或引诱",
+            "Fight or lure her in the shadows"
+          ],
+          "scene": "den",
+          "anchor": 19,
+          "text": [
+            "核对同行的是固执还是怀疑之声，再决定是否迎战。若她在追逐中卡住，持刀可以藏刀出击，空手或主动丢刀可以尝试救她。",
+            "Check whether the Stubborn or the Skeptic is with you before deciding whether to fight. If she gets stuck during the chase, hide the blade to strike or approach unarmed to help her, dropping the blade first if needed."
+          ],
+          "saveBefore": [
+            "踏入阴影前存档，保留迎战和引诱两种选择。",
+            "Save before stepping into the shadows to keep both the fight and lure choices available."
+          ]
         }
       ],
       "save": {

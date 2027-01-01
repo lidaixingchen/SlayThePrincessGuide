@@ -1,5 +1,6 @@
 import type { Pair, Step, Tier } from './catalog.ts'
-import { actionFor, actionLabels, visibleChoices } from './map-actions.ts'
+import { actionFor, actionLabels } from './map-actions.ts'
+import conditional from '../data/conditional-menus.json' with { type: 'json' }
 import type { MapAction } from './map-actions.ts'
 
 interface Consequence {
@@ -17,6 +18,7 @@ export interface ChoiceSet {
   pickIds: string[]
   others: Alternative[]
   groups?: readonly (readonly string[])[]
+  labels?: ReadonlyMap<string, Pair>
 }
 
 interface ChoiceRow {
@@ -36,11 +38,21 @@ export type ChoiceLookup = (step: Step, key: string, origin: string) => ChoiceSe
 const signature = (key: string, origin: string, id: string): string => JSON.stringify([key, origin, id])
 
 export function indexChoices(catalog: ChoiceCatalog): ChoiceLookup {
+  const { gameNight }: typeof conditional = conditional
+  const menus: Record<string, string[]> = conditional.menus
+  const labels: Map<string, Pair> = new Map()
+  for (const menu of [gameNight.parlor, gameNight.hospitality]) {
+    for (const option of menus[menu]!) {
+      const label: Pair | undefined = catalog.options[option]?.label
+      if (label) labels.set(option, label)
+    }
+  }
   const choices: Map<string, ChoiceSet> = new Map(
     catalog.routes.map((row: ChoiceRow): [string, ChoiceSet] => [
       signature(row.chapter, row.origin, row.step),
       {
         pickIds: row.picks,
+        ...(gameNight.goals.some((goal: string): boolean => row.step === 'goal-' + goal) && { labels }),
         picks: row.picks.map((id: string): Pair => catalog.options[id]!.label),
         others: row.others.map((item: ChoiceRow['others'][number]): ChoiceSet['others'][number] => ({
           option: item.option,
@@ -60,7 +72,7 @@ export function indexChoices(catalog: ChoiceCatalog): ChoiceLookup {
       const action: MapAction | undefined = actionFor(id.slice('goal-'.length), origin, step.action)
       if (action && action.mode !== 'replay') {
         if (!action.steps.length) return
-        const groups: string[][] = action.steps.map(visibleChoices)
+        const groups: readonly (readonly string[])[] = action.steps
         const pickIds: string[] = groups.flat()
         return {
           groups,

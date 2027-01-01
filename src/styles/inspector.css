@@ -50,6 +50,21 @@
   justify-content: space-between;
 }
 
+.map-scene-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.map-scene-heading h3 {
+  overflow-wrap: anywhere;
+}
+.map-scene-heading > button {
+  flex: none;
+}
+.map-inspector-block > h4 {
+  margin-block: 0.7em 0.25em;
+}
 .map-scene-controls {
   display: flex;
   align-items: center;
@@ -364,6 +379,14 @@
   margin-block: 0.5em;
 }
 
+.map-walk-prompt {
+  flex-basis: 100%;
+}
+.map-action-when {
+  display: block;
+  margin-block-end: 0.15em;
+  font-weight: 400;
+}
 .inspector :is(.small-link, .map-step-actions .action) {
   white-space: normal;
   max-inline-size: 100%;

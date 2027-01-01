@@ -2106,8 +2106,12 @@
       "adversary_20"
     ],
     "title": [
-      "永远战斗的回放",
-      "Fight forever replay"
+      "与对手永远战斗",
+      "Fight the Adversary forever"
+    ],
+    "scene": [
+      "看到与对手永无止境的战斗",
+      "the endless fight with the Adversary"
     ],
     "detail": [
       "交付对手。终局重现你们永无止境的战斗时解锁。",
@@ -2147,8 +2151,12 @@
       "tower_13"
     ],
     "title": [
-      "效忠塔楼的回放",
-      "Pledging loyalty replay"
+      "向塔楼宣誓效忠",
+      "Pledge loyalty to the Tower"
+    ],
+    "scene": [
+      "看到向塔楼效忠的场景",
+      "the oath of loyalty to the Tower"
     ],
     "detail": [
       "向塔楼宣誓效忠并交付她。终局重现誓言时解锁。",
@@ -2184,8 +2192,12 @@
       "spectre_18"
     ],
     "title": [
-      "幽灵附身的回放",
-      "Spectre’s possession replay"
+      "让幽灵附身并带她离开",
+      "Let the Spectre possess you and leave with her"
+    ],
+    "scene": [
+      "看到幽灵附身",
+      "the Spectre possess you"
     ],
     "detail": [
       "让幽灵附身，带她离开并交付她。终局重现附身时解锁。",
@@ -2221,8 +2233,12 @@
       "nightmare_19"
     ],
     "title": [
-      "梦魇的回放",
-      "Nightmare replay"
+      "与梦魇一起离开",
+      "Leave with the Nightmare"
+    ],
+    "scene": [
+      "见到梦魇",
+      "the Nightmare"
     ],
     "detail": [
       "与梦魇离开并交付她。终局轮到梦魇出场时解锁。",
@@ -2257,8 +2273,12 @@
       "razor_20"
     ],
     "title": [
-      "相互保证毁灭的回放",
-      "Mutually Assured Destruction replay"
+      "交付完整的剃刀",
+      "Deliver the Razor whole"
+    ],
+    "scene": [
+      "见到完整的剃刀",
+      "the Razor whole"
     ],
     "detail": [
       "完成「相互保证毁灭」，交付完整的剃刀。终局重现战斗时解锁。",
@@ -2298,8 +2318,12 @@
     ],
     "through": [],
     "title": [
-      "空杯的回放",
-      "The Empty Cup replay"
+      "交付剃刀的心",
+      "Deliver the Razor’s heart"
+    ],
+    "scene": [
+      "见到剃刀的心",
+      "the Razor’s heart"
     ],
     "detail": [
       "完成「空杯」，交付剃刀的心。终局重现这一幕时解锁。",
@@ -2337,8 +2361,12 @@
       "beast_17"
     ],
     "title": [
-      "野兽吐出你的回放",
-      "Escaping the Beast replay"
+      "说服野兽带你离开",
+      "Convince the Beast to take you outside"
+    ],
+    "scene": [
+      "看到野兽把你吐出",
+      "the Beast spit you out"
     ],
     "detail": [
       "说服野兽带你离开小屋，被吐出后交付她。终局重现这一幕时解锁。",
@@ -2370,8 +2398,12 @@
       "witch_19"
     ],
     "title": [
-      "女巫摔断脊背的回放",
-      "Witch’s broken back replay"
+      "与女巫一起摔下楼梯",
+      "Fall down the stairs with the Witch"
+    ],
+    "scene": [
+      "看到你与女巫一起摔下楼梯",
+      "you and the Witch fall down the stairs"
     ],
     "detail": [
       "先上楼被女巫拖倒，或让她先走再刺向她，和她一起摔下楼梯。交付女巫后，终局重现这次坠落时解锁。",
@@ -2408,8 +2440,12 @@
       "witch_20"
     ],
     "title": [
-      "女巫关门的回放",
-      "Witch’s locked door replay"
+      "让女巫先走，被她锁在屋里",
+      "Let the Witch go first and lock you inside"
+    ],
+    "scene": [
+      "看到女巫关门",
+      "the Witch close the door"
     ],
     "detail": [
       "让女巫先走，任她把你锁在屋里，再交付女巫。终局重现她关门的场景时解锁。",
@@ -2447,8 +2483,12 @@
       "stranger_12"
     ],
     "title": [
-      "陌生人的回放",
-      "Stranger replay"
+      "在第 2 至第 5 位交付陌生人",
+      "Deliver the Stranger between second and fifth"
+    ],
+    "scene": [
+      "见到陌生人",
+      "the Stranger"
     ],
     "detail": [
       "先交付另一个容器，再将陌生人作为第二至第五个容器交付。终局轮到陌生人出场时解锁。",
@@ -2485,8 +2525,12 @@
       "prisoner_17"
     ],
     "title": [
-      "囚徒留在锁链中的回放",
-      "Prisoner in chains replay"
+      "与她一起留在锁链中",
+      "Stay in chains with her"
+    ],
+    "scene": [
+      "看到与囚徒一起留在锁链中",
+      "the scene in chains with the Prisoner"
     ],
     "detail": [
       "铐住自己，与囚徒一同留在锁链中，完成交付。终局重现锁链的场景时解锁。",
@@ -2525,8 +2569,12 @@
     ],
     "through": [],
     "title": [
-      "带走囚徒头颅的回放",
-      "Taking the Prisoner’s head replay"
+      "带走她的头颅",
+      "Take her head with you"
+    ],
+    "scene": [
+      "见到囚徒的头颅",
+      "the Prisoner’s head"
     ],
     "detail": [
       "带走囚徒的头颅并交付。终局重现这一幕时解锁。",
@@ -2564,8 +2612,12 @@
       "damsel_20"
     ],
     "title": [
-      "少女的回放",
-      "Damsel replay"
+      "解救少女并与她离开",
+      "Free the Damsel and leave with her"
+    ],
+    "scene": [
+      "见到少女",
+      "the Damsel"
     ],
     "detail": [
       "解救少女，带她离开并交付她。终局轮到少女出场时解锁。",
@@ -2601,8 +2653,12 @@
     ],
     "through": [],
     "title": [
-      "解构少女的回放",
-      "Deconstructed Damsel replay"
+      "反复追问，直到少女完全解构",
+      "Keep asking until the Damsel is fully deconstructed"
+    ],
+    "scene": [
+      "见到解构的少女",
+      "the deconstructed Damsel"
     ],
     "detail": [
       "反复追问少女真正想要什么，直到她完全解构，再交付她。终局轮到她出场时解锁。",
@@ -2638,12 +2694,16 @@
       "needle_20"
     ],
     "title": [
-      "针眼的回放",
-      "Eye of the Needle replay"
+      "完成针眼的任一交付结局",
+      "Complete any Eye of the Needle delivery"
+    ],
+    "scene": [
+      "见到针眼",
+      "the Eye of the Needle"
     ],
     "detail": [
-      "完成针眼的任一交付结局。终局轮到针眼出场时解锁。",
-      "Complete any Eye of the Needle delivery. The memory unlocks when she appears in the confrontation."
+      "从对手进入针眼，完成任一交付结局。终局中针眼出场时解锁。",
+      "Reach the Eye of the Needle through the Adversary and complete any delivery. The memory unlocks when the Eye of the Needle appears in the final confrontation."
     ],
     "mode": "replay",
     "steps": [],
@@ -2676,8 +2736,12 @@
       "fury_20"
     ],
     "title": [
-      "愤怒的回放",
-      "Fury replay"
+      "交付愤怒",
+      "Deliver the Fury"
+    ],
+    "scene": [
+      "见到愤怒",
+      "the Fury"
     ],
     "detail": [
       "从对手或塔楼进入愤怒，交付愤怒。终局轮到她出场时解锁。",
@@ -2735,8 +2799,12 @@
     ],
     "through": [],
     "title": [
-      "愤怒之心的回放",
-      "Fury’s heart replay"
+      "交付愤怒的心",
+      "Deliver the Fury’s heart"
+    ],
+    "scene": [
+      "见到愤怒之心",
+      "the Fury’s heart"
     ],
     "detail": [
       "从对手或塔楼进入愤怒，交付愤怒的心。终局轮到她出场时解锁。",
@@ -2784,8 +2852,12 @@
       "apotheosis_20"
     ],
     "title": [
-      "成神的回放",
-      "Apotheosis replay"
+      "完成成神的任一交付结局",
+      "Complete any Apotheosis delivery"
+    ],
+    "scene": [
+      "见到成神",
+      "the Apotheosis"
     ],
     "detail": [
       "交付成神。反抗、束缚、崩解或放飞对应的终局回放都会解锁这格记忆。",
@@ -2825,8 +2897,12 @@
       "dragon_20"
     ],
     "title": [
-      "公主与龙的回放",
-      "Princess and the Dragon replay"
+      "保持分开",
+      "Stay separate"
+    ],
+    "scene": [
+      "看到你与公主保持分开的场景",
+      "the scene where you and the Princess stay separate"
     ],
     "detail": [
       "分开后一同离开，或抛下同伴，完成公主与龙的交付。终局轮到她出场时解锁。",
@@ -2869,8 +2945,12 @@
     ],
     "through": [],
     "title": [
-      "公主与龙再次融合的回放",
-      "Princess and the Dragon fusion replay"
+      "再次融合",
+      "Fuse again"
+    ],
+    "scene": [
+      "看到你与公主再次融合",
+      "you and the Princess fuse again"
     ],
     "detail": [
       "选择再次融合并交付融合形态。终局轮到公主与龙出场时解锁。",
@@ -2908,8 +2988,12 @@
       "wraith_11"
     ],
     "title": [
-      "亡灵的回放",
-      "Wraith replay"
+      "与亡灵离开或一同坠落",
+      "Leave with the Wraith or fall together"
+    ],
+    "scene": [
+      "见到亡灵",
+      "the Wraith"
     ],
     "detail": [
       "从梦魇或幽灵进入亡灵，随她离开或与她一同坠落，完成交付。终局轮到亡灵出场时解锁。",
@@ -2951,8 +3035,12 @@
       "clarity_14"
     ],
     "title": [
-      "澄明时分的回放",
-      "Moment of Clarity replay"
+      "握住澄明时分的手",
+      "Take the Moment of Clarity’s hand"
+    ],
+    "scene": [
+      "见到澄明时分",
+      "the Moment of Clarity"
     ],
     "detail": [
       "握住澄明时分的手并交付她。终局轮到她出场时解锁。",
@@ -2984,8 +3072,12 @@
       "den_20"
     ],
     "title": [
-      "巢穴的回放",
-      "Den replay"
+      "完成巢穴的任一交付结局",
+      "Complete any Den delivery"
+    ],
+    "scene": [
+      "见到巢穴",
+      "the Den"
     ],
     "detail": [
       "完成巢穴的任一交付结局。终局重现该结局时解锁。",
@@ -3024,8 +3116,12 @@
       "wild_11"
     ],
     "title": [
-      "相连荒野的回放",
-      "Networked Wild replay"
+      "维持连接，交付相连的荒野",
+      "Stay connected and deliver the Networked Wild"
+    ],
+    "scene": [
+      "看到你与荒野维持连接",
+      "the scene where you stay connected with the Wild"
     ],
     "detail": [
       "维持连接，交付相连的荒野。终局重现相连的场景时解锁。",
@@ -3068,8 +3164,12 @@
       "wild_12"
     ],
     "title": [
-      "受伤荒野的回放",
-      "Wounded Wild replay"
+      "分离后解救或杀死她",
+      "Free or slay her after separating"
+    ],
+    "scene": [
+      "看到你与荒野分离",
+      "the scene where you separate from the Wild"
     ],
     "detail": [
       "在荒野分离，随后解救或杀死她，交付受伤的荒野。终局重现分离的场景时解锁。",
@@ -3107,8 +3207,12 @@
       "thorn_19"
     ],
     "title": [
-      "棘刺的回放",
-      "Thorn replay"
+      "完成棘刺的任一交付结局",
+      "Complete any Thorn delivery"
+    ],
+    "scene": [
+      "见到棘刺",
+      "the Thorn"
     ],
     "detail": [
       "完成棘刺的任一交付结局。终局轮到棘刺出场时解锁。",
@@ -3148,8 +3252,12 @@
       "cage_20"
     ],
     "title": [
-      "牢笼的回放",
-      "Cage replay"
+      "完成牢笼的任一交付结局",
+      "Complete any Cage delivery"
+    ],
+    "scene": [
+      "见到牢笼",
+      "the Cage"
     ],
     "detail": [
       "完成牢笼的任一交付结局。终局轮到牢笼出场时解锁。",
@@ -3193,15 +3301,19 @@
     "items": [
       "grey_19"
     ],
-    "origin": "damsel",
     "title": [
-      "烧焦灰公主的回放",
-      "Burned Grey replay"
+      "从少女进入，交付烧焦的灰公主",
+      "Enter through the Damsel and deliver the Burned Grey"
+    ],
+    "scene": [
+      "看到火焚场景",
+      "the fire scene"
     ],
     "detail": [
       "从少女进入灰公主，交付烧焦的灰公主。终局重现火焚时解锁。",
       "Reach the Grey through the Damsel and deliver the Burned Grey. The memory unlocks when the fire replays."
     ],
+    "origin": "damsel",
     "mode": "replay",
     "steps": [],
     "grants": [
@@ -3229,15 +3341,19 @@
     "items": [
       "grey_20"
     ],
-    "origin": "prisoner",
     "title": [
-      "溺亡灰公主的回放",
-      "Drowned Grey replay"
+      "从囚徒进入，交付溺亡的灰公主",
+      "Enter through the Prisoner and deliver the Drowned Grey"
+    ],
+    "scene": [
+      "看到水淹场景",
+      "the drowning scene"
     ],
     "detail": [
       "从囚徒进入灰公主，交付溺亡的灰公主。终局重现水淹时解锁。",
       "Reach the Grey through the Prisoner and deliver the Drowned Grey. The memory unlocks when the drowning replays."
     ],
+    "origin": "prisoner",
     "mode": "replay",
     "steps": [],
     "grants": [
@@ -3266,8 +3382,12 @@
       "happy_19"
     ],
     "title": [
-      "坐姿回放",
-      "Seated replay"
+      "守住火炬、离开或熄灯后刺杀",
+      "Keep the torch, leave, or slay her after the light goes out"
+    ],
+    "scene": [
+      "看到公主坐着",
+      "the Princess sitting down"
     ],
     "detail": [
       "守住最后的火炬、直接离开或熄灯后刺杀，避开共舞并完成交付。终局看到她坐着时解锁。",
@@ -3305,8 +3425,12 @@
       "happy_20"
     ],
     "title": [
-      "星空下共舞的回放",
-      "Dancing under the stars replay"
+      "在星空下与她共舞",
+      "Dance with her under the stars"
+    ],
+    "scene": [
+      "看到星空下共舞",
+      "the dance under the stars"
     ],
     "detail": [
       "在星空下与她共舞，再完成交付。终局重现共舞时解锁。",

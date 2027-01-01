@@ -20,6 +20,7 @@ import {
   setLanguage,
 } from './state.ts'
 import type { Page } from './state.ts'
+import { chapterNavigation } from './chapter-navigation.ts'
 import Sidebar from './components/Sidebar.vue'
 import ToolButton from './components/ToolButton.vue'
 import Glyph from './components/Glyph.vue'
@@ -27,6 +28,7 @@ import MapStage from './components/MapStage.vue'
 import BookPage from './components/BookPage.vue'
 import Album from './components/Album.vue'
 import Guide from './components/Guide.vue'
+import GuideStart from './components/GuideStart.vue'
 import Planner from './components/Planner.vue'
 import Overlay from './components/Overlay.vue'
 import Welcome from './components/Welcome.vue'
@@ -37,13 +39,28 @@ import { readText as read } from './i18n/reading.ts'
 
 const pages: Page[] = ['map', 'guide', 'gallery', 'achievements', 'plan']
 const shortPage = (item: Page): string => t(`${item}Short`)
-const sidebar: Ref<{ focusField: () => void } | null> = ref(null)
+interface SidebarHandle {
+  focusField: () => void
+  focusChapters: () => void
+}
+const sidebar: Ref<SidebarHandle | null> = ref(null)
 const holder: Ref<HTMLElement | null> = ref(null)
+function openTab(item: Page): void {
+  if (item === 'guide') chapterNavigation.openGuideTab?.()
+  else page(item)
+}
 function focusSearch(): void {
   ui.collapsed = false
   ui.menu = mobile.value
   void nextTick((): void => {
     sidebar.value?.focusField()
+  })
+}
+function focusChapters(): void {
+  ui.collapsed = false
+  ui.menu = mobile.value
+  void nextTick((): void => {
+    sidebar.value?.focusChapters()
   })
 }
 function keyboard(ev: KeyboardEvent): void {
@@ -113,7 +130,7 @@ onUnmounted((): void => {
             :data-page="item"
             :aria-label="t(item)"
             :aria-current="view.page === item ? 'page' : undefined"
-            @click="page(item)"
+            @click="openTab(item)"
           >
             <Glyph :name="item" :size="mobile ? 19 : 18" /><span>{{
               mobile ? shortPage(item) : t(item)
@@ -192,7 +209,8 @@ onUnmounted((): void => {
       </header>
       <MapStage v-if="view.page === 'map'" />
       <BookPage v-else>
-        <Guide v-if="view.page === 'guide'" />
+        <GuideStart v-if="view.page === 'guide' && view.guideStart" @find-chapter="focusChapters" />
+        <Guide v-else-if="view.page === 'guide'" />
         <Planner v-else-if="view.page === 'plan'" />
         <Album v-else />
       </BookPage>

@@ -5356,8 +5356,8 @@
         "translation": 535,
         "anchor": 362,
         "goal": [
-          "完成针眼的任一交付结局。终局轮到针眼出场时解锁。",
-          "Complete any Eye of the Needle delivery. The memory unlocks when she appears in the confrontation."
+          "从对手进入针眼，完成任一交付结局。终局中针眼出场时解锁。",
+          "Reach the Eye of the Needle through the Adversary and complete any delivery. The memory unlocks when the Eye of the Needle appears in the final confrontation."
         ],
         "target": "needle",
         "origin": "",

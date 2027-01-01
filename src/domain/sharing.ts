@@ -14,6 +14,8 @@ import {
   variants,
 } from './catalog.ts'
 import type { Achievement, Language, Memory, Step, Tier, Variant } from './catalog.ts'
+import { chapterStart } from './walk-section.ts'
+import type { WalkSection } from './walk-section.ts'
 import {
   facts,
   focusAt,
@@ -36,7 +38,11 @@ import type { MapEvent } from './map-events.ts'
 
 type ShareKind = 'route' | 'memory' | 'achievement' | 'fact'
 type ReadingPage = 'map' | 'guide' | 'preview'
-export interface Destination {
+export interface StepLocation {
+  section?: WalkSection
+  menu?: string
+}
+export interface Destination extends StepLocation {
   kind: ShareKind
   id: string
   origin: string
@@ -87,6 +93,8 @@ export function shareURL(share: Destination, level: Tier = FULL_SPOILER_TIER): s
   }
   if (share.action) params.set('action', share.action)
   if (share.stepId !== undefined) params.set('step', share.stepId)
+  if (share.section) params.set('section', share.section)
+  if (share.menu) params.set('menu', share.menu)
   if (share.page !== 'preview') params.set('view', share.page)
   params.set('lang', share.lang)
   target.hash = params.toString()
@@ -185,6 +193,16 @@ function validPosition(link: Destination): boolean {
   if (!route || (link.kind === 'route' && link.page === 'preview')) return false
   if (link.action && link.page === 'map' && link.point === undefined) return false
   if (link.point !== undefined && (link.page !== 'map' || !pointOnRoute(route, link.point))) return false
+  if (link.section || link.menu) {
+    if (!link.stepId || link.page !== 'guide' || link.stepId === TURN_AWAY) return false
+    if (link.section) {
+      if (route.target) return false
+      const steps: Step[] = sharedSteps(route)
+      const at: number = steps.findIndex((step: Step): boolean => step.id === link.stepId)
+      const first: number = chapterStart(route.key, steps)
+      if (at < 0 || first < 0 || (at < first ? 'entry' : 'chapter') !== link.section) return false
+    }
+  }
   if (link.stepId === TURN_AWAY)
     return link.page === 'guide' && link.kind === 'route' && route.key === START
   return (
@@ -217,6 +235,13 @@ export function readShare(hash: string, preferred: Language = 'zh'): Destination
   }
   const step: string | null = params.get('step')
   if (step !== null) result.stepId = step
+  const section: string | null = params.get('section')
+  if (section !== null) {
+    if (section !== 'chapter' && section !== 'entry') return null
+    result.section = section
+  }
+  const menu: string | null = params.get('menu')
+  if (menu) result.menu = menu
   return validPosition(result) ? result : null
 }
 

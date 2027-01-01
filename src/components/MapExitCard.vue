@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import type { EventEntry } from '../domain/map-events.ts'
+import type { WalkAction } from '../domain/walk-actions.ts'
 import type { MapExit } from '../domain/navigation.ts'
 import { branchItemsText, exitReturns, inspectorText as labels } from '../i18n/inspector.ts'
 import { choicePrompt, exitInScope, thornReleaseContext } from '../map/inspector.ts'
@@ -17,6 +18,7 @@ interface Props {
   origin: string
   items: readonly EventEntry[]
   atRoute: boolean
+  action?: WalkAction
 }
 const props: Readonly<Props> = defineProps<Props>()
 interface CardEvents {
@@ -28,7 +30,7 @@ const emit: <K extends keyof CardEvents>(event: K, ...args: CardEvents[K]) => vo
   defineEmits<CardEvents>()
 const exit: ComputedRef<MapExit> = computed((): MapExit => props.choice.exit)
 const title: ComputedRef<string> = computed((): string =>
-  bi(props.choice.title).replace(/\n/g, prefs.lang === 'zh' ? '' : ' '),
+  bi(props.action?.item.label ?? props.choice.title).replace(/\n/g, prefs.lang === 'zh' ? '' : ' '),
 )
 const targetPath: ComputedRef<boolean> = computed(
   (): boolean => props.atRoute && !!view.track && exit.value.recommended,
@@ -69,6 +71,7 @@ function focusOption(event: FocusEvent): void {
     <button
       type="button"
       class="map-exit-content"
+      :data-walk-action="action?.option"
       @pointerenter="point"
       @pointermove="point"
       @pointerleave="emit('point', undefined)"
