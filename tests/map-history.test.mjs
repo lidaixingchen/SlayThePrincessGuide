@@ -2,8 +2,25 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import histories from '../tools/route-histories.json' with { type: 'json' }
 import { operationsAt } from '../src/domain/route-bindings.ts'
-import { historyExit } from '../src/domain/map-history.ts'
+import { historyDetoursAt, historyExit } from '../src/domain/map-history.ts'
 import { mapRoute, routeExits, vertices } from '../src/domain/navigation.ts'
+
+test('所有历史改道在同一来源与操作位置只依赖一项经历', () => {
+  let groups = 0
+  for (const { id: position } of vertices) {
+    const fieldsBySource = new Map()
+    for (const { operation, field } of historyDetoursAt(position)) {
+      const fields = fieldsBySource.get(operation.from) ?? new Set()
+      fields.add(field)
+      fieldsBySource.set(operation.from, fields)
+    }
+    for (const [from, fields] of fieldsBySource) {
+      assert.equal(fields.size, 1, `${from} → ${position} / ${[...fields].join(', ')}`)
+      groups++
+    }
+  }
+  assert.ok(groups > 0)
+})
 
 test('共享章节的每个差分在图线起点读取经历，只有已遇到时改走实际停点', () => {
   for (const sample of histories.samples) {

@@ -30,8 +30,8 @@ test('回到同一菜单时只预览本次袭击后的选项，原存档事实�
   assert.throws(() => beginScriptWalk(preview.context), /steps/)
   const before = readableActions(menu, 4).map((action) => action.option)
   const remaining = readableActions(preview.context, 4).map((action) => action.option)
-  assert.ok(before.length > remaining.length)
-  assert.ok(remaining.length > 0)
+  assert.deepEqual(before, ['prisoner_1_encounter:71', 'prisoner_1_encounter:113'])
+  assert.deepEqual(remaining, ['prisoner_1_encounter:71'])
 })
 
 test('历史改道抵达镜前，先经过镜前阶段再显示对应菜单，整段仅可预览', () => {
@@ -59,11 +59,7 @@ test('经历对照只列出当前菜单和其后操作实际读取、且剧透�
   })
   assert.deepEqual(alternateHistories(context, 4), ['wildEncountered'])
   assert.deepEqual(alternateHistories(context, 2), [])
-  const fresh = openingContext()
-  assert.ok(
-    alternateHistories(fresh, 4).length <
-      Object.keys(fresh.facts).filter((key) => key.endsWith('Encountered')).length,
-  )
+  assert.deepEqual(alternateHistories(openingContext(), 4), ['strangerEncountered'])
 })
 
 test('预览中交付的精确值和下界互斥，回看保留原始记录', () => {

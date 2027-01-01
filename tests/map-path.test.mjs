@@ -139,6 +139,159 @@ test('先保留汇合处的持刀候选，再完成后续门槛与重复操作',
   assert.equal(findMapPath({ ...plan, targets: [9] }, { point: 0, next: 0, conditions: {} }), undefined)
 })
 
+test('未知次数满足连续下界时，预览能抵达目标且保留未核实的事实', () => {
+  const segments = [1, 2].map((min, from) => ({
+    from,
+    to: from + 1,
+    arrow: from,
+    rule: {
+      ref: String(min),
+      requires: [{ name: 'tries', min, preview: true, label: ['尝试次数', 'Attempts'] }],
+    },
+  }))
+  const plan = {
+    graph: indexEdges(segments, 'from'),
+    incoming: indexEdges(segments, 'to'),
+    waypoints: [],
+    targets: [2],
+    allows: () => true,
+  }
+  const known = findMapPath(plan, { point: 0, next: 0, conditions: { tries: 2 } })
+  assert.equal(known?.complete, true)
+  assert.equal(known.uncertain, false)
+  assert.equal(findMapPath(plan, { point: 0, next: 0, conditions: { tries: 1 } }), undefined)
+  const unknown = findMapPath(plan, { point: 0, next: 0, conditions: {} })
+  assert.equal(unknown?.complete, true)
+  assert.equal(unknown.uncertain, true)
+  assert.deepEqual(
+    unknown.visits.map(({ point, conditions }) => [point, conditions.tries]),
+    [
+      [0, 2],
+      [1, 2],
+      [2, 2],
+    ],
+  )
+  assert.deepEqual(unknown.visits[0].beforeChoice, {})
+  assert.deepEqual(unknown.visits[0].assumptions, { tries: 2 })
+})
+
+test('预览先反推累加前的次数，并遵守已有上界和重设次数', () => {
+  const label = ['尝试次数', 'Attempts']
+  const lower = { name: 'tries', min: 1, max: 3, preview: true, label }
+  const count = { name: 'tries', limit: 4 }
+  function find(first, change, last) {
+    const segments = [first, change, last].map((rule, from) => ({
+      from,
+      to: from + 1,
+      arrow: from,
+      rule: { ...rule, ref: String(from) },
+    }))
+    return findMapPath(
+      {
+        graph: indexEdges(segments, 'from'),
+        incoming: indexEdges(segments, 'to'),
+        waypoints: [],
+        targets: [segments.length],
+        allows: () => true,
+      },
+      { point: 0, next: 0, conditions: {} },
+    )
+  }
+  const first = { requires: [lower] }
+  const last = { requires: [{ ...lower, min: 4, max: undefined, preview: false }] }
+  const adjusted = find(first, { count }, last)
+  assert.deepEqual(
+    adjusted?.visits.map(({ conditions }) => conditions.tries),
+    [3, 3, 4, 4],
+  )
+  assert.equal(adjusted.uncertain, true)
+  assert.equal(find({ requires: [{ ...lower, max: 2 }] }, { count }, last), undefined)
+  assert.equal(find(first, { set: { tries: 1 }, count }, last), undefined)
+  const upper = (max) => ({ requires: [{ name: 'tries', max, preview: true, label }] })
+  const reduced = find(upper(4), { count }, upper(2))
+  assert.deepEqual(
+    reduced?.visits.map(({ conditions }) => conditions.tries),
+    [1, 1, 2, 2],
+  )
+  assert.equal(find(upper(4), { set: { tries: 3 } }, upper(2)), undefined)
+  assert.equal(find(upper(4), { count }, upper(0)), undefined)
+})
+
+test('汇合时预览保留不同的可行区间，求路结果与入队顺序无关', () => {
+  const label = ['尝试次数', 'Attempts']
+  const broad = { name: 'tries', min: 1, preview: true, label }
+  const permission = { name: 'allowed', value: true, preview: true, label: ['许可', 'Permission'] }
+  const flexible = { requires: [permission, broad] }
+  for (const [name, restrictive, narrowing, minimum] of [
+    ['赋值', { requires: [permission], set: { tries: 1 } }, undefined, 2],
+    ['一开始有限制', { requires: [permission, { ...broad, max: 1 }] }, undefined, 2],
+    ['中途收窄', flexible, { requires: [{ ...broad, max: 2 }], ref: 'narrow' }, 3],
+  ]) {
+    for (const flexibleFirst of [false, true]) {
+      const entries = [
+        { from: 0, to: 1, arrow: 1, rule: { ...restrictive, ref: 'restrictive' } },
+        { from: 0, to: 2, arrow: 2, rule: { ...flexible, ref: 'flexible' } },
+      ]
+      const segments = [
+        ...(flexibleFirst ? entries.reverse() : entries),
+        { from: 1, to: 3, arrow: 3, rule: narrowing },
+        { from: 2, to: 3, arrow: 3 },
+        { from: 3, to: 4, arrow: 4, rule: { requires: [{ ...broad, min: minimum }], ref: 'continue' } },
+      ]
+      const route = findMapPath(
+        {
+          graph: indexEdges(segments, 'from'),
+          incoming: indexEdges(segments, 'to'),
+          waypoints: [],
+          targets: [4],
+          allows: () => true,
+        },
+        { point: 0, next: 0, conditions: {} },
+      )
+      assert.deepEqual(
+        route?.visits.map(({ point }) => point),
+        [0, 2, 3, 4],
+        `${name} / ${flexibleFirst}`,
+      )
+      assert.equal(route.uncertain, true)
+      assert.equal(route.visits[0].assumptions.tries, minimum)
+    }
+  }
+})
+
+test('连续限制以区间端点求解，相邻边之间的值域大小不增加搜索步数', () => {
+  const maximum = Number.MAX_SAFE_INTEGER
+  const label = ['尝试次数', 'Attempts']
+  const segments = [
+    {
+      from: 0,
+      to: 1,
+      arrow: 1,
+      rule: { requires: [{ name: 'tries', min: 1, preview: true, label }], ref: 'begin' },
+    },
+    { from: 1, to: 2, arrow: 2, rule: { count: { name: 'tries', limit: maximum }, ref: 'count' } },
+    { from: 2, to: 3, arrow: 3, rule: { requires: [{ name: 'tries', min: maximum, label }], ref: 'end' } },
+  ]
+  let edgeChecks = 0
+  const route = findMapPath(
+    {
+      graph: indexEdges(segments, 'from'),
+      incoming: indexEdges(segments, 'to'),
+      waypoints: [],
+      targets: [3],
+      allows: () => {
+        edgeChecks++
+        assert.ok(edgeChecks <= 2 * segments.length)
+        return true
+      },
+    },
+    { point: 0, next: 0, conditions: {} },
+  )
+  assert.equal(route?.complete, true)
+  assert.equal(route.visits[0].assumptions.tries, maximum - 1)
+  assert.equal(route.visits.at(-1).conditions.tries, maximum)
+})
+
 test('棘刺 19 格和 5 项成就沿亲吻、普通松绑、抛下、刺杀或交付分别求路', () => {
   const samples = [
     { ids: ['thorn_1'], end: 403 },

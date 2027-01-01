@@ -1,5 +1,12 @@
-import { applyPathRule, requirementInputs } from '../src/domain/map-path.ts'
+import { applyPathRule, incrementPathCount, requirementInputs } from '../src/domain/map-path.ts'
 import { checkGuard, underGuard } from '../src/domain/route-conditions.ts'
+
+function overwrites(rule, name) {
+  return (
+    (rule?.set !== undefined && Object.hasOwn(rule.set, name)) ||
+    (name === 'fightComplete' && rule?.count?.name === 'fightRound')
+  )
+}
 
 // 沿每一条边反向传递后续读到的事实。只有与旧值无关的赋值才能截断依赖。
 export function routeDependencies(graph, reads = new Map()) {
@@ -16,7 +23,7 @@ export function routeDependencies(graph, reads = new Map()) {
         names.add(name)
         for (const input of requirementInputs(name)) names.add(input)
       }
-      if (rule?.count && rule.set?.[rule.count.name] === undefined) names.add(rule.count.name)
+      if (rule?.count && !overwrites(rule, rule.count.name)) names.add(rule.count.name)
     }
   }
   let changed
@@ -26,7 +33,7 @@ export function routeDependencies(graph, reads = new Map()) {
       const names = needs.get(source)
       const before = names.size
       for (const { to, rule } of edges)
-        for (const name of needs.get(to)) if (rule?.set?.[name] === undefined) names.add(name)
+        for (const name of needs.get(to)) if (!overwrites(rule, name)) names.add(name)
       if (names.size !== before) changed = true
     }
   } while (changed)
@@ -69,16 +76,36 @@ export function stepState(state, edge) {
       ;[current] = underGuard(current, test, true)
     }
   }
-  const assumptions = { ...current.assumptions }
-  const written = new Set(Object.keys(edge.rule?.set ?? {}))
-  if (edge.rule?.count?.name === 'fightRound') written.add('fightComplete')
-  for (const key of written) delete assumptions[key]
+  const assumptions = Object.fromEntries(
+    Object.entries(current.assumptions ?? {}).filter(([name]) => !overwrites(edge.rule, name)),
+  )
+  const conditions = applyPathRule(current.facts, edge.rule)
+  const count = edge.rule?.count
+  const constraints = (current.constraints ?? []).filter(
+    ({ name }) => !overwrites(edge.rule, name) && name !== count?.name,
+  )
+  if (count && conditions[count.name] === undefined) {
+    const { name, limit } = count
+    if (typeof assumptions[name] === 'number')
+      assumptions[name] = incrementPathCount(assumptions[name], limit)
+    else {
+      // 同一计数的多个门槛先取交集，计数后上下界都停在封顶值。
+      const bounds = (current.constraints ?? []).filter((test) => test.name === name)
+      const lower = Math.max(0, ...bounds.map(({ min }) => min ?? 0))
+      const upper = Math.min(limit, ...bounds.map(({ max }) => max ?? limit))
+      constraints.push({
+        name,
+        min: incrementPathCount(lower, limit),
+        max: incrementPathCount(upper, limit),
+      })
+    }
+  }
   return {
     point: edge.to,
-    conditions: applyPathRule(current.facts, edge.rule),
+    conditions,
     unconfirmed,
     assumptions,
-    constraints: (current.constraints ?? []).filter(({ name }) => !written.has(name)),
+    constraints,
   }
 }
 

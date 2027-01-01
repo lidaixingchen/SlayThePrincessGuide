@@ -8,7 +8,7 @@ import { positionIndex, stablePosition } from '../src/domain/map-positions.ts'
 import { mapRoute } from '../src/domain/navigation.ts'
 import { pointOperations } from '../src/domain/walk-map.ts'
 
-test('每个操作指向唯一的菜单、稳定的位置和真实选项', () => {
+test('每个操作标识唯一，选项与稳定图元关联', () => {
   const ids = new Set()
   for (const [position, operations] of Object.entries(links.operations)) {
     assert.ok(Array.isArray(operations) && operations.length, position)
@@ -66,6 +66,12 @@ function pick(context, option) {
   return chooseAction(context, action)
 }
 
+function pickOne(context, option) {
+  const results = pick(context, option)
+  assert.equal(results.length, 1, option)
+  return results[0]
+}
+
 test('第一章回去拿刀后只能喊话一次，检查手臂时按喊话经历进章或继续选择', () => {
   const calls = ['basement_1_empty:1505', 'basement_1_empty:1513']
   const stairs = [
@@ -77,10 +83,9 @@ test('第一章回去拿刀后只能喊话一次，检查手臂时按喊话经�
     'basement_1_empty:572',
   ]
   function advance(context, ref) {
-    const results = pick(context, ref)
-    assert.equal(results.length, 1, ref)
-    assert.equal(results[0].stop.kind, 'menu')
-    return nextActionContext(context, results[0])
+    const result = pickOne(context, ref)
+    assert.equal(result.stop.kind, 'menu')
+    return nextActionContext(context, result)
   }
   const start = stairs.reduce(advance, openingContext({}))
   const heard = (context) => availableActions(context).filter((item) => calls.includes(item.option))
@@ -101,8 +106,8 @@ test('第一章回去拿刀后只能喊话一次，检查手臂时按喊话经�
     } else {
       assert.deepEqual(results[0].stop, { kind: 'menu', ref: 'basement_1_empty:1863' })
       const next = nextActionContext(arm, results[0])
-      assert.equal(pick(next, 'basement_1_empty:1866')[0].stop.ref, 'beast_1_start')
-      assert.equal(pick(next, 'basement_1_empty:1899')[0].stop.ref, 'witch_1_start')
+      assert.equal(pickOne(next, 'basement_1_empty:1866').stop.ref, 'beast_1_start')
+      assert.equal(pickOne(next, 'basement_1_empty:1899').stop.ref, 'witch_1_start')
     }
   }
 })
@@ -116,12 +121,12 @@ test('囚徒在询问建议后直接自杀，按此前由谁动手分别进入�
   ]) {
     const start = at(ask, { ...script.defaults, prisonerSlainByPlayer: slain })
     assert.ok(!availableActions(start).some((item) => item.option === act))
-    const [answer] = pick(start, ask)
+    const answer = pickOne(start, ask)
     const menu = nextActionContext(start, answer)
     const selections = availableActions(menu).filter((item) => item.option === act)
     assert.equal(selections.length, 1, stop)
     assert.equal(selections[0].position, stablePosition(position))
-    const [result] = pick(menu, act)
+    const result = pickOne(menu, act)
     assert.deepEqual(result.stop, { kind: 'chapter', ref: stop })
     assert.equal(result.destination, stablePosition(destination))
     assert.equal(result.preview, false)
@@ -138,26 +143,55 @@ test('从牢笼扔刀受阻的菜单接续，只提供剧本中可选的答复',
 })
 
 test('预览和实际确认均完成脚本循环，在下一次玩家操作前停下', () => {
-  for (const [option, stop, key, expected] of [
-    ['razor_2_nexus:1074', 'razor_final:252', 'razorLoop', 6],
-    ['razor_2_nexus:2361', 'razor_final:370', 'razorLoop', 6],
-    ['caught:257', 'caught:254', 'caughtFinalLoopCount', 3],
-    ['mirror:58', 'mirror:212', 'mirrorCountdown', 2],
+  for (const [option, stop, key, expected, firstBound] of [
+    ['razor_2_nexus:1074', 'razor_final:252', 'razorLoop', 6, 1],
+    ['razor_2_nexus:2361', 'razor_final:370', 'razorLoop', 6, 0],
+    ['caught:257', 'caught:254', 'caughtFinalLoopCount', 3, 0],
   ]) {
     const frame = menuContext(option, { ...script.defaults, caughtFinalLoopCount: 3, mirrorCountdown: 4 })
-    const [live] = pick(frame, option)
+    const live = pickOne(frame, option)
     assert.deepEqual(live.stop, { kind: 'menu', ref: stop })
     assert.equal(live.after[key], expected)
-    const [preview] = pick({ ...frame, preview: true }, option)
+    const preview = pickOne({ ...frame, preview: true }, option)
     assert.deepEqual(preview, { ...live, preview: true }, option)
     const sparse = { ...frame.facts }
     delete sparse[key]
     const outcomes = pick({ ...frame, facts: sparse }, option)
-    assert.ok(
-      outcomes.length > 0 && outcomes.every((item) => item.stop.kind === 'menu' && item.preview),
+    assert.deepEqual(
+      outcomes.map((item) => [item.stop.kind, item.stop.ref, item.preview, item.constraints[0]]),
+      Array.from({ length: expected - firstBound + 1 }, (_, index) => [
+        'menu',
+        stop,
+        true,
+        { name: key, min: index + firstBound },
+      ]),
       option,
     )
   }
+})
+
+test('镜前选项的未知计数保留三个不同前提，只有最后一问触发成就', () => {
+  const option = 'mirror:58'
+  const known = menuContext(option, { ...script.defaults, mirrorCountdown: 4 })
+  const live = pickOne(known, option)
+  assert.deepEqual(live.stop, { kind: 'menu', ref: 'mirror:212' })
+  assert.equal(live.after.mirrorCountdown, 2)
+  assert.deepEqual(pickOne({ ...known, preview: true }, option), { ...live, preview: true })
+  const unknown = { ...known, facts: { ...known.facts, mirrorCountdown: undefined } }
+  assert.deepEqual(
+    pick(unknown, option).map(({ stop, assumptions, constraints, events, preview }) => [
+      stop.ref,
+      assumptions.mirrorCountdown,
+      constraints.map(({ value }) => value),
+      events,
+      preview,
+    ]),
+    [
+      ['mirror:1103', 1, [3], ['ztlq_8', 'ACH_MIRRORQUEST'], true],
+      ['mirror:212', undefined, [3, 1], ['ztlq_8'], true],
+      ['mirror:212', 2, [], ['ztlq_8'], true],
+    ],
+  )
 })
 
 test('未知整数按上下界划分为互斥结果，赋值后清除旧假设', () => {
@@ -187,18 +221,23 @@ test('游戏的布尔初值可参与计数，野兽的一次性提问不能在�
   assert.equal(checkGuard(state, { name: field, value: 0 }), 'satisfied')
   const option = 'beast_1_encounter:45'
   const initial = at(option, state.facts)
-  for (const result of pick(initial, option)) {
-    assert.equal(result.after[field], 1)
-    const next = nextActionContext(initial, result)
-    if (next) assert.ok(!availableActions(next).some((item) => item.option === option))
-  }
+  const result = pickOne(initial, option)
+  assert.equal(result.after[field], 1)
+  const next = nextActionContext(initial, result)
+  assert.ok(!availableActions(next).some((item) => item.option === option))
 })
 
 test('楼梯分成互斥的荒野前史，闪避前停在下一个真实菜单', () => {
   const stairs = 'beast_1_encounter:859'
   const start = at(stairs, { stairsGuarded: false, beastWounded: false, traitStubborn: false })
   const possible = pick(start, stairs)
-  assert.equal(possible.length, 2)
+  assert.deepEqual(
+    possible.map(({ stop, assumptions, preview }) => [stop.ref, assumptions.wildEncountered, preview]),
+    [
+      ['beast_1_encounter:1092', true, true],
+      ['beast_1_encounter:210', false, true],
+    ],
+  )
   const escaped = possible.find((result) => result.assumptions.wildEncountered)
   const swallowed = possible.find((result) => !result.assumptions.wildEncountered)
   assert.equal(escaped.stop.ref, 'beast_1_encounter:1092')
@@ -209,7 +248,7 @@ test('楼梯分成互斥的荒野前史，闪避前停在下一个真实菜单',
     availableActions(next).map((a) => a.option),
     ['beast_1_encounter:1095'],
   )
-  const [den] = pick(next, 'beast_1_encounter:1095')
+  const den = pickOne(next, 'beast_1_encounter:1095')
   assert.deepEqual(den.stop, { kind: 'chapter', ref: 'beast_2_start' })
   assert.equal(den.after.denVoice, 'skeptic')
   assert.equal(den.assumptions.wildEncountered, true)
@@ -223,7 +262,7 @@ test('幽灵心脏同线选择按前史产生不同同行者，共有授予按�
   for (const override of [false, true]) {
     for (const blade of [false, true]) {
       const first = at('spectre_encounter:1910', { blade, spectreParanoidOverride: override })
-      const [next] = pick(first, 'spectre_encounter:1910')
+      const next = pickOne(first, 'spectre_encounter:1910')
       if (!blade) {
         assert.equal(next.stop.ref, 'wraith_start')
         assert.equal(next.after.wraithVoice, override ? 'paranoid' : 'cheated')
@@ -235,7 +274,7 @@ test('幽灵心脏同线选择按前史产生不同同行者，共有授予按�
         ['spectre_encounter:1776', 'cheated'],
         ['spectre_encounter:1821', override ? 'paranoid' : 'cheated'],
       ]) {
-        const [heart] = pick(context, option)
+        const heart = pickOne(context, option)
         assert.equal(heart.after.wraithVoice, voice)
         assert.deepEqual(heart.events, ['spectre_9', 'spectre_10', 'ACH_SPECTRE_HEART'])
         assert.equal(heart.stop.ref, 'wraith_start')
@@ -256,6 +295,22 @@ test('幽灵心脏同线选择按前史产生不同同行者，共有授予按�
   }
 })
 
+test('幽灵的质问与动手菜单按脚本停点分别列出选项', () => {
+  const threaten = 'spectre_encounter:1910'
+  const frame = menuContext(threaten, { blade: true, selfVoicing: true, spectreParanoidOverride: false })
+  assert.equal(frame.menu, 'spectre_encounter:1747')
+  assert.deepEqual(
+    availableActions(frame).map((action) => action.option),
+    ['spectre_encounter:1750', 'spectre_encounter:1903', threaten, 'spectre_encounter:1913'],
+  )
+  const move = pickOne(frame, threaten)
+  assert.deepEqual(move.stop, { kind: 'menu', ref: 'spectre_encounter:1773' })
+  assert.deepEqual(
+    availableActions(nextActionContext(frame, move)).map((action) => action.option),
+    ['spectre_encounter:1776', 'spectre_encounter:1821'],
+  )
+})
+
 test('全部离开场景在每种说法下都区分可见、受阻、成功和未知', () => {
   for (const site of leaveSites) {
     for (const [index, ref] of site.leave.entries()) {
@@ -267,7 +322,7 @@ test('全部离开场景在每种说法下都区分可见、受阻、成功和�
         ref,
       )
       const blocked = at(ref, { ...base, deliveries: 2 })
-      const [outcome] = pick(blocked, ref)
+      const outcome = pickOne(blocked, ref)
       assert.equal(outcome.stop.ref, site.blockedMenu ?? site.menu, ref)
       assert.equal(outcome.after.canAttemptFlee, false)
       assert.equal(outcome.after.emptyReturns, 1)
@@ -276,12 +331,18 @@ test('全部离开场景在每种说法下都区分可见、受阻、成功和�
         availableActions(nextActionContext(blocked, outcome)).some((a) => a.option === ref),
         false,
       )
-      const [success] = pick(at(ref, { ...base, deliveries: 1 }), ref)
+      const success = pickOne(at(ref, { ...base, deliveries: 1 }), ref)
       assert.equal(success.stop.ref, site.success, ref)
       assert.equal(success.after.emptyReturns, 1)
       const uncertain = pick(at(ref, { ...base, deliveryMinimum: 1 }), ref)
-      assert.equal(uncertain.length, 2, ref)
-      assert.ok(uncertain.every((result) => result.preview))
+      assert.deepEqual(
+        uncertain.map(({ stop, constraints, preview }) => [stop.ref, constraints, preview]),
+        [
+          [site.success, [{ name: 'deliveries', max: 1 }], true],
+          [site.blockedMenu ?? site.menu, [{ name: 'deliveries', min: 2 }], true],
+        ],
+        ref,
+      )
       const zero = at(ref, { ...base, deliveries: 0 })
       assert.equal(
         availableActions(zero).some((action) => action.option === ref),
@@ -321,7 +382,7 @@ test('同一菜单按挖掘进度定位，连续两次钢爪之后才找到心�
       actions.some((a) => a.option === 'beast_1_encounter:332'),
       position === 1059,
     )
-    if (position !== 1059) frame = nextActionContext(frame, pick(frame, dig)[0])
+    if (position !== 1059) frame = nextActionContext(frame, pickOne(frame, dig))
   }
   const path = mapRoute('beast', '', 301)
   assert.deepEqual(path.nodes.slice(-4), [261, 300, 300, 301])
@@ -346,9 +407,11 @@ test('囚徒分清亲手杀死、先问建议和直接接受奖励的同文走�
       const valid = point === expected || (point === 889 && !slain)
       assert.equal(positionIndex(match.position) === point, valid, String(point))
       if (valid) {
-        const result = chooseAction(frame, match)
-        assert.ok(result.length)
-        assert.ok(result.every((row) => row.stop.ref === (slain ? 'grey_start' : 'cage_start')))
+        const results = chooseAction(frame, match)
+        assert.deepEqual(
+          results.map(({ stop, preview }) => [stop, preview]),
+          [[{ kind: 'chapter', ref: slain ? 'grey_start' : 'cage_start' }, false]],
+        )
       }
     }
     assert.equal(
@@ -396,8 +459,8 @@ test('朗读打开时只显示主项，关闭后同一操作按各自真实选�
         visible.map((a) => a.option),
         selfVoicing ? [option] : action.options,
       )
-      const main = pick(context, option)
-      for (const choice of visible) assert.deepEqual(chooseAction(context, choice), main)
+      const main = pickOne(context, option)
+      for (const choice of visible) assert.deepEqual(chooseAction(context, choice), [main])
     }
   }
 })

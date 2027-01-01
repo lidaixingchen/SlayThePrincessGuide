@@ -3,9 +3,9 @@ import test from 'node:test'
 import graph from '../src/data/route-stops.json' with { type: 'json' }
 import suite from '../tools/route-runs.json' with { type: 'json' }
 import { availableActions, chooseAction, continueRoute, nextActionContext } from '../src/domain/map-path.ts'
-import { openingContext } from '../src/domain/route-operations.ts'
+import { menuContext, openingContext } from '../src/domain/route-operations.ts'
 import { replayMapConditions } from '../src/domain/map-replay.ts'
-import { projectState } from '../src/domain/planner.ts'
+import { LAST_EMPTY, projectState } from '../src/domain/planner.ts'
 
 // 只给定进入阶段时的存档事实。每次选择和继续都由网页的同一份脚本转移执行。
 function entry(ref, facts) {
@@ -144,7 +144,7 @@ test('E2、E3 前四次会面按顺位分流，进入会面时保留交付数，
 
 test('E5 前五次空返在重启时各结算一次，未曾交付的首次空返须作答', () => {
   for (const deliveries of [0, 1]) {
-    for (let emptyReturns = 0; emptyReturns < suite.leaves.length - 1; emptyReturns++) {
+    for (let emptyReturns = 0; emptyReturns < LAST_EMPTY - 1; emptyReturns++) {
       const firstMound = deliveries ? 'witch' : ''
       const caught = entry('caught_start', { deliveries, emptyReturns, firstMound, blade: true })
       const choices = emptyReturns || deliveries ? [] : suite.firstFlee
@@ -161,12 +161,12 @@ test('E5 前五次空返在重启时各结算一次，未曾交付的首次空�
 
 test('E4、E6 第六次空返先结算，继续存在后旧操作失效，确认消散才有授予', () => {
   for (const deliveries of [0, 1]) {
-    let state = play(entry('caught_start', { deliveries, emptyReturns: 5 }), [], 'caught:254')
-    assert.equal(state.result.after.emptyReturns, 6)
+    let state = play(entry('caught_start', { deliveries, emptyReturns: LAST_EMPTY - 1 }), [], 'caught:254')
+    assert.equal(state.result.after.emptyReturns, LAST_EMPTY)
     for (const choice of ['caught:257', 'caught:257']) {
       state = advance(state, choice)
       assert.deepEqual(chooseAction(state.context, state.action), [])
-      assert.equal(state.result.after.emptyReturns, 6)
+      assert.equal(state.result.after.emptyReturns, LAST_EMPTY)
       assert.equal(state.result.after.caughtFinalLoopCount, 3)
       assert.equal(state.result.after.finalEnding, '')
       assert.ok(!state.result.events.includes('ACH_END_VOID'))
@@ -179,19 +179,53 @@ test('E4、E6 第六次空返先结算，继续存在后旧操作失效，确认
   }
 })
 
+test('从尖针的实际离开菜单进入空返阶段，沿用来路直到终局菜单', () => {
+  const leave = 'adversary_2_start:187'
+  const context = menuContext(leave, {
+    ...openingContext().facts,
+    deliveries: 1,
+    emptyReturns: LAST_EMPTY - 1,
+    firstMound: 'witch',
+  })
+  assert.equal(context.origin, 'needle')
+  assert.equal(context.menu, 'adversary_2_start:146')
+  const {
+    frames,
+    result,
+    context: ending,
+  } = play(
+    { context, result: { stop: { kind: 'menu', ref: 'adversary_2_start:146' } } },
+    [leave],
+    'caught:254',
+  )
+  assert.deepEqual(
+    frames.slice(1, -1).map(({ context, result }) => [context.origin, result.stop.ref]),
+    [
+      ['needle', 'caught_start'],
+      ['needle', 'caught_late_join'],
+    ],
+  )
+  assert.equal(ending.menu, 'caught:254')
+  assert.equal(result.after.emptyReturns, LAST_EMPTY)
+  assert.equal(result.after.deliveries, 1)
+  assert.equal(result.after.firstMound, 'witch')
+})
+
 test('已知下界只保留相容的会面，达到第四次交付时可确定进入镜中旁白', () => {
-  for (const minimum of [2, 4]) {
-    const start = entry('mirror_sort', { deliveries: undefined, deliveryMinimum: minimum })
-    const results = continueRoute(start.context, start.result)
-    const quiet = results.filter((step) => step.stop.ref === 'begin_quiet')
-    assert.deepEqual(
-      quiet.map((step) => step.assumptions.deliveries),
-      minimum === 2 ? [2, 3] : [],
-    )
-    assert.equal(results.length, quiet.length + 1)
-    assert.ok(results.find((step) => step.stop.ref === 'mirror_finale'))
-    assert.ok(results.every((step) => step.preview === minimum < 4))
+  const previews = (deliveryMinimum) => {
+    const start = entry('mirror_sort', { deliveries: undefined, deliveryMinimum })
+    return continueRoute(start.context, start.result).map(({ stop, assumptions, preview }) => [
+      stop.ref,
+      assumptions.deliveries,
+      preview,
+    ])
   }
+  assert.deepEqual(previews(2), [
+    ['mirror_finale', undefined, true],
+    ['begin_quiet', 2, true],
+    ['begin_quiet', 3, true],
+  ])
+  assert.deepEqual(previews(4), [['mirror_finale', undefined, false]])
 })
 
 const ordinary = {
@@ -307,24 +341,27 @@ test('首个容器决定跳轮，首位公主独立决定小屋，扔刀和伸�
 })
 
 test('镜前残酷回答逐次增加，普通死亡在第二次改变授予，未知时保留两条预览', () => {
+  const path = suite.outcomes['cruel-ending-1'].choices
+  const firstCabinChoice = 'felina_cabin_start:148'
+  const cabinStart = path.indexOf(firstCabinChoice)
+  assert.ok(cabinStart >= 0, firstCabinChoice)
+  const choices = path.slice(cabinStart)
   for (const prior of [0, 1]) {
     const start = advance(entry('mirror_start', { deliveries: prior + 1, cruelMirrorReplies: prior }))
     const reply = advance(start, suite.cruelReply)
     assert.equal(reply.context.facts.cruelMirrorReplies, prior + 1)
     assert.ok(!options(reply).includes(suite.cruelReply))
     const cabin = entry('felina_cabin_staging', { firstPrincess: 'gentle', cruelMirrorReplies: prior + 1 })
-    const choices = suite.outcomes['cruel-ending-1'].choices.slice(-7)
     const ending = play(cabin, choices, 'credits')
     assert.ok(ending.result.events.includes(prior ? 'ACH_END_SLAY_ALT' : 'ACH_END_SLAY'))
     assert.equal(ending.result.after.cruelMirrorReplies, prior + 1)
     const before = ending.frames.at(-2).context
     const unclear = { ...before, facts: { ...before.facts, cruelMirrorReplies: undefined } }
     const results = chooseAction(unclear, ending.action)
-    assert.ok(results.every((item) => item.preview))
-    assert.deepEqual(
-      new Set(results.map((item) => item.after.finalEnding)),
-      new Set(['slay', 'slay_whoops']),
-    )
+    assert.deepEqual(results.map(({ after, preview }) => [after.finalEnding, preview]).sort(), [
+      ['slay', true],
+      ['slay_whoops', true],
+    ])
   }
 })
 
@@ -348,7 +385,14 @@ test('存档保留实际交付位，缺失首位公主时小屋均为预览，�
   const state = advance(entry('felina_fight_staging', { ...unknown, cageEnd: undefined }))
   const action = availableActions(state.context).find((item) => item.option === 'felina_fight_1:5702')
   assert.equal(action?.visibility, 'unknown')
-  assert.ok(chooseAction(state.context, action).every((result) => result.preview))
+  assert.deepEqual(
+    chooseAction(state.context, action).map(({ stop, assumptions, preview }) => [
+      stop,
+      assumptions,
+      preview,
+    ]),
+    [[{ kind: 'stage', ref: 'felina_fight_staging' }, { cageEnd: 'slay' }, true]],
+  )
   const different = { ...state.context, facts: { ...state.context.facts, cageEnd: 'free' } }
   assert.deepEqual(chooseAction(different, action), [])
 })

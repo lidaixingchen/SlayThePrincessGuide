@@ -508,23 +508,17 @@ test('衔接前后事件时按脚本区分装死、持刀离开与交付', () =>
 })
 
 test('交付成就区分同时触发的记忆和随后解锁的终局记忆', () => {
-  const entries = relatedEventItems('ACH_NEEDLE', { origin: 'adversary' })
-  assert.deepEqual(
-    entries
-      .filter((entry) => entry.relation === 'delivery')
-      .map((entry) => [entry.item.id, entry.simultaneous]),
-    [
-      ['needle_18', true],
-      ['needle_19', true],
-    ],
-  )
-  assert.deepEqual(
-    entries
-      .filter((entry) => entry.relation === 'later')
-      .map((entry) => [entry.item.id, entry.simultaneous]),
-    [['needle_20', false]],
-  )
-  assert.ok(!relatedEventItems('ACH_NEEDLE', { level: 2 }).some((entry) => entry.relation === 'later'))
+  const relatedAt = (level) =>
+    relatedEventItems('ACH_NEEDLE', { origin: 'adversary', level }).map(
+      ({ item, relation, simultaneous }) => [item.id, relation, simultaneous],
+    )
+  const delivered = [
+    ['needle_18', 'delivery', true],
+    ['needle_19', 'delivery', true],
+  ]
+  assert.deepEqual(relatedAt(2), [])
+  assert.deepEqual(relatedAt(3), delivered)
+  assert.deepEqual(relatedAt(4), [...delivered, ['needle_20', 'later', false]])
 })
 
 test('镜前存档区分交付期间的回应和第五面镜子的提问', () => {

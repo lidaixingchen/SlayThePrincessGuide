@@ -65,11 +65,15 @@ export interface PathPlan {
   allows: (edge: PathEdge) => boolean
 }
 
+type NumericRange = readonly [minimum: number, maximum: number]
+type PathRanges = ReadonlyMap<string, NumericRange>
+
 interface Candidate {
   visit: PathVisit
   previous?: Candidate
   edge?: PathEdge
   uncertain: boolean
+  ranges?: PathRanges
 }
 
 interface FindOptions {
@@ -118,13 +122,17 @@ export function checkRequirement(
   return matches ? 'satisfied' : 'conflict'
 }
 
+export function incrementPathCount(value: number, limit: number): number {
+  return Math.min(limit, value + 1)
+}
+
 export function applyPathRule(input: MapConditions, rule?: PathRule): MapConditions {
   if (!rule) return input
   const result: Partial<Record<string, MapValue>> = { ...input, ...rule.set }
   if (rule.count) {
     const { name, limit }: { name: string; limit: number } = rule.count
     const count: MapValue | undefined = result[name]
-    if (typeof count === 'number') result[name] = Math.min(limit, count + 1)
+    if (typeof count === 'number') result[name] = incrementPathCount(count, limit)
     if (name === 'fightRound') delete result.fightComplete
   }
   return result
@@ -134,12 +142,15 @@ export function applyPathRule(input: MapConditions, rule?: PathRule): MapConditi
 export function assumeRequirements(
   input: MapConditions,
   requirements: readonly PathRequirement[],
+  ranges?: PathRanges,
 ): MapConditions {
   const assumptions: Partial<Record<string, MapValue>> = {}
   for (const item of requirements) {
     if (checkRequirement(input, item) !== 'unknown') continue
     const value: MapValue | undefined = item.value ?? item.min ?? item.max
-    if (value !== undefined) assumptions[item.name] = value
+    if (value === undefined) continue
+    const range: NumericRange | undefined = ranges?.get(item.name)
+    assumptions[item.name] = range && typeof value === 'number' ? clampToRange(value, range) : value
   }
   return assumptions
 }
@@ -150,8 +161,20 @@ export function advancePathVisit(plan: PathPlan, visit: PathVisit): PathVisit {
   return next === visit.next ? visit : { ...visit, next }
 }
 
-const visitKey = ({ point, next, conditions }: PathVisit, uncertain: boolean): string =>
-  JSON.stringify([point, next, Object.entries(conditions).sort(), uncertain])
+function candidateKey({ visit, uncertain, ranges }: Candidate): string {
+  const { point, next, conditions }: PathVisit = visit
+  return JSON.stringify([
+    point,
+    next,
+    Object.entries(conditions).sort(),
+    uncertain,
+    ranges && [...ranges].sort(),
+  ])
+}
+
+function clampToRange(value: number, [minimum, maximum]: NumericRange): number {
+  return Math.min(maximum, Math.max(minimum, value))
+}
 
 function distances(plan: PathPlan, targets: readonly number[]): Map<number, number> {
   const result: Map<number, number> = new Map()
@@ -183,6 +206,105 @@ function resultFrom(candidate: Candidate, complete: boolean): PathResult {
   }
 }
 
+// 已推定的次数仍有可行区间。记录完整交集，汇合时才能区分可重新推定的来路。
+function constrainRanges(
+  head: Candidate,
+  requirements: readonly PathRequirement[],
+  statuses: readonly ConditionResult[],
+): PathRanges | undefined | false {
+  if (!head.ranges && !statuses.includes('unknown')) return
+  let changed: Map<string, NumericRange> | undefined
+  for (const [index, { name, min, max, value }] of requirements.entries()) {
+    const prior: NumericRange | undefined = (changed ?? head.ranges)?.get(name)
+    if (!prior && statuses[index] !== 'unknown') continue
+    if (min === undefined && max === undefined && typeof value !== 'number') continue
+    const exact: number | undefined =
+      typeof value === 'number' && min === undefined && max === undefined ? value : undefined
+    const recorded: MapValue | undefined =
+      name === 'deliveries' ? head.visit.conditions.deliveryMinimum : undefined
+    const lower: number = Math.max(
+      prior?.[0] ?? -Infinity,
+      min ?? exact ?? -Infinity,
+      typeof recorded === 'number' ? recorded : -Infinity,
+    )
+    const upper: number = Math.min(prior?.[1] ?? Infinity, max ?? exact ?? Infinity)
+    if (lower > upper) return false
+    if (prior?.[0] === lower && prior[1] === upper) continue
+    changed ??= new Map(head.ranges)
+    changed.set(name, [lower, upper])
+  }
+  return changed ?? head.ranges
+}
+
+function carryRanges(
+  conditions: MapConditions,
+  ranges?: PathRanges,
+  rule?: PathRule,
+): PathRanges | undefined {
+  if (!rule) return ranges
+  let changed: Map<string, NumericRange> | undefined
+  // 未知的初始次数也受累加和封顶限制，即使这条边此前没有次数门槛。
+  if (rule.count && conditions[rule.count.name] === undefined && !ranges?.has(rule.count.name)) {
+    const { name, limit }: { name: string; limit: number } = rule.count
+    changed = new Map(ranges)
+    changed.set(name, [incrementPathCount(0, limit), limit])
+  }
+  for (const [name, [min, max]] of ranges ?? []) {
+    const limit: number | undefined = rule.count?.name === name ? rule.count.limit : undefined
+    const lower: number = limit === undefined ? min : incrementPathCount(Math.max(0, min), limit)
+    const upper: number = limit === undefined ? max : incrementPathCount(max, limit)
+    if (
+      (lower === upper && conditions[name] !== undefined) ||
+      (rule.set && Object.hasOwn(rule.set, name))
+    ) {
+      changed ??= new Map(ranges)
+      changed.delete(name)
+    } else if (lower !== min || upper !== max) {
+      changed ??= new Map(ranges)
+      changed.set(name, [lower, upper])
+    }
+  }
+  return changed ? (changed.size ? changed : undefined) : ranges
+}
+
+// 把后续门槛沿途倒推到最初推定次数的位置，再按原始顺序核对中间条件。
+function retryAssumption(head: Candidate, name: string, bound: number): Candidate | undefined {
+  let value: number = bound
+  for (let cursor: Candidate = head; cursor.previous; cursor = cursor.previous) {
+    const rule: PathRule | undefined = cursor.edge?.rule
+    if (rule?.set && Object.hasOwn(rule.set, name)) return
+    if (rule?.count?.name === name) {
+      if (value <= 0 || value > rule.count.limit) return
+      value--
+    }
+    const previous: Candidate = cursor.previous
+    const { visit }: Candidate = previous
+    const assumption: MapValue | undefined = visit.assumptions?.[name]
+    if (!visit.beforeChoice || typeof assumption !== 'number') continue
+    if (value === assumption) return
+    const conditions: MapConditions = { ...visit.conditions, [name]: value }
+    if (
+      checkRequirement(visit.beforeChoice, { name, value }) === 'conflict' ||
+      rule?.requires?.some(
+        (item: PathRequirement): boolean => checkRequirement(conditions, item) !== 'satisfied',
+      )
+    )
+      return
+    return {
+      ...cursor,
+      visit: {
+        point: cursor.visit.point,
+        next: cursor.visit.next,
+        conditions: applyPathRule(conditions, rule),
+      },
+      previous: {
+        ...previous,
+        visit: { ...visit, conditions, assumptions: { ...visit.assumptions, [name]: value } },
+      },
+    }
+  }
+}
+
 export function findMapPath(
   plan: PathPlan,
   start: PathVisit,
@@ -190,13 +312,24 @@ export function findMapPath(
 ): PathResult | undefined {
   const initial: Candidate = { visit: advancePathVisit(plan, start), uncertain: false }
   const queue: Candidate[] = [initial]
-  const seen: Set<string> = new Set([visitKey(initial.visit, false)])
+  const seen: Set<string> = new Set([candidateKey(initial)])
+  const retries: Map<string, Candidate> = new Map()
   const distancesByStep: Map<number, Map<number, number>> = new Map()
   let best: Candidate = initial
   let bestDistance: number = Infinity
   let early: Candidate | undefined
 
-  for (const head of queue) {
+  for (let index: number = 0; index < queue.length || retries.size > 0; index++) {
+    if (index === queue.length) {
+      for (const [key, retry] of retries) {
+        if (seen.has(key)) continue
+        seen.add(key)
+        queue.push(retry)
+      }
+      retries.clear()
+      if (index === queue.length) break
+    }
+    const head: Candidate = queue[index]!
     const { point, next, conditions }: PathVisit = head.visit
     if (plan.targets.includes(point)) {
       if (next === plan.waypoints.length) return resultFrom(head, true)
@@ -218,25 +351,44 @@ export function findMapPath(
 
     for (const edge of plan.graph.get(point) ?? []) {
       if (!plan.allows(edge)) continue
-      const results: ConditionResult[] =
-        edge.rule?.requires?.map(
-          (rule: PathRequirement): ConditionResult => checkRequirement(conditions, rule),
-        ) ?? []
+      const requirements: PathRequirement[] = edge.rule?.requires ?? []
+      const results: ConditionResult[] = requirements.map(
+        (rule: PathRequirement): ConditionResult => checkRequirement(conditions, rule),
+      )
+      const ranges: PathRanges | undefined | false = options.ignoreConditions
+        ? undefined
+        : constrainRanges(head, requirements, results)
+      if (ranges === false) continue
+      if (!options.ignoreConditions && results.includes('conflict')) {
+        if (head.uncertain)
+          for (const [offset, result] of results.entries()) {
+            if (result !== 'conflict') continue
+            const { name }: PathRequirement = requirements[offset]!
+            if (!head.ranges?.has(name)) continue
+            const range: NumericRange | undefined = ranges?.get(name)
+            const actual: MapValue | undefined = conditions[name]
+            if (!range || typeof actual !== 'number') continue
+            const value: number = clampToRange(actual, range)
+            if (actual === value) continue
+            const retry: Candidate | undefined = retryAssumption(head, name, value)
+            if (!retry) continue
+            const key: string = candidateKey(retry)
+            if (!seen.has(key)) retries.set(key, retry)
+          }
+        continue
+      }
       if (
         !options.ignoreConditions &&
-        (results.includes('conflict') ||
-          (!options.allowUnknown &&
-            results.some(
-              (status: ConditionResult, index: number): boolean =>
-                status === 'unknown' && !edge.rule?.requires?.[index]?.preview,
-            )))
+        !options.allowUnknown &&
+        results.some(
+          (status: ConditionResult, offset: number): boolean =>
+            status === 'unknown' && !requirements[offset]?.preview,
+        )
       )
         continue
       const pending: boolean = results.includes('unknown')
       const uncertain: boolean = head.uncertain || pending
-      const assumed: MapConditions = pending
-        ? assumeRequirements(conditions, edge.rule?.requires ?? [])
-        : {}
+      const assumed: MapConditions = pending ? assumeRequirements(conditions, requirements, ranges) : {}
       const before: MapConditions = pending ? { ...conditions, ...assumed } : conditions
       const previous: Candidate = pending
         ? {
@@ -249,10 +401,17 @@ export function findMapPath(
         next,
         conditions: applyPathRule(before, edge.rule),
       })
-      const key: string = visitKey(visit, uncertain)
+      const candidate: Candidate = {
+        visit,
+        previous,
+        edge,
+        uncertain,
+        ranges: options.ignoreConditions ? undefined : carryRanges(visit.conditions, ranges, edge.rule),
+      }
+      const key: string = candidateKey(candidate)
       if (seen.has(key)) continue
       seen.add(key)
-      queue.push({ visit, previous, edge, uncertain })
+      queue.push(candidate)
     }
   }
   if (early) return resultFrom(early, true)

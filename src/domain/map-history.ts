@@ -35,7 +35,7 @@ function execute(action: RouteOperation, position: string, facts: MapConditions)
 const detours: Map<string, readonly Detour[]> = new Map()
 
 // 图上按通常来路画了一条线。仅当已有经历使该次选择改回本地菜单或直接结算，才替换图线。
-function detoursAt(position: string): readonly Detour[] {
+export function historyDetoursAt(position: string): readonly Detour[] {
   const cached: readonly Detour[] | undefined = detours.get(position)
   if (cached) return cached
   const found: Detour[] = []
@@ -60,7 +60,7 @@ function detoursAt(position: string): readonly Detour[] {
 }
 
 export function historyExit(from: string, position: string, facts: MapConditions): HistoryExit | undefined {
-  const candidates: Detour[] = detoursAt(position).filter(
+  const candidates: Detour[] = historyDetoursAt(position).filter(
     (item: Detour): boolean => item.operation.from === from,
   )
   const field: string | undefined = candidates[0]?.field

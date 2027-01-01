@@ -282,8 +282,9 @@ test('第一章的害怕和告知使命是两个事实，解救后的操作保�
     assert.ok(rescues.length)
     for (const t of rescues) assert.equal(t.conditions.basementSharedTask, true)
   }
-  for (const t of paths.filter((row) => row.path.includes(969)))
-    assert.equal(t.conditions.basementSharedTask, false)
+  const undisclosed = paths.filter((row) => row.path.includes(969))
+  assert.ok(undisclosed.length > 0)
+  for (const trail of undisclosed) assert.equal(trail.conditions.basementSharedTask, false)
   for (const [point, fear] of [
     [1001, true],
     [1002, false],
@@ -509,7 +510,7 @@ test('回去拿刀时可先向楼下喊话，关门后检查手臂只走对应�
     const arm = follow(follow(source, 926), 216)
     assert.ok(options(arm).includes(check))
     assert.ok(!options(arm).includes(blocked))
-    assert.ok(follow(arm, check).nodes.includes(stop))
+    assert.equal(follow(arm, check).nodes.at(-1), stop)
     assert.equal(follow(arm, 948).visits.at(-1).conditions.basement1EmptyKnifeHesitate, true)
   }
 })
