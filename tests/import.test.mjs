@@ -21,7 +21,7 @@ import {
   suggest,
   buildItinerary,
 } from '../src/domain/planner.ts'
-import { blankProgress, chapters, memories, roots } from '../src/domain/catalog.ts'
+import { blankProgress, chapters, memories, roots, states } from '../src/domain/catalog.ts'
 import { galleryVerified } from '../src/domain/collection.ts'
 import { replayMapConditions } from '../src/domain/map-replay.ts'
 import script from '../src/data/route-stops.json' with { type: 'json' }
@@ -375,10 +375,52 @@ test('存档地图条件覆盖操作脚本中所有会写入的相遇标记', ()
   }
 })
 
+function expectedDeliveries(fields) {
+  const reported = fields.get('store.loops_finished')
+  if (reported !== CAPACITY - 1) return reported
+  // 镜前先写入第五个容器，终局开场的第一条赋值才更新次数。
+  const delivered = FIELDS.map((field) => fields.get('store.' + field))
+  if (
+    delivered.at(-1) === fields.get('store.current_princess') &&
+    delivered.every((value) => states.some(({ state }) => state === value))
+  )
+    return CAPACITY
+  return reported
+}
+
+test('镜前写入第五个容器和终局更新次数之间，全部形态的交付顺序与回放一致', () => {
+  const earlier = CAPACITY - 1
+  const finalField = FIELDS.at(-1)
+  for (const { state, origins } of states) {
+    const previous = states
+      .filter(
+        (item) => item.key === item.state && item.origins.includes(item.key) && !origins.includes(item.key),
+      )
+      .slice(0, earlier)
+      .map((item) => item.state)
+    const flags = {
+      ...Object.fromEntries(previous.map((value, index) => [FIELDS[index], value])),
+      loops_finished: earlier,
+      current_princess: state,
+    }
+    const mirror = { ...flags, [finalField]: state }
+    const finale = { ...mirror, loops_finished: CAPACITY }
+    for (const sample of [flags, mirror, finale]) {
+      const fields = new Map(Object.entries(sample).map(([key, value]) => ['store.' + key, value]))
+      const projected = replayMapConditions(projectState(sample))
+      assert.equal(projected.deliveries, expectedDeliveries(fields), state)
+      assert.equal(projected[script.replayFields[finalField]], sample[finalField], state)
+    }
+    assert.deepEqual(
+      replayMapConditions(projectState(mirror)),
+      replayMapConditions(projectState(finale)),
+      state,
+    )
+  }
+})
+
 const mapFields = new Map([
-  ...encounterFields,
   ...Object.entries(script.replayFields).map(([field, name]) => [name, field]),
-  ['deliveries', 'loops_finished'],
   ['emptyReturns', 'loops_destroyed'],
   ['cruelMirrorReplies', 'mirror_n_cruel_count'],
   ['canAttemptFlee', 'mound_can_attempt_flee'],
@@ -416,14 +458,14 @@ test('本机 Ren’Py 存档只读兼容性', { skip: !folder }, async () => {
     const fields = readFields(await readLog(bytes), true)
     const facts = replayMapConditions(parsed.run)
     assert.ok(parsed.run.slots.length <= CAPACITY)
-    assert.equal(facts.deliveries, fields.get('store.loops_finished'))
+    assert.equal(facts.deliveries, expectedDeliveries(fields))
     for (const { order, slot: delivered } of deliveryPositions(parsed.run)) {
       if (delivered) assert.equal(delivered.state, fields.get('store.' + FIELDS[order - 1]))
     }
     for (const [name, field] of encounterFields)
       assert.equal(facts[name], fields.get('store.' + field), name)
     for (const [name, value] of Object.entries(facts)) {
-      if (value === undefined || encounterFields.has(name)) continue
+      if (value === undefined || name === 'deliveries' || encounterFields.has(name)) continue
       assert.ok(mapFields.has(name), name)
       assert.equal(value, fields.get('store.' + mapFields.get(name)), name)
     }
