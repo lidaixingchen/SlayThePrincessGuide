@@ -22,6 +22,8 @@ function factTypes(): Map<string, Set<string>> {
   for (const node of nodes) {
     for (const effect of node.effects ?? []) {
       // 脚本允许先用布尔值初始化，随后累加为数字。
+      if (effect.initial !== undefined) register(effect.name, effect.initial)
+      if (effect.set !== undefined) register(effect.name, effect.set)
       if (effect.add !== undefined) register(effect.name, effect.add)
     }
   }
@@ -39,6 +41,18 @@ function factTypes(): Map<string, Set<string>> {
 }
 
 let acceptedTypes: Map<string, Set<string>> | undefined
+
+export function booleanFact(name: string): boolean {
+  acceptedTypes ??= factTypes()
+  const types: Set<string> | undefined = acceptedTypes.get(name)
+  return types?.size === 1 && types.has('boolean')
+}
+
+export function numericFact(name: string): boolean {
+  acceptedTypes ??= factTypes()
+  const types: Set<string> | undefined = acceptedTypes.get(name)
+  return types !== undefined && types.has('number') && !types.has('string')
+}
 
 export function validRouteFacts(facts: MapConditions): boolean {
   if (!facts || typeof facts !== 'object' || Array.isArray(facts)) return false

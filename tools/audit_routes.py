@@ -16,8 +16,10 @@ from route_coverage import (ChoiceTargets, ReachableMenus, external_operations, 
                             web_stop, witness_sequences)
 from route_rounds import FIGHT_STAGE, StageChoices, expand_chapters
 from route_finales import FINALE, FinalePaths
+from route_menu_audit import menu_differences
+from route_options import discover_voicing_groups
 from route_regression import regression_counts, regressions
-from route_transitions import STAGES, check_transitions, fact_name
+from route_transitions import STAGES, check_transitions, fact_name, transition_stops
 from route_witnesses import ReachablePaths
 from route_history import WITNESSES
 from route_paths import (MapPaths, append_operation, exclusions, explicit_steps, history_seeds,
@@ -851,6 +853,13 @@ def report_summary(result):
                      f"{runtime['finales']} 条终局图线、"
                      f"{runtime['reverse']:,} 个反查停点和 "
                      f"{runtime['external']} 个外部条件预览 | 条件差分.json 的网页重放 |")
+        off, default, on = (runtime['menus'][mode] for mode in ('off', 'default', 'on'))
+        table.append(f"| 已绑定菜单 | {off['bound']:,} 个绑定引用。关闭朗读比较 "
+                     f"{off['counts'].get('standard', 0):,} 条标准前缀"
+                     f"（{off['counts'].get('samples', 0):,} 个网页菜单样本）、"
+                     f"{off['counts'].get('expanded', 0):,} 条单步扩展菜单。"
+                     f"从网页默认的朗读待核状态比较 {default['counts'].get('standard', 0):,} 条，"
+                     f"开启朗读比较 {on['counts'].get('standard', 0):,} 条 | 条件差分.json 的 menus |")
     return table
 
 
@@ -885,7 +894,9 @@ def write_report(result, vertices, captions):
                       '完整前史从开局执行每次选择，连续核对交付、空返、重开和终局。阶段样例另从指定停点检查边界。'
                       '同菜单的其他可见选项、两种朗读设置和每次授予见《条件差分.json》。', ''])
         for item in checks['阻断']:
-            lines.append(f"- {item['kind']} · {item['case']} · {item['reason']}")
+            position = item.get('web', {}).get('position')
+            location = f' · 图元 `{position}`' if position else ''
+            lines.append(f"- {item['kind']} · {item['case']} · {item['reason']}{location}")
         lines.append('')
     if result['stageTrails']:
         positions = {vertex['id']: i for i, vertex in enumerate(vertices)}
@@ -1033,7 +1044,8 @@ def path_request(row, case):
     return request
 
 
-def runtime_comparison(records, links, paths=(), reverse=(), external=(), *, settlements=(), finales=()):
+def runtime_comparison(records, links, paths=(), reverse=(), external=(), *, settlements=(), finales=(),
+                       flow, scripts, stops):
     """将相同前缀交给发布页的转移函数，核对每次菜单、授予、首个停点和后置状态。"""
     operations = {(position, ref): item['id'] for position, group in links['operations'].items()
                   for item in group for ref in item['options']}
@@ -1068,14 +1080,27 @@ def runtime_comparison(records, links, paths=(), reverse=(), external=(), *, set
         checked[group] = len(cases) - start
     cases.sort(key=lambda pair: (*pair[0]['previousRun'], *pair[0]['prefix'], *pair[0]['choices']))
     inputs = [request for request, _ in cases]
+    bound = {ref for _, ref in operations}
+    # 默认和开启状态沿同文主项重放，菜单仍各自报告具体变体的可见性。
+    aliases = {variant.ref: group.primary.ref for group in discover_voicing_groups(flow, scripts).values()
+               for variant in group.variants if variant.ref in bound and group.primary.ref in bound}
     raw = subprocess.check_output(['node', 'tools/route-runtime.mjs'], cwd=ROOT,
-                                  input=json.dumps(inputs).encode('utf-8'))
-    outcomes = json.loads(raw)
+                                  input=json.dumps({'rows': inputs, 'aliases': aliases}).encode('utf-8'))
+    sampled = json.loads(raw)
+    outcomes = sampled['baseline']['outcomes']
     for (_, target), outcome in zip(cases, outcomes, strict=True):
         target['runtime'] = outcome
+    issues = runtime_issues(zip(inputs, outcomes, strict=True))
+    menus = {}
+    for mode, observations in {'off': sampled['baseline'], **sampled['modes']}.items():
+        menus[mode] = menu_differences(flow, links, stops, inputs, observations['menus'], mode=mode,
+                                       aliases={} if mode == 'off' else aliases)
+        issues.extend({**issue, 'voicing': mode} for issue in menus[mode]['issues'])
+        if mode != 'off':
+            issues.extend({**issue, 'voicing': mode} for issue in
+                          runtime_issues(zip(inputs, observations['outcomes'], strict=True)))
     return {'count': len(inputs), 'transfers': count - len(reverse), 'reverse': len(reverse),
-            'external': len(external), **checked,
-            'issues': runtime_issues(zip(inputs, outcomes, strict=True))}
+            'external': len(external), **checked, 'menus': menus, 'issues': issues}
 
 
 def runtime_sources(result, issues):
@@ -1176,7 +1201,9 @@ def main():
     actual, previews = runtime_sources(result, checks['阻断'])
     checks['阻断'].extend(path_issues(result, settlements, suite['finales']))
     checks['网页重放'] = runtime_comparison(result['bindings'], links, result['paths'], actual, previews,
-                                        settlements=result['settlements'], finales=result['finales'])
+                                        settlements=result['settlements'], finales=result['finales'],
+                                        flow=flow, scripts=scripts,
+                                        stops=transition_stops(links, table['emptyReturn']['sites']))
     checks['阻断'].extend({'kind': '网页重放', **issue} for issue in checks['网页重放']['issues'])
     try:
         check_transitions(flow, links)

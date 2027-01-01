@@ -4388,7 +4388,7 @@
     "S0ndk-6PSyMX7itLlN325-pick-12": {
       "when": {
         "name": "ch1CanCabin",
-        "value": true
+        "truthy": true
       },
       "next": "script:1795",
       "to": "S0ndk-6PSyMX7itLlN325"
@@ -4411,7 +4411,7 @@
     "S0ndk-6PSyMX7itLlN325-pick-16": {
       "when": {
         "name": "ch1CanCabin",
-        "value": true
+        "truthy": true
       },
       "next": "script:2040",
       "to": "S0ndk-6PSyMX7itLlN325"
@@ -4419,7 +4419,7 @@
     "wBUDTLM3OW_rYDpBtfdDN-pick-1": {
       "when": {
         "name": "ch1CanCabin",
-        "value": true
+        "truthy": true
       },
       "next": "script:2040",
       "to": "wBUDTLM3OW_rYDpBtfdDN"
@@ -4467,11 +4467,11 @@
         "all": [
           {
             "name": "stranger1CabinBladeTaken",
-            "value": true
+            "truthy": true
           },
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -4521,7 +4521,7 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "strangerSchismCount",
@@ -4561,7 +4561,7 @@
           },
           {
             "name": "stranger1CabinBladeTossed",
-            "value": true
+            "truthy": true
           },
           {
             "name": "strangerSchismCount",
@@ -4586,7 +4586,7 @@
           },
           {
             "name": "ch1CanKnife",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -4600,7 +4600,7 @@
             "all": [
               {
                 "name": "ch1CanEmpty",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "blade",
@@ -4610,7 +4610,7 @@
           },
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -4624,7 +4624,7 @@
             "all": [
               {
                 "name": "ch1CanEmpty",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "blade",
@@ -4634,7 +4634,7 @@
           },
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -4653,7 +4653,7 @@
             "all": [
               {
                 "name": "ch1CanEmpty",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "blade",
@@ -4663,7 +4663,7 @@
           },
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -4688,7 +4688,7 @@
     "YXYgmZ9ZkEF-pnEpH-xVd-pick-2": {
       "when": {
         "name": "basement1KnifeKillJoke",
-        "value": true
+        "truthy": true
       },
       "next": "basement_1_knife:169",
       "to": "YXYgmZ9ZkEF-pnEpH-xVd"
@@ -4729,7 +4729,7 @@
             "all": [
               {
                 "name": "canSpectre",
-                "value": true
+                "truthy": true
               },
               {
                 "any": [
@@ -4749,7 +4749,7 @@
             "all": [
               {
                 "name": "basement1NervesArmed",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "razorEncountered",
@@ -4761,7 +4761,7 @@
             "all": [
               {
                 "name": "basement1NervesSteeledHesitated",
-                "value": true
+                "truthy": true
               },
               {
                 "any": [
@@ -4787,7 +4787,7 @@
                 "all": [
                   {
                     "name": "basement1NervesFear",
-                    "value": true
+                    "truthy": true
                   },
                   {
                     "name": "towerEncountered",
@@ -4797,7 +4797,7 @@
               },
               {
                 "name": "canSlay",
-                "value": true
+                "truthy": true
               }
             ]
           }
@@ -4836,7 +4836,7 @@
             "all": [
               {
                 "name": "canSpectre",
-                "value": true
+                "truthy": true
               },
               {
                 "any": [
@@ -4856,7 +4856,7 @@
             "all": [
               {
                 "name": "basement1NervesArmed",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "razorEncountered",
@@ -4868,7 +4868,7 @@
             "all": [
               {
                 "name": "basement1NervesSteeledHesitated",
-                "value": true
+                "truthy": true
               },
               {
                 "any": [
@@ -4894,7 +4894,7 @@
                 "all": [
                   {
                     "name": "basement1NervesFear",
-                    "value": true
+                    "truthy": true
                   },
                   {
                     "name": "towerEncountered",
@@ -4904,7 +4904,7 @@
               },
               {
                 "name": "canSlay",
-                "value": true
+                "truthy": true
               }
             ]
           }
@@ -4921,7 +4921,7 @@
     "mYCoE6ySGNoRITJtylON9-pick-6": {
       "when": {
         "name": "basement1NotDroppingStare",
-        "value": true
+        "truthy": true
       },
       "next": "basement_1_knife:347",
       "to": "mYCoE6ySGNoRITJtylON9"
@@ -4946,7 +4946,7 @@
             "all": [
               {
                 "name": "canSpectre",
-                "value": true
+                "truthy": true
               },
               {
                 "any": [
@@ -4966,7 +4966,7 @@
             "all": [
               {
                 "name": "basement1NervesArmed",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "razorEncountered",
@@ -4978,7 +4978,7 @@
             "all": [
               {
                 "name": "basement1NervesSteeledHesitated",
-                "value": true
+                "truthy": true
               },
               {
                 "any": [
@@ -5004,7 +5004,7 @@
                 "all": [
                   {
                     "name": "basement1NervesFear",
-                    "value": true
+                    "truthy": true
                   },
                   {
                     "name": "towerEncountered",
@@ -5014,7 +5014,7 @@
               },
               {
                 "name": "canSlay",
-                "value": true
+                "truthy": true
               }
             ]
           }
@@ -5103,7 +5103,7 @@
             "all": [
               {
                 "name": "canSpectre",
-                "value": true
+                "truthy": true
               },
               {
                 "any": [
@@ -5123,7 +5123,7 @@
             "all": [
               {
                 "name": "basement1NervesArmed",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "razorEncountered",
@@ -5135,7 +5135,7 @@
             "all": [
               {
                 "name": "basement1NervesSteeledHesitated",
-                "value": true
+                "truthy": true
               },
               {
                 "any": [
@@ -5161,7 +5161,7 @@
                 "all": [
                   {
                     "name": "basement1NervesFear",
-                    "value": true
+                    "truthy": true
                   },
                   {
                     "name": "towerEncountered",
@@ -5171,7 +5171,7 @@
               },
               {
                 "name": "canSlay",
-                "value": true
+                "truthy": true
               }
             ]
           }
@@ -5315,11 +5315,11 @@
         "any": [
           {
             "name": "cycle1PrincessSlainOfferExplore",
-            "value": true
+            "truthy": true
           },
           {
             "name": "ch1Mound",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -5353,7 +5353,7 @@
     "DV7tLPH-1NSt9FdmkPn1z-pick-1": {
       "when": {
         "name": "cycle1PrincessSlainOfferHeardMenuExplore",
-        "value": true
+        "truthy": true
       },
       "next": "basement_1_knife:1250",
       "to": "DV7tLPH-1NSt9FdmkPn1z"
@@ -5376,7 +5376,7 @@
         "all": [
           {
             "name": "cycle1PrincessSlainOfferHeardMenuExplore",
-            "value": true
+            "truthy": true
           },
           {
             "name": "ch1Mound",
@@ -5470,7 +5470,7 @@
     "b29awi7HrfmDoLq8_2Za8-pick-2": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "ch2_staging:6",
       "to": "b29awi7HrfmDoLq8_2Za8"
@@ -5486,7 +5486,7 @@
     "b29awi7HrfmDoLq8_2Za8-pick-4": {
       "when": {
         "name": "basement1EmptyWounded",
-        "value": true
+        "truthy": true
       },
       "next": "ch2_staging:6",
       "to": "b29awi7HrfmDoLq8_2Za8"
@@ -5504,7 +5504,7 @@
     "quEgAY_eIxD7JHZm8pjQV-pick-1": {
       "when": {
         "name": "canAttemptFlee",
-        "value": true
+        "truthy": true
       },
       "next": "nightmare_1_start:239",
       "to": "quEgAY_eIxD7JHZm8pjQV"
@@ -5555,7 +5555,7 @@
             "all": [
               {
                 "name": "canSpectre",
-                "value": true
+                "truthy": true
               },
               {
                 "any": [
@@ -5575,7 +5575,7 @@
             "all": [
               {
                 "name": "basement1NervesArmed",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "razorEncountered",
@@ -5587,7 +5587,7 @@
             "all": [
               {
                 "name": "basement1NervesSteeledHesitated",
-                "value": true
+                "truthy": true
               },
               {
                 "any": [
@@ -5613,7 +5613,7 @@
                 "all": [
                   {
                     "name": "basement1NervesFear",
-                    "value": true
+                    "truthy": true
                   },
                   {
                     "name": "towerEncountered",
@@ -5623,7 +5623,7 @@
               },
               {
                 "name": "canSlay",
-                "value": true
+                "truthy": true
               }
             ]
           }
@@ -5643,7 +5643,7 @@
             "all": [
               {
                 "name": "basement1NervesArmed",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "razorEncountered",
@@ -5699,7 +5699,7 @@
         "all": [
           {
             "name": "prisoner1ForestShareLoopInsist",
-            "value": true
+            "truthy": true
           },
           {
             "name": "prisoner1ForestPrincessPress",
@@ -5723,7 +5723,7 @@
         "all": [
           {
             "name": "prisoner1ForestShareLoop",
-            "value": true
+            "truthy": true
           },
           {
             "any": [
@@ -5733,7 +5733,7 @@
               },
               {
                 "name": "prisoner1ForestDejaVuFollowUp",
-                "value": true
+                "truthy": true
               }
             ]
           },
@@ -5749,7 +5749,7 @@
     "JeGfdLeubY7YK7X1yJWuZ-pick-1": {
       "when": {
         "name": "canAttemptFlee",
-        "value": true
+        "truthy": true
       },
       "next": "razor_1_start:241",
       "to": "JeGfdLeubY7YK7X1yJWuZ"
@@ -5854,7 +5854,7 @@
     "vq54sXVhrrJo69BWnVhOS-pick-1": {
       "when": {
         "name": "canAttemptFlee",
-        "value": true
+        "truthy": true
       },
       "next": "damsel_1_start:218",
       "to": "vq54sXVhrrJo69BWnVhOS"
@@ -6008,7 +6008,7 @@
         "all": [
           {
             "name": "happyGetUpAttempt",
-            "value": true
+            "truthy": true
           },
           {
             "name": "happyCantUpExplore",
@@ -6040,7 +6040,7 @@
           },
           {
             "name": "happyHimExplore",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -6052,7 +6052,7 @@
         "all": [
           {
             "name": "happyTorchCommentImmediate",
-            "value": true
+            "truthy": true
           },
           {
             "name": "happyTorchJustExplore",
@@ -6072,7 +6072,7 @@
         "all": [
           {
             "name": "happyTorchCommentImmediate",
-            "value": true
+            "truthy": true
           },
           {
             "name": "happyTorches",
@@ -6084,7 +6084,7 @@
           },
           {
             "name": "happyTorchShadowKnown",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -6096,7 +6096,7 @@
         "all": [
           {
             "name": "happyHappyAsked",
-            "value": true
+            "truthy": true
           },
           {
             "name": "happyTruthExplore",
@@ -6112,7 +6112,7 @@
         "all": [
           {
             "name": "happyHimMentioned",
-            "value": true
+            "truthy": true
           },
           {
             "name": "happyHimExplore",
@@ -6168,7 +6168,7 @@
           },
           {
             "name": "happyEaten",
-            "value": true
+            "truthy": true
           },
           {
             "name": "happyPlayed",
@@ -6188,7 +6188,7 @@
           },
           {
             "name": "happyRefusedFood",
-            "value": true
+            "truthy": true
           },
           {
             "name": "happyPlayed",
@@ -6208,11 +6208,11 @@
           },
           {
             "name": "happyRefusedFood",
-            "value": true
+            "truthy": true
           },
           {
             "name": "happyPlayed",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -6323,7 +6323,7 @@
     "FD1v6WGFq0dcy61gnLSIL-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "razor_1_basement:710",
       "to": "FD1v6WGFq0dcy61gnLSIL"
@@ -6522,7 +6522,7 @@
     "W1fqHJtpkzHQRj-FlO1R1-pick-1": {
       "when": {
         "name": "canAttemptFlee",
-        "value": true
+        "truthy": true
       },
       "next": "spectre_1_start:225",
       "to": "W1fqHJtpkzHQRj-FlO1R1"
@@ -6615,7 +6615,7 @@
     "EZt4RVWM7twBOgg3pPrkq-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "spectre_encounter:1319",
       "to": "EZt4RVWM7twBOgg3pPrkq"
@@ -6721,7 +6721,7 @@
     "aJr1DMJoVx3iUTSfZr4Z3-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "spectre_encounter:1319",
       "to": "aJr1DMJoVx3iUTSfZr4Z3"
@@ -6807,11 +6807,11 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "damselCanSlay",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -6839,11 +6839,11 @@
         "any": [
           {
             "name": "basementSharedTask",
-            "value": true
+            "truthy": true
           },
           {
             "name": "basement1EmptyKillJoke",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -6896,7 +6896,7 @@
           },
           {
             "name": "nightmareStairsLockComment",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -6906,7 +6906,7 @@
     "pKWgnPe3DAfVTwcHRcZCx-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "nightmare_encounter:401",
       "to": "pKWgnPe3DAfVTwcHRcZCx"
@@ -6986,7 +6986,7 @@
           },
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -7010,7 +7010,7 @@
           },
           {
             "name": "nightmareFallingComeBack",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -7070,7 +7070,7 @@
           },
           {
             "name": "nightmareFalling",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -7098,7 +7098,7 @@
         "all": [
           {
             "name": "nightmareFallingStuck",
-            "value": true
+            "truthy": true
           },
           {
             "name": "nightmareFallingLonely",
@@ -7118,7 +7118,7 @@
           },
           {
             "name": "nightmareFalling",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -7138,7 +7138,7 @@
           },
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -7464,7 +7464,7 @@
     "dWbjhEL-vD1mj8rWuxatN-pick-1": {
       "when": {
         "name": "canAttemptFlee",
-        "value": true
+        "truthy": true
       },
       "next": "witch_1_start:249",
       "to": "dWbjhEL-vD1mj8rWuxatN"
@@ -7480,7 +7480,7 @@
     "kEHTSR4u4df-zvzftO5Hl-pick-1": {
       "when": {
         "name": "canAttemptFlee",
-        "value": true
+        "truthy": true
       },
       "next": "beast_1_start:211",
       "to": "kEHTSR4u4df-zvzftO5Hl"
@@ -7594,11 +7594,11 @@
             "any": [
               {
                 "name": "beastEncounterStopHide",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "beastEncounterThreat",
-                "value": true
+                "truthy": true
               }
             ]
           },
@@ -7628,7 +7628,7 @@
           },
           {
             "name": "beastEncounterWhatAsk",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -7644,7 +7644,7 @@
           },
           {
             "name": "beastEncounterWhyKill",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -7693,7 +7693,7 @@
     "YysJEScVt0GYG4YNngbvB-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "beast_1_encounter:925",
       "to": "YysJEScVt0GYG4YNngbvB"
@@ -7701,7 +7701,7 @@
     "-HiwmjQm-WIQJCoUivE_h-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "beast_1_encounter:925",
       "to": "-HiwmjQm-WIQJCoUivE_h"
@@ -7754,7 +7754,7 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "witchFree",
@@ -7778,7 +7778,7 @@
         "all": [
           {
             "name": "witchLeaveTogetherKnowledge",
-            "value": true
+            "truthy": true
           },
           {
             "name": "witchCutAsk",
@@ -7802,11 +7802,11 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "witchCanWild",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -7855,7 +7855,7 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "beastDevourThreatenExplore",
@@ -7895,7 +7895,7 @@
           },
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -7936,7 +7936,7 @@
     "moMVmpsNTNeo7HGIfr0LT-pick-4": {
       "when": {
         "name": "traitStubborn",
-        "value": true
+        "truthy": true
       },
       "next": "beast_2:412",
       "to": "moMVmpsNTNeo7HGIfr0LT"
@@ -7967,7 +7967,7 @@
     "8VGhQt3_DhY5NPECfmUNv-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "den_pristine:464",
       "to": "8VGhQt3_DhY5NPECfmUNv"
@@ -7983,7 +7983,7 @@
     "kvFmgjy0YnWPZ3DGZtp99-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "den_pristine:548",
       "to": "kvFmgjy0YnWPZ3DGZtp99"
@@ -8061,7 +8061,7 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "not": {
@@ -8370,7 +8370,7 @@
         "all": [
           {
             "name": "prisonerOtherChainAsk",
-            "value": true
+            "truthy": true
           },
           {
             "name": "prisonerTryShackle",
@@ -8407,7 +8407,7 @@
         "all": [
           {
             "name": "prisonerWhatDo",
-            "value": true
+            "truthy": true
           },
           {
             "name": "prisonerNoGiveExplore",
@@ -8423,7 +8423,7 @@
         "all": [
           {
             "name": "prisonerNoGiveExplore",
-            "value": true
+            "truthy": true
           },
           {
             "name": "prisonerThreaten1",
@@ -8437,7 +8437,7 @@
     "Lqbr2fM79f7zYHws7dkxg-pick-1": {
       "when": {
         "name": "prisonerWhatDo",
-        "value": true
+        "truthy": true
       },
       "next": "prisoner_1_encounter:922",
       "to": "Lqbr2fM79f7zYHws7dkxg"
@@ -8566,7 +8566,7 @@
     "68en2uzmm8zG93l8WtC30-pick-1": {
       "when": {
         "name": "canAttemptFlee",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_1_start:248",
       "to": "68en2uzmm8zG93l8WtC30"
@@ -8605,11 +8605,11 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "adversaryCanAttackImmediate",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -8621,7 +8621,7 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "adversaryCanAttackImmediate",
@@ -8635,7 +8635,7 @@
     "_H1Mncw7gDpo0IkNRYXmr-pick-5": {
       "when": {
         "name": "adversaryCanFury",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_1_shared:368",
       "to": "_H1Mncw7gDpo0IkNRYXmr"
@@ -8654,7 +8654,7 @@
           },
           {
             "name": "adversaryCanFury",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -8713,7 +8713,7 @@
     "WQ5yk0QKtuKNbzQtZ0fgZ-pick-2": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_1_shared:2468",
       "to": "WQ5yk0QKtuKNbzQtZ0fgZ"
@@ -8723,7 +8723,7 @@
         "all": [
           {
             "name": "adversary1CabinBladeTaken",
-            "value": true
+            "truthy": true
           },
           {
             "name": "adversaryCombatToPacifism",
@@ -8745,7 +8745,7 @@
     "WQ5yk0QKtuKNbzQtZ0fgZ-pick-5": {
       "when": {
         "name": "adversaryPacifismStuck",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_1_shared:1672",
       "to": "WQ5yk0QKtuKNbzQtZ0fgZ"
@@ -8876,11 +8876,11 @@
         "all": [
           {
             "name": "adversary1RetrieveKnifeExplore",
-            "value": true
+            "truthy": true
           },
           {
             "name": "adversaryCanFury",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -8892,11 +8892,11 @@
         "all": [
           {
             "name": "adversary1RetrieveKnifeExplore",
-            "value": true
+            "truthy": true
           },
           {
             "name": "adversaryCanFury",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -8906,7 +8906,7 @@
     "ke3PeOxQhCZ0g0OdKJquA-pick-1": {
       "when": {
         "name": "adversaryCanFury",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_1_shared:2607",
       "to": "ke3PeOxQhCZ0g0OdKJquA"
@@ -9040,7 +9040,7 @@
     "SLOUxzhHI5bYoQE-uvk6t-pick-1": {
       "when": {
         "name": "witchCanWild",
-        "value": true
+        "truthy": true
       },
       "next": "witch_1_encounter:566",
       "to": "SLOUxzhHI5bYoQE-uvk6t"
@@ -9076,7 +9076,7 @@
         "all": [
           {
             "name": "witchFightMutualCrushComment",
-            "value": true
+            "truthy": true
           },
           {
             "name": "witchFightMutualCrushCommentFollow",
@@ -9122,7 +9122,7 @@
     "TwcbC0vlpeju7NuXnLs2H-pick-1": {
       "when": {
         "name": "witchFree",
-        "value": true
+        "truthy": true
       },
       "next": "witch_1_encounter:1049",
       "to": "TwcbC0vlpeju7NuXnLs2H"
@@ -9132,7 +9132,7 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "witchBladeOffer",
@@ -9174,7 +9174,7 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "witchBladeOffer",
@@ -9197,7 +9197,7 @@
     "2PCW79oqFfVds9Z2J2ZAK-pick-1": {
       "when": {
         "name": "witchStairsImplore",
-        "value": true
+        "truthy": true
       },
       "next": "witch_1_encounter:1825",
       "to": "2PCW79oqFfVds9Z2J2ZAK"
@@ -9216,7 +9216,7 @@
           },
           {
             "name": "witchStairsExplore",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -9314,7 +9314,7 @@
     "Z29MHHrnlJQPiL36e5u_g-pick-1": {
       "when": {
         "name": "prisonerCanSlayAttempt",
-        "value": true
+        "truthy": true
       },
       "next": "prisoner_1_encounter:1390",
       "to": "Z29MHHrnlJQPiL36e5u_g"
@@ -9324,15 +9324,15 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "prisonerNoGiveExplore",
-            "value": true
+            "truthy": true
           },
           {
             "name": "prisonerCanSlayAttempt",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -9344,15 +9344,15 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "prisonerLocked",
-            "value": true
+            "truthy": true
           },
           {
             "name": "prisonerCanSlayAttempt",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -9364,11 +9364,11 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "prisonerCanSlayAttempt",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -9393,7 +9393,7 @@
     "_ALmZ0Nv5PnVdoEe4isGx-pick-2": {
       "when": {
         "name": "prisonerHappyMenuSuggestionExplore",
-        "value": true
+        "truthy": true
       },
       "next": "prisoner_1_encounter:1779",
       "to": "_ALmZ0Nv5PnVdoEe4isGx"
@@ -9426,7 +9426,7 @@
     "v0rK8nZexTu_zUSZ7Ed4g-pick-1": {
       "when": {
         "name": "canAttemptFlee",
-        "value": true
+        "truthy": true
       },
       "next": "grey_start:325",
       "to": "v0rK8nZexTu_zUSZ7Ed4g"
@@ -9469,7 +9469,7 @@
           },
           {
             "name": "greyDeathTimer",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -9539,7 +9539,7 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "cageWoodsBladeTossAttempt",
@@ -9547,7 +9547,7 @@
           },
           {
             "name": "cageWoodsBladeExplore",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -9567,7 +9567,7 @@
     "wj96ZAr9rIK4oFinsTRzj-pick-1": {
       "when": {
         "name": "canAttemptFlee",
-        "value": true
+        "truthy": true
       },
       "next": "cage:431",
       "to": "wj96ZAr9rIK4oFinsTRzj"
@@ -9590,7 +9590,7 @@
     "bapibf4GuVINu0H_7NAk3-pick-1": {
       "when": {
         "name": "canAttemptFlee",
-        "value": true
+        "truthy": true
       },
       "next": "beast_2:193",
       "to": "bapibf4GuVINu0H_7NAk3"
@@ -9598,7 +9598,7 @@
     "lr5ajcOCXWlbySb4ocHTW-pick-1": {
       "when": {
         "name": "canAttemptFlee",
-        "value": true
+        "truthy": true
       },
       "next": "grey_start:325",
       "to": "lr5ajcOCXWlbySb4ocHTW"
@@ -9606,7 +9606,7 @@
     "HHnjgrPuWqKg4FUag8mDk-pick-1": {
       "when": {
         "name": "canAttemptFlee",
-        "value": true
+        "truthy": true
       },
       "next": "fury_start:308",
       "to": "HHnjgrPuWqKg4FUag8mDk"
@@ -9657,11 +9657,11 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "prisonerCanSlayAttempt",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -9687,11 +9687,11 @@
             "any": [
               {
                 "name": "prisonerNegotiateAttempt",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "prisonerThreaten1",
-                "value": true
+                "truthy": true
               }
             ]
           }
@@ -9750,7 +9750,7 @@
         "all": [
           {
             "name": "spectreCanWraith",
-            "value": true
+            "truthy": true
           },
           {
             "name": "blade",
@@ -9794,7 +9794,7 @@
     "y69e-shxBDtisWAotdart-pick-1": {
       "when": {
         "name": "spectreCanWraith",
-        "value": true
+        "truthy": true
       },
       "next": "spectre_encounter:1009",
       "to": "y69e-shxBDtisWAotdart"
@@ -9804,7 +9804,7 @@
         "all": [
           {
             "name": "spectreCanWraith",
-            "value": true
+            "truthy": true
           },
           {
             "name": "blade",
@@ -9820,7 +9820,7 @@
         "all": [
           {
             "name": "dragonWhatHappened",
-            "value": true
+            "truthy": true
           },
           {
             "name": "dragonTitleCard",
@@ -9840,7 +9840,7 @@
           },
           {
             "name": "dragonSecondWait",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -9858,7 +9858,7 @@
           },
           {
             "name": "dragonWaitAttempt",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -9974,11 +9974,11 @@
           },
           {
             "name": "traitCold",
-            "value": true
+            "truthy": true
           },
           {
             "name": "traitCheated",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -9998,11 +9998,11 @@
         "all": [
           {
             "name": "wraithExplored",
-            "value": true
+            "truthy": true
           },
           {
             "name": "canAttemptFlee",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -10018,7 +10018,7 @@
           },
           {
             "name": "canAttemptFlee",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -10063,7 +10063,7 @@
         "all": [
           {
             "name": "spectrePossessionNoWont",
-            "value": true
+            "truthy": true
           },
           {
             "name": "wraithConsentExplore",
@@ -10156,7 +10156,7 @@
     "P-ACef-ZVxwuIKRh_cmVJ-pick-1": {
       "when": {
         "name": "canAttemptFlee",
-        "value": true
+        "truthy": true
       },
       "next": "witch_2_start:249",
       "to": "P-ACef-ZVxwuIKRh_cmVJ"
@@ -10186,7 +10186,7 @@
         "all": [
           {
             "name": "witch2Intro",
-            "value": true
+            "truthy": true
           },
           {
             "name": "witch2Follow",
@@ -10224,7 +10224,7 @@
     "XysPB1NpRwL64ZI9hpt7K-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "witch_2_start:1056",
       "to": "XysPB1NpRwL64ZI9hpt7K"
@@ -10232,7 +10232,7 @@
     "0yJuilllQHTc4cHuO4acJ-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "witch_2_start:1344",
       "to": "0yJuilllQHTc4cHuO4acJ"
@@ -10264,7 +10264,7 @@
     "1KVxaopWo-BTy1htI7cOm-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "witch_2_start:895",
       "to": "1KVxaopWo-BTy1htI7cOm"
@@ -10332,19 +10332,19 @@
             "any": [
               {
                 "name": "mirrorConstructFollowUp",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "mirrorMoundReveal",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "mirrorTorture",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "mirrorDeluded",
-                "value": true
+                "truthy": true
               }
             ]
           },
@@ -10364,19 +10364,19 @@
             "any": [
               {
                 "name": "mirrorConstructFollowUp",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "mirrorMoundReveal",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "mirrorTorture",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "mirrorDeluded",
-                "value": true
+                "truthy": true
               }
             ]
           },
@@ -10414,7 +10414,7 @@
           },
           {
             "name": "mirrorEchoMention",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -10498,7 +10498,7 @@
         "all": [
           {
             "name": "mirrorDeathReveal",
-            "value": true
+            "truthy": true
           },
           {
             "name": "mirrorDeathFollowup",
@@ -10518,11 +10518,11 @@
         "all": [
           {
             "name": "mirrorDeathReveal",
-            "value": true
+            "truthy": true
           },
           {
             "name": "mirrorMoundReveal",
-            "value": true
+            "truthy": true
           },
           {
             "name": "mirrorFatesWorseThanDeath",
@@ -10901,7 +10901,7 @@
     "9U0SO-t0Rq1v5m6FuV_3H-pick-4": {
       "when": {
         "name": "mirrorFatesWorseThanDeath",
-        "value": true
+        "truthy": true
       },
       "next": "felina_fight_0_staging:392",
       "to": "9U0SO-t0Rq1v5m6FuV_3H"
@@ -10955,7 +10955,7 @@
     "ZebSwvkdmnzdvNdo_AULR-pick-5": {
       "when": {
         "name": "felinaCabinLeaveHandHold",
-        "value": true
+        "truthy": true
       },
       "next": "felina_leave_cabin_ending:8",
       "to": "ZebSwvkdmnzdvNdo_AULR"
@@ -11273,7 +11273,7 @@
     "TJczV7jPvPzRe_I3U3Aqg-pick-8": {
       "when": {
         "name": "felinaCabinLeaveHandHold",
-        "value": true
+        "truthy": true
       },
       "next": "felina_leave_cabin_ending:8",
       "to": "TJczV7jPvPzRe_I3U3Aqg"
@@ -11304,7 +11304,7 @@
     "TJczV7jPvPzRe_I3U3Aqg-pick-13": {
       "when": {
         "name": "felinaCabinLeaveHandHold",
-        "value": true
+        "truthy": true
       },
       "next": "felina_leave_cabin_ending:8",
       "to": "TJczV7jPvPzRe_I3U3Aqg"
@@ -11457,7 +11457,7 @@
     "ehoXDFMXYZ3FddTMW5yoT-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "felina_slain:4",
       "to": "ehoXDFMXYZ3FddTMW5yoT"
@@ -11485,7 +11485,7 @@
     "ehoXDFMXYZ3FddTMW5yoT-pick-6": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "felina_slain:4",
       "to": "ehoXDFMXYZ3FddTMW5yoT"
@@ -11513,7 +11513,7 @@
     "ehoXDFMXYZ3FddTMW5yoT-pick-11": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "felina_slain:4",
       "to": "ehoXDFMXYZ3FddTMW5yoT"
@@ -11643,7 +11643,7 @@
           },
           {
             "name": "quiet1RefuseExplore",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -11663,7 +11663,7 @@
     "1Bb2ym86d95eysuJrNOuj-pick-1": {
       "when": {
         "name": "adversaryCanFury",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_1_shared:355",
       "to": "1Bb2ym86d95eysuJrNOuj"
@@ -11691,7 +11691,7 @@
     "UnAYXO0l3ouTqXj2hUEFK-pick-4": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_1_shared:1131",
       "to": "UnAYXO0l3ouTqXj2hUEFK"
@@ -11704,7 +11704,7 @@
     "PETp8xGjuS7RR-SG9H-7g-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_1_shared:1060",
       "to": "PETp8xGjuS7RR-SG9H-7g"
@@ -11712,7 +11712,7 @@
     "jfoeHS8AbeWbUyVbOhfG_-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_1_shared:1043",
       "to": "jfoeHS8AbeWbUyVbOhfG_"
@@ -11727,11 +11727,11 @@
         "any": [
           {
             "name": "adversary1CabinBladeTaken",
-            "value": true
+            "truthy": true
           },
           {
             "name": "adversary1RetrieveKnifeAlready",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -11741,7 +11741,7 @@
     "my8TsKIDpkh72SQ9v9MBA-pick-1": {
       "when": {
         "name": "adversaryCanFury",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_1_blade:393",
       "to": "my8TsKIDpkh72SQ9v9MBA"
@@ -11829,7 +11829,7 @@
     "iqGFzn_VekhvV3DUHW2uj-pick-1": {
       "when": {
         "name": "canAttemptFlee",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_2_start:188",
       "to": "iqGFzn_VekhvV3DUHW2uj"
@@ -11870,7 +11870,7 @@
     "-3dAqY7xH5usj2MXgCWEh-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_2_start:800",
       "to": "-3dAqY7xH5usj2MXgCWEh"
@@ -12025,11 +12025,11 @@
         "all": [
           {
             "name": "tower1ShareMotiveResistAttempt",
-            "value": true
+            "truthy": true
           },
           {
             "name": "towerTookBlade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "towerResistance",
@@ -12090,11 +12090,11 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "witchCanWild",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -12104,7 +12104,7 @@
     "sAGeSr7ejftVpvjkYep0n-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "den_pristine:500",
       "to": "sAGeSr7ejftVpvjkYep0n"
@@ -12180,7 +12180,7 @@
     "UmquTEC5HwkPR3loP75qz-pick-1": {
       "when": {
         "name": "contrarianPristineApothMenuExplore",
-        "value": true
+        "truthy": true
       },
       "next": "apotheosis_pristine:1080",
       "to": "UmquTEC5HwkPR3loP75qz"
@@ -12212,7 +12212,7 @@
     "flt4CujLip7CsTPRRtesP-pick-1": {
       "when": {
         "name": "prisonerPostHappyNoOtherWay",
-        "value": true
+        "truthy": true
       },
       "next": "prisoner_1_encounter:1696",
       "to": "flt4CujLip7CsTPRRtesP"
@@ -12220,7 +12220,7 @@
     "hRiAg2OofHvjTr3Tc9Qy--pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "cage:726",
       "to": "hRiAg2OofHvjTr3Tc9Qy-"
@@ -12233,7 +12233,7 @@
     "npn2QuIXhB5vrmQ-ArJ6w-pick-1": {
       "when": {
         "name": "paranoidCanFreeCage",
-        "value": true
+        "truthy": true
       },
       "next": "cage:803",
       "to": "npn2QuIXhB5vrmQ-ArJ6w"
@@ -12248,11 +12248,11 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "cageCutRoute",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -12262,7 +12262,7 @@
     "MG_EvESaC_KspczU19SYh-pick-1": {
       "when": {
         "name": "cageCutTwice",
-        "value": true
+        "truthy": true
       },
       "next": "cage:1137",
       "to": "MG_EvESaC_KspczU19SYh"
@@ -12277,11 +12277,11 @@
         "all": [
           {
             "name": "traitParanoid",
-            "value": true
+            "truthy": true
           },
           {
             "name": "cageWoodsBladeTossAttempt",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -12384,7 +12384,7 @@
     "XxjSAdSqh890GtUfw61XG-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "cage:1203",
       "to": "XxjSAdSqh890GtUfw61XG"
@@ -12392,7 +12392,7 @@
     "8_DHyhBI7Fg0thIakN_2g-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "cage:1133",
       "to": "8_DHyhBI7Fg0thIakN_2g"
@@ -12423,7 +12423,7 @@
     "VKk9xpeYnqri7WNObNO72-pick-1": {
       "when": {
         "name": "chainFreeMenuFinale",
-        "value": true
+        "truthy": true
       },
       "next": "cage:2304",
       "to": "VKk9xpeYnqri7WNObNO72"
@@ -12564,7 +12564,7 @@
     "vu_pqkxW-nhYEOBtjZgte-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_1_shared:2106",
       "to": "vu_pqkxW-nhYEOBtjZgte"
@@ -12636,11 +12636,11 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "damselCanSlay",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -12693,7 +12693,7 @@
           },
           {
             "name": "greyDamselTogetherExplore",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -12709,7 +12709,7 @@
           },
           {
             "name": "greyDamselTogetherExplore",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -12744,7 +12744,7 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "spectreHostile",
@@ -12760,11 +12760,11 @@
         "all": [
           {
             "name": "spectreCanWraith",
-            "value": true
+            "truthy": true
           },
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -12833,7 +12833,7 @@
     "rkRIiaWv52_xb8wqSgiex-pick-1": {
       "when": {
         "name": "canAttemptFlee",
-        "value": true
+        "truthy": true
       },
       "next": "tower_1_start:239",
       "to": "rkRIiaWv52_xb8wqSgiex"
@@ -12963,7 +12963,7 @@
             "all": [
               {
                 "name": "canSpectre",
-                "value": true
+                "truthy": true
               },
               {
                 "any": [
@@ -12983,7 +12983,7 @@
             "all": [
               {
                 "name": "basement1NervesArmed",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "razorEncountered",
@@ -12995,7 +12995,7 @@
             "all": [
               {
                 "name": "basement1NervesSteeledHesitated",
-                "value": true
+                "truthy": true
               },
               {
                 "any": [
@@ -13021,7 +13021,7 @@
                 "all": [
                   {
                     "name": "basement1NervesFear",
-                    "value": true
+                    "truthy": true
                   },
                   {
                     "name": "towerEncountered",
@@ -13031,7 +13031,7 @@
               },
               {
                 "name": "canSlay",
-                "value": true
+                "truthy": true
               }
             ]
           }
@@ -13068,7 +13068,7 @@
     "OZsIe7T-opiCeV3UxSFAw-pick-1": {
       "when": {
         "name": "adversaryCloserComment",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_1_shared:444",
       "to": "OZsIe7T-opiCeV3UxSFAw"
@@ -13076,7 +13076,7 @@
     "U3Lun6lOXi32QKJ3s3Ecp-pick-1": {
       "when": {
         "name": "adversaryCanFury",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_1_shared:912",
       "to": "U3Lun6lOXi32QKJ3s3Ecp"
@@ -13157,7 +13157,7 @@
     "ug_B-dYLtjni1-8lUfUhp-pick-1": {
       "when": {
         "name": "adversaryCanFury",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_1_shared:926",
       "to": "ug_B-dYLtjni1-8lUfUhp"
@@ -13181,7 +13181,7 @@
     "BveKxMw3WHVYTz1ckHbLz-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_1_shared:2468",
       "to": "BveKxMw3WHVYTz1ckHbLz"
@@ -13189,7 +13189,7 @@
     "BveKxMw3WHVYTz1ckHbLz-pick-2": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "adversary_1_shared:2468",
       "to": "BveKxMw3WHVYTz1ckHbLz"
@@ -13197,7 +13197,7 @@
     "yf34Ed2Ug5wpFzLCd3onJ-pick-1": {
       "when": {
         "name": "furyBladeTaken",
-        "value": true
+        "truthy": true
       },
       "next": "fury_pristine:1088",
       "to": "yf34Ed2Ug5wpFzLCd3onJ"
@@ -13218,7 +13218,7 @@
     "qZoo89xOspmDiXnFuI2VP-pick-2": {
       "when": {
         "name": "prisonerHappyMenuSuggestionExplore",
-        "value": true
+        "truthy": true
       },
       "next": "prisoner_1_encounter:1779",
       "to": "qZoo89xOspmDiXnFuI2VP"
@@ -13256,11 +13256,11 @@
         "all": [
           {
             "name": "nightmareCanWraith",
-            "value": true
+            "truthy": true
           },
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -13270,7 +13270,7 @@
     "dBqOKQAMh-gPdtv99p7ak-pick-1": {
       "when": {
         "name": "canAttemptFlee",
-        "value": true
+        "truthy": true
       },
       "next": "nightmare_2_start:291",
       "to": "dBqOKQAMh-gPdtv99p7ak"
@@ -13282,7 +13282,7 @@
             "any": [
               {
                 "name": "basement1EmptySaveLieExplore",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "basement1EmptySaveExplore",
@@ -13437,7 +13437,7 @@
     "xc78pZIKXV0hae1O4t9ti-pick-1": {
       "when": {
         "name": "prisonerWhatDo",
-        "value": true
+        "truthy": true
       },
       "next": "prisoner_1_encounter:1296",
       "to": "xc78pZIKXV0hae1O4t9ti"
@@ -13450,7 +13450,7 @@
     "s_Znwq_NqWIQ2rQNTEEXG-pick-1": {
       "when": {
         "name": "traitSmitten",
-        "value": true
+        "truthy": true
       },
       "next": "witch_2_start:1082",
       "to": "s_Znwq_NqWIQ2rQNTEEXG"
@@ -13458,7 +13458,7 @@
     "6Fk6DZZukReBjumuYtBLw-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "witch_2_start:1056",
       "to": "6Fk6DZZukReBjumuYtBLw"
@@ -13471,7 +13471,7 @@
     "eptNEpx3wdh6_VmCXT7e2-pick-1": {
       "when": {
         "name": "canAttemptFlee",
-        "value": true
+        "truthy": true
       },
       "next": "prisoner_1_start:245",
       "to": "eptNEpx3wdh6_VmCXT7e2"
@@ -13515,7 +13515,7 @@
     "OWNVds0Mu5yxlab4I4GDI-pick-7": {
       "when": {
         "name": "damselLeaveDoorExplore",
-        "value": true
+        "truthy": true
       },
       "next": "damsel_1_encounter:1261",
       "to": "OWNVds0Mu5yxlab4I4GDI"
@@ -13559,11 +13559,11 @@
         "all": [
           {
             "name": "adversaryFreeOffer",
-            "value": true
+            "truthy": true
           },
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -13577,21 +13577,21 @@
             "any": [
               {
                 "name": "adversaryFreeOffer",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "adversaryCloseWhy",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "adversaryClosePurpose",
-                "value": true
+                "truthy": true
               }
             ]
           },
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "adversary1ChainsBroken",
@@ -13686,7 +13686,7 @@
           },
           {
             "name": "towerCanSlay",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -13708,11 +13708,11 @@
         "any": [
           {
             "name": "damselWantEnd2",
-            "value": true
+            "truthy": true
           },
           {
             "name": "damselEndWorld",
-            "value": true
+            "truthy": true
           }
         ]
       },
@@ -13735,7 +13735,7 @@
     "Q_nLcEcns02rMs9Dz2bc6-pick-1": {
       "when": {
         "name": "spectreCanWraith",
-        "value": true
+        "truthy": true
       },
       "next": "spectre_encounter:573",
       "to": "Q_nLcEcns02rMs9Dz2bc6"
@@ -13743,7 +13743,7 @@
     "Q_nLcEcns02rMs9Dz2bc6-pick-2": {
       "when": {
         "name": "spectreCanWraith",
-        "value": true
+        "truthy": true
       },
       "next": "spectre_hostile:200",
       "to": "Q_nLcEcns02rMs9Dz2bc6"
@@ -13751,7 +13751,7 @@
     "9VMQ5U8ZGQeecqYg6UC4x-pick-1": {
       "when": {
         "name": "damselCanSlay",
-        "value": true
+        "truthy": true
       },
       "next": "damsel_1_encounter:1282",
       "to": "9VMQ5U8ZGQeecqYg6UC4x"
@@ -13774,7 +13774,7 @@
         "all": [
           {
             "name": "towerJoinMeWhatRole",
-            "value": true
+            "truthy": true
           },
           {
             "name": "towerBreakSelf",
@@ -13827,7 +13827,7 @@
     "otBy_n5c4wOlUGfopbCl7-pick-1": {
       "when": {
         "name": "nightmareCanWraith",
-        "value": true
+        "truthy": true
       },
       "next": "nightmare_encounter:825",
       "to": "otBy_n5c4wOlUGfopbCl7"
@@ -13835,7 +13835,7 @@
     "otBy_n5c4wOlUGfopbCl7-pick-2": {
       "when": {
         "name": "nightmareCanWraith",
-        "value": true
+        "truthy": true
       },
       "next": "nightmare_encounter:842",
       "to": "otBy_n5c4wOlUGfopbCl7"
@@ -14386,7 +14386,7 @@
             "all": [
               {
                 "name": "canSpectre",
-                "value": true
+                "truthy": true
               },
               {
                 "any": [
@@ -14406,7 +14406,7 @@
             "all": [
               {
                 "name": "basement1NervesArmed",
-                "value": true
+                "truthy": true
               },
               {
                 "name": "razorEncountered",
@@ -14418,7 +14418,7 @@
             "all": [
               {
                 "name": "basement1NervesSteeledHesitated",
-                "value": true
+                "truthy": true
               },
               {
                 "any": [
@@ -14444,7 +14444,7 @@
                 "all": [
                   {
                     "name": "basement1NervesFear",
-                    "value": true
+                    "truthy": true
                   },
                   {
                     "name": "towerEncountered",
@@ -14454,7 +14454,7 @@
               },
               {
                 "name": "canSlay",
-                "value": true
+                "truthy": true
               }
             ]
           }
@@ -14555,7 +14555,7 @@
         "all": [
           {
             "name": "witchFightMutualCrushComment",
-            "value": true
+            "truthy": true
           },
           {
             "name": "witchFightMutualCrushCommentFollow",
@@ -14636,7 +14636,7 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "cabinBladeThrown",
@@ -14671,7 +14671,7 @@
     "Za5Kf5-NSFCIg52IvZBqx-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "beast_1_encounter:408",
       "to": "Za5Kf5-NSFCIg52IvZBqx"
@@ -14738,7 +14738,7 @@
     "2ixeux8U_QmtQhUz8IgO3-pick-1": {
       "when": {
         "name": "prisonerPostHappyNoOtherWay",
-        "value": true
+        "truthy": true
       },
       "next": "prisoner_1_encounter:1696",
       "to": "2ixeux8U_QmtQhUz8IgO3"
@@ -14751,7 +14751,7 @@
     "den-turn-and-leave-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "den_pristine:1151",
       "to": "den-turn-and-leave"
@@ -14783,7 +14783,7 @@
     "beast-counter-again-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "beast_1_encounter:925",
       "to": "beast-counter-again"
@@ -14791,7 +14791,7 @@
     "beast-counter-after-wild-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "beast_1_encounter:925",
       "to": "beast-counter-after-wild"
@@ -14799,7 +14799,7 @@
     "beast-heart-blade-pick-1": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "beast_1_encounter:408",
       "to": "beast-heart-blade"
@@ -14835,7 +14835,7 @@
         "all": [
           {
             "name": "blade",
-            "value": true
+            "truthy": true
           },
           {
             "name": "cageCutRoute",
@@ -14869,7 +14869,7 @@
     "cage-after-greeting-pick-5": {
       "when": {
         "name": "blade",
-        "value": true
+        "truthy": true
       },
       "next": "cage:788",
       "to": "cage-after-greeting"
@@ -14887,7 +14887,7 @@
     "tower-refuse-pick-1": {
       "when": {
         "name": "towerTookBlade",
-        "value": true
+        "truthy": true
       },
       "next": "tower_1_convo:420",
       "to": "tower-refuse"
@@ -14926,7 +14926,7 @@
         "all": [
           {
             "name": "canAttemptFlee",
-            "value": true
+            "truthy": true
           },
           {
             "name": "deliveries",
@@ -14945,7 +14945,7 @@
     "beast-retry-stairs": {
       "when": {
         "name": "beastEncounterCanTryFlee",
-        "value": true
+        "truthy": true
       },
       "next": "beast_1_encounter:683",
       "to": "beast-stairs"

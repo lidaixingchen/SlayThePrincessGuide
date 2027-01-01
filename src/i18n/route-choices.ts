@@ -1,4 +1,5 @@
 import type { Pair } from '../domain/catalog.ts'
+import type { MapValue } from '../domain/map-path.ts'
 
 export const routeChoiceText = {
   open: ['按游戏菜单跟随', 'Follow the in-game menus'],
@@ -11,6 +12,11 @@ export const routeChoiceText = {
   here: ['从此处接续', 'Start at this menu'],
   select: ['选择当前菜单', 'Choose the current menu'],
   guide: ['从攻略走到的菜单接续', 'Continue from the walkthrough menu'],
+  waitForGuide: ['等待当前攻略菜单', 'Waiting for the current walkthrough menu'],
+  observedGuide: [
+    '此预览沿用分步攻略中已确认的来路。请在分步攻略中确认后续选择。',
+    'This preview uses choices confirmed in the walkthrough. Confirm subsequent choices in the walkthrough.',
+  ],
   next: ['接下来的选择', 'Next choice'],
   stage: ['继续到下一阶段', 'Continue to the next stage'],
   chapter: ['进入下一章', 'Enter the next chapter'],
@@ -37,10 +43,20 @@ export const routeChoiceText = {
     '无法继续，先核对这一步的前提或回到之前的选择。',
     'Check this step’s conditions or go back to an earlier choice.',
   ],
-  failed: [
+  invalid: [
     '当前操作与记录不一致，请核对后再继续。',
     'This step differs from the saved route. Check it before continuing.',
   ],
+  recordInvalid: [
+    '已保存的走法无法接续，请在本机进度中核对记录。',
+    'The saved route cannot be resumed. Review the record in Local progress.',
+  ],
+  saveFailed: ['这一步未能保存。可以在此重试。', 'This step could not be saved. You can retry here.'],
+  concurrent: [
+    '已保存的走法有更新，请核对后再继续。',
+    'The saved route has changed. Review it before continuing.',
+  ],
+  reviewReplacement: ['重新核对这段走法', 'Review this route again'],
   yes: ['是', 'Yes'],
   no: ['否', 'No'],
   min: ['至少', 'At least'],
@@ -52,6 +68,22 @@ export const routeChoiceText = {
   more: ['展开更多结果', 'More outcomes'],
   less: ['收起', 'Collapse'],
 } satisfies Record<string, Pair>
+
+const routeValueNames: Readonly<Record<string, Readonly<Record<string, Pair>>>> = {
+  platform: { console: ['游戏主机', 'Console'] },
+  prisonerPosition: {
+    start: ['保持距离', 'Keep your distance'],
+    close: ['靠近', 'Close'],
+    tooclose: ['靠得太近', 'Too close'],
+    attack: ['近身攻击', 'Close enough to attack'],
+  },
+}
+
+export function routeValueLabel(field: string, value: MapValue): Pair {
+  if (typeof value === 'boolean') return value ? routeChoiceText.yes : routeChoiceText.no
+  const text: string = String(value)
+  return routeValueNames[field]?.[text] ?? [text, text]
+}
 
 export const routeStageNames: Readonly<Record<string, Pair>> = {
   start: ['重新回到林间', 'Return to the woods'],

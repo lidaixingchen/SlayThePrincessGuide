@@ -52,7 +52,7 @@ def condition(expr):
     if isinstance(expr, ast.UnaryOp) and isinstance(expr.op, ast.Not):
         return {'not': condition(expr.operand)}
     if isinstance(expr, (ast.Name, ast.Attribute)):
-        return {'name': fact_name(ast.unparse(expr)), 'value': True}
+        return {'name': fact_name(ast.unparse(expr)), 'truthy': True}
     if isinstance(expr, ast.Call) and ast.unparse(expr.func) == 'renpy.variant':
         return {'name': 'platform', 'value': ast.literal_eval(expr.args[0])}
     if isinstance(expr, ast.Compare) and len(expr.ops) == 1:
@@ -136,7 +136,7 @@ class TransitionGraph:
             guard = condition(stmt.payload)
             # 结算时逐一记下见过的声音并清空同行标记。每个声音单独做三值“或”，
             # 这样缺少一段前史也能保留其余已知记录。
-            if isinstance(guard, dict) and guard.get('value') is True:
+            if isinstance(guard, dict) and guard.get('truthy') is True:
                 heard = self.nodes.get(yes, {})
                 reset = self.nodes.get(heard.get('next'), {})
                 field = guard['name']
@@ -236,12 +236,17 @@ def prove_cycles(nodes, defaults):
     return bounds
 
 
-def compile_rules(flow, links, leave):
+def transition_stops(links, leave):
     stages = STAGES | {site['success'] for site in leave}
     stages.update(label for group in links['stages'].values() for label in group)
     stops = {name: 'stage' for name in stages}
     stops.update({name: 'chapter' for name in chapter_labels(links)})
     stops['credits'] = 'ending'
+    return stops
+
+
+def compile_rules(flow, links, leave):
+    stops = transition_stops(links, leave)
     graph = TransitionGraph(flow, stops)
     destinations = defaultdict(list)
     for pos, key in links['entrances'].items():
@@ -268,7 +273,9 @@ def compile_rules(flow, links, leave):
 
     # 从入章停点按需继续。保留入章前事实，入章动作只执行一次。
     entries = {}
-    for label in sorted(chapter_labels(links) | stages):
+    for label, kind in sorted(stops.items()):
+        if kind == 'ending':
+            continue
         entry, = flow.arcs[flow.labels[label]]
         entries[label] = graph.compile(entry)
     defaults = {fact_name(k): v for k, v in sorted(flow.defaults.items())

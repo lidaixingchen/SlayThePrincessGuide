@@ -190,10 +190,12 @@ export function beginOpening(): WalkNote {
 export function beginScriptWalk(context: RouteContext): WalkNote {
   if (context.preview || Object.keys(context.assumptions ?? {}).length || context.constraints?.length)
     throw new Error('steps')
+  const at: RouteAnchor = routeAnchor(context)
+  if (!validRouteFacts(at.facts)) throw new Error('steps')
   return {
     revision: 0,
     cursor: context.menu,
-    start: { stepId: context.menu, kind: 'script', at: routeAnchor(context) },
+    start: { stepId: context.menu, kind: 'script', at },
     history: [],
   }
 }

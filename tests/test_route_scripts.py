@@ -1,17 +1,21 @@
 """用独立的分支片段检查脚本与图上操作的对照。"""
+import os
 import sys
 import unittest
+from copy import deepcopy
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 from route_scripts import ScriptFlow, compare_grants
 from choices_verify import verify_conditional_menus
 from verify_forks import (rule_positions, verify_voices, verify_transfers, verify_neighbors, verify_menus,
-                          verify_sources, collection_paths, verify_menu_conditions, verify_sequences, replay_sequences)
+                          verify_sources, collection_paths, verify_menu_conditions, verify_sequences,
+                          replay_sequences, verify_menu_prefixes)
 from verify_routes import (project_route, verify_bindings, insert_reward, check_global, check_results,
                            required_menu, guide_paths, check_action_binding, check_mirror_boundary,
                            menu_variants, check_alternatives, action_outcomes,
-                           ends_with_actions, follows_delivery, check_replay_orders, follows_entry)
+                           ends_with_actions, follows_delivery, check_replay_orders, follows_entry,
+                           data, script_sources, verify_conditional_catalog, verify_conditional_paths, EXAMPLES)
 
 
 STORY = '''label start:
@@ -133,6 +137,16 @@ default trait_guide = False'''
         menu['choices'] = ('demo:4', 'demo:11', 'demo:14')
         with self.assertRaisesRegex(ValueError, '菜单回放'):
             replay_sequences(self.flow, [menu], [])
+
+    def test_declared_prefix_must_stop_at_the_script_menu_with_the_target_visible(self):
+        take, ask, give = 'demo:4', 'demo:11', 'demo:14'
+        prefix = [take, ask, ask]
+        proofs = verify_menu_prefixes(self.flow, {give: prefix})
+        self.assertEqual(proofs[0]['choices'], (*prefix, give))
+        self.assertEqual(replay_sequences(self.flow, [], [], proofs), 1)
+        for wrong in ([take, ask], [ask, take, ask], []):
+            with self.subTest(prefix=wrong), self.assertRaisesRegex(ValueError, '菜单前缀'):
+                verify_menu_prefixes(self.flow, {give: wrong})
 
     def test_menu_condition_uses_the_visit_and_an_optional_action_in_the_same_menu(self):
         flow = ScriptFlow({'story': [
@@ -647,6 +661,57 @@ default trait_guide = False'''
             '    if holding:', '        $ achievement.grant("ACH_DEMO")',
         ]})
         self.assertEqual(flow.follow('start', [('s:5',)]).status, 'blocked')
+
+GAME = Path(os.environ.get('STP_GAME', ''))
+
+
+@unittest.skipUnless((GAME / 'game' / 'archive.rpa').is_file(), '需要本机游戏包')
+class GameConditionalMenuTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.flow = ScriptFlow(script_sources(GAME))
+        cls.table = data('conditional-menus')
+        cls.routes = data('routes')
+        cls.choices = data('choices')
+        cls.actions = data('map-actions')
+
+    def verify_catalog(self, table):
+        verify_conditional_catalog(self.flow, table, self.routes, self.choices, self.actions)
+
+    def test_each_required_option_is_independent_of_its_condition_registration(self):
+        self.verify_catalog(self.table)
+        for menu, refs in self.table['menus'].items():
+            for ref in refs:
+                table = deepcopy(self.table)
+                table['menus'][menu].remove(ref)
+                table['conditions'].pop(ref, None)
+                with self.subTest(menu=menu, option=ref), self.assertRaisesRegex(ValueError, '登记不完整'):
+                    self.verify_catalog(table)
+
+    def test_each_required_menu_is_rejected_when_its_entire_registration_is_removed(self):
+        for menu, refs in self.table['menus'].items():
+            table = deepcopy(self.table)
+            del table['menus'][menu]
+            for ref in refs:
+                table['conditions'].pop(ref, None)
+            with self.subTest(menu=menu), self.assertRaisesRegex(ValueError, '登记不完整'):
+                self.verify_catalog(table)
+
+    def test_second_chapter_leave_requires_the_declared_choices_in_actual_order(self):
+        table = deepcopy(self.table)
+        table['emptyReturn']['secondChapter'].clear()
+        with self.assertRaisesRegex(ValueError, '条件走法'):
+            verify_conditional_paths(self.flow, table, self.routes, self.choices)
+
+    def test_declared_game_prefixes_are_replayed_to_their_exact_menus(self):
+        declared = EXAMPLES['menuPrefixes']
+        self.assertTrue(declared)
+        proofs = verify_menu_prefixes(self.flow, declared)
+        self.assertEqual(replay_sequences(self.flow, [], [], proofs), len(declared))
+        for target, prefix in declared.items():
+            with self.subTest(target=target), self.assertRaisesRegex(ValueError, '菜单前缀'):
+                verify_menu_prefixes(self.flow, {target: prefix[:-1]})
+
 
 if __name__ == '__main__':
     unittest.main()

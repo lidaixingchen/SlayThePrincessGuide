@@ -27,13 +27,13 @@ function compareFacts(result, expected, at, reason) {
   }
 }
 
-export function checkRun(row, shared = [], record) {
+export function checkRun(row, shared = [], record, { opening, observe } = {}) {
   const script = [...row.previousRun, ...row.prefix, ...row.choices]
   const offset = row.previousRun.length + row.prefix.length
   if (row.prefixTrace && row.prefixTrace.length !== row.prefix.length)
     return { reason: '前缀菜单序列长度不符' }
   if (row.trace && row.trace.length !== row.choices.length) return { reason: '菜单序列长度不符' }
-  let context = shared[0]?.before ?? openingContext({ selfVoicing: false })
+  let context = opening ?? shared[0]?.before ?? openingContext({ selfVoicing: false })
   for (const [index, ref] of script.entries()) {
     const final = index + 1 === script.length
     const at = { step: index + 1, menu: context.menu, option: ref }
@@ -43,6 +43,7 @@ export function checkRun(row, shared = [], record) {
     const operationId = expected?.operationId ?? (final ? row.operationId : undefined)
     if (expected && context.menu !== expected.menu)
       return { ...at, reason: '菜单顺序不符', expected: expected.menu }
+    observe?.(context, index)
     // 相邻样例只复用完全相同的选择前缀，菜单和授予仍按每个样例的预期比较。
     const prior = shared[index]
     if (
@@ -132,15 +133,81 @@ export function checkRun(row, shared = [], record) {
   return { reason: '缺少重放序列' }
 }
 
-if (import.meta.main) {
-  const rows = JSON.parse(readFileSync(0, 'utf8'))
-  const results = []
+function visibleMenu(context, actions = availableActions(context)) {
+  const options = (visibility) =>
+    [
+      ...new Set(
+        actions.filter((action) => action.visibility === visibility).map((action) => action.option),
+      ),
+    ].sort()
+  return [context.menu, options('visible'), options('unknown'), context.position]
+}
+
+function extendMenu(context, actions) {
+  const visible = new Map(
+    actions.filter((action) => action.visibility === 'visible').map((action) => [action.option, action]),
+  )
+  return Array.from(visible, ([ref, action]) => {
+    const results = chooseAction(context, action)
+    if (!results.length) return [ref, { kind: 'unavailable' }]
+    if (results.length !== 1 || results[0].preview) return [ref, null]
+    const [result] = results
+    const next = nextActionContext(context, result)
+    return next ? [ref, result.stop, visibleMenu(next)] : [ref, result.stop]
+  })
+}
+
+export function sampleRuns(rows, mode, aliases = {}) {
+  const outcomes = []
+  const menus = []
   const shared = []
-  for (const row of rows) {
-    const failure = checkRun(row, shared, (action) => {
-      results.push({ id: action.position, operationId: action.operationId })
-    })
-    if (failure) results.push(failure)
+  const observed = new WeakSet()
+  const seen = new Set()
+  const opening = mode === 'default' ? openingContext() : openingContext({ selfVoicing: mode === 'on' })
+  const primary = (ref) => (Object.hasOwn(aliases, ref) ? aliases[ref] : ref)
+  for (const [rowIndex, input] of rows.entries()) {
+    const row =
+      mode === 'off'
+        ? input
+        : {
+            ...input,
+            previousRun: input.previousRun.map(primary),
+            prefix: input.prefix.map(primary),
+            choices: input.choices.map(primary),
+            choice: primary(input.choice),
+          }
+    const sequence = [...row.previousRun, ...row.prefix, ...row.choices]
+    let match
+    const failure = checkRun(
+      row,
+      shared,
+      (action) => {
+        match = { id: action.position, operationId: action.operationId }
+      },
+      {
+        opening,
+        observe(context, index) {
+          if (observed.has(context)) return
+          observed.add(context)
+          // 同一脚本前缀的网页位置和事实也会影响菜单。
+          const key = JSON.stringify([sequence.slice(0, index), context])
+          if (seen.has(key)) return
+          seen.add(key)
+          const actions = availableActions(context)
+          const sample = [rowIndex, index, ...visibleMenu(context, actions)]
+          if (mode === 'off') sample.push(extendMenu(context, actions))
+          menus.push(sample)
+        },
+      },
+    )
+    outcomes.push(failure ?? match)
   }
-  process.stdout.write(JSON.stringify(results))
+  return { outcomes, menus }
+}
+
+if (import.meta.main) {
+  const { rows, aliases } = JSON.parse(readFileSync(0, 'utf8'))
+  const baseline = sampleRuns(rows, 'off')
+  const modes = Object.fromEntries(['default', 'on'].map((mode) => [mode, sampleRuns(rows, mode, aliases)]))
+  process.stdout.write(JSON.stringify({ baseline, modes }))
 }

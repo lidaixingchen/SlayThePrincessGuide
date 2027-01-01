@@ -218,10 +218,11 @@ def verify_sequences(flow, neighbors, menus, routes):
     return verified
 
 
-def replay_sequences(flow, menus, neighbors):
+def replay_sequences(flow, menus, neighbors, prefixes=()):
     """从各自起点重走报告中的完整选项序列，逐次计入重复选择。"""
     paths = [path for menu in menus for path in (menu, *menu['alternatives'])]
     paths.extend(pair for pair in neighbors if not pair['detail'])
+    paths.extend(prefixes)
     replayed = set()
     for path in paths:
         choices = tuple(path['choices'])
@@ -235,6 +236,23 @@ def replay_sequences(flow, menus, neighbors):
                              f"{replay.status}，额外选项 {replay.extra}")
         replayed.add(key)
     return len(replayed)
+
+
+def verify_menu_prefixes(flow, prefixes):
+    """逐项执行声明的开局选择，并在目标选项所属的菜单停下。"""
+    from route_history import exact_replay
+
+    boundaries = {flow.labels[name] for name in RUN_BOUNDARIES if name in flow.labels}
+    paths = []
+    for target, choices in prefixes.items():
+        replay = exact_replay(flow, choices, boundaries)
+        menu = replay.menus[-1] if replay.menus else None
+        if (replay.status != 'matched' or replay.choices != list(choices) or not menu
+                or menu['ref'] != replay.stop or target not in menu['visible']):
+            raise ValueError(f'菜单前缀未抵达可选的 {target}：{replay.stop}，'
+                             f'{replay.status}，{replay.detail}')
+        paths.append({'start': 'start', 'facts': {}, 'menu': menu['ref'], 'choices': (*choices, target)})
+    return paths
 
 
 def menu_prefixes(flow, target, examples, boundaries):
@@ -423,9 +441,10 @@ def verify_forks(folder, flow, scripts, rules, mapping, scenarios, chart, captio
     guards = verify_menu_conditions(flow, report['rows'], rules, scenarios['menuConditions'])
     paths = verify_voices(flow, scripts, rules, mapping['operations'], scenarios['voices'])
     transfers = verify_transfers(flow, report['rows'], mapping, rules, scenarios)
+    prefixes = verify_menu_prefixes(flow, scenarios['menuPrefixes'])
     menus = verify_menus(flow, report['rows'], results, scenarios['menuPrerequisites'])
     neighbors = verify_sequences(flow, verify_neighbors(flow, report['rows'], mapping), menus, results)
-    replayed = replay_sequences(flow, menus, neighbors)
+    replayed = replay_sequences(flow, menus, neighbors, prefixes)
     linked = collection_paths(routes, results)
     collections = []
     targets = {path['choices'][-1] for entry in menus for path in (entry, *entry['alternatives'])}
@@ -512,7 +531,7 @@ def verify_forks(folder, flow, scripts, rules, mapping, scenarios, chart, captio
         detail.append(f"| {cell(group['title'][0])} | {group['count']} | {locations or '—'} |")
     (folder / '全图分岔核对.md').write_text('\n'.join(detail) + '\n', encoding='utf-8')
     (folder / '脚本走法.json').write_text(
-        json.dumps({'sources': sources, 'guards': guards, 'menus': menus, 'neighbors': neighbors,
+        json.dumps({'sources': sources, 'guards': guards, 'menus': menus, 'prefixes': prefixes, 'neighbors': neighbors,
                     'transfers': transfers, 'voices': paths,
                     'collections': collections},
                    ensure_ascii=False, indent=2) + '\n',
@@ -520,5 +539,5 @@ def verify_forks(folder, flow, scripts, rules, mapping, scenarios, chart, captio
     )
     return {'分岔依据': dict(counts), '章内出处': len(sources), '菜单条件对照': len(guards), '同菜单准备': preparations,
             '可达菜单分支': len(menus), '可达选项': len(targets), '相邻走法': len(neighbors),
-            '连续选项': len(neighbors) - refinements, '完整菜单回放': replayed,
+            '连续选项': len(neighbors) - refinements, '完整菜单回放': replayed, '显式菜单前缀': len(prefixes),
             '直达章节路径': len(transfers), '同行声音路径': len(paths), '收集走法经过分支': len(collections)}

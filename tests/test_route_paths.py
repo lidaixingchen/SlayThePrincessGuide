@@ -9,7 +9,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 
 from audit_routes import ChapterFlow, path_issues
-from route_bindings import project_bindings
+from route_bindings import binding_issues, project_bindings
 from route_paths import Arrival, MapPaths, explicit_steps, settlement_targets
 from route_scripts import ScriptFlow
 from verify_routes import ROOT, data, read
@@ -21,6 +21,29 @@ def story(script):
 
 
 class PrefixTests(unittest.TestCase):
+    def test_existing_choice_requires_its_own_script_menu(self):
+        flow, (first, later) = story("""
+            label start:
+                menu:
+                    "同样的回答":
+                        jump next_scene
+            label next_scene:
+                menu:
+                    "同样的回答":
+                        return
+        """)
+        first_menu, = flow.reverse[first]
+        later_menu, = flow.reverse[later]
+        action = {'id': 'answer', 'from': 'point', 'menu': first_menu, 'options': [first]}
+        links = {'operations': {'point': [action]}}
+        self.assertEqual(list(binding_issues(flow, links, {'point'})), [])
+
+        action['menu'] = later_menu
+        self.assertIn(first, flow.choices)
+        self.assertEqual(list(binding_issues(flow, links, {'point'})), [
+            {'kind': 'option', 'id': 'point', 'ref': first, 'menu': later_menu},
+        ])
+
     def test_all_outcomes_and_leave_sites_belong_to_a_map_destination(self):
         links = read(ROOT / 'tools' / 'route-links.json')
         declarations = links['settlements']

@@ -8,7 +8,7 @@ from dataclasses import asdict, replace
 from itertools import combinations, groupby, product
 from pathlib import Path
 
-from choices_verify import verify_conditional_menus
+from choices_verify import verify_conditional_coverage, verify_conditional_menus
 from extract_game import GameArchive
 from route_bindings import binding_issues, project_bindings
 from route_regression import regression_counts, regressions
@@ -760,6 +760,21 @@ def check_blocked_grants(flow, cases):
             raise ValueError(f'{goal} 缺少对应分支的授予记录')
 
 
+def den_recommendations(routes, choices):
+    """只取从野兽进入巢穴后的章节推荐步骤。"""
+    den = next(variant for variant in routes['den'] if variant['origin'] == 'beast')
+    den_picks = {row['step']: row['picks'] for row in choices['routes']
+                 if row['chapter'] == 'den' and row['origin'] == den['origin']}
+    return [den_picks[step['id']] for step in den['steps'] if step['scene'] == 'den']
+
+
+def verify_conditional_catalog(flow, table, routes, choices, actions):
+    recommended = [ref for picks in den_recommendations(routes, choices) for ref in picks]
+    recommended.extend(ref for action in actions if action.get('delivery') == 'den'
+                       for ref in action['deliverySteps']['beast'])
+    verify_conditional_coverage(flow, table, recommended)
+
+
 def verify_conditional_paths(flow, table, routes, choices):
     menus = table['menus']
     option_menus = {ref: menu for menu, refs in menus.items() for ref in refs}
@@ -773,12 +788,7 @@ def verify_conditional_paths(flow, table, routes, choices):
                              f'脚本结果为 {result.status} {result.choices}')
         return result
 
-    den = next(variant for variant in routes['den'] if variant['origin'] == 'beast')
-    den_menus = {row['step']: row['picks'] for row in choices['routes']
-                 if row['chapter'] == 'den' and row['origin'] == den['origin']}
-    woods, cabin, table_choices, stairs, encounter = [
-        den_menus[step['id']] for step in den['steps'] if step['scene'] == 'den'
-    ]
+    woods, cabin, table_choices, stairs, encounter = den_recommendations(routes, choices)
     take_blade, approach, wipe = table_choices
     fight, lure = encounter
     arrival = [flow.grants[goal] for goal in ('den_1', 'den_2')]
@@ -872,8 +882,11 @@ def verify(game):
     flow = ScriptFlow(scripts)
     conditional = data('conditional-menus')
     choices = data('choices')
+    routes = data('routes')
+    actions = data('map-actions')
+    verify_conditional_catalog(flow, conditional, routes, choices, actions)
     verify_conditional_menus(flow, scripts, choices, conditional)
-    verify_conditional_paths(flow, conditional, data('routes'), choices)
+    verify_conditional_paths(flow, conditional, routes, choices)
     links = read(ROOT / 'tools' / 'route-links.json')
     mapping = project_bindings(links, collection=True)
     report = read(OUTPUT / '事件核对.json')
@@ -891,7 +904,7 @@ def verify(game):
         raise ValueError(f"路线操作回放与预期不符 {checks['阻断']}")
     check_blocked_grants(flow, events['blockedGrants'])
     outcomes = data('outcomes')
-    orders = check_replay_orders(flow, data('map-actions'), outcomes, events['replay'])
+    orders = check_replay_orders(flow, actions, outcomes, events['replay'])
     boundary = check_mirror_boundary(flow, flow.grants['zfinale_15'][0], {})
     if boundary != report['mirrorOutcomes']:
         raise ValueError('地图与脚本的镜前回应条件不一致')

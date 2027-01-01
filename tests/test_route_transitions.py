@@ -6,11 +6,15 @@ from textwrap import dedent
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from route_scripts import ScriptFlow
+from route_scripts import ScriptFlow, expression
 from route_transitions import TransitionGraph, condition, prove_cycles
 
 
 class TransitionTests(unittest.TestCase):
+    def test_bare_truth_and_explicit_equality_are_distinct(self):
+        self.assertEqual(condition(expression('timer')), {'name': 'timer', 'truthy': True})
+        self.assertEqual(condition(expression('timer == True')), {'name': 'timer', 'value': True})
+
     def test_cycle_proof_checks_the_compiled_graph_as_a_whole(self):
         nodes = {
             'advance': {'next': 'test', 'effects': [{'name': 'round', 'add': 1}]},
@@ -57,7 +61,7 @@ class TransitionTests(unittest.TestCase):
     def test_first_stop_after_ordered_assignment(self):
         graph = TransitionGraph(self.flow, {'destination': 'chapter'})
         first = graph.compile('story:3')
-        self.assertEqual(condition(self.flow.statements['story:3'].payload), {'name': 'ready', 'value': True})
+        self.assertEqual(condition(self.flow.statements['story:3'].payload), {'name': 'ready', 'truthy': True})
         node = graph.nodes[first]
         self.assertEqual(node['effects'], [{'name': 'count', 'add': 1}])
         check = graph.nodes[node['next']]

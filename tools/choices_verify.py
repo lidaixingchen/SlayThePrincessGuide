@@ -96,6 +96,45 @@ def verify_options(contents, catalog):
     print(f"已核对 {len(catalog['options'])} 组选项的中英原文和脚本行号。")
 
 
+def verify_conditional_coverage(flow, table, recommended):
+    """从条件走法和游戏菜单编译需要登记的选项，保留脚本中的顺序。"""
+    expected = defaultdict(set)
+
+    def require(ref, menu=None):
+        owners = [source for source in flow.reverse.get(ref, ())
+                  if flow.statements[source].kind == 'menu' and ref in flow.choices]
+        if len(owners) != 1 or menu is not None and owners[0] != menu:
+            raise ValueError(f'条件攻略选项 {ref} 的脚本菜单归属不符：期望 {menu}，实际 {owners}')
+        expected[owners[0]].add(ref)
+
+    night = table['gameNight']
+    empty = table['emptyReturn']
+    for group in ('dinner', 'afterDinner', 'torches', 'shadowPreparation'):
+        for ref in night[group]:
+            require(ref, night['parlor'])
+    for menu in (night['hospitality'], empty['first'], empty['sixth']):
+        if not flow.arcs.get(menu) or flow.statements[menu].kind != 'menu':
+            raise ValueError(f'{menu} 缺少条件攻略所需的脚本菜单及选项')
+        expected[menu].update(flow.arcs[menu])
+    for site in empty['sites']:
+        for ref in site['leave']:
+            require(ref, site['menu'])
+        if 'explore' in site:
+            require(site['explore'], site['menu'])
+        for ref in site.get('prepare', ()):
+            require(ref, site['blockedMenu'])
+    for ref in (*empty['secondChapter'], *recommended):
+        require(ref)
+
+    declared = table['menus']
+    for menu in sorted(expected.keys() | declared.keys()):
+        selected = expected.get(menu, set())
+        refs = [ref for ref in flow.arcs.get(menu, ()) if ref in selected]
+        if not refs or declared.get(menu) != refs:
+            raise ValueError(f'{menu} 的条件攻略选项登记不完整或顺序不符：'
+                             f'期望 {refs}，实际 {declared.get(menu)}')
+
+
 def verify_conditional_menus(flow, scripts, catalog, table):
     """条件攻略中的菜单只列出该走法所需的操作，顺序沿用游戏菜单。"""
     conditions = {}

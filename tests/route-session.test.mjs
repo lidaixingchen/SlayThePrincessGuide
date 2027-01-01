@@ -4,6 +4,8 @@ import graph from '../src/data/route-stops.json' with { type: 'json' }
 import histories from '../tools/route-histories.json' with { type: 'json' }
 import { menuOperations } from '../src/domain/route-bindings.ts'
 import { availableActions, menuContext } from '../src/domain/map-path.ts'
+import { localMenus } from '../src/domain/route-reading.ts'
+import { projectState, runMapConditions } from '../src/domain/planner.ts'
 import {
   scriptWalkKey,
   beginScriptWalk,
@@ -16,6 +18,7 @@ import {
 } from '../src/domain/route-session.ts'
 import { parseWalkNotes } from '../src/domain/walk-progress.ts'
 import { validateBackupWalk } from '../src/domain/walk-backup.ts'
+import { routeValueLabel } from '../src/i18n/route-choices.ts'
 
 test('每个菜单停点包含可供继续的真实操作', () => {
   for (const { stop } of Object.values(graph.nodes)) {
@@ -23,9 +26,77 @@ test('每个菜单停点包含可供继续的真实操作', () => {
   }
 })
 
+test('地图公开的每个本地菜单都能以已知周目事实建立并恢复起点', async () => {
+  const positions = new Set()
+  for (const { stop } of Object.values(graph.nodes)) {
+    if (stop?.kind !== 'menu') continue
+    for (const action of menuOperations(stop.ref)) positions.add(action.from)
+  }
+  assert.ok(positions.size > 0)
+  const facts = runMapConditions(projectState({ current_princess: 'wild', wild_source: 'witch' }))
+  for (const position of positions) {
+    for (const context of localMenus(position, 4, facts)) {
+      const note = beginScriptWalk(context)
+      const restored = await restore(note)
+      assert.deepEqual(restored, note, position)
+      assert.equal(restoreScriptWalk(restored).context.menu, context.menu)
+    }
+  }
+})
+
+test('平台和朗读设置只参与情景预览，建立手记时识别外部条件', () => {
+  for (const external of [{ platform: 'console' }, { selfVoicing: false }, { selfVoicing: true }]) {
+    const context = menuContext('quiet_1:583', external)
+    assert.ok(availableActions(context).length > 0)
+    assert.throws(() => beginScriptWalk(context), /steps/)
+  }
+})
+
+test('静谧会面中平台假设和排除条件使用相同的双语值', () => {
+  const context = menuContext('quiet_1:583', {})
+  assert.equal(context?.menu, 'quiet_1:581')
+  const results = scriptTurns({ context })
+    .filter(({ action }) => action?.option === 'quiet_1:583')
+    .map(({ result }) => result)
+  const assumption = results.find(({ assumptions }) => assumptions.platform !== undefined)?.assumptions
+    .platform
+  const exclusion = results
+    .flatMap(({ constraints }) => constraints)
+    .find(({ name, exclude }) => name === 'platform' && exclude)
+  assert.equal(assumption, 'console')
+  assert.equal(exclusion?.value, assumption)
+  assert.deepEqual(routeValueLabel('platform', assumption), ['游戏主机', 'Console'])
+  assert.deepEqual(routeValueLabel(exclusion.name, exclusion.value), ['游戏主机', 'Console'])
+})
+
+test('囚徒距离的各个脚本值都有双语说明', () => {
+  const distanceLabels = {
+    start: ['保持距离', 'Keep your distance'],
+    close: ['靠近', 'Close'],
+    tooclose: ['靠得太近', 'Too close'],
+    attack: ['近身攻击', 'Close enough to attack'],
+  }
+  const values = new Set()
+  for (const { effects, when } of Object.values(graph.nodes)) {
+    if (when?.name === 'prisonerPosition') values.add(when.value)
+    for (const effect of effects ?? []) {
+      if (effect.name === 'prisonerPosition') values.add(effect.set ?? effect.initial)
+    }
+  }
+  assert.deepEqual(values, new Set(Object.keys(distanceLabels)))
+  for (const value of values)
+    assert.deepEqual(routeValueLabel('prisonerPosition', value), distanceLabels[value])
+})
+
 test('跟随起点保留已知事实，拒绝预览条件、错误类型和互相冲突的计数', async () => {
-  const note = beginScriptWalk(menuContext('spectre_encounter:1910', { blade: true, deliveryMinimum: 1 }))
-  assert.deepEqual(await restore(note), note)
+  const facts = { blade: true, deliveryMinimum: 1 }
+  const start = menuContext('spectre_encounter:1910', facts)
+  const note = beginScriptWalk(start)
+  const { context } = restoreScriptWalk(await restore(note))
+  assert.equal(context.menu, start.menu)
+  assert.equal(context.position, start.position)
+  assert.equal(context.origin, start.origin)
+  assert.deepEqual(context.facts, facts)
   for (const change of [
     { assumptions: { wildEncountered: true } },
     { preview: true },

@@ -18,7 +18,7 @@ const tasks = routes
     : [['tools/extract_game.py', root, ...paths]]
 for (const task of tasks) {
   const proc = spawnSync(conda, ['run', '-n', 'base', 'python', '-B', '-X', 'utf8', ...task], {
-    env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+    env: { ...process.env, STP_GAME: root, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
     stdio: 'inherit',
     windowsHide: true,
   })

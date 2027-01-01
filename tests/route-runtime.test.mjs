@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { checkRun } from '../tools/route-runtime.mjs'
+import { checkRun, sampleRuns } from '../tools/route-runtime.mjs'
+import { applyEffect, checkGuard, underGuard } from '../src/domain/route-conditions.ts'
+import {
+  availableActions,
+  chooseAction,
+  menuContext,
+  nextActionContext,
+  openingContext,
+} from '../src/domain/route-operations.ts'
+import { readableActions } from '../src/domain/route-reading.ts'
 import suite from '../tools/route-runs.json' with { type: 'json' }
 
 const reachBasement = {
@@ -22,6 +31,175 @@ const reachBasement = {
   values: { blade: true },
 }
 
+test('溺亡灰公主的计时询问在两次回到菜单后仍可选', () => {
+  const options = (context) => availableActions(context).filter((action) => action.visibility === 'visible')
+  let context = menuContext('grey_start:1298', {
+    greyDeathTimer: 0,
+    greyPrisonerDrown: false,
+    greyPrisonerBeg: false,
+    greyPrisonerKillAsk: false,
+    greyPrisonerSorry: false,
+    greyPrisonerWhy: false,
+    greyPrisonerWrong: false,
+    greyPrisonerEven: false,
+  })
+  const shared = [1320, 1342, 1351, 1360, 1363]
+  const compare = (expected) => {
+    assert.deepEqual(
+      options(context)
+        .map(({ option }) => option)
+        .sort(),
+      [...expected, ...shared].map((line) => `grey_start:${line}`).sort(),
+    )
+  }
+  assert.equal(context.menu, 'grey_start:1295')
+  compare([1298, 1302])
+  for (const [index, [ref, expected]] of [
+    ['grey_start:1298', [1302, 1311]],
+    ['grey_start:1302', [1311]],
+  ].entries()) {
+    const [result] = chooseAction(
+      context,
+      options(context).find(({ option }) => option === ref),
+    )
+    context = nextActionContext(context, result)
+    assert.equal(context.menu, 'grey_start:1295')
+    assert.equal(context.facts.greyDeathTimer, index + 1)
+    compare(expected)
+  }
+})
+
+test('野兽的吞食计数等于零时才出现反击选项', () => {
+  const ref = 'beast_1_encounter:332'
+  for (const count of [2, 1, 0]) {
+    const context = menuContext(ref, { beastDevouredHp: count })
+    const shown = availableActions(context).filter(({ visibility }) => visibility === 'visible')
+    assert.equal(
+      shown.some(({ option }) => option === ref),
+      count === 0,
+    )
+  }
+})
+
+test('巢穴的计划标记只有真假两态，沉默前往小屋始终抵达门前菜单', () => {
+  const option = 'beast_2:189'
+  for (const facts of [{}, { beast2Plan: false }, { beast2Plan: true }]) {
+    const context = menuContext(option, facts)
+    const action = availableActions(context).find((entry) => entry.option === option)
+    const results = chooseAction(context, action)
+    assert.deepEqual([...new Set(results.map((result) => result.stop.ref))], ['beast_2:278'])
+  }
+})
+
+test('计数已知为真值但尚未确定具体值时，可以不等于一', () => {
+  const truth = { name: 'count', truthy: true }
+  const [nonzero] = underGuard({ facts: {} }, truth, true)
+  const [different] = underGuard(nonzero, { name: 'count', value: true }, false)
+  assert.equal(checkGuard(different, truth), 'satisfied')
+  assert.equal(checkGuard(different, { name: 'count', value: 1 }), 'conflict')
+  assert.equal(checkGuard(different, { name: 'count', value: 2 }), 'unknown')
+})
+
+test('未知计数加一后保留真值前提和布尔比较的约束', () => {
+  const name = 'greyDeathTimer'
+  const truth = { name, truthy: true }
+  const add = (state) => applyEffect(state, { name, add: 1 }, 'grey_start:1311')
+  const [zero] = underGuard({ facts: {} }, truth, false)
+  const [nonzero] = underGuard({ facts: {} }, truth, true)
+  assert.deepEqual(underGuard(nonzero, { name, min: 0, max: 0 }, true), [])
+  assert.deepEqual(underGuard(zero, { name, min: 1 }, true), [])
+  assert.equal(checkGuard(add(zero), { name, value: true }), 'satisfied')
+  assert.equal(checkGuard(add(zero), { name, min: 2 }), 'conflict')
+  assert.equal(checkGuard(add(nonzero), { name, value: true }), 'conflict')
+  assert.deepEqual(underGuard(add(nonzero), { name, min: 1, max: 1 }, true), [])
+  assert.equal(checkGuard(applyEffect(add(nonzero), { name, add: -1 }, 'counter'), truth), 'satisfied')
+  const [different] = underGuard(nonzero, { name, value: true }, false)
+  assert.equal(checkGuard(add(different), { name, value: 2 }), 'conflict')
+  for (const count of [0, 1, 2]) {
+    assert.equal(checkGuard(add({ facts: { [name]: count } }), { name, value: count + 1 }), 'satisfied')
+  }
+  const ref = 'grey_start:1311'
+  const context = menuContext(ref, { ...openingContext().facts, [name]: undefined })
+  const action = availableActions(context).find(({ option }) => option === ref)
+  const remaining = chooseAction(context, action).filter(({ stop }) => stop.kind === 'menu')
+  assert.ok(remaining.length > 0)
+  for (const outcome of remaining) {
+    assert.equal(
+      checkGuard({ facts: outcome.after, constraints: outcome.constraints }, { name, value: 1 }),
+      'conflict',
+    )
+  }
+})
+
+test('同一少女脚本前缀按实际图线分别采样，重复来路合并', () => {
+  const choices = suite.deliveries.dereal.choices.slice(0, -1)
+  const menu = 'damsel_1_encounter:553'
+  const choice = choices.at(-1)
+  const row = (id) => ({
+    prefix: choices.slice(0, -2),
+    previousRun: [],
+    choices: choices.slice(-2),
+    trace: [
+      { menu, grants: ['damsel_9'], id, operationId: `${id}-pick-1` },
+      { menu, grants: ['damsel_10'] },
+    ],
+    choice,
+    menu,
+    kind: 'menu',
+    stop: menu,
+    grants: ['damsel_10'],
+    values: {},
+  })
+  const first = row('WOHqJw1sd-8NGrd_Q5Tae')
+  const second = row('CV6s8oVLMWfxV5B_dPjRY')
+  const { outcomes, menus } = sampleRuns([first, second, first], 'off')
+  assert.ok(outcomes.every((outcome) => outcome.operationId))
+  assert.deepEqual(
+    menus
+      .filter(([, index]) => index === choices.length - 1)
+      .map(([request, , , , , position]) => [request, position]),
+    [
+      [0, 'DPwNKhOyEcotqNv9MUHXj'],
+      [1, 'CV6s8oVLMWfxV5B_dPjRY'],
+    ],
+  )
+  assert.equal(menus.filter(([, index]) => index === 0).length, 1)
+})
+
+test('默认朗读事实待核，关闭才显示脚本变体，页面始终显示同一个主项', () => {
+  const primary = 'basement_1_empty:1045'
+  const variant = 'basement_1_empty:1066'
+  for (const [opening, status] of [
+    [openingContext(), 'unknown'],
+    [openingContext({ selfVoicing: false }), 'visible'],
+    [openingContext({ selfVoicing: true }), undefined],
+  ]) {
+    const context = menuContext(primary, opening.facts)
+    const actions = availableActions(context)
+    const original = actions.find(({ option }) => option === primary)
+    assert.equal(actions.find(({ option }) => option === variant)?.visibility, status)
+    assert.deepEqual(
+      readableActions(context, 4)
+        .filter(({ operationId }) => operationId === original.operationId)
+        .map(({ option, visibility }) => [option, visibility]),
+      [[primary, 'visible']],
+    )
+  }
+})
+
+test('网页差分采集重放最后一步所在菜单和选中后的首个停点', () => {
+  const { outcomes, menus } = sampleRuns([reachBasement], 'off')
+  assert.equal(outcomes[0].operationId, reachBasement.operationId)
+  const [row, index, menu, visible, , , extensions] = menus.at(-1)
+  assert.equal(row, 0)
+  assert.equal(index, reachBasement.prefix.length + reachBasement.choices.length - 1)
+  assert.equal(menu, reachBasement.menu)
+  assert.ok(visible.includes(reachBasement.choice))
+  const [, stop, [next]] = extensions.find(([option]) => option === reachBasement.choice)
+  assert.deepEqual(stop, { kind: 'menu', ref: reachBasement.stop })
+  assert.equal(next, reachBasement.stop)
+})
+
 test('网页验收按真实前缀和出现次序比较每次菜单与授予，指出第一处分歧', () => {
   const confirmed = []
   assert.equal(
@@ -38,7 +216,6 @@ test('网页验收按真实前缀和出现次序比较每次菜单与授予，�
   ]) {
     const changed = structuredClone(reachBasement)
     changed.trace[0][key] = value
-    changed.values.blade = false
     const issue = checkRun(changed)
     assert.equal(issue.step, 2)
     assert.equal(issue.reason, reason)
@@ -96,17 +273,33 @@ test('交锋按次核对自动经过的阶段和到下一菜单前的授予，�
   }
 })
 
-test('网页验收同时限制图元、操作、首个停点和后置事实', () => {
+test('网页验收同时限制图元、操作与首个停点', () => {
   for (const [key, value, reason] of [
     ['id', 'other', '菜单或操作位置不符'],
     ['operationId', 'other', '菜单或操作位置不符'],
     ['stop', 'script:2122', '首个停点不符'],
     ['kind', 'stage', '首个停点不符'],
-    ['values', { blade: false }, '后置条件不符'],
   ]) {
     const issue = checkRun({ ...reachBasement, [key]: value })
     assert.equal(issue.step, reachBasement.choices.length + reachBasement.prefix.length)
     assert.equal(issue.reason, reason)
+  }
+})
+
+test('同一菜单、选项与首个停点下，网页验收报告实际发生变化的后置事实', () => {
+  const cached = []
+  assert.equal(checkRun(reachBasement, cached), undefined)
+  const changed = { ...reachBasement, values: { blade: false } }
+  for (const steps of [[], cached]) {
+    assert.deepEqual(checkRun(changed, steps), {
+      step: reachBasement.choices.length + reachBasement.prefix.length,
+      menu: 'script:2122',
+      option: 'script:2139',
+      reason: '后置条件不符',
+      name: 'blade',
+      expected: false,
+      actual: true,
+    })
   }
 })
 
