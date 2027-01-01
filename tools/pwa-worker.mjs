@@ -4,16 +4,18 @@ export async function writeServiceWorker(file, data) {
   await writeFile(file, '(' + runWorker.toString() + ')(' + JSON.stringify(data) + ')\n')
 }
 
-function runWorker({ version, buildId, previewEdition, coreFiles, previewFiles }) {
+function runWorker({ version, buildId, previewEdition, coreFiles, previewFiles, achievementFiles }) {
   const scope = new URL(self.registration.scope)
   const index = new URL('index.html', scope).href
   const absolute = (name) => new URL(name, scope).href
   const coreUrls = new Set(coreFiles.map(absolute))
   const previewUrls = new Set(previewFiles.map(absolute))
+  const achievementUrls = new Set(achievementFiles.map(absolute))
   const namespace = 'princess-guide-' + encodeURIComponent(scope.pathname) + ':'
   const coreName = namespace + buildId + ':core'
   const previewName = namespace + previewEdition + ':previews'
-  const activeCaches = new Set([coreName, previewName])
+  const achievementName = namespace + buildId + ':achievements'
+  const activeCaches = new Set([coreName, previewName, achievementName])
   const previewConcurrency = 4
   let galleryWork = Promise.resolve()
 
@@ -77,10 +79,11 @@ function runWorker({ version, buildId, previewEdition, coreFiles, previewFiles }
       event.respondWith(loadCore(index))
     } else if (coreUrls.has(request.url)) {
       event.respondWith(loadCore(request.url))
-    } else if (previewUrls.has(request.url)) {
+    } else if (previewUrls.has(request.url) || achievementUrls.has(request.url)) {
+      const cache = achievementUrls.has(request.url) ? achievementName : previewName
       event.respondWith(
         caches
-          .open(previewName)
+          .open(cache)
           .then((cache) => loadPreview(cache, request.url))
           .then(({ response }) => response),
       )

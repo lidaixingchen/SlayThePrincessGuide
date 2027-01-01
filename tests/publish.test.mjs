@@ -4,8 +4,13 @@ import { access, readdir, readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { memories, chapters } from '../src/domain/catalog.ts'
-import { imageList, displayFile, releaseFiles, settings } from '../tools/media.mjs'
+import { achievementIndexFile, imageList, displayFile, releaseFiles, settings } from '../tools/media.mjs'
 import { appShellFiles, manifests, pwaReleaseFiles, workerFile } from '../tools/pwa-assets.mjs'
+import {
+  achievementPreviewWidth,
+  encodeAchievementIndex,
+  planAchievementArt,
+} from '../tools/achievement-art.mjs'
 
 test('公开版仅选用 WebP 预览，完整版本使用玩家本地资源', async () => {
   const names = await imageList()
@@ -19,11 +24,15 @@ test('公开版仅选用 WebP 预览，完整版本使用玩家本地资源', as
 test('网站目录满足发布清单，独立于本机高清原画', { skip: !process.env.STP_WEB_ROOT }, async () => {
   const dir = process.env.STP_WEB_ROOT
   const names = await imageList()
+  const art = await planAchievementArt({ mode: 'web', definition: null })
+  assert.deepEqual(art.report.errors, [])
   const expected = new Set([
     ...releaseFiles,
     ...appShellFiles,
     ...pwaReleaseFiles,
     ...names.map((n) => 'images/' + displayFile(n)),
+    achievementIndexFile,
+    ...art.files.keys(),
   ])
   const files = (await readdir(dir, { recursive: true, withFileTypes: true })).filter((f) => f.isFile())
   assert.equal(files.length, expected.size)
@@ -41,6 +50,20 @@ test('网站目录满足发布清单，独立于本机高清原画', { skip: !pr
   assert.match(html, /worker-src 'self'/)
   const { version } = JSON.parse(await readFile('package.json', 'utf8'))
   const worker = await readFile(join(dir, workerFile), 'utf8')
+  const workerManifest = worker.match(/\)\((\{[^\n]*\})\)\n$/)?.[1]
+  assert.ok(workerManifest)
+  const { coreFiles, previewFiles, achievementFiles } = JSON.parse(workerManifest)
+  assert.deepEqual(achievementFiles, [...art.files.keys()])
+  assert.ok(coreFiles.includes(achievementIndexFile))
+  assert.ok(![...coreFiles, ...previewFiles].some((file) => art.files.has(file)))
+  assert.equal(await readFile(join(dir, achievementIndexFile), 'utf8'), encodeAchievementIndex(art.index))
+  for (const file of achievementFiles) {
+    const picture = sharp(join(dir, file))
+    const { format, width, height } = await picture.metadata()
+    assert.equal(format, 'webp', file)
+    assert.ok(Math.max(width, height) <= achievementPreviewWidth, file)
+    await picture.stats()
+  }
   assert.ok(worker.includes(JSON.stringify({ version }).slice(1, -1)))
   assert.match(worker, /"buildId":"[^"]+"/)
   for (const name of [...releaseFiles, ...appShellFiles])

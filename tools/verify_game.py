@@ -17,6 +17,10 @@ HINT = re.compile(r'_\((".*")\)')
 ACHIEVEMENT = re.compile(r"""\bachievement\.grant\(["'](\w+)["']""")
 MEMORY = re.compile(r"\bgallery_(\w+)\.unlock_item\(\s*(\d+)")
 STEAM_LANGUAGES = [b"schinese", b"english"]
+STEAM_ICON_STATES = ("icon", "icon_gray")
+STEAM_ICON_NAME = re.compile(rb"\x01%s\0([a-zA-Z0-9_-]+\.(?:jpe?g|png))\0")
+STEAM_HIDDEN = re.compile(rb"\x02hidden\0([\x00\x01])\x00\x00\x00")
+ACHIEVEMENT_DEFINITION = ROOT / "artifacts" / "成就素材" / "定义.json"
 
 
 def read(name):
@@ -36,7 +40,18 @@ def steam_definitions(path):
             matches = re.findall(b"\x01" + lang + b"\0([^\0]*)", item)
             localized.append([text.decode().strip() for text in matches])
         title, hint = zip(*localized)
-        rows[code] = [list(title), list(hint)]
+        hidden = STEAM_HIDDEN.findall(item)
+        icons = {state: re.findall(STEAM_ICON_NAME.pattern % state.encode(), item) for state in STEAM_ICON_STATES}
+        if code in rows:
+            raise ValueError(f"{code} 成就定义重复")
+        if len(hidden) != 1 or any(len(names) != 1 for names in icons.values()):
+            raise ValueError(f"{code} 隐藏标志或两态图标定义缺失或重复")
+        rows[code] = {
+            "title": list(title),
+            "hint": list(hint),
+            "hidden": hidden[0] == b"\x01",
+            **{state: names[0].decode() for state, names in icons.items()},
+        }
     return rows
 
 
@@ -112,14 +127,18 @@ def main():
     for code, name, pos in sorted(sourced_achievements - events):
         if code in published:
             errors.append(f"{code} 成就待收录 {name}.rpy 第 {pos} 行")
+    definitions = None
     if args.schema:
         definitions = steam_definitions(args.schema)
         for key in definitions.keys() ^ published:
             errors.append(key + " 成就目录")
         for badge in achievements:
-            if definitions.get(badge["id"]) != [badge["title"], badge["hint"]]:
+            entry = definitions.get(badge["id"], {})
+            if entry.get("title") != badge["title"] or entry.get("hint") != badge["hint"]:
                 errors.append(badge["id"] + " Steam 双语定义")
         print(f"Steam 双语成就定义 {len(definitions)} 条")
+    else:
+        print("本次未提供 STP_SCHEMA，未核对 Steam 成就定义。")
     total = sum(len(g["cells"]) for g in groups)
     print(f"记忆 {len(groups)} 组，共 {total} 格，双语提示 {total * 2} 条，解锁位置 {len(visited)} 处")
     print(f"成就 {len(achievements)} 项，触发位置 {len(events)} 处")
@@ -128,6 +147,10 @@ def main():
         for item in errors:
             print(item)
         raise SystemExit(f"待核对 {len(errors)} 项")
+    if definitions is not None:
+        ACHIEVEMENT_DEFINITION.parent.mkdir(parents=True, exist_ok=True)
+        ACHIEVEMENT_DEFINITION.write_text(json.dumps(definitions, ensure_ascii=False, indent=2) + "\n", "utf-8")
+        print(f"成就图标定义 {len(definitions) * len(STEAM_ICON_STATES)} 个状态")
     print("已核对所有引用和双语提示。")
 
 

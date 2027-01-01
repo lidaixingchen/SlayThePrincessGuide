@@ -1,7 +1,9 @@
 import { copyFile, mkdir, readFile, writeFile, readdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { appShellFiles, pwaReleaseFiles, writePwaAssets } from './pwa-assets.mjs'
+import { planAchievementArt, writeAchievementArt } from './achievement-art.mjs'
 import {
+  achievementIndexFile,
   displayFile,
   imageList,
   releaseFiles,
@@ -13,6 +15,9 @@ import {
 
 const web = process.argv[2] === 'web'
 const dest = web ? onlineFolder : localFolder
+const achievementArt = await planAchievementArt({ mode: web ? 'web' : 'offline' })
+await writeAchievementArt(achievementArt, dest)
+const achievementFiles = [...achievementArt.files.keys()]
 const template = await readFile('index.html', 'utf8')
 const entry = '<script type="module" src="./src/main.ts"></script>'
 const script = '<script defer src="./guide.js"></script>'
@@ -53,10 +58,17 @@ if (web) {
   await writePwaAssets({
     destination: dest,
     version,
-    shellFiles: [...appShellFiles, ...releaseFiles],
+    shellFiles: [...appShellFiles, ...releaseFiles, achievementIndexFile],
     imageFiles: publicImages,
+    achievementFiles,
   })
-  const allowed = new Set([...files.keys(), ...appShellFiles, ...pwaReleaseFiles])
+  const allowed = new Set([
+    ...files.keys(),
+    ...appShellFiles,
+    ...pwaReleaseFiles,
+    achievementIndexFile,
+    ...achievementFiles,
+  ])
   const entries = await readdir(dest, { recursive: true, withFileTypes: true })
   for (const item of entries) {
     if (item.isDirectory()) continue

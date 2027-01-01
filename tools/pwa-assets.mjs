@@ -30,7 +30,7 @@ export const pwaReleaseFiles = [
   workerFile,
 ]
 
-export async function writePwaAssets({ destination, version, shellFiles, imageFiles }) {
+export async function writePwaAssets({ destination, version, shellFiles, imageFiles, achievementFiles }) {
   const buildId = process.env.GITHUB_RUN_ID
     ? [process.env.GITHUB_RUN_ID, process.env.GITHUB_RUN_ATTEMPT].join('-')
     : String(Date.now())
@@ -64,5 +64,6 @@ export async function writePwaAssets({ destination, version, shellFiles, imageFi
     previewEdition: site.previewEdition,
     coreFiles: [...coreFiles, ...pwaReleaseFiles.filter((name) => name !== workerFile)],
     previewFiles,
+    achievementFiles,
   })
 }

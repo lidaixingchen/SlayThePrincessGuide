@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises'
 import { fontFiles } from './typography.mjs'
 import { sectionFiles } from './sections.mjs'
 
+export { achievementIndexFile } from '../src/domain/achievement-art.ts'
+
 export const releaseFiles = [
   ...new Set([
     'fonts.css',

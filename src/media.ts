@@ -4,6 +4,9 @@ import { artCatalog, indexArchive, indexDirectory } from './domain/art.ts'
 import type { LocalPictures } from './domain/art.ts'
 import { memories } from './domain/catalog.ts'
 import type { Label } from './i18n/messages.ts'
+import { achievementIndexFile } from './domain/achievement-art.ts'
+import type { AchievementArtIndex, AchievementArtState } from './domain/achievement-art.ts'
+import { readSection } from './sections.ts'
 
 export const online: boolean = import.meta.env.MODE !== 'offline'
 const baseFolder: string = import.meta.env.DEV ? './web-art/' : './images/'
@@ -15,6 +18,23 @@ export const quality: ComputedRef<Label> = computed(
 )
 const placeholder: string = './seal.svg'
 const fallback: Map<string, string> = new Map()
+const achievementArt: ShallowRef<AchievementArtIndex | null> = shallowRef(null)
+let achievementArtRequest: Promise<void> | null = null
+
+export function getAchievementArt(id: string, state: AchievementArtState): string | null {
+  if (!achievementArt.value && !achievementArtRequest) {
+    achievementArtRequest = readSection(achievementIndexFile)
+      .then(async (response: Response): Promise<void> => {
+        achievementArt.value = (await response.json()) as AchievementArtIndex
+      })
+      .catch((): void => {})
+      .finally((): void => {
+        achievementArtRequest = null
+      })
+  }
+  const index: AchievementArtIndex | null = achievementArt.value
+  return state === 'crown' ? (index?.crown ?? null) : (index?.icons[id] ?? null)
+}
 
 export function artUrl(name: string): string {
   const standard: string = online ? baseFolder + name.replace(/\.(jpg|png)$/, '.webp') : './game/' + name
@@ -53,7 +73,12 @@ export function watchArtwork(): void {
     'error',
     (event: Event): void => {
       const target: EventTarget | null = event.target
-      if (!(target instanceof HTMLImageElement) || target.getAttribute('src') === placeholder) return
+      if (
+        !(target instanceof HTMLImageElement) ||
+        target.hasAttribute('data-achievement-image') ||
+        target.getAttribute('src') === placeholder
+      )
+        return
       const url: string | undefined = fallback.get(target.src)
       if (!url) target.classList.add('art-fallback')
       target.src = url ?? placeholder
