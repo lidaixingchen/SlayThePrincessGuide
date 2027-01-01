@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { blankProgress, chapterKey, memories } from '../src/domain/catalog.ts'
 import { blankRun } from '../src/domain/planner.ts'
 import { exportNotes } from '../src/domain/import.ts'
+import { OPTIONS_FILE } from '../src/domain/sections.ts'
 import { chooseChapter, stored, trackBrowserPageErrors } from './browser-actions.mjs'
 import { chromium } from 'playwright-core'
 
@@ -79,7 +80,9 @@ async function setLevel(value) {
 
 async function searchChoice(query) {
   await search.fill(query)
-  const group = directory.locator('.match-group').first()
+  const group = directory
+    .locator('[data-search-chapter="happy"] [data-search-section="option"] .match-group')
+    .first()
   await group.click()
   const result = directory.locator('[data-search-kind="option"]').filter({ hasText: '游戏之夜' }).first()
   await result.click()
@@ -90,6 +93,98 @@ async function searchChoice(query) {
     await box.locator('[data-option-menu]').getAttribute('data-option-menu'),
     'happily_ever_after:851',
   )
+}
+
+async function groupedSearch() {
+  const reader = await browserPages.newPage({
+    viewport: desktop,
+    locale: 'zh-CN',
+    reducedMotion: 'reduce',
+    serviceWorkers: 'block',
+  })
+  reader.setDefaultTimeout(timeout)
+  const directory = reader.locator('.sidebar .catalog')
+  const search = reader.locator('.sidebar input')
+  const optionsFile = '**/' + OPTIONS_FILE
+  let release
+  const held = new Promise((resolve) => {
+    release = resolve
+  })
+  const loading = '正在读取游戏选项'
+
+  await reader.route(optionsFile, async (route) => {
+    await held
+    await route.continue()
+  })
+  try {
+    await reader.goto(entry, { waitUntil: 'commit' })
+    const welcome = reader.locator('[data-welcome]')
+    const shell = reader.locator('.shell')
+    await welcome.or(shell).first().waitFor()
+    if (await welcome.count()) await welcome.locator('[data-reading-mode=full]').click()
+    await reader.locator('[data-page="guide"]').click()
+    await search.fill('没有这个搜索词条')
+    const loadingStatus = directory.getByRole('status').filter({ hasText: loading })
+    await loadingStatus.waitFor()
+    assert.equal(await directory.getByText('未找到匹配内容', { exact: false }).count(), 0)
+
+    await search.fill('The Tower')
+    const tower = directory.locator('[data-search-chapter="tower"]')
+    const title = directory.locator('[data-search-kind="chapter"]').first()
+    assert.equal((await title.locator('.match-name').innerText()).trim(), '第二章 · 塔楼')
+    const slots = tower.locator('[data-search-kind="memory"] .match-name')
+    assert.equal(await slots.count(), 13)
+    assert.deepEqual((await slots.allTextContents()).map((text) => text.trim()).slice(0, 3), [
+      '1-1',
+      '1-2',
+      '1-3',
+    ])
+    assert.equal(await tower.getByRole('heading', { name: '记忆', exact: true }).count(), 1)
+    assert.doesNotMatch(await tower.innerText(), /记忆 · 塔楼|The Tower/)
+    const firstSlot = tower.locator('[data-search-kind="memory"]').first()
+    assert.equal(await firstSlot.getAttribute('aria-description'), '记忆 · 塔楼')
+    await firstSlot.focus()
+
+    const optionResponse = reader.waitForResponse((response) => response.url().endsWith('/' + OPTIONS_FILE))
+    release()
+    const [loaded] = await Promise.all([optionResponse, loadingStatus.waitFor({ state: 'detached' })])
+    assert.equal(loaded.fromServiceWorker(), false)
+    assert.equal(await firstSlot.evaluate((element) => document.activeElement === element), true)
+    const nextSlot = tower.locator('[data-search-kind="memory"]').nth(1)
+    await firstSlot.press('ArrowDown')
+    assert.equal(await nextSlot.evaluate((element) => document.activeElement === element), true)
+    await nextSlot.press('Enter')
+    const preview = reader.locator('.preview-heading')
+    await preview.waitFor()
+    await preview.getByRole('button', { name: '关闭', exact: true }).click()
+    await nextSlot.waitFor()
+    assert.equal(await nextSlot.evaluate((element) => document.activeElement === element), true)
+    await search.fill('The Tower')
+    await title.press('Enter')
+    assert.equal(await reader.locator('.chapter-hero h1').innerText(), '塔楼')
+
+    await reader.locator('.languages').getByRole('button', { name: 'EN', exact: true }).click()
+    await search.fill('塔楼')
+    assert.equal((await title.locator('.match-name').innerText()).trim(), 'Chapter II · The Tower')
+    const brand = reader.locator('.sidebar .image-brand')
+    assert.doesNotMatch(await brand.innerText(), /再见公主|手绘攻略/)
+    assert.match(await brand.innerText(), /THE PRISTINE CUT · Illustrated guide/)
+    await reader.locator('.languages').getByRole('button', { name: '中', exact: true }).click()
+    assert.match(await brand.innerText(), /再见公主\s+手绘攻略/)
+    assert.doesNotMatch(await brand.innerText(), /Slay the Princess/i)
+
+    await reader.setViewportSize(compact)
+    await reader.locator('.mobile-brand .tool').first().click()
+    await search.fill('The Tower')
+    assert.equal((await title.locator('.match-name').innerText()).trim(), '第二章 · 塔楼')
+    assert.equal(await slots.count(), 13)
+
+    await search.fill('没有这个搜索词条')
+    await directory.getByRole('status').filter({ hasText: '未找到匹配内容' }).waitFor()
+  } finally {
+    release()
+    await reader.close()
+  }
 }
 
 async function chapterNotices() {
@@ -117,11 +212,16 @@ async function chapterNotices() {
       assert.equal((await reader.locator('.walk-scene').innerText()).trim(), title)
       assert.equal(await reader.locator('.chapter-link.active small').innerText(), '第 1 步')
       const directory = reader.locator('.walk-route')
-      if (!(await directory.isVisible())) await reader.locator('.walk-toggle').click()
-      const titles = await directory.locator('h4').allTextContents()
-      assert.equal(titles[0], title, '从本章开始跟随，目录从本章计数')
-      assert.ok(titles.includes(title), title)
-      assert.equal(await followingLabel.count(), 2, '步骤和目录标明当前跟随位置')
+      if (route === 'zch1') {
+        if (!(await directory.isVisible())) await reader.locator('.walk-toggle').click()
+        const titles = await directory.locator('h4').allTextContents()
+        assert.equal(titles[0], title, '从本章开始跟随，目录从本章计数')
+        assert.equal(await followingLabel.count(), 2, '步骤和目录标明当前跟随位置')
+      } else {
+        assert.equal(await directory.count(), 0, '单步章节省去目录')
+        assert.equal(await reader.locator('.walk-toggle, .walk-nav').count(), 0)
+        assert.equal(await followingLabel.count(), 1, '单步跟随状态只在当前步骤显示一次')
+      }
       assert.equal(
         await reader.locator('.chapter-link[aria-current="location"]').getAttribute('data-chapter'),
         route,
@@ -153,31 +253,25 @@ async function chapterNotices() {
     await reader.locator('[data-follow-guide]').click()
     const banner = reader.locator('.walk-guide-tracking')
     const source = reader.locator('.walk-guide-source')
-    await banner.locator('.target-label').waitFor()
+    const goal = reader.locator('[data-walk-target]')
+    const stop = reader.locator('[data-stop-guide-tracking]')
+    await goal.waitFor()
+    assert.match(await goal.innerText(), /游戏之夜/)
+    assert.equal(await banner.count(), 0, '目标在步骤卡中只显示一次')
     await reader.getByRole('button', { name: 'EN', exact: true }).click()
+    await reader.setViewportSize(compact)
+    const link = source.locator('[data-return-source]')
+    await reader.evaluate(() => document.fonts.ready)
+    const [backBox, stopBox] = await Promise.all([link.boundingBox(), stop.boundingBox()])
+    assert.ok(backBox && stopBox && backBox.x + backBox.width <= stopBox.x, '返回与结束追踪分列左右')
+    assert.ok(
+      Math.max(backBox.y, stopBox.y) < Math.min(backBox.y + backBox.height, stopBox.y + stopBox.height),
+      '返回与结束追踪在同一行',
+    )
     await reader.setViewportSize(narrow)
-    await banner.getByRole('button', { name: 'Hide tracking details' }).waitFor()
-    const { title, link, toggle } = await banner.evaluate(async (element) => {
-      await document.fonts.ready
-      await new Promise(requestAnimationFrame)
-      const bounds = (selector) =>
-        element.parentElement.querySelector(selector).getBoundingClientRect().toJSON()
-      return {
-        title: bounds('.target-label'),
-        link: bounds('[data-return-source]'),
-        toggle: bounds('.walk-guide-tracking .tool'),
-      }
-    })
-    assert.ok(link.top >= title.bottom, '窄屏将返回操作排在追踪目标下方')
-    assert.equal(toggle.top, title.top, '收起按钮与目标同排')
+    assert.ok(await goal.isVisible())
     await reader.setViewportSize(desktop)
     await reader.getByRole('button', { name: '中', exact: true }).click()
-    const closeTracking = banner.getByRole('button', { name: '收起追踪信息' })
-    const expandTracking = reader.getByRole('button', { name: '展开追踪信息' })
-    await closeTracking.click()
-    assert.equal(await source.isVisible(), true, '收起追踪信息保留来源')
-    assert.equal(await expandTracking.evaluate((element) => document.activeElement === element), true)
-    await expandTracking.click()
     await chooseChapter(reader, 'stranger')
     await source.locator('[data-return-source]').waitFor()
     const closeReturn = source.getByRole('button', { name: '关闭返回提示' })
@@ -204,23 +298,18 @@ async function chapterNotices() {
     assert.equal(await reader.locator('.sidebar .side-return').count(), 0)
     assert.equal(await card.getAttribute('aria-label'), '回到跟随位置')
     await card.click()
-    await banner.locator('.target-label').waitFor()
-    assert.match(await banner.innerText(), /游戏之夜/)
-    assert.equal(await source.count(), 0, '恢复同一跟随后来源提示保持收起')
+    await goal.waitFor()
+    assert.match(await goal.innerText(), /游戏之夜/)
+    assert.equal(await banner.count(), 0)
     const step = reader.locator('.walk-current')
     const activeStep = await step.getAttribute('data-step')
-    assert.equal(await closeTracking.count(), 1)
-    await closeTracking.click()
-    assert.equal(await banner.count(), 0)
-    assert.equal(await step.getAttribute('data-step'), activeStep)
     assert.equal(await step.getAttribute('data-preview'), 'false')
     await chooseChapter(reader, 'stranger')
+    assert.equal(await source.count(), 0, '恢复查阅时仍尊重关闭返回提示的选择')
     await card.click()
-    await expandTracking.waitFor()
-    assert.equal(await source.count(), 0)
-    await expandTracking.click()
-    assert.match(await banner.innerText(), /游戏之夜/)
-    await banner.getByRole('button', { name: '结束追踪' }).click()
+    await goal.waitFor()
+    assert.equal(await step.getAttribute('data-step'), activeStep)
+    await stop.click()
     assert.equal(await banner.count(), 0)
     assert.equal(await card.count(), 0)
     assert.equal(await step.getAttribute('data-preview'), 'true', '结束追踪后回到章节查阅')
@@ -375,6 +464,7 @@ async function reopenSavedPaths() {
 
 try {
   await checkRequestFailures()
+  await groupedSearch()
   await chapterNotices()
   await page.goto(entry, { waitUntil: 'commit' })
   await page.locator('[data-welcome], .shell').first().waitFor()

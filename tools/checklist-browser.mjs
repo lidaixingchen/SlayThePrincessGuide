@@ -93,7 +93,7 @@ async function startChecklist(id, label, container) {
   const dialog = page.locator('dialog[open]')
   const show = button(dialog, '显示解锁方法')
   if (await show.isVisible()) await show.click()
-  await button(dialog, '跟随攻略').click()
+  await button(dialog, id === galleryId ? '查看缺失记忆' : '选择片尾路线').click()
   await container.waitFor()
   assert.equal(await container.locator('[data-checklist-result]').innerText(), label)
 }

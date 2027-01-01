@@ -49,7 +49,7 @@ async function followGoal(page, id) {
   if (process.argv.includes('--detail')) {
     await tab(page, 'achievements')
     await page.locator(`[data-award="${id}"]`).click()
-    await page.getByRole('button', { name: '跟随攻略', exact: true }).click()
+    await page.getByRole('button', { name: '查看空手返回', exact: true }).click()
   } else {
     const share = shareURL({ kind: 'achievement', id, origin: '', lang: 'zh', page: 'guide' })
     const guide = new URL(address)

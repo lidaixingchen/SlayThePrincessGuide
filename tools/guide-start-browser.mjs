@@ -392,7 +392,8 @@ async function denMenus(armed) {
     await reader.goto(entry + url.hash, { waitUntil: 'commit' })
     const target = reader.locator('[data-shared-menu="' + menu + '"]')
     await target.waitFor()
-    assert.match(await target.innerText(), /mirror/i)
+    assert.match(await target.innerText(), /把镜子擦干净/)
+    assert.doesNotMatch(await target.innerText(), /mirror/i)
     assert.deepEqual(await snapshot(reader), clean)
     await reader.locator('[data-walk-here]').click()
     await reader.locator('[data-walk-option="' + menu + '"]').waitFor()
@@ -431,7 +432,10 @@ async function denMenus(armed) {
     }
 
     await page.goto(entry + url.hash, { waitUntil: 'commit' })
-    await page.locator('[data-shared-menu="' + menu + '"]').waitFor()
+    const originalMenu = page.locator('[data-shared-menu="' + menu + '"]')
+    await originalMenu.waitFor()
+    assert.match(await originalMenu.innerText(), /mirror/i)
+    assert.doesNotMatch(await originalMenu.innerText(), /镜子/)
     await page.locator('[data-walk-here]').click()
     await option(menu).waitFor()
     assert.deepEqual(

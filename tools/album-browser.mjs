@@ -1,13 +1,18 @@
-import { chooseChapter as chapter, seedProgress } from './browser-actions.mjs'
+import { chooseChapter as chapter, seedProgress, stored } from './browser-actions.mjs'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
-import { awards, cell, chapterKey, chapters, memories } from '../src/domain/catalog.ts'
+import { ALL, awards, blankProgress, cell, chapterKey, chapters, memories } from '../src/domain/catalog.ts'
+import { exportNotes } from '../src/domain/import.ts'
+import { blankRun, record, startRun } from '../src/domain/planner.ts'
+import { eventPoint, eventTarget } from '../src/domain/map-events.ts'
+import { stablePosition } from '../src/domain/map-positions.ts'
 import { albumLabels, eventStatusLabels, replayText } from '../src/i18n/album.ts'
 import { conditionText } from '../src/i18n/inspector.ts'
 import { chapterAdvice, plannerLabels } from '../src/i18n/planner.ts'
+import { returnLabels } from '../src/i18n/return-guide.ts'
 
 const browserPath = [
   process.env.GUIDE_BROWSER,
@@ -34,18 +39,13 @@ const close = async (page) => {
   await page.keyboard.press('Escape')
   await page.locator('dialog').waitFor({ state: 'detached' })
 }
-async function showMode(page, mode) {
-  const option = page.locator(`[data-reading-mode="${mode}"]`)
-  if (!(await option.isVisible())) await button(page, '剧透范围').click()
-  await option.click()
-}
-async function open() {
+async function open(mode = 'full') {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' })
   page.setDefaultTimeout(7000)
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto(address)
-  await page.locator('[data-welcome] [data-reading-mode=full]').click()
-  await page.locator('canvas.world').waitFor()
+  await page.goto(address, { timeout: 30000, waitUntil: 'domcontentloaded' })
+  await page.locator(`[data-welcome] [data-reading-mode=${mode}]`).click()
+  await page.locator('[data-welcome]').waitFor({ state: 'hidden' })
   return page
 }
 async function title(page, expected) {
@@ -56,9 +56,102 @@ async function titleIsMemory(page, id) {
   const group = chapters.get(chapterKey(id))
   assert.equal(await page.locator('dialog #dialog-title').innerText(), group.title[0] + ' ' + mem.pos)
 }
+async function catalogNavigation() {
+  const page = await open('collect')
+  await page.setViewportSize({ width: 390, height: 844 })
+  const scope = page.getByRole('combobox', { name: '章节', exact: true })
+  const jump = page.getByRole('combobox', { name: '按章跳转', exact: true })
+  const count = page.locator('[data-album-count]')
+  const section = page.locator('[data-album-section=tower]')
+  assert.equal(await scope.isVisible(), true)
+  assert.equal(await scope.inputValue(), '*')
+  await jump.selectOption('tower')
+  assert.equal(await section.evaluate((heading) => document.activeElement === heading), true)
+  assert.equal(await scope.inputValue(), '*')
+  assert.ok((await page.locator('[data-album-section]').count()) > 1)
+  await scope.selectOption('tower')
+  assert.equal(await page.locator('[data-album-section]').count(), 1)
+  assert.equal(await section.innerText(), '塔楼')
+  const tower = chapters.get('tower')
+  assert.equal(await count.innerText(), `未收集 ${tower.cells.length} 格`)
+  await status(page, 'displayAll')
+  assert.equal(await count.innerText(), `本章共 ${tower.cells.length} 格`)
+  const [first, second] = tower.cells
+  await mark(page, first.id).click()
+  await button(page, '导入画廊记录').waitFor({ state: 'detached' })
+  await status(page, 'missing')
+  assert.equal(await item(page, first.id).count(), 0)
+  assert.equal(await item(page, second.id).locator('.slot-number').innerText(), second.pos)
+  assert.equal(await count.innerText(), `未收集 ${tower.cells.length - 1} 格`)
+  const filter = button(page, '筛选')
+  await filter.focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
+  assert.equal(
+    await page.locator('.paper-search input').evaluate((input) => document.activeElement === input),
+    true,
+  )
+  await search(page, tower.title[1])
+  assert.equal(await count.innerText(), `搜索结果 · ${tower.cells.length - 1}`)
+  await search(page, '没有这个格位')
+  assert.equal(await count.innerText(), '搜索结果 · 0')
+  await search(page, '')
+  await tab(page, 'achievements')
+  await chapter(page, 'tower')
+  assert.equal(await section.innerText(), tower.title[0])
+  await status(page, 'displayAll')
+  const towerAwards = awards.filter((award) => award.key === tower.key)
+  assert.equal(await count.innerText(), `本章共 ${towerAwards.length} 项`)
+  const award = towerAwards[0]
+  const awardRow = page.locator(`[data-award="${award.id}"]`)
+  assert.equal(await awardRow.locator('.award-name').innerText(), award.title[0])
+  await button(page, '筛选').click()
+  await search(page, award.title[1])
+  assert.equal(await awardRow.isVisible(), true)
+  await tab(page, 'gallery')
+  assert.equal(await scope.inputValue(), tower.key)
+  await assertMobileWidth(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await button(page, '暗色模式').click()
+  await button(page, 'EN').click()
+  await chapter(page, '*')
+  await page.setViewportSize({ width: 320, height: 650 })
+  await button(page, 'Filter').waitFor()
+  assert.equal(await page.getByRole('combobox', { name: 'Chapter', exact: true }).isVisible(), true)
+  assert.equal(await page.getByRole('combobox', { name: 'Jump to chapter', exact: true }).isVisible(), true)
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
+  await assertMobileWidth(page)
+  await page.close()
+
+  const empty = await open('collect')
+  const importButton = button(empty, '导入画廊记录')
+  await importButton.click()
+  const dialog = empty.locator('dialog[open]')
+  const input = dialog.locator('input[type=file]')
+  await input.setInputFiles({
+    name: 'catalog.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(exportNotes({ ...blankProgress(), images: [first.id] }, blankRun(), {})),
+  })
+  const preview = dialog.locator('[data-import-preview]')
+  await preview.waitFor()
+  await button(preview, '取消').click()
+  assert.deepEqual((await stored(empty)).progress.images, [])
+  await close(empty)
+  await button(empty, '稍后导入').click()
+  assert.equal(await importButton.count(), 0)
+  await tab(empty, 'map')
+  await tab(empty, 'gallery')
+  assert.equal(await importButton.count(), 0)
+  await chapter(empty, 'tower')
+  await mark(empty, second.id).click()
+  await item(empty, second.id).waitFor({ state: 'detached' })
+  assert.deepEqual((await stored(empty)).progress.images, [second.id])
+  await empty.close()
+  console.log('✓ 选章、连续列表跳章、双语检索、真实格位、跳过或取消导入及英文暗色窄屏布局')
+}
 async function previewOrder() {
   const page = await open()
-  await showMode(page, 'full')
   await tab(page, 'gallery')
   await chapter(page, 'zch1')
   await mark(page, 'zch1_2').click()
@@ -123,10 +216,10 @@ async function previewOrder() {
 
 async function guarded() {
   for (const mode of ['first', 'collect']) {
-    const page = await open()
-    await showMode(page, mode)
+    const page = await open(mode)
     await tab(page, 'gallery')
     await chapter(page, 'zch1')
+    await status(page, 'displayAll')
     assert.equal(await item(page, 'zch1_1').locator('img').count(), 0)
     assert.equal(await page.locator('.section-title img').count(), 0)
     assert.match(await item(page, 'zch1_1').getAttribute('aria-label'), /1-1$/)
@@ -138,7 +231,7 @@ async function guarded() {
     await item(page, 'zch1_1').click()
     const dialog = page.locator('dialog')
     assert.match(await dialog.locator('.game-quote').innerText(), /林间小路/)
-    assert.match(await dialog.locator('.game-quote').innerText(), /a path in the woods/)
+    assert.doesNotMatch(await dialog.locator('.game-quote').innerText(), /a path in the woods/)
     assert.equal(await dialog.locator('img, .goal-text, .refs, .also, .dialog-actions .action').count(), 0)
     await dialog.locator('[data-reveal-art]').click()
     await dialog.locator('.art-display img').waitFor()
@@ -148,7 +241,7 @@ async function guarded() {
     await titleIsMemory(page, 'zch1_2')
     assert.equal(await dialog.locator('.art-pan img').count(), 0)
     await dialog.locator('[data-reveal-art]').waitFor()
-    await page.keyboard.press('Escape')
+    if (await dialog.locator('.large-art').isVisible()) await page.keyboard.press('Escape')
     await dialog.locator('[data-reveal-answer]').click()
     assert.match(await dialog.locator('.goal-text').innerText(), /抵达小屋外/)
     assert.equal(await dialog.locator('.art-display').count(), 0)
@@ -160,43 +253,55 @@ async function guarded() {
     assert.doesNotMatch(await good.innerText(), /接受旁白的奖励/)
     await good.click()
     assert.match(await dialog.locator('.game-quote').innerText(), /你拯救了所有人/)
-    assert.match(await dialog.locator('.game-quote').innerText(), /You saved everyone/)
+    assert.doesNotMatch(await dialog.locator('.game-quote').innerText(), /You saved everyone/)
     assert.equal(await dialog.locator('img, .goal-text, .refs, .also').count(), 0)
     await dialog.locator('[data-reveal-answer]').click()
     assert.match(await dialog.locator('.goal-text').innerText(), /接受旁白的奖励/)
     await page.close()
   }
-  console.log('✓ 初见与查漏模式保留双语提示，画面与解锁步骤分别揭示')
+  console.log('✓ 初见与查漏模式显示当前语言提示，画面与解锁步骤分别揭示')
 }
 
 async function mobile() {
   const page = await open()
-  await showMode(page, 'full')
   await button(page, '暗色模式').click()
   await button(page, 'EN').click()
   await page.setViewportSize({ width: 390, height: 844 })
   await tab(page, 'gallery')
-  const toggle = button(page, 'Search & chapters')
+  const toggle = button(page, 'Filter')
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
   assert.equal(await page.locator('.paper-search').isVisible(), false)
   const first = await page.locator('.memory-tile').first().boundingBox()
   assert.ok(first && first.y < 430, `390 像素屏幕首图纵坐标 ${first?.y}`)
-  await status(page, 'missing')
-  await toggle.click()
-  await chapter(page, 'zch1')
-  await search(page, 'The Hero and the Princess 1-3')
-  await toggle.click()
   await page.setViewportSize({ width: 320, height: 650 })
+  await chapter(page, ALL)
+  assert.equal(await page.getByRole('combobox', { name: 'Jump to chapter' }).isVisible(), true)
+  await assertMobileWidth(page)
+  await status(page, 'missing')
+  await chapter(page, 'zch1')
+  assert.equal(await page.locator('[data-album-section=zch1]').innerText(), 'The Hero and the Princess')
+  assert.equal(await page.getByRole('combobox', { name: 'Chapter', exact: true }).isVisible(), true)
+  await toggle.click()
+  await search(page, '英雄和公主 1-3')
+  await toggle.click()
   assert.equal(await page.locator('[data-memory]').count(), 1)
   await item(page, 'zch1_3').click()
   await title(page, /The Hero and the Princess 1-3/)
   await assertMobileWidth(page)
   await close(page)
   await tab(page, 'achievements')
+  await chapter(page, ALL)
   await page.locator('[data-award=ACH_SOULS]').click()
   await title(page, /The Real Slay the Princess Starts Here/)
   await assertMobileWidth(page)
-  await close(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await assertMobileWidth(page)
+  const save = page.locator('.detail-copy .save-box strong')
+  assert.equal(await save.evaluate((label) => label.getClientRects().length), 1)
+  assert.ok(await page.locator('.preview-heading [data-return-source]').isVisible())
+  await page.locator('.preview-heading .tools > button:last-child').click()
+  await page.locator('dialog').waitFor({ state: 'detached' })
+  await page.setViewportSize({ width: 320, height: 650 })
   await page.locator('[data-award=ACH_APOTH_GRACE]').click()
   await title(page, /Grace/)
   const grace = page.locator('dialog[open]')
@@ -249,6 +354,73 @@ async function collectionReminders() {
   console.log('✓ 关闭收集撤销提示保留勾选，下一次标记可独立撤销')
 }
 
+async function rewardBoundaries() {
+  const page = await open('first')
+  const dialog = page.locator('dialog')
+  const firstDelivery = record(startRun(), 'tower-submit')
+  await seedProgress(page, { run: firstDelivery })
+  await tab(page, 'gallery')
+  await chapter(page, 'zch1')
+  await item(page, 'zch1_18').click()
+  await dialog.locator('[data-reveal-answer]').click()
+  assert.match(await dialog.locator('.goal-text').innerText(), /首次交付前/)
+  assert.equal(await dialog.locator('[data-preview-event=opening-eternity-rejected]').count(), 0)
+  assert.equal(await dialog.locator('[data-related-item=ACH_GOOD2], .preview-warning').count(), 0)
+  assert.equal(
+    await dialog.locator('[data-preview-event=opening-good-ending] .preview-location button').count(),
+    1,
+  )
+  await close(page)
+
+  await page.locator('.reading-status').click()
+  await page.locator('.reveal-menu [data-reading-mode=full]').click()
+  await item(page, 'zch1_18').click()
+  assert.match(await dialog.locator('.goal-text').innerText(), /至少交付一个容器后/)
+  assert.equal(
+    await dialog.locator('[data-preview-event]').first().getAttribute('data-preview-event'),
+    'opening-eternity-rejected',
+  )
+  assert.equal(await dialog.locator('.preview-warning').count(), 0)
+  assert.deepEqual(
+    await dialog
+      .locator('[data-related-item]')
+      .evaluateAll((items) => items.map((item) => item.dataset.relatedItem).sort()),
+    ['ACH_GOOD', 'ACH_GOOD2'],
+  )
+  const reward = stablePosition(eventPoint(eventTarget('ACH_GOOD2')))
+  await dialog.locator('[data-track-map]').click()
+  await page.waitForFunction((point) => history.state?.frame?.position === point, reward)
+  assert.match(await page.locator('.map-tracking-copy').innerText(), /英雄和公主 4-3/)
+  await tab(page, 'gallery')
+  await item(page, 'zch1_18').click()
+  await dialog.locator('[data-follow-guide]').click()
+  await page.locator('[data-walk-target]').waitFor()
+  assert.match(await page.locator('.walk-instruction').innerText(), /至少交付一个容器后/)
+  assert.equal(await page.locator('[data-walk-event=ACH_GOOD]').count(), 0)
+  await page.locator('[data-walk-event=ACH_GOOD2]').waitFor()
+  await tab(page, 'achievements')
+  await chapter(page, 'zch1')
+  await page.locator('[data-award=ACH_GOOD]').click()
+  assert.match(await dialog.locator('.preview-warning').innerText(), /读取首次交付前的存档/)
+  await close(page)
+
+  async function returnStatus(run, expected, next) {
+    await seedProgress(page, { run })
+    await tab(page, 'achievements')
+    await chapter(page, ALL)
+    await page.locator('[data-award=ACH_VOID1]').click()
+    const summary = await dialog.locator('[data-empty-returns]').innerText()
+    assert.match(summary, expected)
+    assert.equal(summary.includes('下一次可核对'), next)
+    await close(page)
+  }
+  await returnStatus(blankRun(), /次数尚未确定/, false)
+  await returnStatus(startRun(), /已空手返回 0 次/, true)
+  await returnStatus(record(firstDelivery, 'adversary-fight'), /本轮已不能空手返回/, false)
+  await page.close()
+  console.log('✓ 第一章奖励的范围与周目走法、空手返回的已知次数和交付上限')
+}
+
 async function relatedCollection() {
   const page = await open()
   await tab(page, 'achievements')
@@ -276,7 +448,7 @@ async function relatedCollection() {
   await page.locator('.inspector [data-linked-memory=thorn_15]').first().click()
   await dialog.locator('[data-mark=thorn_15]').click()
   await dialog.locator('[data-mark=thorn_15][aria-checked=true]').waitFor()
-  assert.equal(await dialog.locator('[data-track-map]').innerText(), '切换追踪')
+  assert.equal(await dialog.locator('[data-track-map]').innerText(), '切换追踪目标')
   await dialog.locator('[data-return-source]').click()
   assert.equal(await page.locator('.paper-search input').inputValue(), '真爱之吻')
   assert.equal(await page.locator('[data-filter=missing]').getAttribute('aria-pressed'), 'true')
@@ -304,7 +476,7 @@ async function creditChecklist() {
   await button(list, '选择一个结局').click()
   await list.locator('[data-checklist-entry=ACH_END_SLAY]').click()
   await list.locator('[data-checklist-entry=ACH_END_SLAY]').click()
-  await page.locator('.walk-guide-tracking .target-label').click()
+  await page.locator('[data-walk-target]').click()
   const alternative = page.locator('dialog [data-event-relation=exclusive]')
   assert.doesNotMatch(await alternative.innerText(), /当前条件冲突|条件待核对/)
   assert.match(await alternative.innerText(), /至少两次残酷回应/)
@@ -362,14 +534,7 @@ async function collectionProgress(language) {
   const rows = page.locator('[data-plan-item]')
   const ids = await rows.evaluateAll((items) => items.map((item) => item.dataset.planItem))
   assert.deepEqual(ids.sort(), expected)
-  const markers = [
-    'data-entry-state',
-    'data-preview-progress',
-    'data-empty-returns',
-    'data-event-status',
-    'data-action-condition',
-    'data-condition',
-  ]
+  const markers = ['data-entry-state', 'data-event-status', 'data-action-condition', 'data-condition']
   const hintPatterns = [
     ...Object.values(chapterAdvice),
     ...Object.values(eventStatusLabels),
@@ -392,7 +557,7 @@ async function collectionProgress(language) {
     label.replace('{chapter}', chapters.get('witch').title[index]),
   )
   const findings = await rows.evaluateAll(
-    async (items, { markers, hintPatterns, sampleHints }) => {
+    async (items, { language, markers, hintPatterns, sampleHints, unknownReturns }) => {
       const issues = []
       const selector = markers.map((attribute) => `[${attribute}]`).join(', ')
       const wording = new RegExp(hintPatterns.join('|'), 'i')
@@ -422,8 +587,42 @@ async function collectionProgress(language) {
         if (!dialog?.querySelector(`[data-mark="${id}"]`)) throw Error('未打开收集项 ' + id)
         if (!dialog.querySelector('[data-follow-guide]')?.textContent.trim())
           issues.push([id, '缺少跟随入口'])
+        if (id === 'adversary_18' && dialog.querySelectorAll('.preview-location').length !== 1)
+          issues.push([id, '同一交付地点应当只出现一次'])
+        if (id === 'beast_9' && dialog.querySelectorAll('.preview-location').length !== 3)
+          issues.push([id, '同名的三个装死地点应当各自可达'])
+        const places = [...dialog.querySelectorAll('.preview-location')].map((node) => node.innerText)
+        if (new Set(places).size !== places.length) issues.push([id, '同名地点须区分来路或选择轮次'])
+        if (
+          id === 'ACH_MIRROR5' &&
+          dialog.querySelectorAll('.save-box, .preview-sites .relation-save').length !== 1
+        )
+          issues.push([id, '镜前相同的存档建议只显示一次'])
+        const delivery = dialog.querySelector('[data-replay-phase=delivery]')
+        const finale = dialog.querySelector('[data-replay-phase=finale]')
+        if (delivery && finale) {
+          if (/终局|final confrontation|unlocks when/i.test(delivery.innerText))
+            issues.push([id, '交付阶段重复终局解锁时机'])
+          if (!finale.querySelector('.goal-text')?.innerText) issues.push([id, '缺少终局解锁说明'])
+        }
+        const copy = dialog.innerText
+        if (/\.rpy\b|\bACH_[A-Z_0-9]+\b|脚本出处|Script source/i.test(copy))
+          issues.push([id, '展示了内部脚本信息'])
+        if (language === 'en' ? /\p{Script=Han}/u.test(copy) : /[a-z]{6,}/i.test(copy))
+          issues.push([id, '收集详情出现其他语言'])
         const match = personalHint(item) ?? personalHint(dialog)
         if (match) issues.push([id, match])
+        const counter = dialog.querySelector('[data-empty-returns]')
+        if (counter && !counter.textContent.includes(unknownReturns)) issues.push([id, '缺少未知次数提示'])
+        const review = dialog.querySelector('[data-preview-progress]')
+        if (
+          review &&
+          !(
+            review.dataset.previewProgress === 'delivery' &&
+            dialog.querySelector('[data-replay-order=guide]')
+          )
+        )
+          issues.push([id, '核对入口需要对应的回放条件'])
         const origins = (node) => Array.from(node?.options ?? [], (option) => option.value).sort()
         const goalOptions = origins(item.querySelector('select'))
         const detailOptions = origins(dialog.querySelector('[data-preview-entry]'))
@@ -434,7 +633,13 @@ async function collectionProgress(language) {
       }
       return issues
     },
-    { markers, hintPatterns, sampleHints },
+    {
+      language,
+      markers,
+      hintPatterns,
+      sampleHints,
+      unknownReturns: returnLabels.unknown[language === 'zh' ? 0 : 1],
+    },
   )
   assert.deepEqual(findings, [])
   await page.close()
@@ -445,7 +650,9 @@ async function collectionProgress(language) {
 
 async function assertMobileWidth(page) {
   const overflow = await page
-    .locator('.album-page, .catalog-filters, .section-title, dialog, .preview-heading, .detail-scroll')
+    .locator(
+      '.album-page, .catalog-filters, .album-chapter-controls, .album-filter-toggle, .section-title, dialog, .preview-heading, .detail-scroll',
+    )
     .evaluateAll((nodes) =>
       nodes.filter((node) => node.scrollWidth > node.clientWidth + 2).map((node) => node.className),
     )
@@ -453,14 +660,16 @@ async function assertMobileWidth(page) {
 }
 
 try {
+  await catalogNavigation()
   await collectionReminders()
+  await rewardBoundaries()
   await previewOrder()
   await guarded()
   await relatedCollection()
   await creditChecklist()
   await galleryChecklist()
-  for (const language of ['zh', 'en']) await collectionProgress(language)
   await mobile()
+  for (const language of ['zh', 'en']) await collectionProgress(language)
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

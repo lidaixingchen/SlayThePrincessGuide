@@ -27,9 +27,8 @@ export function trackBrowserPageErrors(browser) {
 }
 
 export async function chooseChapter(page, key) {
-  const select = page.locator('.catalog-filters select')
+  const select = page.locator('[data-album-chapter]')
   if (await select.count()) {
-    if (!(await select.isVisible())) await page.locator('[aria-controls=album-search-fields]').click()
     await select.selectOption(key)
     return
   }

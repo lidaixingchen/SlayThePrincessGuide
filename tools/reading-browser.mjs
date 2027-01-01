@@ -9,6 +9,8 @@ import { chapters, variants } from '../src/domain/catalog.ts'
 
 const entry = process.argv[2] || 'web-dist/index.html'
 const url = /^https?:/.test(entry) ? entry : pathToFileURL(resolve(entry)).href
+const STARTUP_MS = 30000
+const navigation = { waitUntil: 'commit', timeout: STARTUP_MS }
 const requests = new WeakMap()
 const sections = (p) =>
   requests.get(p).filter((name) => name === INK_FILE || name.startsWith('guide-choices-'))
@@ -59,8 +61,8 @@ async function visit(width, height, link) {
   p.on('requestfailed', (r) => {
     if (!r.failure()?.errorText.includes('ABORTED')) issues.push(r.url().split('/').at(-1))
   })
-  await p.goto(url + link)
-  await p.locator('[data-welcome]').waitFor()
+  await p.goto(url + link, navigation)
+  await p.locator('[data-welcome]').waitFor({ timeout: STARTUP_MS })
   return p
 }
 const btn = (p, sel) => p.locator(sel).first().click()
@@ -111,7 +113,10 @@ async function checkStepColumns(p) {
   await choices.waitFor()
   assert.equal(await save.count(), 1, '本步存档建议只出现一次')
   assert.deepEqual(await stepColumn(p), forest, '切换步骤时当前步骤保持栏宽')
-  assert.ok((await save.boundingBox()).x >= forest.x + forest.width, '桌面将存档建议放在右栏')
+  const advicePosition = await save.boundingBox()
+  const choicesPosition = await choices.boundingBox()
+  assert.ok(advicePosition.y + advicePosition.height <= choicesPosition.y, '桌面也在选择前显示存档建议')
+  assert.equal(await p.locator('.walk-current .walk-save-now').count(), 1)
   const collected = collection.locator('button[aria-expanded]')
   const mark = collection.locator('[data-mark=zch1_2]')
   await mark.click()
@@ -122,10 +127,7 @@ async function checkStepColumns(p) {
   await mark.waitFor({ state: 'hidden' })
   assert.deepEqual(await stepColumn(p), forest, '收起已收集项时当前步骤保持栏宽')
   const collectionBox = await collection.boundingBox()
-  assert.ok(
-    (await save.boundingBox()).y >= collectionBox.y + collectionBox.height,
-    '右栏先列收集再列存档建议',
-  )
+  assert.ok(collectionBox.x >= forest.x + forest.width, '桌面保留右侧收集栏')
   const map = p.locator('.walk-sequence .walk-locate')
   assert.equal(await map.count(), 1, '当前步骤保留一个地图入口')
   const menu = await choices
@@ -133,7 +135,7 @@ async function checkStepColumns(p) {
     .evaluateAll((items) => items.map((item) => item.dataset.walkOption))
   await map.click()
   await p.locator('.inspector [data-walk-action]').first().waitFor()
-  await p.goBack()
+  await p.goBack(navigation)
   await p.locator('.walk-current[data-step=zch1-cabin-blade] .walk-action-cards').waitFor()
   assert.equal(
     await map.evaluate((control) => control === document.activeElement),
@@ -178,14 +180,13 @@ async function checkWraithColumns(p, link) {
   ]
   let column
   for (const [id, advice] of stages) {
-    await p.goto(url + link + '&step=' + id)
+    await p.goto(url + link + '&step=' + id, navigation)
     await p.locator('.walk-current[data-step="' + id + '"]').waitFor()
     column ??= await stepColumn(p)
     assert.deepEqual(await stepColumn(p), column, id)
     await p.locator('.walk-loading').waitFor({ state: 'hidden' })
     assert.deepEqual(await stepColumn(p), column, id)
-    assert.equal(await p.locator('.walk-route-context').count(), Number(advice))
-    assert.equal(await p.locator('.walk-save-now').count(), Number(advice))
+    assert.equal(await p.locator('.walk-current .walk-save-now').count(), Number(advice))
     assert.equal(await p.locator('.walk-sequence .walk-locate').count(), 1)
   }
 }
@@ -210,7 +211,7 @@ async function checkCompanionDelivery(detached) {
   await p.locator('[data-plan-tab=plans]').click()
   if (detached) await waitForDelivery.waitFor()
   else assert.equal(await p.locator('.walk-companion[open]').count(), 0)
-  await p.goBack()
+  await p.goBack(navigation)
   await p.locator('.walk-guide-reading [data-step=goal-thorn_19] [data-await-delivery]').waitFor()
   if (detached) await companion.close()
   await p.close()
@@ -294,7 +295,7 @@ async function checkWalkNavigation(operation) {
   const destination = 'wraith-approach-mirror-nightmare'
   try {
     await pendingAction.click()
-    await p.goto(url + '#route=wraith&via=nightmare&view=guide&lang=zh&step=' + destination)
+    await p.goto(url + '#route=wraith&via=nightmare&view=guide&lang=zh&step=' + destination, navigation)
     if (operation === 'divert') await btn(p, '[data-shared-follow]')
     await current.and(p.locator('[data-step="' + destination + '"][data-preview=true]')).waitFor()
   } finally {
@@ -308,7 +309,118 @@ async function checkWalkNavigation(operation) {
   await p.close()
 }
 
+async function checkIncomingShareLanguage() {
+  const receiver = await visit(390, 844, '#lang=zh')
+  await choose(receiver, 'full')
+  const chinese = receiver.locator('html[lang="zh-CN"]')
+  const english = receiver.locator('html[lang="en"]')
+  const dialog = receiver.locator('dialog[open]')
+  await receiver.goto(url + '#memory=zch1_1&lang=en', navigation)
+  await receiver.locator('.modal-preview').waitFor()
+  assert.equal(await chinese.count(), 1, '范围内详情保留接收者的中文偏好')
+  await dialog.getByRole('heading', { name: /英雄和公主/ }).waitFor()
+  await receiver.keyboard.press('Escape')
+
+  await receiver.goto(url + '#lang=en', navigation)
+  await english.waitFor()
+  await receiver.goto(url + '#memory=zch1_1&lang=zh', navigation)
+  await receiver.locator('.modal-preview').waitFor()
+  assert.equal(await english.count(), 1, '中文详情链接保留接收者的英文偏好')
+  await dialog.getByRole('heading', { name: /The Hero and the Princess/ }).waitFor()
+  await receiver.keyboard.press('Escape')
+
+  await receiver.goto(url + '#lang=zh', navigation)
+  await chinese.waitFor()
+  await btn(receiver, '.reading-status')
+  await btn(receiver, '[data-level="1"]')
+  await receiver.goto(url + '#memory=thorn_15&lang=en', navigation)
+  await btn(receiver, '[data-shared-once]')
+  const once = dialog.locator('[data-shared-preview]')
+  assert.equal(await once.getAttribute('lang'), 'zh-CN')
+  await once.getByRole('heading', { name: /棘刺 3-5/ }).waitFor()
+  await receiver.keyboard.press('Escape')
+  await chinese.waitFor()
+  assert.equal(
+    await receiver.getByRole('button', { name: '阅读设置 · 完整攻略 · 仅第一章' }).isVisible(),
+    true,
+  )
+  await receiver.close()
+}
+
+async function checkWelcomeLanguagePreference() {
+  const guest = await visit(390, 844, '')
+  await guest.goto(url + '?welcome#memory=zch1_1&lang=en', navigation)
+  const guestWelcome = guest.locator('[data-welcome]')
+  await guestWelcome.waitFor({ timeout: STARTUP_MS })
+  assert.equal(
+    await guestWelcome.getByRole('button', { name: 'English', exact: true }).getAttribute('aria-pressed'),
+    'true',
+    '仅访问过欢迎页时可采用分享语言',
+  )
+  await guest.close()
+
+  const receiver = await visit(390, 844, '#lang=en')
+  const welcome = receiver.locator('[data-welcome]')
+  const english = welcome.getByRole('button', { name: 'English', exact: true })
+  assert.equal(await english.getAttribute('aria-pressed'), 'true')
+  await receiver.goto(url + '?welcome#memory=zch1_1&lang=zh', navigation)
+  await welcome.waitFor({ timeout: STARTUP_MS })
+  assert.equal(await english.getAttribute('aria-pressed'), 'true', '已有欢迎页语言选择优先于分享语言')
+  await choose(receiver, 'full')
+  await receiver
+    .locator('dialog[open]')
+    .getByRole('heading', { name: /The Hero and the Princess/ })
+    .waitFor()
+  await receiver.close()
+}
+
 try {
+  await checkIncomingShareLanguage()
+  await checkWelcomeLanguagePreference()
+  const settings = await visit(390, 844, '')
+  await choose(settings, 'first')
+  const summary = settings.getByRole('button', { name: '阅读设置 · 初次游玩 · 仅第一章' })
+  assert.match(await summary.innerText(), /初次.*一/)
+  await summary.click()
+  assert.equal(
+    await settings.locator('.reveal-menu [data-reading-mode=first]').getAttribute('aria-pressed'),
+    'true',
+  )
+  await btn(settings, '.reveal-menu [data-level="2"]')
+  const updated = settings.getByRole('button', { name: '阅读设置 · 初次游玩 · 至第二章' })
+  assert.equal(await updated.evaluate((button) => document.activeElement === button), true)
+  await updated.click()
+  await settings.getByRole('button', { name: '欢迎页', exact: true }).click()
+  const welcome = settings.locator('[data-welcome]')
+  assert.equal(await welcome.locator('.opening-language [aria-pressed=true]').innerText(), '中文')
+  await welcome.getByRole('button', { name: 'English', exact: true }).click()
+  await welcome.locator('[data-reading-mode=first]').click()
+  await settings
+    .getByRole('button', { name: 'Reading settings · First playthrough · Chapter II' })
+    .waitFor()
+  const switchToChinese = settings.getByRole('button', {
+    name: 'Current language is English. Switch to Chinese.',
+  })
+  assert.match(await switchToChinese.innerText(), /^EN\s+中$/)
+  await switchToChinese.click()
+  const switchToEnglish = settings.getByRole('button', { name: '当前使用中文，切换到英文' })
+  assert.match(await switchToEnglish.innerText(), /^中\s+EN$/)
+  await updated.click()
+  await settings.getByRole('button', { name: '欢迎页', exact: true }).click()
+  assert.equal(await welcome.locator('.opening-language [aria-pressed=true]').innerText(), '中文')
+  await settings.keyboard.press('Escape')
+  assert.equal(await updated.evaluate((button) => document.activeElement === button), true)
+  await checkFit(settings, '.topbar,.mobile-brand')
+  await settings.close()
+  const englishSettings = await visit(390, 844, '#lang=en')
+  await choose(englishSettings, 'first')
+  const englishSummary = englishSettings.getByRole('button', {
+    name: 'Reading settings · First playthrough · Chapter I',
+  })
+  assert.match(await englishSummary.innerText(), /First.*I/)
+  await checkFit(englishSettings, '.topbar')
+  await englishSettings.close()
+  console.log('✓ 手机阅读状态、独立章节上限与键盘焦点')
   await checkCompanionDelivery(false)
   await checkCompanionDelivery(true)
   await checkCompanionPreviews()
@@ -333,11 +445,11 @@ try {
   await limited.locator('.walk-current[data-step=zch1-cabin-blade]').waitFor()
   const advice = limited.locator('.walk-save-now')
   await advice.waitFor()
-  const main = await stepColumn(limited)
   assert.equal(await limited.locator('.walk-route-context').count(), 0, '收集未公开时省去收集栏内容')
   const advicePosition = await advice.boundingBox()
-  assert.ok(advicePosition.x >= main.x + main.width, '存档建议单独出现时位于右栏')
-  assert.equal(advicePosition.y, (await limited.locator('.walk-current').boundingBox()).y, '建议贴右栏顶部')
+  const choicesPosition = await limited.locator('.walk-action-cards').boundingBox()
+  assert.ok(advicePosition.y + advicePosition.height <= choicesPosition.y, '范围收起时也在选择前显示建议')
+  assert.equal(await limited.locator('.walk-current .walk-save-now').count(), 1)
   await limited.close()
   console.log('✓ 分步攻略的布局、伴随窗口与存档建议')
   for (const [width, height, lang] of screens) {
@@ -374,7 +486,7 @@ try {
       await p.keyboard.press('Escape')
       if (await p.locator('.shade').isVisible()) await p.keyboard.press('Escape')
     }
-    await p.goto(url + '#route=thorn&via=witch&view=guide&lang=' + lang)
+    await p.goto(url + '#route=thorn&via=witch&view=guide&lang=' + lang, navigation)
     await btn(p, '[data-shared-follow]')
     await p.locator('.walk-route').waitFor()
     await p.locator('.walk-action-cards, .walk-choice-list').first().waitFor()
@@ -409,7 +521,7 @@ try {
     await btn(p, '[data-option=still]')
     await btn(p, '[data-option=clearType]')
     await p.keyboard.press('Escape')
-    await p.reload()
+    await p.reload(navigation)
     await p.locator('.walk-current').waitFor()
     assert.equal(await p.locator('html').getAttribute('data-text-size'), 'largest')
     assert.equal(await p.locator('html').getAttribute('data-type'), 'plain')
@@ -433,8 +545,7 @@ try {
   await choose(freshGuide, 'first')
   await freshGuide.locator('.walk-action-cards, .walk-choice-list').waitFor()
   assert.equal(await freshGuide.locator('html').getAttribute('lang'), 'en')
-  assert.equal(await freshGuide.locator('.mobile-language').innerText(), '中')
-  await btn(freshGuide, '.mobile-language')
+  await freshGuide.getByRole('button', { name: 'Current language is English. Switch to Chinese.' }).click()
   assert.equal(await freshGuide.locator('html').getAttribute('lang'), 'zh-CN')
   assert.equal(await freshGuide.locator('.walk-route,.hero-drawing').count(), 0)
   assert.deepEqual(sections(freshGuide), [choiceFile('zch1')])
@@ -466,7 +577,7 @@ try {
   assert.match(await razor.locator('.walk-current').innerText(), /空手下楼/)
   assert.equal(await razor.locator('.walk-reveal-results').count(), 0)
   assert.doesNotMatch(await razor.locator('.walk-current').innerText(), /军备竞赛|无路可逃/)
-  await razor.goto(url + '#memory=razor_3&view=guide&lang=zh')
+  await razor.goto(url + '#memory=razor_3&view=guide&lang=zh', navigation)
   await btn(razor, '[data-shared-follow]')
   await razor.locator('.tracking-banner').waitFor()
   await nextStep()
@@ -493,7 +604,7 @@ try {
   await all.locator('.world').waitFor()
   for (const [key] of chapters) {
     const via = variants[key][0].origin
-    await all.goto(url + '#route=' + key + '&via=' + via + '&view=guide&lang=en')
+    await all.goto(url + '#route=' + key + '&via=' + via + '&view=guide&lang=en', navigation)
     await btn(all, '[data-shared-follow]')
     await all.locator('.chapter-hero h1').waitFor()
     await all.waitForFunction(

@@ -107,6 +107,81 @@ async function press(page, id) {
   await page.locator('.walk-loading').waitFor({ state: 'hidden' })
 }
 
+async function verifyShortFollow() {
+  for (const lang of ['zh', 'en']) {
+    const page = await newPage({ viewport: PHONE_VIEWPORT, reducedMotion: 'reduce' })
+    page.setDefaultTimeout(WAIT_MS)
+    await page.goto(address, { waitUntil: 'commit' })
+    if (lang === 'en') await button(page, 'English').click()
+    await page.locator('[data-welcome] [data-reading-mode=full]').click()
+    await page.locator('[data-page=achievements]').first().click()
+    await chooseChapter(page, chapter)
+    const award = page.locator('[data-award=ACH_GOOD]')
+    const detail = page.locator('dialog')
+    await award.click()
+    if (await detail.locator('[data-reveal-answer]').isVisible())
+      await detail.locator('[data-reveal-answer]').click()
+    await detail.locator('[data-follow-guide]').click()
+    const action = card(page, 'continue')
+    await action.waitFor()
+    await page.locator('.paper-scroll').evaluate((reader) => {
+      reader.scrollTop = 0
+    })
+    const box = await action.boundingBox()
+    assert.ok(box.y >= 0 && box.y + box.height <= PHONE_VIEWPORT.height, JSON.stringify({ lang, box }))
+    assert.equal(await action.innerText(), lang === 'zh' ? '核对是否达成' : 'Review result')
+    assert.equal(await page.locator('.chapter-hero .hero-copy p,.walk-nav,.walk-toggle').count(), 0)
+    assert.equal(await page.locator('.walk-current [data-walk-record]').count(), 0)
+    await page.locator('[data-walk-target]').click()
+    await detail.locator('[data-mark=ACH_GOOD][aria-checked=false]').waitFor()
+    await page.keyboard.press('Escape')
+    const related = page.locator('[data-walk-event=zch1_18] .walk-event-open')
+    await related.waitFor()
+    assert.equal(await related.locator('small').count(), 0, '同一事件的解法只在当前步骤显示一次')
+    await related.click()
+    await detail.locator('[data-mark=zch1_18]').waitFor()
+    await page.keyboard.press('Escape')
+    await action.waitFor()
+    await action.click()
+    const confirm = page.locator('[data-walk-record]')
+    await confirm.waitFor()
+    await page.locator('[data-walk-check-later]').click()
+    await page.locator('[data-return-source]').click()
+    await award.click()
+    assert.equal(await detail.locator('[data-mark=ACH_GOOD]').getAttribute('aria-checked'), 'false')
+    if (await detail.locator('[data-reveal-answer]').isVisible())
+      await detail.locator('[data-reveal-answer]').click()
+    await detail.locator('[data-follow-guide]').click()
+    await confirm.waitFor()
+    await page.setViewportSize(NARROW_VIEWPORT)
+    const root = page.locator('html')
+    await root.evaluate((element) => element.setAttribute('data-text-size', 'largest'))
+    await noHorizontalOverflow(page, '.walk-current,.walk-follow-source,.walk-toolbar')
+    await confirm.scrollIntoViewIfNeeded()
+    const narrowBox = await confirm.boundingBox()
+    assert.ok(
+      narrowBox.y >= 0 && narrowBox.y + narrowBox.height <= NARROW_VIEWPORT.height,
+      JSON.stringify({ lang, narrowBox }),
+    )
+    await root.evaluate((element) => element.removeAttribute('data-text-size'))
+    await page.setViewportSize(PHONE_VIEWPORT)
+    await page.locator('[data-stop-guide-tracking]').click()
+    await page.locator('[data-stop-guide-tracking]').waitFor({ state: 'hidden' })
+    await page.locator('[data-page=achievements]').first().click()
+    await chooseChapter(page, chapter)
+    await award.click()
+    if (await detail.locator('[data-reveal-answer]').isVisible())
+      await detail.locator('[data-reveal-answer]').click()
+    await detail.locator('[data-follow-guide]').click()
+    await confirm.click()
+    await page.locator('[data-return-source]').click()
+    await award.click()
+    assert.equal(await detail.locator('[data-mark=ACH_GOOD]').getAttribute('aria-checked'), 'true')
+    console.log('✓', lang, '好结局首屏按钮', box.y, box.y + box.height, '返回来源并继续核对')
+    await page.close()
+  }
+}
+
 async function followGameMenus() {
   const reader = await newPage({ viewport: NARROW_VIEWPORT, reducedMotion: 'reduce' })
   reader.setDefaultTimeout(WAIT_MS)
@@ -469,7 +544,7 @@ async function verifyWalkthrough() {
   await press(page, descend)
   await press(page, emptyStairs)
   await expectHere(page, 'damsel-free-first-princess', 1)
-  await button(page, '游戏伴随模式').click()
+  await page.locator('.walk-companion-entry').click()
   const popupEvent = page.waitForEvent('popup')
   const dialog = page.locator('.walk-companion[open]')
   await dialog.getByRole('button', { name: '在小窗口打开' }).click()
@@ -485,6 +560,12 @@ async function verifyWalkthrough() {
   await page.locator('[data-walk-here]').click()
   await expectHere(page, 'damsel-free-first-princess', 1)
   const sharedChoice = 'basement_1_empty:605'
+  await companion.locator('.walk-nav button').first().click()
+  await companion.locator('.walk-current[data-preview=true]').waitFor()
+  assert.equal(await companion.locator('[data-walk-undo]').count(), 0)
+  await card(page, sharedChoice).waitFor()
+  await companion.locator('[data-walk-resume]').click()
+  await card(companion, sharedChoice).waitFor()
   await press(page, sharedChoice)
   await card(companion, sharedChoice).waitFor()
   await page.locator('[data-walk-undo]').click()
@@ -704,7 +785,7 @@ async function verifyWalkthrough() {
   await press(fromSave, 'verify:happy-opportunist')
   await press(fromSave, 'event:ACH_HAPPY_GAMES')
   await fromSave.locator('.walk-finished').waitFor()
-  await button(fromSave, '稍后确认').click()
+  await fromSave.locator('[data-walk-check-later]').click()
   assert.equal(await button(fromSave, '我已获得，记入收集').count(), 0)
   await fromSave.close()
 
@@ -827,8 +908,12 @@ async function verifyWalkthrough() {
 }
 
 try {
-  if (process.argv.includes('--menu-recovery')) await scriptRecovery()
-  else await verifyWalkthrough()
+  if (process.argv.includes('--short-follow')) await verifyShortFollow()
+  else if (process.argv.includes('--menu-recovery')) await scriptRecovery()
+  else {
+    await verifyShortFollow()
+    await verifyWalkthrough()
+  }
   assert.deepEqual(errors, [])
 } catch (error) {
   for (const { url, message } of errors) console.error(url, message)

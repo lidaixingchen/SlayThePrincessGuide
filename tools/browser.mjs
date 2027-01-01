@@ -6,6 +6,7 @@ import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import { memories, chapters } from '../src/domain/catalog.ts'
+import { facts } from '../src/domain/navigation.ts'
 import returnMenus from '../src/data/conditional-menus.json' with { type: 'json' }
 import { displayFile } from './media.mjs'
 import { workerFile } from './pwa-assets.mjs'
@@ -213,7 +214,7 @@ async function route() {
   await by(p, '暗色模式').click()
   assert.equal(await p.locator('html').getAttribute('data-theme'), 'dark')
   await shot(p, 'alternate')
-  await by(p, '剧透范围').click()
+  await p.locator('.reading-status').click()
   await by(p, '仅第一章').click()
   assert.equal(await p.locator('[data-chapter=grey]').count(), 0)
   assert.equal(await p.locator('.inspector').count(), 0)
@@ -309,7 +310,16 @@ async function resources() {
           await p.locator('.hero-drawing').evaluate((i) => i.decode())
           if (await p.locator('[data-choose-origin]').count())
             await p.locator('.origin-row button').first().click()
-          assert.ok((await p.locator('.walk-route li').count()) > 0)
+          const current = p.locator('.walk-current')
+          await current.waitFor()
+          const steps = await p.locator('.walk-route li').count()
+          if (!steps) {
+            assert.match(
+              await current.locator('.walk-counter').innerText(),
+              /第 1 步，共 1 步|Step 1 of 1/i,
+            )
+            assert.equal(await p.locator('.walk-toggle, .walk-nav').count(), 0)
+          } else assert.ok(steps > 1, key)
         } else if (key !== 'zch1') {
           await p.locator('.inspector-head').waitFor()
           await checkSize(p)
@@ -378,7 +388,7 @@ async function story() {
   await lookup('ACH_FURY_FREE')
   await button(p, '[data-follow-guide]')
   assert.match(await p.locator('.walk-route').innerText(), /拒绝与对手交战/)
-  await by(p, '剧透范围').click()
+  await p.locator('.reading-status').click()
   await by(p, '仅第一章').click()
   await tab(p, 'gallery')
   assert.equal(await p.locator('[data-memory=zch1_14]').count(), 0)
@@ -437,6 +447,7 @@ async function plan() {
   await p.reload()
   await p.locator('[data-ending=annihilation]').waitFor()
   await shot(p, 'run')
+  await p.locator('[data-run-management] > summary').click()
   await by(p, '新周目').click()
   await by(p, '确认另起周目').click()
   const routes = ['prisoner', 'adversary', 'beast', 'tower', 'damsel', 'witch']
@@ -596,13 +607,13 @@ async function sharing() {
   const memory = await getCopy(p, 'dialog')
   assert.match(memory.hash, /memory=thorn_15/)
   assert.match(memory.hash, /lang=en/)
-  await by(second, '剧透范围').click()
+  await second.locator('.reading-status').click()
   await by(second, '仅第一章').click()
   await second.goto(address + memory.hash)
   await second.locator('[data-shared]').waitFor()
   assert.equal(await second.locator('dialog .art-display').count(), 0)
   await button(second, '[data-shared]')
-  assert.match(await title(second), /Thorn 3-5/)
+  assert.match(await title(second), /棘刺 3-5/)
   await close(second)
   await close(p)
   await tab(p, 'achievements')
@@ -613,12 +624,17 @@ async function sharing() {
   const newcomer = await open()
   await newcomer.goto(address + award.hash)
   await newcomer.locator('.modal-preview').waitFor()
-  assert.equal(await title(newcomer), await title(p))
+  assert.equal(await title(p), "True Love's Kiss")
+  assert.equal(await title(newcomer), '真爱之吻')
   await mockCopy(newcomer, true)
   await button(newcomer, 'dialog [data-share]')
   const field = newcomer.locator('.manual-link input')
   await field.waitFor()
-  assert.equal(await field.inputValue(), award.href)
+  const expectedShare = new URL(award.href)
+  const shareParams = new URLSearchParams(expectedShare.hash.slice(1))
+  shareParams.set('lang', 'zh')
+  expectedShare.hash = shareParams.toString()
+  assert.equal(await field.inputValue(), expectedShare.href)
   await newcomer.keyboard.press('Escape')
   await field.waitFor({ state: 'detached' })
   await close(newcomer)
@@ -689,28 +705,58 @@ async function artwork() {
 }
 async function references() {
   const p = await open()
-  const section = async (selector, index) => {
-    await button(p, selector)
-    await p.locator('dialog .note-row').first().waitFor()
+  const names = [
+    ['终局条件', '红字条件', '跨章分支'],
+    ['Finale conditions', 'Red choices', 'Cross-chapter routes'],
+  ]
+  const section = async (trigger, index) => {
+    await trigger.click()
     const tabs = p.locator('dialog .under-tabs button')
+    assert.deepEqual(await tabs.allTextContents(), names[0])
     assert.equal(await tabs.nth(index).getAttribute('aria-pressed'), 'true')
+    await p.locator('dialog .note-row').first().waitFor()
     await close(p)
   }
   await tab(p, 'guide')
   await button(p, '[data-guide-forest]')
-  await section('.book-line .text-button', 0)
+  await section(p.locator('.book-line .text-button').first(), 0)
   await button(p, '.walk-chapter-notes summary')
-  await section('.walk-note-links button:last-child', 2)
+  await section(p.locator('.walk-note-links button:last-child'), 2)
   await tab(p, 'plan')
-  await section('.page-title .small-link', 1)
-  await section('.progress-setup .line-heading .small-link', 0)
+  await section(p.locator('.progress-setup .line-heading .small-link'), 0)
   await by(p, '从「新游戏」开始记录').click()
   await by(p, '确认开始记录').click()
-  await section('.planner-columns section:last-child .line-heading .small-link', 0)
+  const forecast = p.locator('[data-run-forecast]')
+  await forecast.locator('summary').click()
+  await section(forecast.getByRole('button', { name: names[0][1], exact: true }), 1)
+  await section(forecast.getByRole('button', { name: names[0][0], exact: true }), 0)
   await by(p, '关于攻略').click()
-  await section('dialog .row-opts .action:last-child', 3)
+  assert.equal(await p.locator('dialog .row-opts button').count(), 1)
+  assert.equal(await p.locator('dialog [data-download]').count(), 1)
+  await close(p)
+  for (const [languageIndex, labels] of names.entries()) {
+    if (languageIndex === 1) await button(p, '.languages button:last-child')
+    await forecast.getByRole('button', { name: labels[1], exact: true }).click()
+    const tabs = p.locator('dialog .under-tabs button')
+    assert.deepEqual(await tabs.allTextContents(), labels)
+    for (const index of labels.keys()) {
+      await tabs.nth(index).click()
+      const notes = p.locator('dialog .note-row')
+      const expected = facts.filter((note) => note.section === index)
+      assert.deepEqual(
+        (await notes.locator('strong').allTextContents()).map((text) => text.trim()),
+        expected.map((note) => note.title[languageIndex]),
+      )
+      assert.equal(await notes.locator('code').count(), 0)
+      assert.doesNotMatch((await notes.allTextContents()).join(' '), /\bACH_[A-Z\d_]+\b|\btend\b/)
+    }
+    await close(p)
+  }
+  await p.goto(address + '#fact=34&lang=en')
+  await p.getByText('This link could not be opened. Check the address.', { exact: true }).waitFor()
+  assert.equal(await p.locator('dialog[open]').count(), 0)
   await p.close()
-  console.log('✓ 路线要点、跨章前置、红字、终局和译名资料入口')
+  console.log('✓ 路线要点三组入口、中英文条目、关于攻略与分享失效提示')
 }
 async function devices() {
   for (const [w, h] of [
@@ -733,8 +779,8 @@ async function devices() {
         if (section === 'gallery') {
           await button(p, '[data-memory=zch1_2]')
           assert.equal(
-            await p.locator('[aria-label="切换语言"], [aria-label="Switch language"]').count(),
-            1,
+            await p.locator('dialog .languages, dialog .opening-language, dialog .mobile-language').count(),
+            0,
           )
           await checkSize(p)
           if (w === 390 && lang === 'en') await shot(p, 'phone-dialog')

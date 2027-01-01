@@ -168,6 +168,7 @@ async function verifyChanges(browser, address) {
     await page.locator('[data-import-go]').click()
     await page.locator('[data-import-preview]').waitFor({ state: 'hidden' })
     await check(true)
+    await page.locator('[data-progress-management] > summary').click()
     await page.locator('[data-reset-start]').click()
     await page.locator('[data-reset-kind=badges]').check()
     await page.locator('[data-reset-confirm]').click()
@@ -175,7 +176,7 @@ async function verifyChanges(browser, address) {
     await page.locator('[data-reset-undo]').click()
     await check(true)
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: '剧透范围', exact: true }).click()
+    await page.locator('.reading-status').click()
     await page.locator('[data-settings]').click()
     await page.locator('[data-option=illustrated]').uncheck()
     await page.keyboard.press('Escape')
@@ -188,21 +189,24 @@ async function verifyChanges(browser, address) {
   }
 }
 
-async function packageView(browser) {
+async function packageView(browser, lang) {
   const page = await browser.newPage({ locale: 'zh-CN' })
   page.setDefaultTimeout(timeout)
   try {
-    await catalog(page, pathToFileURL(html).href)
+    const [current, other] = lang === 'zh' ? [title, englishTitle] : [englishTitle, title]
+    const inspect = lang === 'zh' ? '在地图上查看' : 'Show on map'
+    await catalog(page, pathToFileURL(html).href + '#lang=' + lang)
+    await page.locator('.paper-search input').fill(other)
     await row(page).locator(`[data-award=${badgeId}]`).click()
     await detail(page).waitFor()
-    assert.equal(await page.locator('dialog #dialog-title').innerText(), title)
+    assert.equal(await page.locator('dialog #dialog-title').innerText(), current)
     const previewTitle = await page.locator('dialog .preview-title').innerText()
-    assert.ok(previewTitle.includes(englishTitle), `成就详情应包含英文标题 ${englishTitle}`)
+    assert.equal(previewTitle.includes(other), false, `成就详情只展示当前语言的标题 ${current}`)
     await detail(page).locator('.achievement-crown').waitFor()
     assert.equal(await detail(page).getByRole('button').count(), 0)
     if (index.crown) await visibleImage(detail(page), index.crown)
     else assert.equal(await artwork(detail(page)).count(), 0)
-    await page.locator('dialog').getByRole('button', { name: '查看触发位置', exact: true }).first().click()
+    await page.locator('dialog').getByRole('button', { name: inspect, exact: true }).first().click()
     await page
       .locator(`[data-map-item=${badgeId}] .achievement-art--small .achievement-crown`)
       .first()
@@ -244,6 +248,7 @@ async function permissionView(browser, hostUrl) {
     await mark.click()
     await visibleImage(row(page), unlockedPath)
     await page.locator('.progress-launch').click()
+    await page.locator('[data-progress-management] > summary').click()
     await page.locator('[data-reset-start]').click()
     await page.locator('[data-reset-kind=badges]').check()
     await page.locator('[data-reset-confirm]').click()
@@ -251,7 +256,7 @@ async function permissionView(browser, hostUrl) {
     await page.keyboard.press('Escape')
     await visibleImage(row(page), lockedPath)
 
-    await page.getByRole('button', { name: '剧透范围', exact: true }).click()
+    await page.locator('.reading-status').click()
     await page.locator('[data-settings]').click()
     await page.locator('[data-option=illustrated]').uncheck()
     await page.keyboard.press('Escape')
@@ -345,7 +350,7 @@ try {
   const file = pathToFileURL(html).href
   await catalogArtwork(browser, file)
   await verifyChanges(browser, file)
-  await packageView(browser)
+  for (const lang of ['zh', 'en']) await packageView(browser, lang)
   await collectionSurfaces(browser)
   site = await serveGuide(html)
   const hostUrl = site.url

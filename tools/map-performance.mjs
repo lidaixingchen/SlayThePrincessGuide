@@ -184,7 +184,7 @@ try {
     const full = page.locator('html[lang="' + (lang === 'zh' ? 'zh-CN' : 'en') + '"]')
     await full.waitFor({ state: 'attached' })
     await canvas.waitFor()
-    await button(lang === 'zh' ? '剧透范围' : 'Spoilers').click()
+    await page.locator('.reading-status').click()
     await button(lang === 'zh' ? '全部剧情' : 'All chapters').click()
     await page.evaluate(() => document.fonts.ready)
     await settle()

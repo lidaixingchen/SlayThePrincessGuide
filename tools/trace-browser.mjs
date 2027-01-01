@@ -43,7 +43,7 @@ const executablePath = [
 ].find((path) => path && existsSync(path))
 assert.ok(executablePath, '请用 GUIDE_BROWSER 指定浏览器')
 const entry = process.argv[2] ?? 'web-dist/index.html'
-const address = pathToFileURL(resolve(entry)).href
+const address = /^https?:\/\//.test(entry) ? new URL(entry).href : pathToFileURL(resolve(entry)).href
 const output = join(
   process.env.GUIDE_TRACE_OUTPUT || join('artifacts', '路线图验收'),
   entry.includes('web-dist') ? '网页版' : '完整版',
@@ -168,7 +168,8 @@ async function open(viewport = DESKTOP, mode = 'full', hasTouch = true) {
     if (m.type() === 'error') errors.push(m.text().slice(0, 260))
   })
   page.on('request', (r) => {
-    if (/^https?:/.test(r.url())) errors.push('外部请求 ' + r.url())
+    if (/^https?:/.test(r.url()) && new URL(r.url()).origin !== new URL(address).origin)
+      errors.push('外部请求 ' + r.url())
   })
   await page.addInitScript(recordDrawing)
   await page.goto(address)
@@ -185,6 +186,10 @@ const position = async (page, id) => {
   await settled(page)
 }
 async function locate(page, id, lang = 'zh', origin = '') {
+  if (!(await page.locator('html').getAttribute('lang'))?.startsWith(lang)) {
+    await page.goto(address + '#lang=' + lang)
+    await page.locator('html[lang|="' + lang + '"]').waitFor()
+  }
   const url = new URL(shareURL(mapPositionDestination(id, origin, lang)))
   await page.goto(address + url.hash)
   await position(page, id)
@@ -1348,12 +1353,11 @@ async function sceneSwitching() {
     const detail = shared.locator('[data-scene-action=' + action.id + ']')
     await detail.waitFor()
     const isFinale = action.mode === 'replay' && at === replayPoint(replay, 4)
-    assert.ok(
-      (await detail.innerText()).includes((isFinale ? action.scene : action.title)[lang === 'zh' ? 0 : 1]),
-    )
+    assert.equal(await shared.getAttribute('lang'), 'zh-CN')
+    assert.ok((await detail.innerText()).includes((isFinale ? action.scene : action.title)[0]))
     assert.equal(await shared.locator('[data-scene-picker],[data-track-action],[data-mark]').count(), 0)
     if (action.mode === 'replay') {
-      const expected = at === eventPoint(replay) ? '前置交付' : 'Finale unlock'
+      const expected = at === eventPoint(replay) ? '前置交付' : '终局解锁'
       assert.ok((await shared.innerText()).includes(expected))
     }
     await escape(once)
@@ -1425,7 +1429,9 @@ async function partialGameProgress() {
   await tab(started, 'achievements')
   await chooseChapter(started, 'ztlq')
   await button(started, '[data-award=ACH_VOID3]')
-  assert.match(await started.locator('[data-empty-returns]').innerText(), /0\s*\/\s*3/)
+  const counter = await started.locator('[data-empty-returns]').innerText()
+  assert.match(counter, /这次游戏已空手返回 0 次/)
+  assert.match(counter, /这一项需要 3 次空手返回/)
   await started.close()
   console.log('✓ 弑神保留前提，存档缺少的章节与次数有明确说明，手动记录的零次单独显示')
 }
@@ -1440,8 +1446,8 @@ async function deliveryEvidence() {
   const first = slots.first()
   const gap = slots.nth(1)
   const third = slots.nth(2)
-  const count = page.locator('#deliveries + small')
-  const undo = page.locator('.plan-top').getByRole('button', { name: '撤销' })
+  const count = page.locator('#current-run + .fine')
+  const undo = page.locator('.run-commit').getByRole('button', { name: '撤销' })
   assert.equal(await slots.count(), CAPACITY)
   assert.match(await first.innerText(), /陌生人/)
   assert.match(await gap.innerText(), /存档未注明容器形态/)
@@ -1449,6 +1455,7 @@ async function deliveryEvidence() {
   assert.equal(await third.locator('.slot-index').innerText(), '3')
   assert.match(await count.innerText(), /至少 3/)
   assert.match(await slots.last().innerText(), /交付情况未知/)
+  await page.locator('[data-run-forecast] > summary').click()
   assert.match(await page.locator('.forecast').innerText(), /陌生人小屋/)
   assert.deepEqual(await page.locator('.rounds span').allInnerTexts(), ['针眼', '未知'])
   await shot(page, '周目规划-已知首位与第三位')
@@ -1490,21 +1497,22 @@ async function deliveryEvidence() {
   const dialog = page.locator('dialog[open]')
   await dialog.locator('[data-event-relation=later] [data-related-item=needle_20]').click()
   const detail = dialog.locator('[data-action-mode=replay]')
-  assert.match(await detail.locator('[data-replay-order=round]').innerText(), /第 3 个交付，终局第 3 回合/)
+  assert.match(await detail.locator('[data-replay-phase=delivery]').innerText(), /第 3 个交付/)
+  assert.match(await detail.locator('[data-replay-phase=finale]').innerText(), /终局第 3 回合/)
   assert.match(await detail.innerText(), /至少 3 个容器/)
   assert.doesNotMatch(await detail.innerText(), /还需交付/)
   await escape(page)
   await withRun(page, projectState({ loops_destroyed: 0 }))
   await tab(page, 'plan')
-  assert.equal(await count.innerText(), '未知')
+  assert.match(await count.innerText(), /未知$/)
   await withRun(page, projectState({ loops_finished: 0 }))
   await tab(page, 'plan')
-  assert.equal(await count.innerText(), '0 / ' + CAPACITY)
+  assert.ok((await count.innerText()).endsWith('0 / ' + CAPACITY))
   assert.match(await first.innerText(), /等待交付/)
   await withRun(page, imported)
   await page.goto(address + '#lang=en')
   await tab(page, 'plan')
-  assert.equal(await count.innerText(), 'At least 3')
+  assert.match(await count.innerText(), /At least 3$/)
   assert.match(await gap.innerText(), /Vessel form missing/)
   assert.match(await third.innerText(), /Eye of the Needle/)
   assert.match(await slots.last().innerText(), /Delivery status unknown/)
@@ -1535,8 +1543,11 @@ async function collectionGuidance() {
   await button(page, '[data-goals=ztlq] summary')
   await returns.locator('[data-goal]').click()
   const dialog = page.locator('dialog[open]')
-  assert.match(await dialog.innerText(), /累计 3 次空手返回/)
-  assert.equal(await dialog.locator('[data-empty-returns]').count(), 0)
+  const tally = await dialog.locator('[data-empty-returns]').innerText()
+  assert.match(tally, /这一项需要 3 次空手返回/)
+  assert.match(tally, /次数尚未确定/)
+  assert.doesNotMatch(tally, /存档没有记录|已空手返回 0 次/)
+  assert.equal(await dialog.locator('[data-follow-guide]').innerText(), '查看空手返回')
   await escape(page)
   await page.close()
   console.log('✓ 只查攻略时按章节整理缺项，可选来路和累计条件保留，个人次数按需显示')
@@ -1716,7 +1727,7 @@ async function scope() {
   const page = await open()
   await traceItem(page, 'nightmare_11', 'nightmare')
   await position(page, 206)
-  await by(page, '剧透范围').click()
+  await page.locator('.reading-status').click()
   await by(page, '至第二章').click()
   await settled(page)
   assert.equal(await page.locator('[data-map-step=goal-nightmare_11]').count(), 0)
@@ -1900,6 +1911,9 @@ async function alternateActions() {
     const tile = '[data-' + (achievement ? 'award' : 'memory') + '=' + id + ']'
     await button(page, tile)
     const container = page.locator('dialog [data-preview-action=' + wounded + ']')
+    const alternatives = page.locator('dialog .preview-alternatives')
+    assert.equal(await alternatives.evaluate((node) => node.open), false)
+    await alternatives.locator('summary').click()
     if (run) await container.locator('[data-action-condition=' + condition + ']').waitFor()
     else {
       assert.match(await container.innerText(), /荒野/)
@@ -1921,9 +1935,10 @@ async function alternateActions() {
       await page.locator(tile).waitFor()
     } else {
       await escape(page)
-      await by(page, '剧透范围').click()
+      await page.locator('.reading-status').click()
       await by(page, '至第二章').click()
       await button(page, tile)
+      await alternatives.locator('summary').click()
       await page.locator('dialog [data-preview-action=beast-counter-again]').waitFor()
       assert.equal(await container.count(), 0)
       assert.doesNotMatch(await page.locator('dialog[open]').innerText(), /已去过荒野/)
@@ -1967,7 +1982,7 @@ async function mirrorRules() {
       ['ACH_END_SLAY', first],
       ['ACH_END_SLAY_ALT', second],
     ]) {
-      const row = block.locator('li:has([data-related-item=' + id + '])')
+      const row = block.locator('.relation-event:has([data-related-item=' + id + '])')
       if (count === null) {
         assert.equal(await row.locator('[data-event-status]').count(), 0, id)
         assert.match(await row.innerText(), /残酷回应/)
@@ -2030,8 +2045,9 @@ async function actionPaths() {
     await selectPath.selectOption(action.id)
     const detail = '[data-scene-action=' + action.id + ']'
     await dialog.locator(detail).waitFor()
-    const turn = '本轮第 1 个交付，终局第 ' + CAPACITY + ' 回合出场。'
-    assert.equal(await dialog.locator('[data-replay-order]').innerText(), turn)
+    const turn = '终局第 ' + CAPACITY + ' 回合出场。'
+    assert.equal(await dialog.locator('[data-replay-order=round]').innerText(), turn)
+    assert.match(await dialog.locator('[data-replay-phase=delivery]').innerText(), /本轮第 1 个交付/)
     await selectPath.selectOption(choices.find((site) => site.action.id !== action.id).action.id)
     assert.match(await dialog.locator('[data-preview-event]').innerText(), /也能解锁这格记忆/)
     await selectPath.selectOption(action.id)
@@ -2187,7 +2203,8 @@ async function finaleMemory() {
     await page.keyboard.press('Enter')
     await detail.locator('h3:focus').waitFor()
     assert.equal(await trigger.count(), 0)
-    assert.equal(await detail.locator('[data-replay-order]').count(), 0)
+    assert.match(await detail.locator('[data-replay-order=guide]').innerText(), /交付顺位未知/)
+    assert.match(await detail.locator('[data-replay-phase=finale]').innerText(), /出场回合未知/)
     await detail.getByRole('button', { name: '收起解锁条件' }).click()
     await panel.locator(`[data-replay-requirements=${id}]:focus`).waitFor()
     await trigger.click()
@@ -2210,11 +2227,163 @@ async function finaleMemory() {
   const dialog = page.locator('dialog[open]')
   await dialog.locator('[data-event-relation=later] [data-related-item=needle_20]').click()
   await dialog.locator('[data-replay-order=round]').waitFor()
-  assert.match(await dialog.locator('[data-replay-order]').innerText(), /第 2 个交付，终局第 4 回合/)
+  assert.match(await dialog.locator('[data-replay-phase=delivery]').innerText(), /本轮第 2 个交付/)
+  assert.match(await dialog.locator('[data-replay-order=round]').innerText(), /终局第 4 回合/)
   assert.match(await dialog.locator('[data-action-mode=replay]').innerText(), /还需交付 3 个/)
   await page.close()
   console.log('✓ 针眼交付和终局分组，键盘可展开和返回，关联成就显示之后可收集的记忆')
 }
+async function replayLanguage() {
+  const id = 'prisoner_17'
+  const site = eventTarget(id)
+  const at = eventPoint(site)
+  const finale = replayPoint(site, 4)
+  for (const [lang, language] of [
+    ['zh', 0],
+    ['en', 1],
+  ]) {
+    const page = await open(PHONE)
+    if (lang === 'en') await page.goto(address + '#lang=en')
+    const location = { page: 'map', kind: 'memory', id, lang, action: site.action.id, point: at }
+    await page.goto(sharedAddress(location))
+    const detail = page.locator('.inspector [data-scene-action]')
+    await detail.waitFor()
+    for (const [selector, expected] of [
+      ['[data-action-steps]', site.action.deliverySteps.prisoner.map((ref) => actionLabels[ref][language])],
+      [
+        '[data-action-entry]',
+        entryExample('prisoner', '', site.action).map((ref) => actionLabels[ref][language]),
+      ],
+    ]) {
+      const menu = detail.locator(selector)
+      if ((await menu.getAttribute('open')) === null) await menu.locator('summary').click()
+      assert.deepEqual(await menu.locator('li').allInnerTexts(), expected)
+    }
+    await button(page, '.inspector [data-replay-stage=delivery]')
+    await position(page, finale)
+    const menu = detail.locator('[data-replay-menu]')
+    if ((await menu.getAttribute('open')) === null) await menu.locator('summary').click()
+    const moves = await menu.locator('li').allInnerTexts()
+    assert.deepEqual(
+      moves.slice(0, -1),
+      replayChoices.opening.map((pair) => pair[language]),
+    )
+    assert.ok(moves.at(-1).includes(replayChoices.advance[language]))
+    assert.ok(!moves.at(-1).includes(replayChoices.advance[1 - language]))
+    await page.close()
+
+    const once = await open(PHONE, 'first')
+    if (lang === 'en') await once.goto(address + '#lang=en')
+    await once.goto(sharedAddress({ ...location, lang: lang === 'zh' ? 'en' : 'zh', point: finale }))
+    await button(once, '[data-shared-once]')
+    const shared = once.locator('[data-shared-preview]')
+    assert.equal(await shared.getAttribute('lang'), lang === 'zh' ? 'zh-CN' : 'en')
+    const sharedMenu = shared.locator('[data-replay-menu]')
+    await sharedMenu.locator('summary').click()
+    assert.deepEqual(
+      (await sharedMenu.locator('li').allInnerTexts()).slice(0, -1),
+      replayChoices.opening.map((pair) => pair[language]),
+    )
+    assert.equal(await shared.locator('[data-preview-progress],[data-mark]').count(), 0)
+    await once.close()
+  }
+  console.log('✓ 中英文回放只显示当前语言的来路、交付和终局游戏选项')
+}
+
+async function mapTrackingControls() {
+  const page = await open(PHONE)
+  await traceItem(page, 'ACH_GOOD', 'zch1')
+  const tracking = page.locator('.map-tracking')
+  const panel = page.locator('.inspector')
+  const clear = page.locator('[data-map-clear-selection]')
+  const close = panel.getByRole('button', { name: '关闭地点详情', exact: true })
+  const reopen = page.getByRole('button', { name: '展开地点详情', exact: true })
+  const focused = page.locator(':focus')
+  assert.ok(!(await panel.locator('.focus-name').isVisible()), '地点详情无需再显示追踪条的同名标题')
+  const collapse = tracking.getByRole('button', { name: '收起追踪信息' })
+  assert.equal(await collapse.locator('path').getAttribute('d'), 'M5 15l7-7 7 7')
+  const before = await stored(page)
+  await collapse.click()
+  await tracking.waitFor({ state: 'hidden' })
+  await panel.locator('.focus-name').waitFor()
+  await close.press('Enter')
+  await panel.waitFor({ state: 'hidden' })
+  await reopen.and(focused).waitFor()
+  await reopen.press('Enter')
+  await panel.and(focused).waitFor()
+  await close.press('Enter')
+  const expand = page.getByRole('button', { name: '展开追踪信息', exact: true })
+  assert.equal(await expand.locator('path').getAttribute('d'), 'M5 9l7 7 7-7')
+  assert.equal(await clear.locator('svg').count(), 0)
+  await expand.click()
+  await tracking.waitFor()
+  await reopen.press('Enter')
+  await panel.and(focused).waitFor()
+  await clear.click()
+  await tracking.waitFor({ state: 'hidden' })
+  assert.deepEqual((await stored(page)).progress, before.progress)
+  assert.deepEqual((await stored(page)).run, before.run)
+  await page.close()
+  console.log('✓ 手机地图可独立收起追踪、关闭地点详情和结束追踪')
+}
+
+async function replayApproaches() {
+  const id = 'wraith_11'
+  const site = eventTarget(id)
+  const point = eventPoint(site)
+  const [from, alternate] = site.origins
+  const page = await open(PHONE)
+  await locate(page, point, 'zh', from)
+  const panel = page.locator('.inspector')
+  await panel.locator(`[data-replay-requirements=${id}]`).click()
+  const select = panel.locator('[data-replay-origin]')
+  assert.equal(await select.inputValue(), from)
+  await select.selectOption(alternate)
+  const detail = panel.locator('[data-replay-phase=delivery] [data-action-steps]')
+  await detail.locator('summary').click()
+  assert.deepEqual(
+    await detail.locator('li').allInnerTexts(),
+    site.action.deliverySteps[alternate].map((ref) => actionLabels[ref][0]),
+  )
+  await panel.locator('[data-replay-stage=delivery]').click()
+  await position(page, replayPoint(site, 4))
+  assert.equal(await select.inputValue(), alternate)
+  await panel.locator('[data-replay-stage=finale]').click()
+  await position(page, point)
+  assert.equal(await select.inputValue(), alternate)
+  await page.close()
+  console.log('✓ 切换回放来路更新交付选项，两阶段定位保留所选来路')
+}
+
+async function collectReplayApproach() {
+  const id = 'wraith_11'
+  const site = eventTarget(id)
+  const point = eventPoint(site)
+  const page = await open(PHONE, 'collect')
+  await page.goto(
+    sharedAddress({ page: 'map', kind: 'memory', id, origin: 'nightmare', action: site.action.id, point }),
+  )
+  await button(page, '[data-shared-once]')
+  await button(page, '[data-shared-map]')
+  await position(page, point)
+  const panel = page.locator('.inspector')
+  await panel.getByRole('button', { name: '显示路线详情' }).click()
+  const select = panel.getByRole('combobox', { name: '切换来路' })
+  await select.focus()
+  await select.selectOption({ label: '幽灵' })
+  await panel.getByRole('combobox', { name: '切换来路' }).and(page.locator(':focus')).waitFor()
+  assert.equal(await select.inputValue(), 'spectre')
+  await panel.locator('[data-replay-stage=delivery]').click()
+  await position(page, replayPoint(site, 4))
+  assert.equal(await select.inputValue(), 'spectre')
+  await panel.locator('[data-replay-stage=finale]').click()
+  await position(page, point)
+  assert.equal(await select.inputValue(), 'spectre')
+  assert.equal(await page.locator('.map-tracking-copy').count(), 0)
+  await page.close()
+  console.log('✓ 补全收集时切换回放来路，保留显露、键盘焦点和两阶段定位')
+}
+
 try {
   const cases = {
     gameNight,
@@ -2256,6 +2425,10 @@ try {
     actionPaths,
     replay,
     finaleMemory,
+    replayLanguage,
+    mapTrackingControls,
+    replayApproaches,
+    collectReplayApproach,
   }
   for (const [key, run] of Object.entries(cases)) {
     if (process.env.ONLY && !process.env.ONLY.split(',').includes(key)) continue
@@ -2264,7 +2437,7 @@ try {
   }
   await writeFile(join(output, '交互记录.json'), JSON.stringify(reports, null, 2) + '\n')
 } catch (e) {
-  if (active && !active.isClosed()) await shot(active, '验收现场')
+  if (active && !active.isClosed()) await shot(active, '验收现场').catch(console.error)
   if (errors.length) console.error(errors.slice(0, 3))
   throw e
 } finally {

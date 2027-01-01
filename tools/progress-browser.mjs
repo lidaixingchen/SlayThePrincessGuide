@@ -199,7 +199,7 @@ async function open(page) {
   }
   if (await page.locator('[data-welcome]').count())
     await page.locator('[data-welcome] [data-reading-mode=full]').click()
-  await page.locator('.progress-launch').waitFor()
+  await page.locator('.progress-launch').waitFor({ state: 'attached' })
 }
 
 async function snapshot(page) {
@@ -275,6 +275,11 @@ const clearRunPrompt = '清除这次游戏的记录'
 const confirmClearRun = '确认清除这次游戏的记录'
 const newRunPrompt = '新周目'
 const confirmNewRun = '确认另起周目'
+const openRunManagement = (page) => page.locator('[data-run-management] > summary').click()
+async function openProgressManagement(page) {
+  const management = page.locator('[data-progress-management]')
+  if ((await management.getAttribute('open')) === null) await management.locator('summary').click()
+}
 
 async function openPlanner(page) {
   await open(page)
@@ -286,6 +291,65 @@ async function startPlannerRun(page) {
   await plannerButton(page, '从「新游戏」开始记录').click()
   await plannerButton(page, '确认开始记录').click()
   await page.locator('[data-run-status=started]').waitFor()
+}
+
+async function verifyProgressEntry() {
+  const viewport = { width: 390, height: 844 }
+  const profile = await browser.newContext({ viewport, reducedMotion: 'reduce' })
+  try {
+    const page = await profile.newPage()
+    page.setDefaultTimeout(WAIT_MS)
+    page.on('pageerror', (error) => errors.push(error.message))
+    await openPlanner(page)
+    const progressButton = page.locator('.book-line').getByRole('button', { name: '进度与存档' })
+    await progressButton.click()
+    const dialog = page.locator('dialog[open]')
+    const empty = dialog.locator('[data-progress-entry=empty]')
+    assert.match(await empty.innerText(), /persistent.*\.save.*JSON/s)
+    assert.match(await empty.innerText(), /仅在本机/)
+    assert.equal(await dialog.getByRole('button', { name: '导出攻略备份' }).isVisible(), false)
+    const before = await snapshot(page)
+    await dialog.locator('input[type=file]').setInputFiles(backup)
+    const preview = dialog.locator('[data-import-preview]')
+    await preview.getByRole('button', { name: '取消', exact: true }).click()
+    assert.deepEqual(await snapshot(page), before)
+    await close(page)
+
+    await startPlannerRun(page)
+    await pickDelivery(page, 'tower', 'tower', 'tower-submit')
+    const delivery = page.locator('[data-deliver]')
+    const bounds = await delivery.boundingBox()
+    assert.ok(
+      bounds && bounds.y >= 0 && bounds.y + bounds.height <= viewport.height,
+      '首屏完整显示交付操作',
+    )
+    assert.equal(await plannerButton(page, clearRunPrompt).isVisible(), false)
+    assert.equal(await page.locator('[data-pick=cruel]').isVisible(), false)
+    await deliver(page, 1)
+    const delivered = await snapshot(page)
+    await page.locator('[data-run-forecast] > summary').click()
+    assert.equal(await page.locator('[data-pick=cruel]').isVisible(), false)
+    assert.match(await page.locator('[data-run-forecast]').innerText(), /结局推演/)
+    assert.deepEqual(await snapshot(page), delivered)
+    await openRunManagement(page)
+    await plannerButton(page, clearRunPrompt).click()
+    assert.match(await page.locator('[data-run-management]').innerText(), /攻略累计.*跟随/s)
+    await page.locator('[data-run-management]').getByRole('button', { name: '取消', exact: true }).click()
+    assert.deepEqual(await snapshot(page), delivered)
+    await plannerButton(page, '撤销').click()
+    await plannerSlots(page).first().waitFor({ state: 'hidden' })
+    await progressButton.click()
+    assert.equal(
+      await dialog
+        .locator('[data-progress-entry=recorded]')
+        .getByRole('button', { name: '导出攻略备份' })
+        .isVisible(),
+      true,
+    )
+    console.log('✓ 手机首屏交付，查看推演与取消管理保持周目，进度入口随已保存数据更新')
+  } finally {
+    await profile.close()
+  }
 }
 
 async function pickDelivery(page, origin, chapter, outcome) {
@@ -305,6 +369,7 @@ async function verifyPlannerImportAndUndo(page) {
   await pickDelivery(page, 'tower', 'tower', 'tower-submit')
   await deliver(page, 1)
   const [, before] = await snapshot(page)
+  await openRunManagement(page)
   await plannerButton(page, clearRunPrompt).click()
   await plannerButton(page, confirmClearRun).click()
   await page.locator('[data-run-status=unrecorded]').waitFor()
@@ -335,6 +400,8 @@ async function verifyPlannerStaleConfirmation(a, profile) {
   await ignoreUpdates(stale)
   await openPlanner(b)
   await openPlanner(stale)
+  await openRunManagement(a)
+  await openRunManagement(stale)
   await plannerButton(a, newRunPrompt).click()
   await plannerButton(stale, newRunPrompt).click()
 
@@ -364,6 +431,8 @@ async function verifyPlannerPendingWrites(page) {
   await pickDelivery(page, 'damsel', 'grey', 'grey-burn')
   await deliver(page, 2)
   await pickDelivery(page, 'prisoner', 'cage', 'cage-drop')
+  await openRunManagement(page)
+  await page.locator('[data-run-replies] > summary').click()
 
   const slots = plannerSlots(page)
   const firstSlot = slots.first()
@@ -409,6 +478,7 @@ async function verifyPlannerPendingWrites(page) {
   assert.deepEqual((await snapshot(page))[1][0].value.slots, [tower, grey])
   await moveLater.click()
   await firstSlot.locator(`[data-goal="${greyGoal}"]`).waitFor()
+  await page.locator('[data-run-replies] > summary').click()
   await reply.selectOption('1')
   await page.waitForFunction(() => document.querySelector('[data-pick=cruel]')?.matches(':enabled'))
   const [, edited] = await snapshot(page)
@@ -486,6 +556,7 @@ async function verifyScriptRecovery() {
     )
     await page.reload()
     await launch(page)
+    await openProgressManagement(page)
     const review = page.locator('[data-walk-review]')
     await review.filter({ hasText: '请核对第 2 步' }).waitFor()
     const download = page.waitForEvent('download')
@@ -511,6 +582,7 @@ async function verifyScriptRecovery() {
 
 async function imageReset(page) {
   await launch(page)
+  await openProgressManagement(page)
   await page.locator('[data-reset-start]').click()
   const confirm = page.locator('[data-reset-confirm]')
   assert.equal(await confirm.isDisabled(), true)
@@ -561,7 +633,7 @@ async function verifyCollectionResets() {
         kinds.map((kind) => progress[kind].length),
       )
     }
-    await page.getByText('还没有收集记录。', { exact: true }).waitFor()
+    await page.locator('[data-progress-entry=empty]').waitFor()
     assert.equal(await reset.count(), 0)
     await choose.setInputFiles(sample)
     await page.locator('[data-import-select-run]').check()
@@ -569,6 +641,7 @@ async function verifyCollectionResets() {
     await apply.click()
     await apply.waitFor({ state: 'hidden' })
     await compareCounts()
+    await openProgressManagement(page)
     const initial = await snapshot(page)
     const compareStory = async () => assert.deepEqual((await snapshot(page)).slice(1), initial.slice(1))
     const pair = ['images', 'badges']
@@ -638,6 +711,7 @@ async function verifyAlbumProgressControls() {
       const category = dialog.locator('[data-progress-category=' + kind + ']')
       assert.equal(await focused(category), true)
       assert.equal(await dialog.locator('[data-reset-preview]').count(), 0)
+      await openProgressManagement(page)
       await dialog.locator('[data-reset-start]').click()
       await dialog.locator('[data-reset-preview]').waitFor()
       assert.equal(await dialog.locator('[data-reset-kind]:checked').count(), 0)
@@ -707,9 +781,11 @@ async function verifyJournal(key) {
     assert.deepEqual(saved.run, run)
     assert.deepEqual(saved.steps, {})
     const archive = page.waitForEvent('download')
+    await page.locator('[data-progress-help] > summary').click()
     await page.getByRole('button', { name: '导出原始记录' }).click()
     assert.deepEqual(JSON.parse(await readFile(await (await archive).path(), 'utf8')), raw)
     await close(page)
+    await openRunManagement(page)
     await plannerButton(page, clearRunPrompt).click()
     await plannerButton(page, confirmClearRun).click()
     await page.locator('[data-run-status=unrecorded]').waitFor()
@@ -782,6 +858,7 @@ async function verifyProgress() {
   assert.deepEqual(cleared.find((value) => value?.cleared > 0)?.ids, [])
   await close(a)
   await launch(a)
+  await openProgressManagement(a)
   await a.locator('[data-reset-undo]').click()
   await a.getByText('已恢复清除的收集记录。', { exact: true }).waitFor()
   const [restored] = await snapshot(a)
@@ -945,6 +1022,7 @@ async function verifyProgress() {
   assert.deepEqual(await snapshot(b), beforeFailure)
   await resumeWrites(a)
   await activate(a.locator('[data-import-preview]').getByRole('button', { name: '取消', exact: true }))
+  await openProgressManagement(a)
   await activate(a.locator('[data-reset-start]'))
   await a.locator('[data-reset-kind=images]').check()
   await abortAfterWrite(a, 'collections')
@@ -1026,6 +1104,7 @@ async function verifyProgress() {
 
 try {
   const plannerOnly = process.argv.includes('--planner-only')
+  await verifyProgressEntry()
   await verifyPlannerControls()
   if (!plannerOnly) await verifyProgress()
   assert.deepEqual(errors, [])
