@@ -101,7 +101,7 @@ export interface Forecast {
   special: boolean
   eligible: boolean
   ready: boolean
-  remaining: number
+  remaining: number | null
   blocked: Slot[]
 }
 export interface Suggestion extends Outcome {
@@ -133,6 +133,19 @@ export function deliveryKnowledge(run: Run): DeliveryKnowledge {
   return count ? { deliveryMinimum: count } : {}
 }
 
+export function firstDeliveryComplete({
+  deliveries,
+  deliveryMinimum,
+}: DeliveryKnowledge): boolean | undefined {
+  if (deliveries !== undefined) return deliveries > 0
+  if ((deliveryMinimum ?? 0) > 0) return true
+}
+
+export function remainingDeliveries(run: Run): number | null {
+  const { deliveries }: DeliveryKnowledge = deliveryKnowledge(run)
+  return deliveries === undefined ? null : CAPACITY - deliveries
+}
+
 function deliveryLayout(run: Run): (string | null)[] | undefined {
   const keys: string[] = run.slots.map((slot: Slot): string => slot.key)
   if (!run.unresolvedSlots) return keys
@@ -151,6 +164,9 @@ function deliveryLayout(run: Run): (string | null)[] | undefined {
 export function deliveryOrder(run: Run, key: string): number | undefined {
   const index: number | undefined = deliveryLayout(run)?.indexOf(key)
   if (index !== undefined && index >= 0) return index + 1
+}
+export function firstVessel(run: Run): string | undefined {
+  return deliveryLayout(run)?.[0] ?? undefined
 }
 export const runStatus = (run: Run): RunStatus => run.source
 export function editSlots(run: Run, slots: Slot[]): Run {
@@ -212,7 +228,7 @@ export function runMapConditions(run: Run, timing: 'current' | 'beforeActive' = 
     clarityWaited: current ? run.active?.clarityWaited : undefined,
   }
 }
-export const specialCabin = (run: Run): boolean => deliveryOrder(run, STRANGER) === 1
+export const specialCabin = (run: Run): boolean => firstVessel(run) === STRANGER
 export const matchesState = (run: Run, outcome: Outcome): boolean =>
   !run.active?.state || run.active.state === outcome.state
 
@@ -336,7 +352,8 @@ export function forecast(run: Run): Forecast {
     if (cruelty === 'unknown') possibleEndings.push('slay', 'slay_whoops')
     else endings.push(cruelty === 'met' ? 'slay_whoops' : 'slay')
   } else if (!deliveryCount(run) && !run.active) {
-    if (runCount(run, 'empty') === null) possibleEndings.push('good')
+    if (deliveryKnowledge(run).deliveries === undefined || runCount(run, 'empty') === null)
+      possibleEndings.push('good')
     else endings.push('good')
   }
   return {
@@ -346,7 +363,7 @@ export function forecast(run: Run): Forecast {
     special: specialCabin(run),
     eligible,
     ready,
-    remaining: CAPACITY - deliveryCount(run),
+    remaining: remainingDeliveries(run),
     blocked,
   }
 }

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { awards, memories, blankProgress } from '../src/domain/catalog.ts'
-import { blankRun, startRun, record } from '../src/domain/planner.ts'
+import { blankRun, forecast, projectState, startRun, record } from '../src/domain/planner.ts'
 import { planCollection, targetRunCondition } from '../src/domain/collection.ts'
+import { runConditionText } from '../src/i18n/planner.ts'
 test('按入口整理记忆和成就，每个遗漏目标只出现一次', () => {
   const groups = planCollection(blankProgress(), blankRun())
   const all = groups.flatMap((g) => g.items.map((i) => i.id))
@@ -87,6 +88,41 @@ test('首次交付后的旁白奖励与首个容器前的结局分别分组', ()
   assert.equal(get(delivered, 'zch1_18').stage, 'later')
   assert.equal(get(delivered, 'ACH_GOOD').stage, 'later')
   assert.equal(get(delivered, 'ACH_GOOD2').stage, 'thisRun')
+})
+
+test('存档中的首次交付条件、收集计划和结局预测区分零次、未知与已知下限', () => {
+  const before = { kind: 'achievement', id: 'ACH_GOOD' }
+  const after = { kind: 'achievement', id: 'ACH_GOOD2' }
+  const status = (run, goal) => targetRunCondition(run, goal).state
+  const stage = (run, goal) =>
+    planCollection(blankProgress(), run).find((group) => group.items.some((item) => item.id === goal.id))
+      .stage
+  const zero = projectState({ loops_destroyed: 0, loops_finished: 0 })
+  assert.equal(status(zero, before), 'met')
+  assert.equal(status(zero, after), 'conflict')
+  assert.equal(stage(zero, before), 'thisRun')
+  assert.ok(forecast(zero).endings.includes('good'))
+  assert.match(runConditionText(targetRunCondition(zero, before), true)[0], /已带回 0 个容器/)
+
+  const unknown = projectState({ loops_destroyed: 0 })
+  for (const goal of [before, after, { kind: 'memory', id: 'zch1_18' }]) {
+    assert.equal(status(unknown, goal), 'unknown')
+    assert.equal(stage(unknown, goal), 'unknown')
+  }
+  assert.ok(!forecast(unknown).endings.includes('good'))
+  assert.ok(forecast(unknown).possibleEndings.includes('good'))
+  assert.equal(forecast(unknown).remaining, null)
+
+  const partial = projectState({ loops_destroyed: 0, third_mound: 'needle' })
+  assert.equal(status(partial, before), 'conflict')
+  assert.equal(status(partial, after), 'met')
+  assert.equal(stage(partial, before), 'later')
+  assert.equal(forecast(partial).remaining, null)
+  const condition = targetRunCondition(partial, after)
+  assert.equal(condition.count, null)
+  assert.match(runConditionText(condition, true)[0], /至少.*3 个容器/)
+  assert.match(runConditionText(condition, true)[1], /at least 3/i)
+  assert.doesNotMatch(runConditionText(condition, false)[0], /至少/)
 })
 
 test('本轮交付、容器形态、格位和成就分别保留，另起周目重新计算入口', () => {

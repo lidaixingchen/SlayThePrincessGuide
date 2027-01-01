@@ -11,6 +11,7 @@ import {
   deliveryOrder,
   entryOptions,
   full,
+  remainingDeliveries,
   runMapConditions,
 } from './planner.ts'
 import type { EntryAvailability, Run, Slot } from './planner.ts'
@@ -29,7 +30,7 @@ export type ReplayRequirement =
       order: number
       round: number
       delivered: number
-      remaining: number
+      remaining: number | null
       canConfirm: boolean
     }
 
@@ -88,14 +89,13 @@ export function replayRequirement(run: Run, action: MapAction, origin: string = 
   if (!matching.items.some((id: string): boolean => action.items.includes(id)))
     return { kind: 'other', other: matching, canConfirm: false }
   if (order === undefined) return { kind: 'checkOrder', action: matching, canConfirm: false }
-  const delivered: number = deliveryCount(run)
   return {
     kind: 'round',
     action: matching,
     order,
     round: CAPACITY - order + 1,
-    delivered,
-    remaining: Math.max(0, CAPACITY - delivered),
+    delivered: deliveryCount(run),
+    remaining: remainingDeliveries(run),
     canConfirm: matching.id === action.id && full(run),
   }
 }

@@ -136,6 +136,10 @@ export const replayText = {
     '已交付 {count} 个容器，还需交付 {remaining} 个。',
     'You have delivered {count} vessels. Deliver {remaining} more.',
   ],
+  minimumDelivered: [
+    '已交付至少 {count} 个容器，存档未注明交付总数。',
+    'Vessels delivered: at least {count}. The save does not specify the total.',
+  ],
   finale: ['终局解锁', 'Finale unlock'],
   locate: ['前往终局解锁位置', 'Show finale unlock location on map'],
   back: ['返回交付位置', 'Return to delivery location'],

@@ -349,6 +349,23 @@ test('愤怒的两个击杀操作分别检查前提，交付与镜前阶段各�
     )
 })
 
+test('收集事件按存档证据判断首次交付与镜前阶段', () => {
+  const before = eventsFor('ACH_GOOD')[0]
+  const after = eventsFor('ACH_GOOD2')[0]
+  assert.equal(eventStatus(before, {}), 'unknown')
+  assert.equal(eventStatus(after, {}), 'unknown')
+  assert.equal(eventStatus(before, { deliveries: 0 }), 'satisfied')
+  assert.equal(eventStatus(after, { deliveries: 0 }), 'conflict')
+  const partial = { deliveryMinimum: 2 }
+  assert.equal(eventStatus(before, partial), 'conflict')
+  assert.equal(eventStatus(after, partial), 'satisfied')
+  const mirrors = eventNotesAt(551)
+  assert.deepEqual(
+    mirrors.map((site) => eventStatus(site, partial)),
+    ['conflict', 'conflict', 'unknown', 'unknown'],
+  )
+})
+
 test('共用章节锚点分别对应开场、下楼和独立段落', () => {
   assert.equal(eventTarget('zch1_5').node, 127)
   assert.equal(eventTarget('zch1_5').verified, true)

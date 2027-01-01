@@ -604,6 +604,7 @@ test('规划列表回到原来源和收集模式，空列表聚焦原页签', as
 })
 test('事件核对读取到达分岔当时的刀和声音，首个容器只采纳已知顺序', async () => {
   const map = await import('../src/map/collection.ts')
+  const { projectState } = await import('../src/domain/planner.ts')
   const run = state.run.value
   state.level(4)
   trace({ kind: 'memory', id: 'den_3' })
@@ -613,6 +614,17 @@ test('事件核对读取到达分岔当时的刀和声音，首个容器只采�
   assert.equal(map.collectionQuery().firstVessel, 'stranger')
   await setRun({ ...state.run.value, unresolvedSlots: 1 })
   assert.equal(map.collectionQuery().firstVessel, undefined)
+  await setRun(projectState({ first_mound: 'stranger', third_mound: 'needle' }))
+  assert.equal(map.collectionQuery().firstVessel, 'stranger')
+  assert.equal(map.collectionQuery().deliveries, undefined)
+  assert.equal(map.collectionQuery().deliveryMinimum, 3)
+  await setRun(projectState({ third_mound: 'needle', loops_finished: 4 }))
+  assert.equal(map.collectionQuery().firstVessel, undefined)
+  assert.equal(map.collectionQuery().deliveries, 4)
+  await setRun(projectState({ loops_destroyed: 0 }))
+  assert.equal(map.collectionQuery().deliveries, undefined)
+  await setRun(projectState({ loops_finished: 0 }))
+  assert.equal(map.collectionQuery().deliveries, 0)
   await setRun(run)
 })
 

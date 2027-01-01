@@ -122,6 +122,10 @@ const countRules: Record<GoalRunCondition['kind'], Pair> = {
   ],
 }
 const vesselCount: Pair = ['这次游戏已带回 {count} 个容器。', 'Vessels brought back this run: {count}.']
+const minimumVessels: Pair = [
+  '这次游戏已带回至少 {count} 个容器。',
+  'Vessels brought back this run: at least {count}.',
+]
 const cruelCount: Pair = ['这次游戏已作出 {count} 次残酷回应。', 'Cruel replies this run: {count}.']
 const progressCounts: Record<GoalRunCondition['kind'], Pair> = {
   beforeFirstDelivery: vesselCount,
@@ -132,16 +136,17 @@ const progressCounts: Record<GoalRunCondition['kind'], Pair> = {
 }
 
 export function runConditionText(condition: GoalRunCondition, hasProgress: boolean): Pair {
-  const { kind, count, required }: GoalRunCondition = condition
+  const { kind, count, required, minimum }: GoalRunCondition = condition
   const rule: Pair = countRules[kind]
   const requirement: Pair = [
     rule[0].replace('{required}', String(required)),
     rule[1].replace('{required}', String(required)),
   ]
-  if (!hasProgress || count === null) return requirement
-  const current: Pair = progressCounts[kind]
+  const value: number | undefined = count ?? minimum
+  if (!hasProgress || value === undefined) return requirement
+  const current: Pair = count === null ? minimumVessels : progressCounts[kind]
   return [
-    requirement[0] + current[0].replace('{count}', String(count)),
-    requirement[1] + ' ' + current[1].replace('{count}', String(count)),
+    requirement[0] + current[0].replace('{count}', String(value)),
+    requirement[1] + ' ' + current[1].replace('{count}', String(value)),
   ]
 }

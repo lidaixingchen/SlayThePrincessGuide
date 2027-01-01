@@ -21,6 +21,8 @@ import {
   visibleMemory,
 } from './catalog.ts'
 import type { Achievement, Memory, Pair, Progress, Tier } from './catalog.ts'
+import { firstDeliveryComplete } from './planner.ts'
+import type { DeliveryKnowledge } from './planner.ts'
 
 export type EventRelation = 'together' | 'route' | 'exclusive' | 'delivery' | 'later' | 'clue'
 export type EventKind = 'action' | 'note' | 'delivery' | 'cumulative' | 'global' | 'replay'
@@ -102,7 +104,7 @@ export interface MapEvent {
   destination?: EventDestination
 }
 
-export interface EventQuery {
+export interface EventQuery extends DeliveryKnowledge {
   level?: Tier
   origin?: string
   progress?: Pick<Progress, 'images' | 'badges'>
@@ -113,7 +115,6 @@ export interface EventQuery {
   normalCredits?: boolean
   galleryCollected?: number
   delivered?: boolean
-  deliveries?: number
   bladeHeld?: boolean
   firstVessel?: string
   facts?: Partial<Record<EventCondition, boolean>>
@@ -623,9 +624,10 @@ function checkCondition(key: EventCondition, event: MapEvent, query: EventQuery)
       return count === undefined ? undefined : count >= totals.images
     }
     case 'beforeFirstDelivery':
-      return query.deliveries === undefined ? undefined : query.deliveries === 0
-    case 'afterFirstDelivery':
-      return query.deliveries === undefined ? undefined : query.deliveries > 0
+    case 'afterFirstDelivery': {
+      const delivered: boolean | undefined = firstDeliveryComplete(query)
+      return delivered === undefined ? undefined : delivered === (key === 'afterFirstDelivery')
+    }
     case 'hasBlade':
     case 'beastStubborn':
       return query.bladeHeld
@@ -658,9 +660,10 @@ export function eventStatus(event: MapEvent, query: EventQuery = {}): EventStatu
   }
   if (event.kind === 'delivery') requirements.push(query.delivered)
   if (event.deliveryStage !== undefined) {
-    requirements.push(
-      query.deliveries === undefined ? undefined : query.deliveries + 1 === event.deliveryStage,
-    )
+    if (query.deliveries !== undefined) requirements.push(query.deliveries + 1 === event.deliveryStage)
+    else if (query.deliveryMinimum !== undefined && query.deliveryMinimum >= event.deliveryStage)
+      requirements.push(false)
+    else requirements.push(undefined)
   }
   if (event.count !== undefined) {
     requirements.push(query.emptyReturns === undefined ? undefined : query.emptyReturns >= event.count)

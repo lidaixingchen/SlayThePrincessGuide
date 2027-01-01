@@ -114,7 +114,7 @@ const deliveryPlan: ComputedRef<boolean> = computed(
       requirement.value.kind === 'checkOutcome' ||
       requirement.value.kind === 'blocked' ||
       requirement.value.kind === 'skipped' ||
-      (requirement.value.kind === 'round' && requirement.value.remaining > 0)),
+      (requirement.value.kind === 'round' && requirement.value.remaining !== 0)),
 )
 function openActualPath(): void {
   const target: Target | undefined = actualPath.value
@@ -168,7 +168,10 @@ const count: ComputedRef<string> = computed((): string =>
     >
       {{ bi(replayText.sameMemory).replace('{path}', bi(requirement.action.title)) }}
     </p>
-    <p v-if="requirement?.kind === 'round' && requirement.remaining" class="scene-order">
+    <p v-if="requirement?.kind === 'round' && requirement.remaining === null" class="scene-order">
+      {{ bi(replayText.minimumDelivered).replace('{count}', String(requirement.delivered)) }}
+    </p>
+    <p v-else-if="requirement?.kind === 'round' && requirement.remaining" class="scene-order">
       {{
         bi(replayText.remaining)
           .replace('{count}', String(requirement.delivered))
@@ -178,7 +181,7 @@ const count: ComputedRef<string> = computed((): string =>
     <p v-if="finale || showFinale || (menuOnly && action.mode === 'replay')" class="goal-text">
       {{ bi(replaySceneText(action)) }}
     </p>
-    <p v-if="finale && requirement?.kind === 'round' && !requirement.remaining" class="goal-text">
+    <p v-if="finale && requirement?.kind === 'round' && requirement.remaining === 0" class="goal-text">
       {{ advance }}
     </p>
     <button v-if="actualPath" type="button" class="small-link" @click="openActualPath">
@@ -224,7 +227,7 @@ const count: ComputedRef<string> = computed((): string =>
       "
       :key="action.id + String(finale)"
       data-replay-menu
-      :open="menuOnly && requirement?.kind === 'round' && !requirement.remaining"
+      :open="menuOnly && requirement?.kind === 'round' && requirement.remaining === 0"
     >
       <summary>{{ bi(replayText.steps) }}</summary>
       <p>{{ bi(replayText.reverse).replace('{count}', String(CAPACITY)) }}</p>

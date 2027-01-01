@@ -17,13 +17,13 @@ import {
   LAST_EMPTY,
   cruelReplyCondition,
   entryOptions,
-  deliveryCount,
+  deliveryKnowledge,
+  firstDeliveryComplete,
   full,
   emptyKey,
   runCount,
-  runStatus,
 } from './planner.ts'
-import type { Run, RunCondition, EntryAvailability } from './planner.ts'
+import type { DeliveryKnowledge, Run, RunCondition, EntryAvailability } from './planner.ts'
 
 export type GalleryEvidence = 'open' | 'closed' | 'unknown'
 export interface GallerySummary {
@@ -131,6 +131,7 @@ export interface GoalRunCondition {
   kind: 'emptyReturns' | 'cruelAtLeast' | 'cruelBelow' | 'beforeFirstDelivery' | 'afterFirstDelivery'
   state: RunCondition
   count: number | null
+  minimum?: number
   required: number
 }
 export interface ChecklistGoal extends GroupGoal {
@@ -161,12 +162,13 @@ export function targetRunCondition(run: Run, goal: GroupGoal): GoalRunCondition 
   const before: boolean =
     goal.kind === 'achievement' ? goal.id === GOOD_ENDING : goal.id === achievements.get(GOOD_ENDING)?.cell
   if (before || (goal.kind === 'achievement' && goal.id === NARRATOR_REWARD)) {
-    const delivered: number = deliveryCount(run)
-    const count: number | null = delivered || runStatus(run) === 'started' ? delivered : null
+    const knowledge: DeliveryKnowledge = deliveryKnowledge(run)
+    const delivered: boolean | undefined = firstDeliveryComplete(knowledge)
     return {
       kind: before ? 'beforeFirstDelivery' : 'afterFirstDelivery',
-      state: count === null ? 'unknown' : (count === 0) === before ? 'met' : 'conflict',
-      count,
+      state: delivered === undefined ? 'unknown' : delivered === before ? 'conflict' : 'met',
+      count: knowledge.deliveries ?? null,
+      minimum: knowledge.deliveryMinimum,
       required: 1,
     }
   }
@@ -211,10 +213,12 @@ export function planCollection(progress: Progress, run: Run, level: Tier = FULL_
       entries[0]
     const origin: string = entry && entry.origin !== key ? entry.origin : ''
     const condition: GoalRunCondition | undefined = targetRunCondition(run, item)
-    const stage: Stage =
-      condition?.kind === 'beforeFirstDelivery' && condition.state === 'conflict'
-        ? 'later'
-        : goalStage(key, finale, run, entry)
+    let stage: Stage = goalStage(key, finale, run, entry)
+    if (condition?.kind === 'beforeFirstDelivery' || condition?.kind === 'afterFirstDelivery') {
+      if (condition.state === 'unknown' && stage === 'thisRun') stage = 'unknown'
+      if (condition.state === 'conflict' && stage !== 'later')
+        stage = condition.kind === 'beforeFirstDelivery' ? 'later' : 'atFinale'
+    }
     const id: string = [stage, key, origin].join('/')
     const group: ChecklistGroup = groups.get(id) ?? { key, origin, stage, items: [] }
     group.items.push({ ...item, entries, condition })
@@ -226,7 +230,7 @@ export function planCollection(progress: Progress, run: Run, level: Tier = FULL_
   })
   awards.forEach((a: Achievement): void => {
     if (visibleAward(a, level) && !progress.badges.includes(a.id))
-      add(a.key, a.origin, a.id === NARRATOR_REWARD && !deliveryCount(run), {
+      add(a.key, a.origin, false, {
         kind: 'achievement',
         id: a.id,
       })

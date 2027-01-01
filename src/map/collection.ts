@@ -2,10 +2,10 @@ import { computed } from 'vue'
 import type { ComputedRef } from 'vue'
 import { eventsAt, eventsForExit, eventNotesAt } from '../domain/map-events.ts'
 import type { EventEntry, EventQuery, MapEvent } from '../domain/map-events.ts'
-import { deliveryCount } from '../domain/planner.ts'
+import { deliveryKnowledge, firstVessel } from '../domain/planner.ts'
 import type { MapExit } from '../domain/navigation.ts'
 import type { MapConditions } from '../domain/map-path.ts'
-import { view, prefs, run, progress, hasGameProgress } from '../state.ts'
+import { view, prefs, run, progress } from '../state.ts'
 import { eventReadable, readablePoint } from './access.ts'
 import { walkNotes } from '../progress-store.ts'
 import { canCheckWalkEvent, verifiedWalkEvents } from '../domain/walk-route-view.ts'
@@ -18,8 +18,8 @@ export function collectionQuery(origin?: string): EventQuery {
     progress: progress.value,
     cruelReplies: run.value.cruel ?? undefined,
     emptyReturns: run.value.empty ?? undefined,
-    deliveries: hasGameProgress.value ? deliveryCount(run.value) : undefined,
-    firstVessel: hasGameProgress.value && !run.value.unresolvedSlots ? run.value.slots[0]?.key : undefined,
+    ...deliveryKnowledge(run.value),
+    firstVessel: firstVessel(run.value),
   }
 }
 export function branchQuery(
