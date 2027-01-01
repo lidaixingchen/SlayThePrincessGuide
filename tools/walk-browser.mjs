@@ -12,6 +12,9 @@ import { pointOperations } from '../src/domain/walk-map.ts'
 const WAIT_MS = 15000
 const NARROW_VIEWPORT = { width: 320, height: 700 }
 const PHONE_VIEWPORT = { width: 390, height: 844 }
+const WIDE_VIEWPORT = { width: 1720, height: 900 }
+const DESKTOP_VIEWPORT = { width: 1260, height: 900 }
+const CHAPTER_TITLE_LIMIT = 88
 const windowsAppData = process.env.USERPROFILE && join(process.env.USERPROFILE, 'AppData', 'Local')
 const browserOptions = [
   process.env.GUIDE_BROWSER,
@@ -39,7 +42,7 @@ const address = /^https?:/.test(entry) ? entry : pathToFileURL(resolve(entry)).h
 const browser = await chromium.launch({ executablePath, headless: true })
 const { newContext, newPage, errors } = trackBrowserPageErrors(browser)
 const context = await newContext({
-  viewport: { width: 1260, height: 900 },
+  viewport: DESKTOP_VIEWPORT,
   reducedMotion: 'reduce',
 })
 context.setDefaultTimeout(WAIT_MS)
@@ -105,6 +108,72 @@ async function noHorizontalOverflow(page, selector) {
 async function press(page, id) {
   await card(page, id).click()
   await page.locator('.walk-loading').waitFor({ state: 'hidden' })
+}
+
+async function chapterTitleLayout(page, title) {
+  const heading = page.locator('.chapter-hero h1')
+  await heading.getByText(title, { exact: true }).waitFor()
+  const layout = await heading.evaluate(async (element) => {
+    await document.fonts.ready
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const hero = element.closest('.chapter-hero')
+    const frame = hero.getBoundingClientRect()
+    const label = hero.querySelector('.kicker').getBoundingClientRect()
+    const text = document.createRange()
+    text.selectNodeContents(element.firstChild)
+    const title = text.getBoundingClientRect()
+    return {
+      size: parseFloat(getComputedStyle(element).fontSize),
+      height: frame.height,
+      lines: text.getClientRects().length,
+      centered: Math.abs(title.left + title.right - label.left - label.right) <= 2,
+      contained: title.left >= frame.left && title.right <= frame.right && title.bottom <= frame.bottom,
+    }
+  })
+  assert.ok(layout.centered, title + ' 与章节信息共用中心线')
+  assert.ok(layout.contained, title + ' 完整显示在横幅内')
+  return layout
+}
+
+async function verifyChapterTitles() {
+  const page = await newPage({ viewport: WIDE_VIEWPORT, reducedMotion: 'reduce' })
+  page.setDefaultTimeout(WAIT_MS)
+  await loadGuide(page, route('tower'), { browsing: true })
+  const tower = await chapterTitleLayout(page, '塔楼')
+  assert.equal(tower.size, CHAPTER_TITLE_LIMIT, '宽屏短标题用足横幅空间')
+  await loadGuide(page, route('happy'), { browsing: true })
+  const longTitle = '从此过上幸福的生活'
+  const wide = await chapterTitleLayout(page, longTitle)
+  assert.ok(wide.size < tower.size, '长标题按字宽收小字号')
+  assert.equal(wide.height, tower.height, '长标题维持横幅高度')
+  await page.setViewportSize(DESKTOP_VIEWPORT)
+  const withSidebar = await chapterTitleLayout(page, longTitle)
+  await page.locator('.panel-toggle').click()
+  const expanded = await chapterTitleLayout(page, longTitle)
+  assert.ok(expanded.size > withSidebar.size, '收起侧栏时按新增空间放大标题')
+  await page.setViewportSize(NARROW_VIEWPORT)
+  const narrow = await chapterTitleLayout(page, longTitle)
+  assert.ok(narrow.size < wide.size, '手机长标题随横幅收窄')
+  await page.setViewportSize(WIDE_VIEWPORT)
+  await button(page, 'EN').click()
+  const english = await chapterTitleLayout(page, 'Happily Ever After')
+  assert.ok(english.size > wide.size, '切换语言后按英文标题的实际宽度排版')
+  await loadGuide(page, route('dragon', '', 'en'), { browsing: true })
+  const dragon = 'The Princess and the Dragon'
+  const desktop = await chapterTitleLayout(page, dragon)
+  assert.ok(desktop.size < english.size, '较长的英文标题使用较小字号')
+  await page.setViewportSize(PHONE_VIEWPORT)
+  const phone = await chapterTitleLayout(page, dragon)
+  assert.ok(phone.size < desktop.size, '手机英文标题适配可用空间')
+  await page.setViewportSize(NARROW_VIEWPORT)
+  await page.locator('.reveal > button').click()
+  await page.locator('[data-settings]').click()
+  await page.locator('[data-option=clearType]').check()
+  await page.keyboard.press('Escape')
+  const plain = await chapterTitleLayout(page, dragon)
+  assert.ok(plain.lines <= 2, '窄屏清晰字体下，英文长章名最多占两行')
+  await page.close()
+  console.log('✓ 中英文章节标题按字宽、侧栏和手机视宽调整字号与对齐')
 }
 
 async function verifyShortFollow() {
@@ -911,6 +980,7 @@ try {
   if (process.argv.includes('--short-follow')) await verifyShortFollow()
   else if (process.argv.includes('--menu-recovery')) await scriptRecovery()
   else {
+    await verifyChapterTitles()
     await verifyShortFollow()
     await verifyWalkthrough()
   }

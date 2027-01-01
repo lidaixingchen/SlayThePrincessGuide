@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onWatcherCleanup, ref, watchPostEffect } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import { atTier, chapterTier, chapterCover, variants } from '../domain/catalog.ts'
 import type { Step, Variant } from '../domain/catalog.ts'
@@ -158,6 +158,20 @@ const sourceLabel: ComputedRef<string> = computed((): string =>
   ),
 )
 const heading: Ref<HTMLElement | null> = ref(null)
+const title: ComputedRef<string> = computed((): string => bi(current.value.title))
+const titleSample: Ref<HTMLElement | null> = ref(null)
+watchPostEffect((): void => {
+  const sample: HTMLElement | null = titleSample.value
+  const element: HTMLElement | null = heading.value
+  if (!sample || !element) return
+  // 用独立字号测量整行字宽，切换语言或字体时重算，标题自身缩放不会触发循环。
+  const observer: ResizeObserver = new ResizeObserver((entries: ResizeObserverEntry[]): void => {
+    const em: number = parseFloat(getComputedStyle(sample).fontSize)
+    element.style.setProperty('--title-ems', String(entries[0]!.contentRect.width / em))
+  })
+  observer.observe(sample)
+  onWatcherCleanup((): void => observer.disconnect())
+})
 const returnVisible: ComputedRef<boolean> = computed(
   (): boolean =>
     (canReturnToChecklist.value || !!view.source) &&
@@ -192,14 +206,16 @@ function openFact(fact: Fact): void {
     class="chapter-hero"
     :class="{ 'walk-hero-text': !showArtwork, 'walk-hero-following': followingGoal }"
   >
-    <img v-if="showArtwork" class="hero-drawing" :src="galleryImage(hero)" :alt="bi(current.title)" />
+    <img v-if="showArtwork" class="hero-drawing" :src="galleryImage(hero)" :alt="title" />
     <div class="hero-copy">
       <div class="kicker">
         {{ t(partLabels[chapterTier(view.key)]) }}
         <span class="chapter-kind"><Glyph name="star" :size="13" /> {{ t('guide') }}</span>
         <ChapterMark />
       </div>
-      <h1 ref="heading" tabindex="-1">{{ bi(current.title) }}</h1>
+      <h1 ref="heading" tabindex="-1">
+        {{ title }}<span ref="titleSample" aria-hidden="true" :data-title="title" />
+      </h1>
     </div>
   </div>
   <div

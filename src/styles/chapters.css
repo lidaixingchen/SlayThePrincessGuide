@@ -148,14 +148,17 @@
   clip-path: none;
 }
 .chapter-mark {
-  width: 70px;
-  height: 34px;
+  width: auto;
+  height: 1.85em;
   flex: none;
   display: block;
   opacity: 0.93;
   color: var(--chapter-light);
 }
 .chapter-hero {
+  --title-limit: clamp(56px, 6.25vw, 88px);
+  --title-space: max(48cqi, min(65cqi, 20rem));
+  --title-min: 32px;
   background: var(--chapter-dark);
 }
 .chapter-hero::before {
@@ -181,24 +184,35 @@
   align-items: center;
   gap: inherit;
 }
-.chapter-hero h1 {
+.chapter-hero .hero-copy {
+  max-width: 82%;
+}
+.chapter-hero .hero-copy h1 {
+  font-size: clamp(var(--title-min), var(--title-space) / var(--title-ems, 1), var(--title-limit));
+  letter-spacing: var(--title-spacing, 0.04em);
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
-.chapter-hero {
-  height: auto;
-  min-height: clamp(156px, 16vw, 226px);
+.hero-copy [data-title] {
+  position: absolute;
+  inset: 0 auto auto 0;
+  visibility: hidden;
+  white-space: nowrap;
+  width: max-content;
+  font-size: 1rem;
+  letter-spacing: var(--title-spacing, 0.04em);
+}
+.hero-copy [data-title]::before {
+  content: attr(data-title);
 }
 .chapter-hero.walk-hero-text {
+  --title-limit: clamp(32px, 3.1vw, 48px);
   min-height: 0;
 }
 [data-ornaments='ink'] .chapter-hero.walk-hero-text {
   background:
     linear-gradient(99deg, var(--chapter-dark) 9%, transparent 80%),
     var(--woods) center 47% / cover;
-}
-.chapter-hero .hero-copy h1 {
-  margin-top: 7px;
 }
 [data-ornaments='ink'] .chapter-hero::after {
   content: '';
@@ -251,9 +265,12 @@
 }
 :root:not([data-type='plain']) :is(.chapter-hero, .inspector-head) h1:lang(en) {
   font-family: var(--princess);
-  font-size: clamp(42px, 4.15vw, 64px);
   font-weight: 700;
-  letter-spacing: 0.018em;
+  --title-spacing: 0.018em;
+  letter-spacing: var(--title-spacing);
+}
+:root:not([data-type='plain']) .inspector-head h1:lang(en) {
+  font-size: clamp(42px, 4.15vw, 64px);
 }
 :root:is([data-palette='moon'], [data-palette='still'], [data-palette='veil']) .chapter-hero h1:lang(en) {
   font-family: var(--eldritch);
@@ -261,7 +278,7 @@
   line-height: 1.03;
 }
 :root[data-palette='crown'] .chapter-hero h1 {
-  letter-spacing: 0.045em;
+  --title-spacing: 0.045em;
 }
 :root[data-palette='lace'] .hero-copy .kicker {
   letter-spacing: 0.105em;
@@ -354,7 +371,10 @@
 [data-ornaments='ink'] .walk-guide-reading .line-heading > h2 {
   text-wrap: balance;
 }
-:root[data-type='plain'] :is(.wordmark, .chapter-hero h1, .page-title h1, .mobile-brand strong) {
+:root[data-type='plain'] .chapter-hero h1 {
+  --title-spacing: 0;
+}
+:root[data-type='plain'] :is(.wordmark, .page-title h1, .mobile-brand strong) {
   letter-spacing: 0;
 }
 :root[data-type='plain'] .wordmark:lang(en) {
@@ -457,9 +477,15 @@
     min-height: 60px;
     padding: 6px 0;
   }
-  .chapter-mark {
-    width: 49px;
-    height: 24px;
+  .chapter-hero {
+    --title-min: clamp(30px, 8.7cqi, 36px);
+    --title-limit: clamp(48px, 16cqi, 64px);
+  }
+  :root[data-type='plain'] .chapter-hero:lang(en) {
+    --title-min: clamp(24px, 8.7cqi, 36px);
+  }
+  .chapter-hero:is(.walk-hero-text, .walk-hero-following) {
+    --title-limit: clamp(30px, 9cqi, 40px);
   }
   .chapter-hero .kicker {
     gap: 7px;
@@ -469,15 +495,8 @@
   .hero-copy .kicker .icon {
     width: 10px;
   }
-  :root:not([data-type='plain']) .chapter-hero h1:lang(en) {
-    font-size: clamp(31px, 8.7vw, 46px);
-  }
-  .chapter-hero:has(.hero-copy h1:lang(en)) {
-    height: auto;
+  .book-guide .chapter-hero:lang(en):not(.walk-hero-text, .walk-hero-following) {
     min-height: 158px;
-  }
-  .walk-hero-text:has(.hero-copy h1:lang(en)) {
-    min-height: 0;
   }
   .chapter-hero .hero-copy {
     max-width: 96%;
