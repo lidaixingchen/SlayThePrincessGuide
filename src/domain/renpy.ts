@@ -92,7 +92,9 @@ type Bag = Map<unknown, unknown>
 interface PickleFields {
   data: Bag
   complete: boolean
+  rollback?: Bag
 }
+type PickleKind = 'archive' | 'slot' | 'persistent'
 const PERSISTENT_CLASS: symbol = Symbol('renpy.persistent.Persistent')
 const classReference = (module: unknown, name: unknown): symbol | null =>
   module === 'renpy.persistent' && name === 'Persistent' ? PERSISTENT_CLASS : null
@@ -158,7 +160,8 @@ const assignPairs = (bag: unknown, fields: unknown[]): void => {
 }
 
 // 只还原数据容器与引用关系。GLOBAL、NEWOBJ、REDUCE 出现时保留被动数据，不加载模块或调用存档中的函数。
-function readPickleFields(bytes: Uint8Array, slot: boolean, archive: boolean): PickleFields {
+function readPickleFields(bytes: Uint8Array, kind: PickleKind): PickleFields {
+  const archive: boolean = kind === 'archive'
   const data: DataView = viewOf(bytes)
   const stack: unknown[] = []
   const memo: Map<number, unknown> = new Map()
@@ -228,10 +231,15 @@ function readPickleFields(bytes: Uint8Array, slot: boolean, archive: boolean): P
         break
       case TOKEN.STOP: {
         const value: unknown = last()
-        const root: unknown = slot && Array.isArray(value) ? value[0] : value
-        return root instanceof Map
-          ? { data: root, complete: dictionaries.has(root) || completeObjects.has(root) }
-          : unexpected()
+        const slot: unknown[] | undefined = kind === 'slot' && Array.isArray(value) ? value : undefined
+        const root: unknown = slot ? slot[0] : value
+        if (!(root instanceof Map)) return unexpected()
+        const fields: PickleFields = {
+          data: root,
+          complete: dictionaries.has(root) || completeObjects.has(root),
+        }
+        if (slot?.[1] instanceof Map) fields.rollback = slot[1]
+        return fields
       }
       case TOKEN.POP:
         stack.pop()
@@ -402,10 +410,14 @@ function readPickleFields(bytes: Uint8Array, slot: boolean, archive: boolean): P
   return unexpected()
 }
 
-export function readFields(bytes: Uint8Array, slot: boolean = false, archive: boolean = false): Bag {
-  return readPickleFields(bytes, slot, archive).data
+export function readArchiveFields(bytes: Uint8Array): Bag {
+  return readPickleFields(bytes, 'archive').data
+}
+
+export function readSlotFields(bytes: Uint8Array): PickleFields {
+  return readPickleFields(bytes, 'slot')
 }
 
 export function readPersistentFields(bytes: Uint8Array): PickleFields {
-  return readPickleFields(bytes, false, false)
+  return readPickleFields(bytes, 'persistent')
 }

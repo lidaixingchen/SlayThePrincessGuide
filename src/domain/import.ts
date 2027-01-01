@@ -12,7 +12,7 @@ import {
 import type { Progress, Outcome, Chapter, Variant } from './catalog.ts'
 import { CAPACITY, LAST_EMPTY, knownPrincess, projectState } from './planner.ts'
 import type { Run, Slot, Flags, ActiveRoute } from './planner.ts'
-import { inflate, isSlot, readFields, readLog, readPersistentFields } from './renpy.ts'
+import { inflate, isSlot, readLog, readPersistentFields, readSlotFields } from './renpy.ts'
 import { parseWalkNotes } from './walk-progress.ts'
 import type { WalkNote, WalkNotes } from './walk-progress.ts'
 import type { GalleryEvidence, GallerySummary } from './collection.ts'
@@ -350,7 +350,7 @@ export async function readFileData(input: Uint8Array, load?: LoadWalkChoices): P
     )
     return readPersistent(data, complete)
   }
-  const data: Map<unknown, unknown> = readFields(await readLog(input), true)
+  const data: Map<unknown, unknown> = readSlotFields(await readLog(input)).data
   if (!data.has('store.first_mound') || !data.has('store.loops_finished')) throw new Error('format')
   const flags: Flags = Object.create(null) as Flags
   data.forEach((v: unknown, k: unknown): void => {

@@ -1,5 +1,5 @@
 import illustrationPaths from '../../tools/art.json' with { type: 'json' }
-import { inflate, readFields } from './renpy.ts'
+import { inflate, readArchiveFields } from './renpy.ts'
 
 const HEADER: string = 'RPA-3.0 0000000000000000 00000000\n'
 const HEADER_SHAPE: RegExp = /^RPA-3\.0 ([\da-f]{16}) ([\da-f]{8})\n$/i
@@ -75,7 +75,7 @@ export async function indexArchive(file: Blob, catalog: Sources): Promise<LocalP
   if (offset < HEADER.length || offset >= file.size || file.size - offset > MAX_INDEX_BYTES)
     throw new Error('index')
   const compressed: Uint8Array = new Uint8Array(await file.slice(offset).arrayBuffer())
-  const index: Map<unknown, unknown> = readFields(await inflate(compressed, 'deflate'), false, true)
+  const index: Map<unknown, unknown> = readArchiveFields(await inflate(compressed, 'deflate'))
   const chunks: Chunks = new Map()
   for (const [name, path] of catalog) {
     if (index.has(path)) chunks.set(name, slicePicture(file, index.get(path), mask, name))

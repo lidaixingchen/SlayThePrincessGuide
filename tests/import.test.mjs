@@ -4,7 +4,7 @@ import { deflateSync } from 'node:zlib'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { readFileData, exportNotes } from '../src/domain/import.ts'
-import { readFields, readLog } from '../src/domain/renpy.ts'
+import { readSlotFields, readLog } from '../src/domain/renpy.ts'
 import {
   blankRun,
   startRun,
@@ -25,7 +25,13 @@ import { blankProgress, chapters, memories, roots, states } from '../src/domain/
 import { galleryVerified } from '../src/domain/collection.ts'
 import { replayMapConditions } from '../src/domain/map-replay.ts'
 import script from '../src/data/route-stops.json' with { type: 'json' }
-import { recordReturn, repeatVoidChoice, returnPhase, undoReturn } from '../src/domain/return-progress.ts'
+import {
+  reconcileReturnSave,
+  recordReturn,
+  repeatVoidChoice,
+  returnPhase,
+  undoReturn,
+} from '../src/domain/return-progress.ts'
 import { walkContextKey } from '../src/domain/walk-progress.ts'
 import choiceData from '../src/data/choices.json' with { type: 'json' }
 import { indexChoices } from '../src/domain/choices.ts'
@@ -323,7 +329,8 @@ test('存档字典分批写入时读取末批字段，导出再导入保留进�
     [134],
     '.',
   ])
-  const values = readFields(raw, true)
+  const { data: values, rollback } = readSlotFields(raw)
+  assert.equal(rollback, undefined)
   assert.equal(values.get('store.first_mound'), 'stranger')
   assert.equal(values.get('store.current_princess'), 'prisoner')
   const run = projectState(Object.fromEntries([...values].map(([k, v]) => [k.slice('store.'.length), v])))
@@ -431,6 +438,79 @@ const mapFields = new Map([
   ['finalOffer', 'final_offer'],
 ])
 
+function rollbackTrace(rollback) {
+  const history = rollback?.get('log') ?? []
+  return history.map((row) => {
+    const [generation, serial] = row.get('identifier') ?? []
+    const location = row.get('context')?.get('current')
+    if (!Number.isFinite(generation) || !Number.isInteger(serial) || location == null) return null
+    return JSON.stringify([generation, serial, location])
+  })
+}
+
+// 回滚日志只保留近期记录。前档末项出现在后档途中且重叠部分一致，才确认先后关系。
+function* consecutiveSaves(saves) {
+  const endpoints = new Map()
+  for (const save of saves) {
+    const last = save.trace.at(-1)
+    if (!last) continue
+    if (!endpoints.has(last)) endpoints.set(last, [])
+    endpoints.get(last).push(save)
+  }
+  for (const after of saves) {
+    for (const [index, point] of after.trace.slice(0, -1).entries()) {
+      for (const before of endpoints.get(point) ?? []) {
+        const overlap = Math.min(before.trace.length, index + 1)
+        const start = index + 1 - overlap
+        if (before.trace.slice(-overlap).every((id, offset) => id && id === after.trace[start + offset]))
+          yield [before.run, after.run]
+      }
+    }
+  }
+}
+
+test('只读配对按回滚编号、语句位置和共同历史区分先后、分支与同一落点', () => {
+  const slot = (run, serial, location) => {
+    const raw = toBuf([
+      [128, 2],
+      '}}',
+      word('log'),
+      ']}(',
+      word('identifier'),
+      'K',
+      [1],
+      'K',
+      [serial],
+      [134],
+      word('context'),
+      '}',
+      word('current'),
+      word(location),
+      'suas',
+      [134],
+      '.',
+    ])
+    const { data, rollback } = readSlotFields(raw)
+    assert.equal(data.size, 0)
+    return { run, trace: rollbackTrace(rollback) }
+  }
+  const earlier = slot('prisoner', 1, 'woods')
+  const later = slot('cage', 2, 'basement')
+  const fork = slot('grey', 1, 'other')
+  const shared = 'shared'
+  const end = 'end'
+  const before = { ...earlier, trace: ['start', shared, ...earlier.trace] }
+  const after = { ...later, trace: [shared, ...earlier.trace, ...later.trace] }
+  const other = { ...fork, trace: [shared, ...fork.trace, end] }
+  const different = { run: 'different', trace: ['branch', ...earlier.trace, end] }
+  const same = { run: 'same', trace: after.trace }
+  const empty = { run: 'empty', trace: [] }
+  const incomplete = { run: 'incomplete', trace: [null, ...earlier.trace, end] }
+  assert.deepEqual([...consecutiveSaves([after, before, other, different, empty])], [['prisoner', 'cage']])
+  assert.deepEqual([...consecutiveSaves([after, same])], [])
+  assert.deepEqual([...consecutiveSaves([before, incomplete])], [])
+})
+
 const folder = process.env.STP_TEST_SAVES
 test('本机 Ren’Py 存档只读兼容性', { skip: !folder }, async () => {
   const p = await readFileData(readFileSync(join(folder, 'persistent')))
@@ -449,13 +529,15 @@ test('本机 Ren’Py 存档只读兼容性', { skip: !folder }, async () => {
     p.progress.vessels.length,
   )
   const slots = readdirSync(folder).filter((f) => f.endsWith('.save'))
+  const saves = []
   let total = 0,
     active = 0
   for (const slot of slots) {
     const bytes = readFileSync(join(folder, slot))
     const parsed = await readFileData(bytes)
     assert.equal(parsed.kind, 'slot')
-    const fields = readFields(await readLog(bytes), true)
+    const { data: fields, rollback } = readSlotFields(await readLog(bytes))
+    saves.push({ run: parsed.run, trace: rollbackTrace(rollback) })
     const facts = replayMapConditions(parsed.run)
     assert.ok(parsed.run.slots.length <= CAPACITY)
     assert.equal(facts.deliveries, expectedDeliveries(fields))
@@ -489,5 +571,23 @@ test('本机 Ren’Py 存档只读兼容性', { skip: !folder }, async () => {
     }
     total += parsed.run.slots.length
   }
-  console.log('可读存档数、历次交付记录数、进行中的章节数', slots.length, total, active)
+  let continued = 0
+  const comparable = (run) => ({
+    ...run,
+    locks: new Set(run.locks),
+    knownEncounters: new Set(run.knownEncounters),
+  })
+  for (const [before, after] of consecutiveSaves(saves)) {
+    const result = reconcileReturnSave(before, after)
+    assert.equal(result.status, 'ready')
+    assert.deepEqual(comparable(result.run), comparable(after))
+    continued++
+  }
+  console.log(
+    '可读存档数、历次交付记录数、进行中的章节数、连续存档对数',
+    slots.length,
+    total,
+    active,
+    continued,
+  )
 })
