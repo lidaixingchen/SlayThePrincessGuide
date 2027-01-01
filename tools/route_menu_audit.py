@@ -5,15 +5,65 @@ import json
 
 from route_history import exact_replay, fact
 from route_scripts import UNKNOWN, truth_of
+from route_transitions import fact_name
 
 
 VOICING = 'preferences.self_voicing'
 
 
+def bound_options(links):
+    return {ref for group in links['operations'].values() for action in group for ref in action['options']}
+
+
+def web_prefixes(flow, links, rows, defaults):
+    """遇到游戏专属对白时，仍复验此前的网页操作及该菜单的全部已知路线变量。"""
+    bound = bound_options(links)
+    menus = {row['choice']: row['menu'] for row in rows}
+    fields = {key: fact_name(key) for key in flow.defaults if fact_name(key) in defaults}
+    opening = exact_replay(flow, (), (), state={VOICING: False}, selected_only=True, observe=tuple(fields))
+    report = {'covered': 0, 'reached': 0, 'opening': 0, 'fields': len(fields), 'cases': [], 'issues': []}
+    indices = {}
+    requests = []
+    for row in rows:
+        for stop in row['stops']:
+            if stop['basis'] != 'replay':
+                continue
+            path = (*stop['previousRun'], *stop['prefix'], *stop['choices'])
+            length = next((i for i, ref in enumerate(path) if ref not in bound), len(path))
+            if length == len(path):
+                continue
+            prefix, choice = path[:length], path[length]
+            menu = menus[choice]
+            key = prefix, menu
+            if key not in indices:
+                replay = exact_replay(flow, prefix, (), start=opening.stop, state=opening.state,
+                                      selected_only=True, observe=tuple(fields))
+                if replay.status != 'matched' or replay.stop != menu or tuple(replay.choices) != prefix:
+                    report['issues'].append({'kind': '网页前缀', 'case': choice,
+                                             'reason': f'预期 {menu}，实际 {replay.stop} / {replay.status}'})
+                    continue
+                values = {name: value for field, name in fields.items()
+                          if (value := fact(flow.defaults, replay.state, field)) is not UNKNOWN}
+                index = len(requests)
+                indices[key] = index
+                case = {'prefix': prefix, 'menu': menu, 'fields': len(values)}
+                report['cases'].append(case)
+                # 最后一项标记应停下的菜单，网页只执行它之前的操作。
+                request = {'case': f'webPrefixes[{index}]', 'beforeChoice': True, 'values': values,
+                           'menu': menu, 'stop': menu, 'choice': choice, 'choices': [choice],
+                           'prefix': prefix, 'previousRun': ()}
+                requests.append((request, case))
+            stop['webPrefix'] = {'index': indices[key], 'choice': choice}
+            report['covered'] += 1
+            report['reached'] += length == len(path) - 1
+            report['opening'] += length == 0
+    return report, requests
+
+
 class ScriptMenus:
     def __init__(self, flow, links, stops, mode):
         self.flow = flow
-        self.bound = {ref for group in links['operations'].values() for action in group for ref in action['options']}
+        self.bound = bound_options(links)
         self.stops = stops
         self.barriers = frozenset(flow.labels[label] for label in stops)
         state = {} if mode == 'default' else {VOICING: mode == 'on'}

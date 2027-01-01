@@ -18,7 +18,7 @@ from route_coverage import (ChoiceTargets, ReachableMenus, external_operations, 
                             web_stop, witness_sequences)
 from route_rounds import FIGHT_STAGE, StageChoices, expand_chapters
 from route_finales import FINALE, FinalePaths
-from route_menu_audit import menu_differences
+from route_menu_audit import bound_options, menu_differences, web_prefixes
 from route_options import discover_voicing_groups
 from route_regression import regression_counts, regressions
 from route_transitions import STAGES, check_transitions, fact_name, transition_stops
@@ -938,8 +938,14 @@ def report_summary(result):
         table.append(f"| 网页重放 | 共 {runtime['count']:,} 次，含 {runtime['transfers']} 处绑定、"
                      f"{runtime['paths']:,} 条进章来路、{runtime['settlements']:,} 条结算来路、"
                      f"{runtime['finales']} 条终局图线、"
-                     f"{runtime['reverse']:,} 个反查停点、{runtime['leaves']} 条离开前史和 "
+                     f"{runtime['reverse']:,} 个反查停点、{runtime['prefixes']} 条对白前缀、"
+                     f"{runtime['leaves']} 条离开前史和 "
                      f"{runtime['external']} 个外部条件预览 | 条件差分.json 的网页重放 |")
+        prefixes = result['menuReplay']['webPrefixes']
+        table.append(f"| 游戏专属对白 | {prefixes['covered']:,} 条来路核对到首个游戏专属选项所在的菜单，"
+                     f"其中 {prefixes['reached']} 条可到达目标选项所在菜单。"
+                     f"按前缀和菜单合并，逐组比较 {prefixes['fields']:,} 个路线变量中的已知值 "
+                     "| menuReplay.webPrefixes、反查停点的 webPrefix |")
         off, default, on = (runtime['menus'][mode] for mode in ('off', 'default', 'on'))
         table.append(f"| 已绑定菜单 | {off['bound']:,} 个绑定引用。关闭朗读比较 "
                      f"{off['counts'].get('standard', 0):,} 条标准前缀"
@@ -1139,6 +1145,7 @@ def write_report(result, vertices, captions):
                   '同名 JSON 的 `reverse` 逐个选项列出可能停点、地图位置、来路和授予。'
                   '有实际前缀的记录中，operation 表示各步均已绑定，runtime 给出网页重放的图元和操作。'
                   'prefix 表示前序还有未绑定选项，unbound 表示本次选择未绑定。'
+                  'webPrefix.choice 是首个游戏专属选项，index 对应 menuReplay.webPrefixes.cases 的序号。'
                   '未展开的来路不推断为可达或受阻。', '',
                   '出现 `prefixSearch: entry` 时，已核入口的条件排除了该候选。'
                   '`entryEvidence` 列出入口样例数和选择前的共同事实。需要区分不同组合时，'
@@ -1200,7 +1207,7 @@ def path_request(row, case):
 
 
 def runtime_comparison(records, links, paths=(), reverse=(), external=(), *, settlements=(), finales=(), leaves=(),
-                       flow, scripts, stops):
+                       prefixes=(), flow, scripts, stops):
     """将相同前缀交给发布页的转移函数，核对每次菜单、授予、首个停点和后置状态。"""
     operations = {(position, ref): item['id'] for position, group in links['operations'].items()
                   for item in group for ref in item['options']}
@@ -1237,6 +1244,7 @@ def runtime_comparison(records, links, paths=(), reverse=(), external=(), *, set
             if row['status'] in ('exact', 'expanded'):
                 cases.append((path_request(row, f'{group}[{index}]'), row))
         checked[group] = len(cases) - start
+    cases.extend(prefixes)
     cases.sort(key=lambda pair: (*pair[0]['previousRun'], *pair[0]['prefix'], *pair[0]['choices']))
     inputs = [request for request, _ in cases]
     bound = {ref for _, ref in operations}
@@ -1259,7 +1267,7 @@ def runtime_comparison(records, links, paths=(), reverse=(), external=(), *, set
             issues.extend({**issue, 'voicing': mode} for issue in
                           runtime_issues(zip(inputs, observations['outcomes'], strict=True)))
     return {'count': len(inputs), 'transfers': count - len(reverse) - len(leaves), 'reverse': len(reverse),
-            'leaves': len(leaves),
+            'leaves': len(leaves), 'prefixes': len(prefixes),
             'external': len(external), **checked, 'menus': menus, 'issues': issues}
 
 
@@ -1365,13 +1373,17 @@ def main():
     checks['阻断'].extend(result['menuReplay']['issues'])
     checks['阻断'].extend(check_compiled(Path(game), flow, scripts, result['summary']))
     checks['阻断'].extend(check_boundaries(flow, scripts, archive, result, EXAMPLES['menuChecks']))
-    checks['阻断'].extend(verify_successors(flow, archive, result, EXAMPLES['menuChecks']['successors']))
+    checks['阻断'].extend(verify_successors(flow, archive, result, EXAMPLES['menuChecks']['successors'],
+                                         bound_options(links)))
     actual, previews = runtime_sources(result, checks['阻断'])
+    prefix_report, prefixes = web_prefixes(flow, links, result['reverse'], data('route-stops')['defaults'])
+    result['menuReplay']['webPrefixes'] = prefix_report
+    checks['阻断'].extend(prefix_report['issues'])
     checks['阻断'].extend(path_issues(result, settlements, suite['finales']))
     checks['网页重放'] = runtime_comparison(result['bindings'], links, result['paths'], actual, previews,
                                         settlements=result['settlements'], finales=result['finales'],
                                         leaves=result['menuReplay']['leaves']['cases'],
-                                        flow=flow, scripts=scripts,
+                                        prefixes=prefixes, flow=flow, scripts=scripts,
                                         stops=transition_stops(links, table['emptyReturn']['sites']))
     checks['阻断'].extend({'kind': '网页重放', **issue} for issue in checks['网页重放']['issues'])
     try:

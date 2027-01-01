@@ -765,6 +765,29 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual({(s['morning'], s['night']) for s in details['cases']},
                          {(True, False), (False, True)})
 
+    def test_story_choice_prefers_the_complete_web_prefix_to_its_menu(self):
+        flow = ScriptFlow({'story': dedent("""
+            label start:
+                menu:
+                    "直接交谈":
+                        jump gate
+                    "经小屋":
+                        menu:
+                            "进门":
+                                jump gate
+            label gate:
+                menu:
+                    "询问":
+                        jump gate
+        """).strip().splitlines()})
+        shortcut, go, enter, reply = sorted(flow.choices, key=lambda r: int(r.split(':')[1]))
+        model = ChapterFlow(flow, {'chapters': {}, 'stages': {}, 'entrances': {}})
+        search = ReachableMenus(model, {go, enter})
+        search.explore([(shortcut, reply), (go, enter, reply)])
+        record, = search.results[reply].values()
+        self.assertEqual(record['coverage'], 'unbound')
+        self.assertEqual(record['prefix'], (go, enter))
+
     def test_external_choice_keeps_the_playable_prefix_when_an_unbound_shortcut_exists(self):
         flow = ScriptFlow({'story': dedent("""
             label start:

@@ -303,26 +303,29 @@ class SuccessorSearch:
                 '补查脚本条件排除': counts['condition'], '补查后继待核': counts['pending']}
 
 
-def verify_successors(flow, archive, result, expected):
+def verify_successors(flow, archive, result, expected, bound):
     """先在片尾、等待等专门核对的基础上分类，再逐对检查来路与开局条件。"""
     issues = classify_stops(flow, frozenset(result['menuReplay']['barriers']), archive, result)
-    actual = {'web': set(), 'game': set(), 'condition': set()}
+    modes = {'game': '游戏来路', 'menu': '目标菜单前的网页操作', 'web': '网页来路'}
+    actual = {mode: set() for mode in (*modes, 'condition')}
     required = {(choice, stop) for choice, stops in expected['condition'].items() for stop in stops}
     for row in result['reverse']:
         for item in row['stops']:
             pair = row['choice'], item['ref']
             if item['basis'] == 'replay':
                 actual['game'].add(pair)
+                if bound.issuperset(item.get('previousRun', ())) and bound.issuperset(item['prefix']):
+                    actual['menu'].add(pair)
                 if web_stop(item):
                     actual['web'].add(pair)
             elif item['basis'] in ('entry', 'condition'):
-                if not any(pair[1] in expected[mode].get(pair[0], ()) for mode in ('game', 'web')):
+                if not any(pair[1] in expected[mode].get(pair[0], ()) for mode in modes):
                     required.add(pair)
                 proof = item.get('scriptEvidence', {})
                 if proof.get('start') == START and proof.get('cases'):
                     actual['condition'].add(pair)
-    issues.extend({'kind': '后继停点', 'case': choice, 'reason': f'缺少到达 {stop} 的完整{label}来路'}
-                  for mode, label in (('game', '游戏'), ('web', '网页'))
+    issues.extend({'kind': '后继停点', 'case': choice, 'reason': f'缺少到达 {stop} 的完整{label}'}
+                  for mode, label in modes.items()
                   for choice, stops in expected[mode].items() for stop in stops
                   if (choice, stop) not in actual[mode])
     issues.extend({'kind': '后继停点', 'case': choice, 'reason': f'缺少从开局排除 {stop} 的条件证据'}

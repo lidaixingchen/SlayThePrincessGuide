@@ -6,7 +6,7 @@ from textwrap import dedent
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from route_menu_audit import menu_differences
+from route_menu_audit import menu_differences, web_prefixes
 from route_scripts import ScriptFlow
 
 
@@ -39,6 +39,40 @@ class MenuAuditTests(unittest.TestCase):
 
     def compare(self, samples):
         return menu_differences(self.flow, self.links, self.stops, self.rows, samples, mode='off', aliases={})
+
+    def test_web_prefixes_stop_before_the_first_story_choice_and_keep_prior_rounds(self):
+        other = 'story:11'
+        def path(choice, prior=(), prefix=()):
+            return {'basis': 'replay', 'previousRun': prior, 'prefix': prefix, 'choices': [choice]}
+
+        opening = path(other)
+        one = path(other, prefix=[self.wait])
+        two = path(other, [self.wait], [self.wait])
+        shared = path(self.leave, [self.wait], [self.wait, other])
+        full = path(self.leave, prefix=[self.wait])
+        filtered = {'basis': 'condition'}
+        rows = [{'choice': other, 'menu': self.menu, 'stops': [opening, one, two]},
+                {'choice': self.leave, 'menu': self.menu, 'stops': [shared, full, filtered]}]
+        report, requests = web_prefixes(self.flow, self.links, rows, {'rounds': 0})
+        self.assertEqual(report['issues'], [])
+        self.assertEqual(report['covered'], 4)
+        self.assertEqual(report['reached'], 3)
+        self.assertEqual(report['opening'], 1)
+        self.assertEqual(len(report['cases']), 3)
+        self.assertEqual(shared['webPrefix'], two['webPrefix'])
+        self.assertNotIn('webPrefix', full)
+        self.assertNotIn('webPrefix', filtered)
+        for index, (request, case) in enumerate(requests):
+            self.assertIs(case, report['cases'][index])
+            self.assertTrue(request['beforeChoice'])
+            self.assertEqual(request['menu'], self.menu)
+            self.assertEqual(request['choice'], other)
+            self.assertEqual(request['values'], {'rounds': index})
+            self.assertEqual(list(request['prefix']), [self.wait] * index)
+        rows[0]['menu'] = 'story:14'
+        result, requests = web_prefixes(self.flow, self.links, rows, {'rounds': 0})
+        self.assertTrue(result['issues'])
+        self.assertEqual(requests, [])
 
     def test_single_operation_extension_compares_the_new_menu_and_excludes_unbound_options(self):
         stop = {'kind': 'menu', 'ref': self.menu}

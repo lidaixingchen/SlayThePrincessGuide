@@ -180,7 +180,7 @@ class StageChoices:
                     if stop == VIOLENCE_MENU:
                         pairs = {(ref, staging) for ref in answers} | {(choice, stop)}
                         sequence = (*prefix, *path)
-                        covered = seen[set(sequence) <= self.search.catalog]
+                        covered = seen[self.search.catalog.issuperset(sequence[:-1])]
                         if not pairs <= covered:
                             covered.update(pairs)
                             yield sequence

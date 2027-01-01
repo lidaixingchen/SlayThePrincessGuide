@@ -101,7 +101,8 @@ class ReachableMenus:
                     self.first_deliveries[(*prefix, ref)] = replay.stop, replay.state
                 key = (ref, stop, web)
                 previous = self.results[ref].get(stop)
-                if not previous or (web and previous['coverage'] != 'operation'):
+                # 当前选择即便只在游戏中出现，网页仍可完整重放到它所在的菜单。
+                if not previous or (covered and not self.catalog.issuperset(previous['prefix'])):
                     self.results[ref][stop] = self.record(entry, state, prefix, ref, replay, stop, web)
                 if key in self.visited and not required.get(ref):
                     continue

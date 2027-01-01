@@ -60,6 +60,18 @@ export function checkRun(row, shared = [], record, { opening, observe } = {}) {
       continue
     }
     shared.length = index
+    if (final && row.beforeChoice) {
+      if (context.menu !== row.menu || ref !== row.choice)
+        return { ...at, reason: '对白前的菜单不符', expected: row.menu }
+      if (menuOperations(context.menu).some((item) => item.options.includes(ref)))
+        return { ...at, reason: '对白已有网页操作绑定' }
+      return compareFacts(
+        { chapterHistory: context.chapterHistory, after: context.facts },
+        row.values,
+        at,
+        '对白前的路线状态不符',
+      )
+    }
     if (final && row.disabled) {
       if (context.menu !== row.menu || ref !== row.choice)
         return { ...at, reason: '禁用选项的菜单不符', expected: row.menu }
@@ -197,6 +209,8 @@ export function sampleRuns(rows, mode, aliases = {}) {
       {
         opening,
         observe(context, index) {
+          if (row.beforeChoice && index === sequence.length - 1)
+            match = { menu: context.menu, steps: index }
           if (observed.has(context)) return
           observed.add(context)
           // 同一脚本前缀的网页位置和事实也会影响菜单。

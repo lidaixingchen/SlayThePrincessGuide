@@ -224,13 +224,16 @@
         "basement_1_knife:1116": ["credits:1", "basement_1_knife:1102"],
         "mirror:1000": ["mirror:212", "mirror:1103"],
         "razor_1_basement:115": ["razor_1_basement:111", "razor_2_start:206"],
+        "felina_fight_1:4217": ["felina_fight_1:4225", "felina_fight_0_staging:1"],
+        "felina_fight_1:5811": ["felina_fight_1:5820", "felina_fight_0_staging:1"]
+      },
+      "menu": {
         "felina_fight_1:2570": ["felina_violence:111"],
         "felina_fight_1:3318": ["felina_violence:111"],
         "felina_fight_1:3321": ["felina_violence:111"],
         "felina_fight_1:3324": ["felina_violence:111"],
         "felina_fight_1:4190": ["felina_violence:111"],
         "felina_fight_1:4193": ["felina_violence:111"],
-        "felina_fight_1:4217": ["felina_fight_1:4225", "felina_fight_0_staging:1"],
         "felina_fight_1:4421": ["felina_violence:111"],
         "felina_fight_1:4424": ["felina_violence:111"],
         "felina_fight_1:4635": ["felina_violence:111"],
@@ -238,8 +241,7 @@
         "felina_fight_1:4868": ["felina_violence:111"],
         "felina_fight_1:5136": ["felina_violence:111"],
         "felina_fight_1:5449": ["felina_violence:111"],
-        "felina_fight_1:5699": ["felina_violence:111"],
-        "felina_fight_1:5811": ["felina_fight_1:5820", "felina_fight_0_staging:1"]
+        "felina_fight_1:5699": ["felina_violence:111"]
       },
       "web": {
         "basement_1_knife:1278": ["credits:1", "basement_1_knife:1102"],

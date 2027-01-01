@@ -245,6 +245,9 @@ class DisplayTests(unittest.TestCase):
                     "第一次" if first_mound == "":
                         $ first_mound = "a"
                         jump start
+                    "交谈后交付" if first_mound == "":
+                        $ first_mound = "a"
+                        jump start
                     "再次" if first_mound == "a":
                         menu:
                             "镜前":
@@ -269,7 +272,7 @@ class DisplayTests(unittest.TestCase):
                             return
                 jump felina_fight_staging
         """, [FIGHT_STAGE])
-        first, second, meet, reply_b, _, reply_a, arrive = choices
+        first, dialogue, second, meet, reply_b, _, reply_a, arrive = choices
         final, = (menu for menu in search.menu_refs if arrive in search.flow.arcs[menu])
         route = {'choices': [second], 'vessel': 'b'}
         suite = {'deliveries': {'b': route}, 'meetings': [[], [first, meet]]}
@@ -277,6 +280,11 @@ class DisplayTests(unittest.TestCase):
               patch('route_rounds.VIOLENCE_MENU', final)):
             fight = StageChoices(search, FIGHT_STAGE)
             base = fight.replay('start', (first,), {}, 'start')
+            search.catalog = {first, second, meet, reply_b}
+            visits = [((key,), base.state) for key in (dialogue, first)]
+            with patch.object(fight, 'first_visits', return_value=visits):
+                paths = list(fight.response_paths(suite, ['b']))
+                self.assertIn((first, second, meet, reply_b, reply_a), paths)
             with patch.object(fight, 'first_visits', return_value=[((first,), base.state)]):
                 path, = fight.response_paths(suite, ['b'])
                 self.assertEqual(path, (first, second, meet, reply_b, reply_a))

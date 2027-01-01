@@ -22,11 +22,11 @@ def setup(text, *, stages=(), web=()):
     return search
 
 
-def successor_issues(rows, expected):
+def successor_issues(rows, expected, bound=()):
     flow = ScriptFlow({'story': ['label start:', '    return']})
     result = {'reverse': rows, 'summary': {}, 'menuReplay': {'barriers': []},
               'boundaryChoices': {}, 'externalChoices': {}}
-    return verify_successors(flow, {}, result, expected)
+    return verify_successors(flow, {}, result, {'menu': {}, **expected}, set(bound))
 
 
 class SuccessorTests(unittest.TestCase):
@@ -177,6 +177,18 @@ class SuccessorTests(unittest.TestCase):
         self.assertEqual(len(successor_issues(rows, expected)), 1)
         rows[0]['stops'][1]['coverage'] = 'operation'
         self.assertEqual(successor_issues(rows, expected), [])
+
+    def test_menu_scenario_requires_the_entire_approach_including_earlier_runs(self):
+        expected = {'menu': {'pick': ['next']}, 'game': {}, 'web': {}, 'condition': {}}
+        stop = {'ref': 'next', 'status': 'matched', 'kind': 'menu', 'previousRun': ['prior'],
+                'prefix': ['arrive'], 'coverage': 'unbound'}
+        rows = [{'choice': 'pick', 'stops': [stop]}]
+        self.assertEqual(successor_issues(rows, expected, ['prior', 'arrive']), [])
+        for bound in (['prior'], ['arrive']):
+            with self.subTest(bound=bound):
+                issue, = successor_issues(rows, expected, bound)
+                self.assertEqual(issue['case'], 'pick')
+                self.assertIn('next', issue['reason'])
 
     def test_each_entry_only_stop_requires_an_opening_check_even_outside_named_cases(self):
         item = {'ref': 'out', 'kind': 'menu', 'status': 'blocked', 'entryEvidence': {'entries': {'room': 1}}}

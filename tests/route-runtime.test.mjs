@@ -31,6 +31,29 @@ const reachBasement = {
   values: { blade: true },
 }
 
+test('游戏对白前的网页来路核对实际菜单和状态，复用前缀时逐条检查', () => {
+  const choice = 'script:1502'
+  const opening = openingContext({ selfVoicing: false })
+  const row = {
+    previousRun: [],
+    prefix: [],
+    choices: [choice],
+    menu: opening.menu,
+    choice,
+    beforeChoice: true,
+    values: { blade: false },
+  }
+  for (const mode of ['off', 'default', 'on']) {
+    const { outcomes } = sampleRuns([row, { ...row, values: { blade: true } }, row], mode)
+    assert.deepEqual(outcomes[0], { menu: opening.menu, steps: 0 })
+    assert.match(outcomes[1].reason, /状态/)
+    assert.deepEqual(outcomes[2], outcomes[0])
+  }
+  assert.match(checkRun({ ...row, menu: reachBasement.menu }).reason, /菜单/)
+  assert.match(checkRun({ ...reachBasement, beforeChoice: true }).reason, /绑定/)
+  assert.match(checkRun({ ...row, prefix: [reachBasement.choice] }).reason, /选项/)
+})
+
 test('离开选项的禁用样例核对实际菜单、操作绑定和可选性', () => {
   const row = {
     previousRun: [],
