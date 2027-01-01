@@ -49,6 +49,7 @@ import type { FollowSwitch, WalkDisplay, WalkDiversion, WalkTurn } from '../walk
 import { storageStatus, runRevision } from '../progress-store.ts'
 import Glyph from './Glyph.vue'
 import ShareButton from './ShareButton.vue'
+import WalkLocate from './WalkLocate.vue'
 import WalkStep from './WalkStep.vue'
 import WalkSaveAdvice from './WalkSaveAdvice.vue'
 import WalkIndex from './WalkIndex.vue'
@@ -183,6 +184,13 @@ const active: ComputedRef<Step | undefined> = computed((): Step | undefined =>
 const source: ComputedRef<WalkSource> = computed(
   (): WalkSource =>
     departure.value ? { key: STRANGER, origin: '' } : walkSource(props.context, index.value),
+)
+const mapInHeading: ComputedRef<boolean> = computed(
+  (): boolean =>
+    !props.compact &&
+    section.value === 'chapter' &&
+    total.value === 1 &&
+    (active.value?.scene ?? source.value.key) === props.context.key,
 )
 const targetName: ComputedRef<string> = computed((): string =>
   props.context.track ? goalLabel(props.context.track) : bi(labels.route),
@@ -542,7 +550,7 @@ watch(
 <template>
   <section v-if="active" class="walk-sequence" :class="{ 'walk-compact': compact }">
     <div class="walk-step-layout">
-      <div ref="toolbar" class="walk-toolbar">
+      <div v-if="!mapInHeading" ref="toolbar" class="walk-toolbar">
         <slot v-if="!mobile" name="sections" />
         <div
           v-if="total > 1"
@@ -563,17 +571,7 @@ watch(
             {{ bi(labels.next) }}<Glyph name="right" :size="16" />
           </button>
         </div>
-        <button
-          type="button"
-          class="walk-locate"
-          :title="bi(labels.map)"
-          :aria-label="bi(labels.map)"
-          @click="locate(index)"
-        >
-          <Glyph name="map" :size="16" /><span>{{
-            bi(mobile || compact ? labels.stepMap : labels.map)
-          }}</span>
-        </button>
+        <WalkLocate :compact="compact" @click="locate(index)" />
         <slot name="tools" />
       </div>
       <WalkSaveAdvice v-if="savePoint && !inlineAdvice" :point="savePoint" />
@@ -606,6 +604,9 @@ watch(
           @review-voice="reviewDamselChoice"
           @check-delivery="checkDelivery"
         >
+          <template v-if="mapInHeading" #map>
+            <WalkLocate @click="locate(index)" />
+          </template>
           <template v-if="inlineAdvice && savePoint" #advice>
             <WalkSaveAdvice :point="savePoint" />
           </template>

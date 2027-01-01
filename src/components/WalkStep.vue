@@ -323,12 +323,13 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
 <template>
   <article ref="article" class="walk-current" :data-step="step.id" :data-preview="preview">
     <header class="walk-current-heading">
-      <small class="walk-scene">
+      <small class="walk-scene" :class="{ 'walk-screen-reader': $slots.map }">
         <span>{{ chapterTitle(currentScene) }}</span>
         <span v-if="destination && !(context.track && (following || compact))">
           <Glyph name="right" :size="14" />{{ destination }}
         </span>
       </small>
+      <slot name="map" />
       <div class="walk-counter">
         <small v-if="preview || (following && (!context.track || compact))">{{
           bi(comparing ? labels.readTogether : preview ? labels.browsing : labels.follow)

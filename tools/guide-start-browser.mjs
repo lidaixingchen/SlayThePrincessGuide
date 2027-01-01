@@ -211,10 +211,45 @@ async function mobileStart() {
   }
 }
 
+async function branchPreviewPosition() {
+  const page = await open({ width: 1280, height: 720 })
+  try {
+    await page.getByRole('button', { name: 'English', exact: true }).click()
+    await page.locator('[data-guide-forest]').click()
+    const choice = page.locator(`[data-walk-option="${firstChoice}"]`)
+    const menu = page.locator('[data-route-choices] summary').first()
+    await choice.waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    await menu.click()
+    await page.locator(`[data-script-choice="${firstChoice}"]`).click()
+    await menu.click()
+    await page.mouse.move(0, 0)
+    await page.locator('.paper-scroll').evaluate((reader) => (reader.scrollTop = reader.scrollHeight))
+    const before = await choice.boundingBox()
+    await choice.hover()
+    await page.locator('.walk-event-preview').waitFor()
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
+    assert.deepEqual(await choice.boundingBox(), before, '收集预览展开时，游戏选项保持原位')
+    await choice.click()
+    await choice.waitFor({ state: 'detached' })
+  } finally {
+    await page.close()
+  }
+}
+
 async function chapterSections() {
   const page = await open({ width: 1570, height: 834 })
   const heading = page.locator('.walk-current-heading h3')
   const counter = page.locator('.walk-counter')
+  const sections = page.locator('.chapter-hero + .walk-guide-heading .walk-section-switch')
+  const sectionPosition = () =>
+    sections.evaluate((element) => {
+      const box = element.getBoundingClientRect()
+      const hero = document.querySelector('.chapter-hero').getBoundingClientRect()
+      return [box.left - hero.left, box.top - hero.bottom, box.width, box.height]
+    })
   const button = (name) => page.getByRole('button', { name, exact: true })
   const checkWidth = async () => {
     await page.evaluate(() => document.fonts.ready)
@@ -238,13 +273,24 @@ async function chapterSections() {
       assert.equal(await heading.innerText(), title)
       assert.match(await counter.innerText(), /第 1 步，共 1 步/)
       assert.equal(await button('本章攻略').getAttribute('aria-pressed'), 'true')
+      assert.ok(await sections.isVisible())
+      assert.ok(await page.locator('.walk-current-heading .walk-locate').isVisible())
+      const companion = page.locator('.walk-guide-actions .walk-companion-entry')
+      if (await companion.isVisible()) {
+        const group = await sections.boundingBox()
+        const action = await companion.boundingBox()
+        assert.equal(group.y + group.height / 2, action.y + action.height / 2)
+      }
     }
     assert.equal(await page.locator('.origin-row button[aria-pressed=true]').count(), 0)
     const shape = await checkWidth()
+    const sectionLayout = await sectionPosition()
     await button('怎么进入').click()
     await page.locator('[data-choose-origin]').waitFor()
+    assert.deepEqual(await sectionPosition(), sectionLayout)
     assert.equal(await page.locator('.walk-current').count(), 0)
     await button('本章攻略').click()
+    assert.deepEqual(await sectionPosition(), sectionLayout)
     for (const [origin, title, count] of [
       ['梦魇', '空手下楼', 5],
       ['幽灵', '直接动手', 6],
@@ -570,6 +616,7 @@ async function companionResults() {
 }
 
 try {
+  await branchPreviewPosition()
   await shareMenuFallback()
   assert.equal(await denMenus(true), await denMenus(false))
   console.log('巢穴的菜单分享、失效回退、同源预览、独立接续和撤销验收通过。')

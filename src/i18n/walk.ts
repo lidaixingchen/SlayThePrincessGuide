@@ -101,10 +101,7 @@ export const walkLabels = {
   ],
   browsing: ['正在预览', 'Preview'],
   previewOnly: ['预览不会更改跟随进度。', 'Previewing keeps your place.'],
-  followingElsewhere: [
-    '正在查阅本章，仍在跟随「{target}」。',
-    'Viewing this chapter. Still following “{target}”.',
-  ],
+  followingElsewhere: ['仍在跟随「{target}」', 'Still following “{target}”'],
   sharedMenu: ['链接中的菜单', 'Shared menu'],
   sharedMenuMissing: [
     '分享链接中的菜单已失效，可从这一步开头继续。',

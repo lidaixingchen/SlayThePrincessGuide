@@ -99,6 +99,9 @@ const switchCompanion: ComputedRef<boolean> = computed(
     !!companionSession.value &&
     walkContextKey(companionSession.value.context) !== walkContextKey(context.value),
 )
+const companionLabel: ComputedRef<string> = computed((): string =>
+  bi(switchCompanion.value ? labels.switchCompanion : labels.companion),
+)
 const showArtwork: ComputedRef<boolean> = computed(
   (): boolean => reading.illustrated && reading.mode === 'full',
 )
@@ -222,6 +225,47 @@ function stepOnMap(step: Step, index: number): void {
       </h1>
     </div>
   </div>
+  <header v-if="!view.checklist && !followingGoal" class="walk-guide-heading">
+    <h2 :class="{ 'walk-screen-reader': hasEntry }">{{ t('routeSteps') }}</h2>
+    <div
+      v-if="hasEntry"
+      class="segmented walk-section-switch"
+      role="group"
+      :aria-label="bi(labels.sections)"
+    >
+      <button type="button" :aria-pressed="selectedSection === 'chapter'" @click="chooseSection('chapter')">
+        {{ bi(labels.chapterGuide) }}
+      </button>
+      <button type="button" :aria-pressed="selectedSection === 'entry'" @click="chooseSection('entry')">
+        {{ bi(labels.howToEnter) }}
+      </button>
+    </div>
+    <p v-if="followingElsewhere" class="fine" data-following-elsewhere>{{ followingElsewhere }}</p>
+    <div class="walk-guide-actions">
+      <template v-if="view.track && guideTrackingCompact">
+        <ToolButton
+          data-show-guide-tracking
+          :label="t('expandTracking')"
+          icon="pin"
+          @click="toggleTracking(false)"
+        />
+        <button class="small-link" type="button" @click="stopTracking">
+          {{ bi(labels.stopTracking) }}
+        </button>
+      </template>
+      <button
+        v-if="steps.length && !returnGoal && !view.walkReading?.pickOrigin"
+        class="walk-toolbar-action walk-companion-entry"
+        type="button"
+        :title="companionLabel"
+        :aria-label="companionLabel"
+        @click="openCompanion"
+      >
+        <Glyph name="panel" :size="17" />
+        <span>{{ companionLabel }}</span>
+      </button>
+    </div>
+  </header>
   <div
     v-if="!view.checklist && view.track && !followingGoal && !guideTrackingCompact"
     class="tracking-banner walk-guide-tracking"
@@ -283,53 +327,7 @@ function stepOnMap(step: Step, index: number): void {
 
   <AlbumChecklist v-if="view.checklist" />
   <div v-else class="walk-guide-reading">
-    <div v-if="!followingGoal" class="line-heading walk-guide-heading">
-      <h2>{{ t('routeSteps') }}</h2>
-      <div class="walk-guide-actions">
-        <template v-if="view.track && guideTrackingCompact">
-          <ToolButton
-            data-show-guide-tracking
-            :label="t('expandTracking')"
-            icon="pin"
-            @click="toggleTracking(false)"
-          />
-          <button class="small-link" type="button" @click="stopTracking">
-            {{ bi(labels.stopTracking) }}
-          </button>
-        </template>
-        <button
-          v-if="steps.length && !returnGoal && !view.walkReading?.pickOrigin"
-          class="action walk-companion-entry"
-          type="button"
-          @click="openCompanion"
-        >
-          <Glyph name="panel" :size="17" />{{
-            bi(switchCompanion ? labels.switchCompanion : labels.companion)
-          }}
-        </button>
-      </div>
-    </div>
-    <p v-if="followingElsewhere" class="fine" data-following-elsewhere>{{ followingElsewhere }}</p>
-    <div v-if="(hasEntry && !followingGoal) || (!returnGoal && activeVariant.origin)" class="walk-sections">
-      <div
-        v-if="hasEntry && !followingGoal"
-        class="walk-section-switch"
-        role="group"
-        :aria-label="bi(labels.sections)"
-      >
-        <button
-          type="button"
-          :aria-pressed="selectedSection === 'chapter'"
-          @click="chooseSection('chapter')"
-        >
-          {{ bi(labels.chapterGuide) }}
-        </button>
-        <button type="button" :aria-pressed="selectedSection === 'entry'" @click="chooseSection('entry')">
-          {{ bi(labels.howToEnter) }}
-        </button>
-      </div>
-      <WalkEntry v-if="!returnGoal && activeVariant.origin" :key="walkContextKey(context)" />
-    </div>
+    <WalkEntry v-if="!returnGoal && activeVariant.origin" :key="walkContextKey(context)" />
     <WalkBranchSelect
       v-if="
         !returnGoal && !restricted && !view.walkReading?.pickOrigin && view.walkReading?.section !== 'entry'
