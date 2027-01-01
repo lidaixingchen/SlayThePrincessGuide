@@ -2,7 +2,6 @@ import {
   canUse,
   deliveryCount,
   LAST_EMPTY,
-  openingAlternative,
   reserve,
   RETURN_LIMIT,
   runMapConditions,
@@ -209,15 +208,27 @@ function compatibleStage(current: boolean | undefined, incoming: boolean | undef
   return current === undefined || incoming === undefined || current === incoming
 }
 
-function compatibleActive(current: ActiveRoute, incoming: ActiveRoute): boolean {
+function sameChapterStage(current: ActiveRoute, incoming: ActiveRoute): boolean {
   return (
     current.key === incoming.key &&
-    current.state === incoming.state &&
     possibleOrigins(current).some((origin: string): boolean =>
       possibleOrigins(incoming).includes(origin),
     ) &&
     compatibleStage(current.wraithExplored, incoming.wraithExplored) &&
     compatibleStage(current.clarityWaited, incoming.clarityWaited)
+  )
+}
+
+function continuesActive(run: Run, incoming: ActiveRoute): boolean {
+  const current: ActiveRoute | undefined = run.active
+  if (!current) return true
+  // 交付次数不变时仍可进入后续章节，或在本章确定交付形态。
+  if (current.key !== incoming.key)
+    return !!incoming.origin && canUse(run, incoming.origin, incoming.key) === 'open'
+  return (
+    (!incoming.entryPending || !!current.entryPending) &&
+    (!current.state || current.state === incoming.state) &&
+    sameChapterStage(current, incoming)
   )
 }
 
@@ -273,12 +284,16 @@ export function reconcileReturnSave(current: Run, incoming: Run): Reconciliation
   if (
     savedActive &&
     pending.some((note: ReturnNote): boolean => {
-      if (savedActive.key !== note.key) return false
+      if (savedActive.key !== note.key)
+        return (
+          savedActive.origin === note.origin && (savedActive.key !== note.origin || !!savedActive.state)
+        )
       const prior: ActiveRoute | undefined = note.undo?.active
       const walk: ReturnWalk | undefined = note.undo?.walk
       return (
         !possibleOrigins(savedActive).includes(note.origin) ||
-        (prior?.key === note.key && !compatibleActive(prior, savedActive)) ||
+        !!savedActive.state ||
+        (prior?.key === note.key && !sameChapterStage(prior, savedActive)) ||
         (!!walk && !returnChoicesMatchActive(walk, savedActive))
       )
     })
@@ -306,10 +321,7 @@ export function reconcileReturnSave(current: Run, incoming: Run): Reconciliation
   }
   if (staleActive) delete continued.active
   if (!advanced && deliveryCount(current) === deliveryCount(incoming)) {
-    if (current.active && savedActive && !staleActive && !compatibleActive(current.active, savedActive)) {
-      const redirected: string | undefined = openingAlternative(current)
-      if (!redirected || savedActive.origin !== redirected) return { status: 'mismatch' }
-    }
+    if (savedActive && !staleActive && !continuesActive(current, savedActive)) return { status: 'mismatch' }
     if (!continued.active && current.active) continued.active = current.active
     if (current.canAttemptFlee === false && continued.active?.key === current.active?.key)
       continued.canAttemptFlee = false

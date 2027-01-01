@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { branches, roots } from '../src/domain/catalog.ts'
 import { blankRun, projectState, runCount, startRun } from '../src/domain/planner.ts'
 import {
   canUndoReturn,
@@ -98,6 +99,61 @@ test('第一章转向剃刀只接受脚本允许的来路与阶段', () => {
   assert.equal(reconcileReturnSave(pending, tower).status, 'mismatch')
   assert.equal(reconcileReturnSave(spectre, razor).status, 'mismatch')
   assert.equal(reconcileReturnSave(razor, pending).status, 'mismatch')
+})
+
+function chapterSave(origin, key = origin, state = key) {
+  return checkpoint(0, {
+    current_princess: state,
+    [origin + '_encountered']: true,
+    [key + '_encountered']: true,
+    [key + '_source']: origin,
+  })
+}
+
+test('进章和确定交付形态都能从同一来路续读，倒读和跨来路须另行确认', () => {
+  for (const { id, key, origins, state } of branches) {
+    for (const origin of origins) {
+      const root = chapterSave(origin)
+      const chapter = chapterSave(origin, key)
+      const resolved = chapterSave(origin, key, state)
+      const branch = id + ' / ' + origin
+      assert.equal(resolved.active?.origin, origin, branch)
+      assert.equal(resolved.active.key, key, branch)
+      for (const [before, after] of [
+        [root, chapter],
+        [root, resolved],
+        [chapter, resolved],
+      ]) {
+        const next = reconcileReturnSave(before, after)
+        assert.equal(next.status, 'ready', branch)
+        assert.deepEqual(next.run.active, after.active, branch)
+        if (before.active.key !== after.active.key || before.active.state !== after.active.state)
+          assert.equal(reconcileReturnSave(after, before).status, 'mismatch', branch)
+      }
+      for (const other of roots) {
+        if (other.key !== origin)
+          assert.equal(reconcileReturnSave(chapterSave(other.key), resolved).status, 'mismatch', branch)
+      }
+    }
+  }
+})
+
+test('同来路的互斥章节、已定形态与空返手记分别约束后续导入', () => {
+  const prisoner = chapterSave('prisoner')
+  const cage = chapterSave('prisoner', 'cage')
+  const grey = chapterSave('prisoner', 'grey', 'greyprisoner')
+  const head = chapterSave('prisoner', 'prisoner', 'prisonerhead')
+  const hand = chapterSave('spectre', 'dragon', 'dragonhand')
+  const fused = chapterSave('spectre', 'dragon', 'dragonfused')
+  assert.equal(reconcileReturnSave(cage, grey).status, 'mismatch')
+  assert.equal(reconcileReturnSave(head, cage).status, 'mismatch')
+  assert.equal(reconcileReturnSave(hand, fused).status, 'mismatch')
+  const pending = checkpoint(0, { current_princess: 'prisoner', prisoner_encountered: false })
+  assert.equal(reconcileReturnSave(prisoner, pending).status, 'mismatch')
+  const noted = recordReturn(prisoner, 'prisoner', 'prisoner')
+  assert.equal(reconcileReturnSave(noted, cage).status, 'mismatch')
+  const following = { ...prisoner, returnWalk: { key: 'prisoner', origin: 'prisoner', choices: [] } }
+  assert.equal(reconcileReturnSave(following, cage).status, 'mismatch')
 })
 
 test('同次数换存档不会将同名共享章的不同来路或阶段合在一起', () => {

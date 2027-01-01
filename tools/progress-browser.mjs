@@ -496,16 +496,19 @@ async function verifyPlannerPendingWrites(page) {
   assert.deepEqual((await snapshot(page))[1][0].value.slots, [])
 }
 
+async function continueSlot(page, slot) {
+  await launch(page)
+  await page.locator('input[type=file]').setInputFiles(slot)
+  await page.locator('[data-import-preview]').waitFor()
+  const apply = page.locator('[data-import-run]')
+  assert.equal(await apply.isEnabled(), true)
+  await activate(apply)
+  await page.locator('[data-import-preview]').waitFor({ state: 'hidden' })
+  await close(page)
+}
+
 async function verifyOpeningChoice(page) {
-  const apply = async (slot) => {
-    await launch(page)
-    await page.locator('input[type=file]').setInputFiles(slot)
-    await page.locator('[data-import-preview]').waitFor()
-    await activate(page.locator('[data-import-run]'))
-    await page.locator('[data-import-preview]').waitFor({ state: 'hidden' })
-    await close(page)
-  }
-  await apply(saveSlot(0, 'spectre', { spectre: false, razor: false }))
+  await continueSlot(page, saveSlot(0, 'spectre', { spectre: false, razor: false }))
   const origin = page.locator('[data-pick=origin]')
   assert.equal(await origin.inputValue(), 'spectre')
   await origin.selectOption('razor')
@@ -513,12 +516,25 @@ async function verifyOpeningChoice(page) {
   assert.equal(await advice.getAttribute('data-entry-availability'), 'unknown')
   assert.match(await advice.innerText(), /检查脉搏/)
   assert.equal(await page.locator('[data-deliver]').isEnabled(), true)
-  await apply(saveSlot(0, 'razor', { spectre: false, razor: true }))
+  await continueSlot(page, saveSlot(0, 'razor', { spectre: false, razor: true }))
   assert.equal(await origin.inputValue(), 'razor')
   assert.equal(await origin.isDisabled(), true)
   const active = (await snapshot(page))[1][0].value.active
   assert.equal(active.key, 'razor')
   assert.equal(active.entryPending, undefined)
+}
+
+async function verifyChapterProgress(page) {
+  const prisoner = saveSlot(0, 'prisoner', { prisoner: true, cage: false })
+  await continueSlot(page, prisoner)
+  await continueSlot(page, saveSlot(0, 'cage', { prisoner: true, cage: true }))
+  assert.equal(await page.locator('[data-pick=origin]').inputValue(), 'prisoner')
+  assert.equal(await page.locator('[data-pick=chapter]').inputValue(), 'cage')
+  await launch(page)
+  await page.locator('input[type=file]').setInputFiles(prisoner)
+  await page.locator('[data-save-conflict]').waitFor()
+  assert.equal(await page.locator('[data-import-run]').isDisabled(), true)
+  assert.equal((await snapshot(page))[1][0].value.active.key, 'cage')
 }
 
 async function verifyPlannerControls() {
@@ -527,6 +543,7 @@ async function verifyPlannerControls() {
     verifyPlannerStaleConfirmation,
     verifyPlannerPendingWrites,
     verifyOpeningChoice,
+    verifyChapterProgress,
   ]
   const results = await Promise.allSettled(
     checks.map(async (check) => {
