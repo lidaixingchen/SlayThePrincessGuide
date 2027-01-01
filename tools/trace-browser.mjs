@@ -185,11 +185,14 @@ const position = async (page, id) => {
   await page.waitForFunction((expected) => history.state?.frame?.position === expected, stablePosition(id))
   await settled(page)
 }
-async function locate(page, id, lang = 'zh', origin = '') {
+async function selectMapLanguage(page, lang) {
   if (!(await page.locator('html').getAttribute('lang'))?.startsWith(lang)) {
     await page.goto(address + '#lang=' + lang)
     await page.locator('html[lang|="' + lang + '"]').waitFor()
   }
+}
+async function locate(page, id, lang = 'zh', origin = '') {
+  await selectMapLanguage(page, lang)
   const url = new URL(shareURL(mapPositionDestination(id, origin, lang)))
   await page.goto(address + url.hash)
   await position(page, id)
@@ -2243,7 +2246,7 @@ async function replayLanguage() {
     ['en', 1],
   ]) {
     const page = await open(PHONE)
-    if (lang === 'en') await page.goto(address + '#lang=en')
+    await selectMapLanguage(page, lang)
     const location = { page: 'map', kind: 'memory', id, lang, action: site.action.id, point: at }
     await page.goto(sharedAddress(location))
     const detail = page.locator('.inspector [data-scene-action]')
@@ -2273,7 +2276,7 @@ async function replayLanguage() {
     await page.close()
 
     const once = await open(PHONE, 'first')
-    if (lang === 'en') await once.goto(address + '#lang=en')
+    await selectMapLanguage(once, lang)
     await once.goto(sharedAddress({ ...location, lang: lang === 'zh' ? 'en' : 'zh', point: finale }))
     await button(once, '[data-shared-once]')
     const shared = once.locator('[data-shared-preview]')
