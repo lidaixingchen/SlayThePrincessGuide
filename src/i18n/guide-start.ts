@@ -2,13 +2,11 @@ import type { Pair } from '../domain/catalog.ts'
 
 export const guideStartText = {
   start: ['攻略起点', 'Walkthrough start'],
-  heading: ['从哪里开始？', 'Where would you like to start?'],
+  heading: ['从哪里开始？', 'Where to start'],
   newGame: ['新游戏', 'New game'],
   forest: ['从林间小路开始', 'Start on the path in the woods'],
   tracked: ['查看追踪目标', 'View tracked goal'],
-  alreadyPlaying: ['已在游戏中？', 'Already playing?'],
-  findChapter: ['按章节查攻略', 'Find a walkthrough by chapter'],
-  collecting: ['想补收集？', 'Looking to complete your collection?'],
+  findChapter: ['按章节查攻略', 'Browse by chapter'],
   pickMemory: ['选一格记忆', 'Choose a memory'],
   pickAchievement: ['选一项成就', 'Choose an achievement'],
   continueForest: ['继续攻略 · 第 {step} 步', 'Continue walkthrough · Step {step}'],

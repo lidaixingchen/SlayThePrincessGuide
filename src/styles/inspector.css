@@ -197,7 +197,7 @@
 }
 
 .map-exit-card[data-recommended='true'] {
-  box-shadow: inset 3px 0 var(--red);
+  border-color: var(--red);
 }
 
 .map-exit-content {
@@ -363,12 +363,12 @@
 }
 .route-choices-list > button:is(:hover, [aria-pressed='true']) {
   border-color: var(--red);
-  box-shadow: inset 3px 0 var(--red);
+}
+.route-choices-list > button[aria-pressed='true'] {
+  background: var(--washed);
 }
 .route-result {
-  background: var(--soft);
-  border-inline-start: 2px solid var(--red);
-  padding: 0.8em;
+  padding-block: var(--space-2);
 }
 .route-confirm {
   background: var(--accent);
@@ -396,8 +396,6 @@
 }
 
 .map-item-current {
-  padding-inline: 0.44em;
-  border-inline-start: 2px solid var(--red);
   background: var(--washed);
 }
 
@@ -454,7 +452,7 @@
 
 .map-step-list button[aria-current='step'] {
   background: var(--washed);
-  border-inline-start: 2px solid var(--red);
+  color: var(--accent);
 }
 
 .map-step-list small {

@@ -210,7 +210,6 @@ function openFact(fact: Fact): void {
     <div class="hero-copy">
       <div class="kicker">
         {{ t(partLabels[chapterTier(view.key)]) }}
-        <span class="chapter-kind"><Glyph name="star" :size="13" /> {{ t('guide') }}</span>
         <ChapterMark />
       </div>
       <h1 ref="heading" tabindex="-1">

@@ -111,8 +111,7 @@
   gap: 2px;
   flex: 1 1 auto;
   min-width: 0;
-  padding: 6px 9px 6px 11px;
-  border-inline-start: 2px solid var(--red);
+  padding: 6px var(--space-2);
   font: 14px/1.2 var(--sans);
 }
 .map-tracking-copy strong {

@@ -295,8 +295,6 @@ const count: ComputedRef<string> = computed((): string =>
 
 <style scoped>
 .scene-action {
-  border-inline-start: 2px solid var(--red);
-  padding-inline-start: 0.8rem;
   overflow-wrap: anywhere;
   line-height: 1.6;
 }

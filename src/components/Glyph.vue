@@ -40,7 +40,6 @@ const shapes: Record<string, string> = {
   scroll: 'M5 3h14v18l-3-2-4 2-4-2-3 2zM8 7h8M8 11h6M8 15h4',
   lock: 'M5 10h14v11H5z M8 10V7a4 4 0 1 1 8 0v3m-4 4v3',
   diamond: 'M12 2 21 12 12 22 3 12z',
-  star: 'M12 1c0 8-4 11-10 11 6 0 10 3 10 11 0-8 4-11 10-11-6 0-10-3-10-11z',
   bookmark: 'M6 3h12v18l-6-4-6 4z',
   progress: 'M6 3h12v18H6z M9 8h6M9 12h6M9 16h4',
   panel: 'M3 4h18v16H3z M9 4v16 M16 9l-3 3 3 3',

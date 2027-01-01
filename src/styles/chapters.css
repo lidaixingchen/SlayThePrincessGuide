@@ -176,14 +176,6 @@
   row-gap: 2px;
   flex-wrap: wrap;
 }
-.chapter-hero .kicker .icon {
-  opacity: 0.86;
-}
-.chapter-kind {
-  display: inline-flex;
-  align-items: center;
-  gap: inherit;
-}
 .chapter-hero .hero-copy {
   max-width: 82%;
 }
@@ -317,11 +309,6 @@
 }
 .walk-companion .walk-choice-list li {
   font-size: calc(var(--reading-size) + 1px);
-}
-.walk-sequence .walk-current {
-  box-shadow:
-    inset 0 0 32px #07060a44,
-    0 2px 4px #160a0917;
 }
 :root:not([data-text-size='regular'])
   :is(
@@ -474,9 +461,6 @@
     font-size: 12px;
     letter-spacing: 0;
   }
-  .hero-copy .kicker .icon {
-    width: 10px;
-  }
   .book-guide .chapter-hero:lang(en):not(.walk-hero-text, .walk-hero-following) {
     min-height: 158px;
   }
@@ -485,9 +469,6 @@
   }
 }
 @media (max-width: 570px) {
-  .walk-hero-following .kicker .chapter-kind {
-    display: none;
-  }
   .chapter-hero .hero-copy {
     max-width: 82%;
   }

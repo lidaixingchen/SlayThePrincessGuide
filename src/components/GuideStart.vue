@@ -80,14 +80,10 @@ function openForest(): void {
         <Glyph name="pin" :size="17" />{{ goalLabel(view.track) }} <Glyph name="right" :size="17" />
       </button>
     </div>
-    <div class="guide-start-row">
-      <strong>{{ bi(labels.alreadyPlaying) }}</strong>
+    <div class="guide-start-links">
       <button type="button" data-guide-find @click="emit('findChapter')">
         {{ bi(labels.findChapter) }} <Glyph name="right" :size="17" />
       </button>
-    </div>
-    <div class="guide-start-row">
-      <strong>{{ bi(labels.collecting) }}</strong>
       <button type="button" data-guide-memory @click="page('gallery')">
         {{ bi(labels.pickMemory) }} <Glyph name="right" :size="17" />
       </button>
@@ -100,13 +96,11 @@ function openForest(): void {
 
 <style scoped>
 .guide-start {
-  max-width: 780px;
-  margin-inline: auto;
-  padding-block: clamp(8px, 4vh, 36px);
+  padding-block: var(--space-2);
 }
 .guide-start h1 {
   margin: 0 0 0.55em;
-  font: 600 clamp(30px, 4.3vw, 48px) / 1.25 var(--hand);
+  font-weight: 400;
 }
 .guide-start-forest {
   display: flex;
@@ -144,20 +138,31 @@ function openForest(): void {
 .guide-start-saved,
 .guide-start-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
   gap: 6px 18px;
   border-bottom: 1px solid var(--line);
-  padding-block: 13px;
+  padding-block: var(--space-1);
 }
-.guide-start-row button {
-  min-height: 36px;
-  gap: 3px;
-  justify-content: flex-start;
+.guide-start-links {
+  display: grid;
+}
+.guide-start-links button {
+  border-bottom: 1px solid var(--line);
+  padding-block: var(--space-3);
+}
+.guide-start-row button,
+.guide-start-links button {
+  flex: 1 1 auto;
+  min-height: var(--tap);
+  gap: var(--space-2);
+  justify-content: space-between;
+  padding-inline: var(--space-2);
   text-align: start;
   color: var(--accent);
 }
-.guide-start-row button:hover {
+.guide-start :is(.guide-start-row, .guide-start-links) button:is(:hover, :focus-visible) {
+  background: var(--washed);
   text-decoration: underline;
 }
 </style>

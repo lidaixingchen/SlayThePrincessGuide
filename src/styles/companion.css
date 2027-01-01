@@ -5,7 +5,7 @@
   --walk-faded: #dfcdbb;
   --walk-rouge: #9d3035;
   --walk-border: #826e63;
-  --walk-tap: 44px;
+  --walk-tap: var(--tap);
 }
 .walk-hero-text {
   min-height: 0;
@@ -52,7 +52,6 @@
 .walk-section-switch [aria-pressed='true'] {
   background: var(--washed);
   color: var(--red);
-  font-weight: bold;
   box-shadow: inset 0 -2px var(--red);
 }
 .book-guide .book-line {
@@ -358,7 +357,6 @@
   min-width: 0;
 }
 .walk-choice-list [data-shared-menu] {
-  border-inline-start: 2px solid var(--chapter-light);
   padding: 0.5rem;
   background: rgb(255 255 255 / 7%);
 }
@@ -570,7 +568,7 @@
 }
 .walk-route [aria-current='step'] .walk-route-row {
   background: var(--washed);
-  box-shadow: inset 2px 0 var(--red);
+  color: var(--accent);
 }
 .walk-stage {
   padding: 8px 9px;
@@ -740,6 +738,13 @@
   }
 }
 @media (max-width: 820px) {
+  .book-guide .walk-guide-heading {
+    margin-block: var(--space-2) 0;
+  }
+  .walk-toolbar {
+    padding-bottom: var(--space-2);
+    row-gap: 0;
+  }
   .book-guide .chapter-hero.walk-hero-following {
     height: auto;
     min-height: 0;
@@ -876,8 +881,6 @@
   gap: 0.55rem;
 }
 .walk-observation-list {
-  padding-inline-start: 0.8rem;
-  border-inline-start: 2px solid currentColor;
   text-align: start;
 }
 .walk-observation-list p {
@@ -897,7 +900,6 @@
   gap: 0.45rem;
   margin-block: 0.7rem;
   padding: 0.5rem 0.75rem;
-  border-inline-start: 2px solid var(--walk-highlight);
   background: var(--walk-hover);
 }
 
@@ -945,9 +947,8 @@
 }
 .walk-route-section {
   min-width: 0;
-  border: 1px solid var(--line);
-  padding: clamp(10px, 2vw, 16px);
-  background: var(--washed);
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--line);
 }
 .walk-route-heading {
   display: flex;
@@ -963,10 +964,6 @@
 .walk-route-heading .small-link {
   min-height: var(--walk-tap);
   padding-block: 4px;
-}
-.walk-event-preview {
-  background: transparent;
-  border-inline-start: 2px solid var(--red);
 }
 .walk-event-preview h4 {
   color: var(--red);

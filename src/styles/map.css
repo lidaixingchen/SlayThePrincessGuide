@@ -94,10 +94,10 @@
 }
 .minimap .tool {
   position: absolute;
-  right: 3px;
-  top: 2px;
-  width: 20px;
-  height: 19px;
+  right: var(--space-1);
+  top: var(--space-1);
+  width: var(--compact-target);
+  height: var(--compact-target);
   border: 1px solid var(--line);
   background: var(--soft);
 }

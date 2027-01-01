@@ -60,7 +60,6 @@ function locate(selected: IndexedOption): void {
   margin-block: 16px;
   padding: 14px 18px;
   border: 1px solid var(--line);
-  border-inline-start: 3px solid var(--red);
   background: var(--dim);
 }
 .option-reading h3,
