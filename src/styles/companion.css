@@ -42,11 +42,8 @@
   font-size: 14px;
 }
 .walk-section-switch {
-  min-height: var(--tap);
+  --field-height: var(--tap);
   max-width: 100%;
-}
-.walk-section-switch button {
-  font-size: 1.0625rem;
 }
 .walk-guide-reading > .origin-row {
   margin-bottom: var(--space-2);
@@ -413,9 +410,6 @@
   padding-inline: var(--space-4);
   font-weight: 600;
 }
-[data-ornaments='ink'] .walk-task-actions > button.walk-primary:not(:focus-visible) {
-  clip-path: var(--pen-line);
-}
 .walk-task-actions > button.walk-secondary {
   border: 1px solid var(--line);
   padding-inline: 14px;
@@ -738,9 +732,6 @@
     order: 1;
     flex-basis: 100%;
     text-align: start;
-  }
-  .walk-section-switch button {
-    font-size: 0.9375rem;
   }
   .walk-toolbar {
     padding-bottom: var(--space-2);

@@ -319,8 +319,16 @@
   font-size: var(--reading-size);
   line-height: 1.72;
 }
-[data-ornaments='ink'] .action.ink:not(:focus-visible) {
-  clip-path: var(--pen-line);
+@media (forced-colors: none) {
+  [data-ornaments='ink'] :is(.action.ink, .walk-primary):not(:focus-visible) {
+    clip-path: var(--pen-line);
+  }
+}
+@media (forced-colors: active) {
+  .action.ink,
+  .walk-primary {
+    border: 2px solid ButtonText;
+  }
 }
 [data-ornaments='ink'] .main-tabs button:is(:focus-visible, :hover):not([aria-current])::after {
   content: '';

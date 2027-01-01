@@ -307,6 +307,7 @@ async function chapterSections() {
     await page.locator('[data-walk-option]').first().waitFor()
     const original = await snapshot(page)
     const following = await heading.innerText()
+    let sectionLayout
     for (const [key, title] of [
       ['adversary', '再见对手'],
       ['tower', '塔楼里的命令'],
@@ -317,6 +318,9 @@ async function chapterSections() {
       assert.match(await counter.innerText(), /第 1 步，共 1 步/)
       assert.equal(await button('本章攻略').getAttribute('aria-pressed'), 'true')
       assert.ok(await sections.isVisible())
+      const position = await sectionPosition()
+      sectionLayout ??= position
+      assert.deepEqual(position, sectionLayout, '切换章节时攻略范围相对章图的位置保持稳定')
       assert.ok(await page.locator('.walk-current-heading .walk-locate').isVisible())
       const companion = page.locator('.walk-guide-actions .walk-companion-entry')
       if (await companion.isVisible()) {
@@ -327,7 +331,6 @@ async function chapterSections() {
     }
     assert.equal(await page.locator('.origin-row button[aria-pressed=true]').count(), 0)
     const shape = await checkWidth()
-    const sectionLayout = await sectionPosition()
     await button('怎么进入').click()
     await page.locator('[data-choose-origin]').waitFor()
     assert.deepEqual(await sectionPosition(), sectionLayout)
@@ -340,6 +343,7 @@ async function chapterSections() {
     ]) {
       await page.locator('.origin-row').getByText(origin, { exact: true }).click()
       assert.match(await page.locator('[data-walk-here]').innerText(), /改为跟随「亡灵」/)
+      assert.deepEqual(await sectionPosition(), sectionLayout, '选择来路后攻略范围保持原位')
       await button('怎么进入').click()
       assert.equal(await heading.innerText(), title)
       assert.ok((await counter.innerText()).includes(`第 1 步，共 ${count} 步`))

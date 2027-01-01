@@ -207,7 +207,7 @@
   background: var(--washed);
   color: var(--red);
 }
-.map-exit-card:has(.game-choice:only-child) {
+.map-exit-card[data-recommended='false']:has(> .game-choice:only-child) {
   border: none;
 }
 .map-exit-content.game-choice {

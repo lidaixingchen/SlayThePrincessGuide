@@ -811,7 +811,14 @@ async function verifyWalkthrough() {
     await card(guided, entry).waitFor()
     await guided.locator('.walk-locate').click()
     const pending = (id) => guided.locator('.inspector [data-walk-action="' + id + '"]')
+    const targetBorder = (id) =>
+      pending(id).evaluate((node) => {
+        const card = node.closest('[data-recommended="true"]')
+        const style = getComputedStyle(card)
+        return [style.borderStyle, style.borderColor]
+      })
     await pending(entry).waitFor()
+    const tableBorder = entry === descend ? await targetBorder(entry) : undefined
     assert.equal(await guided.evaluate(() => history.state.frame.position), tablePoint)
     if (entry === bladeChoice) {
       await pending(entry).click()
@@ -820,6 +827,10 @@ async function verifyWalkthrough() {
     }
     await pending(descend).click()
     await pending(stairs).waitFor()
+    if (tableBorder) {
+      assert.equal(tableBorder[0], 'solid')
+      assert.deepEqual(await targetBorder(stairs), tableBorder, '有无关联收集项时目标路线的边框一致')
+    }
     assert.notEqual(await guided.evaluate(() => history.state.frame.position), tablePoint)
     await guided.locator('[data-map-undo-step]').click()
     await pending(descend).waitFor()
@@ -886,7 +897,17 @@ async function verifyWalkthrough() {
   await change.locator('.walk-alternatives:not(.walk-help) summary').click()
   const other = change.locator('[data-other-choice="' + bladeChoice + '"]')
   await other.click()
-  await button(change, '保留目标').click()
+  const keepGoal = button(change, '保留目标')
+  await change.emulateMedia({ forcedColors: 'active' })
+  assert.ok(
+    await keepGoal.evaluate((node) => {
+      const style = getComputedStyle(node)
+      return style.borderStyle === 'solid' && style.clipPath === 'none'
+    }),
+    '强制颜色下保留完整的主操作边框',
+  )
+  await change.emulateMedia({ forcedColors: 'none' })
+  await keepGoal.click()
   await card(change, descend).waitFor()
   const descent = card(change, descend)
   await descent.scrollIntoViewIfNeeded()
