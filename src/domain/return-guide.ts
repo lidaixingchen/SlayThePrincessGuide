@@ -5,6 +5,7 @@ import type { Pair, Tier } from './catalog.ts'
 import { entryAvailability, runCount, runMapConditions } from './planner.ts'
 import type { ActiveRoute, EntryAvailability, Run } from './planner.ts'
 import type { ReturnWalk } from './return-progress.ts'
+import { requiredReturns } from './return-rewards.ts'
 import { deliveriesAtLeast, leaveDisposition, leaveSites } from './leave.ts'
 import type { LeaveResult, LeaveSite, LeaveVisibility } from './leave.ts'
 import type { MapConditions } from './map-path.ts'
@@ -35,15 +36,6 @@ interface ReturnPrompt {
 const { emptyReturn }: typeof menuData = menuData
 const menus: Readonly<Record<string, readonly string[]>> = menuData.menus
 
-export const returnRewards: readonly (readonly string[])[] = [
-  ['ACH_VOID1'],
-  ['ACH_VOID2'],
-  ['ACH_VOID3'],
-  ['ACH_VOID4'],
-  ['ACH_VOID5'],
-  ['ztlq_9', 'ACH_END_VOID'],
-]
-
 export const firstReturnOptions: readonly string[] = menus[emptyReturn.first]!
 const [repeatExistence, dissolve]: readonly string[] = menus[emptyReturn.sixth]!
 export const repeatReturnOption: string = repeatExistence!
@@ -65,11 +57,24 @@ export function isReturnChoice(id: string): boolean {
 }
 
 export function isReturnGoal(id: string): boolean {
-  return returnRewards.some((rewards: readonly string[]): boolean => rewards.includes(id))
+  return requiredReturns(id) > 0
 }
 
 export function returnOption(id: string): ReturnOption {
   return { id, label: optionLabel(id) }
+}
+
+function returnAvailability(
+  entry: EntryAvailability,
+  active: ActiveRoute | undefined,
+  minimumMet: boolean | undefined,
+): EntryAvailability {
+  if (entry.state === 'blocked') return entry
+  if (active?.state) return { ...entry, state: 'blocked', reason: 'stayOnRoute' }
+  if (minimumMet === false) return { ...entry, state: 'blocked', reason: 'strangerFirst' }
+  if (minimumMet === undefined && entry.state === 'open')
+    return { ...entry, state: 'unknown', reason: 'runIncomplete' }
+  return entry
 }
 
 function routeFor(run: Run, key: string, origin: string): ReturnRoute | undefined {
@@ -84,16 +89,7 @@ function routeFor(run: Run, key: string, origin: string): ReturnRoute | undefine
     const conditions: MapConditions = !active && site.explore ? { ...time, wraithExplored: false } : time
     const entry: EntryAvailability = entryAvailability(run, origin, key)
     const minimum: boolean | undefined = deliveriesAtLeast(conditions, site.minimumVessels ?? 0)
-    const availability: EntryAvailability =
-      entry.state === 'blocked'
-        ? entry
-        : active?.state
-          ? { key, origin, state: 'blocked', reason: 'stayOnRoute' }
-          : minimum === false
-            ? { key, origin, state: 'blocked', reason: 'strangerFirst' }
-            : minimum === undefined && entry.state === 'open'
-              ? { key, origin, state: 'unknown', reason: 'runIncomplete' }
-              : entry
+    const availability: EntryAvailability = returnAvailability(entry, active, minimum)
     return { key, origin, site, availability, conditions, active }
   }
 }

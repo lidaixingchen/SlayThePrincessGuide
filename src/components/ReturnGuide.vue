@@ -30,10 +30,10 @@ import {
   returnOption,
   returnExample,
   returnPrompt,
-  returnRewards,
   undoReturnOption,
 } from '../domain/return-guide.ts'
 import type { ReturnOption, ReturnRoute } from '../domain/return-guide.ts'
+import { requiredReturns, returnRewards } from '../domain/return-rewards.ts'
 import { entryHint } from '../game-progress.ts'
 import { commitRun, runRevision, storageStatus } from '../progress-store.ts'
 import {
@@ -91,16 +91,16 @@ watch(
 )
 
 const count: ComputedRef<number | null> = computed((): number | null => runCount(run.value, 'empty'))
+watch(count, (): void => {
+  advancing.value = false
+})
 const tally: ComputedRef<ReturnType<typeof returnTally>> = computed(
   (): ReturnType<typeof returnTally> => returnTally(run.value),
 )
 const phase: ComputedRef<ReturnType<typeof returnPhase>> = computed(
   (): ReturnType<typeof returnPhase> => returnPhase(run.value),
 )
-const targetCount: ComputedRef<number> = computed(
-  (): number =>
-    returnRewards.findIndex((ids: readonly string[]): boolean => ids.includes(wanted.value?.id ?? '')) + 1,
-)
+const targetCount: ComputedRef<number> = computed((): number => requiredReturns(wanted.value?.id ?? ''))
 const candidates: ComputedRef<ReturnRoute[]> = computed((): ReturnRoute[] =>
   returnCandidates(run.value, prefs.level),
 )

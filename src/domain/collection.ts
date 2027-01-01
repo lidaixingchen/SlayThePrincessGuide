@@ -14,7 +14,6 @@ import {
 import type { Checklist, Progress, Memory, Achievement, Outcome, Tier } from './catalog.ts'
 import {
   CRUEL_THRESHOLD,
-  LAST_EMPTY,
   cruelReplyCondition,
   entryOptions,
   deliveryKnowledge,
@@ -24,6 +23,7 @@ import {
   runCount,
 } from './planner.ts'
 import type { DeliveryKnowledge, Run, RunCondition, EntryAvailability } from './planner.ts'
+import { requiredReturns } from './return-rewards.ts'
 
 export type GalleryEvidence = 'open' | 'closed' | 'unknown'
 export interface GallerySummary {
@@ -148,15 +148,6 @@ export const stages: Stage[] = ['thisRun', 'unknown', 'later', 'atFinale']
 const FULL_STORY: Tier = 4
 const GOOD_ENDING: string = 'ACH_GOOD'
 const NARRATOR_REWARD: string = 'ACH_GOOD2'
-const OBLIVION_ENDING: string = 'ACH_END_VOID'
-const VOID_ACHIEVEMENTS: readonly string[] = [
-  'ACH_VOID1',
-  'ACH_VOID2',
-  'ACH_VOID3',
-  'ACH_VOID4',
-  'ACH_VOID5',
-  OBLIVION_ENDING,
-]
 
 export function targetRunCondition(run: Run, goal: GroupGoal): GoalRunCondition | undefined {
   const before: boolean =
@@ -172,9 +163,8 @@ export function targetRunCondition(run: Run, goal: GroupGoal): GoalRunCondition 
       required: 1,
     }
   }
-  const emptyMemory: boolean = goal.kind === 'memory' && goal.id === achievements.get(OBLIVION_ENDING)?.cell
-  const required: number = emptyMemory ? LAST_EMPTY : VOID_ACHIEVEMENTS.indexOf(goal.id) + 1
-  if (required && required <= LAST_EMPTY) {
+  const required: number = requiredReturns(goal.id)
+  if (required) {
     const count: number | null = runCount(run, 'empty')
     return {
       kind: 'emptyReturns',

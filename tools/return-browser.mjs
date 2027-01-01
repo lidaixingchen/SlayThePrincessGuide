@@ -88,6 +88,9 @@ try {
   const guide = await open()
   await followGoal(guide, 'ACH_VOID4')
   await countIs(guide, 0)
+  const firstGoal = await open()
+  await followGoal(firstGoal, 'ACH_VOID1')
+  const continueReturn = panel(firstGoal).getByRole('button', { name: '继续下一次', exact: true })
 
   for (const [index, chapter] of examples.entries()) {
     await selectRoute(plan, chapter)
@@ -121,6 +124,25 @@ try {
       assert.equal(await rewards(plan, 'ACH_VOID4').getAttribute('aria-checked'), 'true')
     } else await confirm(plan).click()
     await countIs(plan, next)
+
+    if (next === 1) {
+      await continueReturn.click()
+      await panel(firstGoal).locator('[data-follow-return]').first().waitFor()
+    } else if (next === 2) {
+      await countIs(firstGoal, next)
+      await panel(firstGoal).getByRole('button', { name: '撤销', exact: true }).click()
+      await countIs(firstGoal, next - 1)
+      await panel(firstGoal).getByRole('button', { name: '重新选择路线', exact: true }).click()
+      await continueReturn.waitFor()
+      assert.equal(await panel(firstGoal).locator('[data-follow-return]').count(), 0)
+      await continueReturn.click()
+      await panel(firstGoal).locator('[data-follow-return]').first().waitFor()
+      await selectRoute(plan, chapter)
+      for (const id of [...site.leave, ...emptyReturn.secondChapter]) await action(plan, id)
+      await confirm(plan).click()
+      await countIs(plan, next)
+      await firstGoal.close()
+    }
   }
 
   const [repeat, dissolve] = menus[emptyReturn.sixth]

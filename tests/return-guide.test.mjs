@@ -6,11 +6,13 @@ import {
   isReturnGoal,
   reportBlockedReturn,
   returnCandidates,
+  returnChoicesMatchActive,
   returnPrompt,
-  returnRewards,
   undoReturnOption,
 } from '../src/domain/return-guide.ts'
+import { returnRewards } from '../src/domain/return-rewards.ts'
 import { blankProgress } from '../src/domain/catalog.ts'
+import { targetRunCondition } from '../src/domain/collection.ts'
 import { exportNotes, readFileData } from '../src/domain/import.ts'
 import { canUse, deliveryKnowledge, projectState, RETURN_LIMIT, startRun } from '../src/domain/planner.ts'
 import { leaveDisposition, leaveSites } from '../src/domain/leave.ts'
@@ -22,6 +24,24 @@ const pick = (run, key, origin = key) =>
 const choices = (run) => returnPrompt(run).options.map(({ id }) => id)
 
 test('七项目标共用六次结果，章节与来路遵循剧透范围', () => {
+  const milestones = [
+    ['ACH_VOID1'],
+    ['ACH_VOID2'],
+    ['ACH_VOID3'],
+    ['ACH_VOID4'],
+    ['ACH_VOID5'],
+    ['ztlq_9', 'ACH_END_VOID'],
+  ]
+  assert.deepEqual(returnRewards, milestones)
+  for (const [index, ids] of milestones.entries()) {
+    for (const id of ids) {
+      const goal = { kind: id.startsWith('ACH_') ? 'achievement' : 'memory', id }
+      const condition = (empty) => targetRunCondition({ ...startRun(), empty }, goal)
+      assert.equal(condition(index).required, index + 1, id)
+      assert.equal(condition(index).state, 'conflict', id)
+      assert.equal(condition(index + 1).state, 'met', id)
+    }
+  }
   const rewards = returnRewards.flat()
   assert.equal(rewards.length, 7)
   assert.ok(rewards.every(isReturnGoal))
@@ -120,6 +140,26 @@ test('存档已确认的第二道菜单和亡灵探究状态在攻略备份往�
     assert.deepEqual(restored.active, run.active)
     const candidate = pick(restored, key, origin)
     assert.deepEqual(choices(beginReturnWalk(restored, candidate)), expected)
+  }
+})
+
+test('澄明时分按存档的等待状态提示下一步并检查手记顺序', () => {
+  const wait = 'nightmare_2_start:246'
+  const leave = 'nightmare_2_start:290'
+  for (const [waited, expected] of [
+    [undefined, [wait, leave]],
+    [false, [wait]],
+    [true, [leave]],
+  ]) {
+    const run = projectState({ current_princess: 'clarity', nightmare_2_wait_attempt: waited })
+    const route = pick(run, 'clarity', 'nightmare')
+    const started = beginReturnWalk(run, route)
+    assert.equal(run.active.clarityWaited, waited)
+    assert.deepEqual(choices(started), expected)
+    const matches = (choices) => returnChoicesMatchActive({ ...started.returnWalk, choices }, run.active)
+    assert.equal(matches([]), true)
+    assert.equal(matches([leave]), waited !== false)
+    assert.equal(matches([wait, leave]), true)
   }
 })
 

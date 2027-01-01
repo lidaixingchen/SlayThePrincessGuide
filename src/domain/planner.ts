@@ -1,11 +1,12 @@
 import { branches, outcomes, roots, states, variants } from './catalog.ts'
 import type { Chapter, Outcome, Variant } from './catalog.ts'
 import type { ReturnHistory, ReturnWalk } from './return-progress.ts'
+import { returnRewards } from './return-rewards.ts'
 import type { MapConditions } from './map-path.ts'
 import menus from '../data/conditional-menus.json' with { type: 'json' }
 
 export const CAPACITY: number = 5
-export const LAST_EMPTY: number = 6
+export const LAST_EMPTY: number = returnRewards.length
 export const RETURN_LIMIT: number = menus.emptyReturn.vesselLimit
 export const CRUEL_THRESHOLD: number = 2
 export const FIELDS: string[] = [

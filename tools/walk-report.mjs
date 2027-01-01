@@ -19,9 +19,9 @@ import {
   isReturnGoal,
   returnCandidates,
   returnPrompt,
-  returnRewards,
   returnVesselLimit,
 } from '../src/domain/return-guide.ts'
+import { returnRewards } from '../src/domain/return-rewards.ts'
 import {
   completeVoidEnding,
   recordReturn,
@@ -452,8 +452,7 @@ function auditMenuSearch() {
   return { totals: { ...totals, issues: issues.length }, issues }
 }
 
-export function buildWalkReport() {
-  const routes = []
+export function* walkReportTargets() {
   const targets = [...memories.values(), ...achievements.values()]
   for (const item of targets) {
     const kind = memories.has(item.id) ? 'memory' : 'achievement'
@@ -463,44 +462,58 @@ export function buildWalkReport() {
       const event = eventTarget(item.id, origin)
       const category =
         event?.kind === 'global' ? 'collection' : isReturnGoal(item.id) ? 'empty-return' : 'ordinary'
-      const status = mapRoute(key, origin, undefined, item.id).status
       const alternatives = eventsFor(item.id, { origin }).filter(
         (site) => kind === 'memory' && site.action && site.id !== event?.id,
       )
       for (const site of [undefined, ...alternatives]) {
-        const action = site?.action?.id
-        const row = {
+        yield {
           id: item.id,
           kind,
           key,
           origin,
           category,
-          status,
-          site: (site ?? event)?.id,
-          verified: (site ?? event)?.verified,
-          triggers: (site ?? event)?.items.find(({ id }) => id === item.id)?.sources ?? [],
-          ...(action && { action }),
+          action: site?.action?.id,
+          site: site ?? event,
+          event,
         }
-        if (category !== 'ordinary') {
-          routes.push(row)
-          continue
-        }
-        const reader = sharedRoute({ kind, id: item.id, origin, action })
-        if (!reader || !event) {
-          routes.push({ ...row, issues: [{ code: reader ? 'unmapped-event' : 'missing-route' }] })
-          continue
-        }
-        const steps = sharedSteps(reader)
-        const track = { kind, id: item.id, action }
-        const route = createWalkRoute({ key, origin, track }, steps, () => lookup)
-        const goalAction = (site ?? event).action
-        routes.push({
-          ...row,
-          steps: steps.map(({ id }) => id),
-          ...auditWalkRoute(route, { goalAction: goalAction?.mode === 'replay' ? undefined : goalAction }),
-        })
       }
     }
+  }
+}
+
+export function buildWalkReport() {
+  const routes = []
+  for (const { kind, id, key, origin, category, action, site, event } of walkReportTargets()) {
+    const row = {
+      id,
+      kind,
+      key,
+      origin,
+      category,
+      status: mapRoute(key, origin, undefined, id).status,
+      site: site?.id,
+      verified: site?.verified,
+      triggers: site?.items.find((item) => item.id === id)?.sources ?? [],
+      ...(action && { action }),
+    }
+    if (category !== 'ordinary') {
+      routes.push(row)
+      continue
+    }
+    const reader = sharedRoute({ kind, id, origin, action })
+    if (!reader || !event) {
+      routes.push({ ...row, issues: [{ code: reader ? 'unmapped-event' : 'missing-route' }] })
+      continue
+    }
+    const steps = sharedSteps(reader)
+    const track = { kind, id, action }
+    const route = createWalkRoute({ key, origin, track }, steps, () => lookup)
+    const goalAction = site.action
+    routes.push({
+      ...row,
+      steps: steps.map(({ id }) => id),
+      ...auditWalkRoute(route, { goalAction: goalAction?.mode === 'replay' ? undefined : goalAction }),
+    })
   }
   const origins = routes.filter(({ action }) => !action)
   const groups = Object.groupBy(origins, ({ category }) => category)
@@ -509,13 +522,14 @@ export function buildWalkReport() {
   const search = auditMenuSearch()
   const locations = Object.groupBy(origins, (row) => row.status)
   const missingEvents = routes.filter((row) => !row.verified || !row.triggers.length)
+  const totalTargets = memories.size + achievements.size
   for (const row of missingEvents) (row.issues ??= []).push({ code: 'missing-event-source' })
   return {
     stateLimit: STATE_LIMIT,
     summary: {
-      targets: targets.length,
+      targets: totalTargets,
       ordinaryTargets: ordinary.size,
-      specialTargets: targets.length - ordinary.size,
+      specialTargets: totalTargets - ordinary.size,
       origins: origins.length,
       locationTotals: Object.fromEntries(
         Object.entries(locations).map(([status, group]) => [status, group.length]),
