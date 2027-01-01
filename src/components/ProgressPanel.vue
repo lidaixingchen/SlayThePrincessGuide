@@ -18,7 +18,7 @@ import { exportNotes, readFileData } from '../domain/import.ts'
 import type { Loaded } from '../domain/import.ts'
 import { blankRun, deliveryPositions, runStatus } from '../domain/planner.ts'
 import type { DeliveryPosition, Run } from '../domain/planner.ts'
-import { deliveryCountText, plannerLabels, plannerStatus } from '../i18n/planner.ts'
+import { activeRouteLabel, deliveryCountText, plannerLabels, plannerStatus } from '../i18n/planner.ts'
 import { progressText } from '../i18n/progress.ts'
 import { reconcileReturnSave, returnPhase, returnTally } from '../domain/return-progress.ts'
 import type { WalkNotes } from '../domain/walk-progress.ts'
@@ -601,7 +601,7 @@ async function retry(): Promise<void> {
         </p>
         <p class="fine" v-if="prefs.level === 4">{{ showRun(pending.run) }}</p>
         <p v-if="prefs.level === 4 && pending.run.active">
-          {{ t('activeRoute') }} · {{ localName(pending.run.active.key) }}
+          {{ bi(activeRouteLabel(pending.run.active)) }} · {{ localName(pending.run.active.key) }}
         </p>
         <template v-if="pending.kind === 'slot' && saveAlignment">
           <p v-if="saveAlignment.status === 'ready'" class="fine" data-save-continues>
@@ -614,7 +614,8 @@ async function retry(): Promise<void> {
             <p>{{ t('delivered') }} · {{ bi(deliveryCountText(preview.run.value)) }}</p>
             <p>{{ t('returnCount') }} · {{ returnReadout(preview.run.value) }}</p>
             <p v-if="prefs.level === 4 && preview.run.value.active">
-              {{ t('activeRoute') }} · {{ localName(preview.run.value.active.key) }}
+              {{ bi(activeRouteLabel(preview.run.value.active)) }} ·
+              {{ localName(preview.run.value.active.key) }}
             </p>
           </div>
           <p class="fine">{{ t('saveRewindEffect') }}</p>

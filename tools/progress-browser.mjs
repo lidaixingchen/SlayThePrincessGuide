@@ -133,12 +133,12 @@ function persistent(omit) {
   return { name: 'persistent', mimeType: 'application/octet-stream', buffer: deflateSync(pickle(fields)) }
 }
 
-function saveSlot(count, active) {
+function saveSlot(count, active, prisonerEncountered = true) {
   const log = pickle({
     'store.first_mound': null,
     'store.loops_finished': 0,
     'store.loops_destroyed': count,
-    'store.prisoner_encountered': true,
+    'store.prisoner_encountered': prisonerEncountered,
     ...(active ? { 'store.current_princess': active } : {}),
   })
   const name = Buffer.from('log')
@@ -961,7 +961,13 @@ async function verifyProgress() {
 
   const slot3 = saveSlot(3, 'prisoner')
   const slot4 = saveSlot(4)
+  await input.setInputFiles(saveSlot(3, 'prisoner', false))
+  const preview = a.locator('[data-import-preview]')
+  await preview.filter({ hasText: '第一章当前走向' }).waitFor()
+  await activate(preview.getByRole('button', { name: '取消', exact: true }))
+  await preview.waitFor({ state: 'hidden' })
   await input.setInputFiles(slot3)
+  await preview.filter({ hasText: '存档当前路线' }).waitFor()
   await activate(a.locator('[data-import-run]'))
   await a.locator('[data-import-preview]').waitFor({ state: 'hidden' })
   await close(a)

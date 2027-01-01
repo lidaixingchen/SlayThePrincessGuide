@@ -62,7 +62,13 @@ import type {
   ActiveRoute,
   EntryAvailability,
 } from '../domain/planner.ts'
-import { deliveryCountText, plannerLabels, plannerStatus, runControls } from '../i18n/planner.ts'
+import {
+  activeRouteLabel,
+  deliveryCountText,
+  plannerLabels,
+  plannerStatus,
+  runControls,
+} from '../i18n/planner.ts'
 import { entryHint, entryLabel } from '../game-progress.ts'
 import { commitRun, runRevision, storageStatus } from '../progress-store.ts'
 import {
@@ -387,7 +393,7 @@ watch(
           <template v-if="!endOfRun">
             <h2 id="deliveries" data-plan-section>{{ bi(runControls.deliveryRoute) }}</h2>
             <p v-if="run.active" class="fine" data-active-route>
-              <strong>{{ t('activeRoute') }} · {{ localName(run.active.key) }}</strong>
+              <strong>{{ bi(activeRouteLabel(run.active)) }} · {{ localName(run.active.key) }}</strong>
               {{ t('activeAdvice') }}
             </p>
             <div class="plan-pickers">

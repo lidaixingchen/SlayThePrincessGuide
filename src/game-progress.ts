@@ -1,4 +1,4 @@
-import type { EntryAvailability } from './domain/planner.ts'
+import type { ActiveRoute, EntryAvailability } from './domain/planner.ts'
 import { chapterAdvice, entryReasonText } from './i18n/planner.ts'
 import { bi, hasGameProgress, localName, run } from './state.ts'
 
@@ -12,11 +12,12 @@ export function entryHint(entry: EntryAvailability): string | undefined {
   const { origin, key, reason }: EntryAvailability = entry
   if (!hasGameProgress.value || reason === 'unrecorded') return
   switch (reason) {
-    case 'open':
-      return bi(run.value.active?.key === key ? chapterAdvice.active : chapterAdvice.open).replace(
-        '{chapter}',
-        localName(key),
-      )
+    case 'open': {
+      const active: ActiveRoute | undefined = run.value.active
+      const status: 'open' | 'pending' | 'active' =
+        active?.key !== key ? 'open' : active.entryPending ? 'pending' : 'active'
+      return bi(chapterAdvice[status]).replace('{chapter}', localName(key))
+    }
     case 'runIncomplete':
     case 'used':
       return bi(chapterAdvice[reason]).replace('{chapter}', localName(origin))

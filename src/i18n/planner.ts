@@ -1,7 +1,7 @@
 import type { Pair } from '../domain/catalog.ts'
 import type { GoalRunCondition } from '../domain/collection.ts'
 import { deliveryKnowledge } from '../domain/planner.ts'
-import type { DeliveryKnowledge, EntryReason, Run, RunStatus } from '../domain/planner.ts'
+import type { ActiveRoute, DeliveryKnowledge, EntryReason, Run, RunStatus } from '../domain/planner.ts'
 import { messages } from './messages.ts'
 
 export const plannerStatus: Record<RunStatus, Pair> = {
@@ -46,8 +46,16 @@ export function entryReasonText(reason: Exclude<EntryReason, 'unrecorded'>): Pai
   return messages[reason]
 }
 
+export function activeRouteLabel(route: ActiveRoute): Pair {
+  return route.entryPending ? ['第一章当前走向', 'Current path in Chapter I'] : messages.activeRoute
+}
+
 export const chapterAdvice = {
-  active: ['存档停在「{chapter}」，可以继续这一章。', 'Your save is in {chapter}. Continue from there.'],
+  pending: [
+    '存档仍在第一章，当前走向「{chapter}」。',
+    'Your save is in Chapter I, on the path to {chapter}.',
+  ],
+  active: ['存档正在走「{chapter}」路线。', 'Your save is on the {chapter} route.'],
   open: ['这次游戏可以进入「{chapter}」。', 'You can enter {chapter} this run.'],
   used: [
     '这次游戏已经进入过「{chapter}」。要重走这条路，请加载进入这一章之前的存档。',
