@@ -1,16 +1,15 @@
 import type { Pair } from '../domain/catalog.ts'
 import type { EventRelation, EventStatus } from '../domain/map-events.ts'
 import type { MapAction } from '../domain/map-actions.ts'
-import type { ReplayRequirement } from '../domain/map-replay.ts'
 
 interface AlbumLabels {
-  filters: Pair
   hint: Pair
   revealArt: Pair
   revealAnswer: Pair
+  unlock: Pair
+  alternativePaths: Pair
   associated: Pair
   fork: Pair
-  currentItem: Pair
   returnToList: Pair
   goBack: Pair
   inspect: Pair
@@ -18,7 +17,6 @@ interface AlbumLabels {
   switchTarget: Pair
   followGuide: Pair
   resumeGuide: Pair
-  triggerLocation: Pair
   operation: Pair
   alternative: Pair
   clue: Pair
@@ -39,23 +37,27 @@ interface AlbumLabels {
   missingReturns: Pair
   nextThreshold: Pair
   undo: Pair
+  reviewGallery: Pair
+  openGallery: Pair
+  chooseCredits: Pair
+  resumeCredits: Pair
+  openReturns: Pair
 }
 export const albumLabels: AlbumLabels = {
-  filters: ['搜索与章节', 'Search & chapters'],
   hint: ['看游戏提示', 'Read in-game hint'],
   revealArt: ['揭示画面', 'Reveal image'],
-  revealAnswer: ['显示解锁方法', 'Show unlock steps'],
+  revealAnswer: ['查看解法', 'Show unlock steps'],
+  unlock: ['怎么解锁', 'How to unlock'],
+  alternativePaths: ['查看其他走法', 'See other paths'],
   associated: ['关联收集', 'Related collection'],
-  fork: ['同一路线，以下结果互斥', 'Same route, mutually exclusive outcomes'],
-  currentItem: ['当前条目', 'Current item'],
+  fork: ['选择分支', 'Choose an outcome'],
   returnToList: ['返回来源列表', 'Return to source list'],
   goBack: ['返回上层详情', 'Back to previous details'],
-  inspect: ['地图定位', 'Locate on map'],
-  follow: ['开始追踪', 'Start tracking'],
-  switchTarget: ['切换追踪', 'Switch tracking target'],
-  followGuide: ['跟随攻略', 'Follow in walkthrough'],
-  resumeGuide: ['继续攻略 · 第 {step} 步', 'Resume walkthrough · Step {step}'],
-  triggerLocation: ['查看触发位置', 'View trigger location'],
+  inspect: ['在地图上查看', 'Show on map'],
+  follow: ['地图追踪', 'Track on map'],
+  switchTarget: ['切换追踪目标', 'Switch target'],
+  followGuide: ['跟随攻略', 'Follow guide'],
+  resumeGuide: ['继续攻略 · 第 {step} 步', 'Resume at step {step}'],
   operation: ['触发位置', 'Trigger location'],
   alternative: ['另一种走法', 'Alternative action'],
   clue: ['附近场景', 'Nearby scene'],
@@ -85,16 +87,109 @@ export const albumLabels: AlbumLabels = {
   ],
   nextThreshold: ['下一门槛', 'Next milestone'],
   undo: ['本次收集变更', 'Recent collection changes'],
+  reviewGallery: ['核对画廊', 'Review gallery'],
+  openGallery: ['查看缺失记忆', 'View missing memories'],
+  chooseCredits: ['选择片尾路线', 'Choose a credits route'],
+  resumeCredits: ['回到所选路线', 'Return to selected route'],
+  openReturns: ['查看空手返回', 'View empty-handed returns'],
 }
 
 export const relationLabels: Record<EventRelation, Pair> = {
-  together: ['同一次触发', 'Same trigger'],
-  route: ['另有条件', 'Separate requirements'],
-  exclusive: ['互斥走法', 'Mutually exclusive routes'],
-  delivery: ['交付时触发', 'Triggered on delivery'],
+  together: ['同次可得', 'Available together'],
+  route: ['顺路可查', 'Along this route'],
+  exclusive: ['需要读档改选', 'Reload to choose differently'],
+  delivery: ['交付时核对', 'Check on delivery'],
   later: ['之后可收集', 'Available later'],
-  clue: ['待核对的线索', 'Leads to verify'],
+  clue: ['相关线索', 'Related clues'],
 }
+
+export const detailText = {
+  protected: [
+    '解法超出当前剧透范围。可在阅读设置中调整章节上限。',
+    'This solution is outside your spoiler limit. Change the chapter limit in Reading settings to view it.',
+  ],
+  goodEnding: [
+    '首次交付前，在小屋拿刀，下楼后立即杀死公主。确信她已死，接受旁白的奖励。',
+    'Before your first vessel delivery, take the blade in the cabin and slay the Princess immediately after going downstairs. Stay certain she is dead and accept the Narrator’s reward.',
+  ],
+  goodEndingConflict: [
+    '这次接受奖励会获得「无路可退」。要拿「好结局」，请读取首次交付前的存档。',
+    'Accepting the reward now earns “Past the Point of No Return”. Load a save from before your first delivery to get “The Good Ending”.',
+  ],
+  earlierSave: [
+    '本轮已交付过容器。要拿「好结局」，请读取首次交付前的存档。',
+    'You have already delivered a vessel this run. Load a save from before your first delivery to get “The Good Ending”.',
+  ],
+  rewardRejected: [
+    '至少交付一个容器后回到第一章。在小屋拿刀，下楼后立即杀死公主。确信她已死，尝试接受旁白的奖励。',
+    'After delivering at least one vessel, return to Chapter I. Take the blade in the cabin and slay the Princess immediately after going downstairs. Stay certain she is dead and try to accept the Narrator’s reward.',
+  ],
+  thornFreedom: [
+    '从女巫进入棘刺。正面回应过去的背叛，赢得她的信任，拿刀割开荆棘。离开前选择「迈向自由」。',
+    'Reach the Thorn from the Witch. Acknowledge the betrayal, earn her trust and use the blade to cut through the thorns. Choose to step into freedom before leaving together.',
+  ],
+  thornSave: [
+    '女巫问你为何交刀时存档。进入棘刺地下室后，在第一次回答前再存一份。',
+    'Save when the Witch asks why you gave her the blade. Save again before your first reply in the Thorn’s basement.',
+  ],
+  thornKissEntry: [
+    '要亲吻棘刺，在女巫问你为何交刀时，选择能带来坠入情网之声的回答。',
+    'To kiss the Thorn, choose a reply that brings the Smitten when the Witch asks why you gave her the blade.',
+  ],
+  mirrorSave: [
+    '想拿两项，在第五面镜子前问完「你是我吗？」后、第一次追问前存档。',
+    'To collect both achievements, save at the fifth mirror after asking “Are you me?” and before the first follow-up question.',
+  ],
+  gameScene: [
+    '和少女上楼后坚持留下，让投机者的声音同行。吃饭或拒绝款待后，问她接下来做什么，你会自动赢得游戏。',
+    'Insist on staying with the Damsel upstairs to bring the Opportunist. Eat or refuse her hospitality, then ask what to do next. You automatically win the game.',
+  ],
+  gameMemory: [
+    '赢下游戏后继续看完这段剧情，再核对记忆。',
+    'After winning the game, continue to the end of the scene, then check for the memory.',
+  ],
+  gameAward: ['赢下游戏时就可核对成就。', 'You can check for the achievement as soon as you win.'],
+  earlier: ['稍早可核对', 'Check earlier'],
+  variant: ['按走法核对', 'Check by path'],
+  beforeDelivery: ['首次交付前', 'Before your first delivery'],
+  afterDelivery: ['首次交付后', 'After your first delivery'],
+  relatedCount: [' · {count} 项', ' · {count} items'],
+  gameCheck: ['现在核对', 'Check now'],
+  galleryProgress: [
+    '攻略累计 {confirmed} / {total}，当前范围还差 {missing} 格。',
+    'Guide total: {confirmed} / {total}. Missing in this scope: {missing}.',
+  ],
+  galleryFile: [
+    '这份画廊记录明确缺少 {missing} 格。',
+    'This gallery record shows {missing} missing memories.',
+  ],
+  galleryRoutes: [
+    '两种灰公主和首位交付的陌生人需要安排不同流程。',
+    'Plan separate runs for the two Greys and for delivering the Stranger first.',
+  ],
+  creditsGoal: [
+    '观看符合条件的结局片尾，直到出现这项成就。第一章「好结局」的片尾不计入。',
+    'Watch the credits of a qualifying ending until the achievement appears. The Good Ending from Chapter I is excluded.',
+  ],
+  returnsGoal: [
+    '交付第二个容器前，从不同章节空手离开。不确定次数时，可导入周目、手动核对或查看示例。',
+    'Leave different chapters empty-handed before delivering your second vessel. If the count is unknown, import a playthrough, check it manually, or see an example.',
+  ],
+  returnReached: [
+    '已达到这一项的返回次数，可在游戏中核对。',
+    'You have reached this return count. Check the result in-game.',
+  ],
+  returnNext: ['下一次可核对：{targets}。', 'After the next return, check for {targets}.'],
+  returnFinal: [
+    '第六次返回后的循环选项不增加次数。选择「意识消散」后，再分别核对记忆与成就。',
+    'Repeating the choice after the sixth return does not increase the count. Let yourself fade, then check the memory and achievement separately.',
+  ],
+  returnBlocked: [
+    '本轮已不能空手返回，可从较早的存档或新游戏查看走法。',
+    'You can no longer return empty-handed this run. Review an earlier save or a new game.',
+  ],
+  returnRequired: ['这一项需要 {count} 次空手返回。', 'This item requires {count} empty-handed returns.'],
+} satisfies Record<string, Pair>
 
 export const eventStatusLabels: Record<Exclude<EventStatus, 'unknown'>, Pair> = {
   satisfied: ['已知条件满足', 'Known requirements met'],
@@ -144,12 +239,7 @@ export const replayText = {
   ],
   finale: ['终局解锁', 'Finale unlock'],
   locate: ['前往终局解锁位置', 'Show finale unlock location on map'],
-  back: ['返回交付位置', 'Return to delivery location'],
   steps: ['查看终局对话选项', 'View dialogue choices for the finale'],
-  order: [
-    '本轮第 {order} 个交付，终局第 {round} 回合出场。',
-    'Delivery {order} this run. Appears in round {round} of the final confrontation.',
-  ],
   skipped: [
     '本轮首位交付了陌生人，终局会跳过她。另一次流程中先交付其他容器，再交付陌生人。',
     'The Stranger was first this run, so she is skipped. Deliver another vessel before her on a new run.',
@@ -179,12 +269,6 @@ export const replayText = {
     'She appears in the first round. The memory unlocks as her replay begins.',
   ],
 } satisfies Record<string, Pair>
-
-export function replayOrderText(result: Extract<ReplayRequirement, { kind: 'round' }>): Pair {
-  const format = (text: string): string =>
-    text.replace('{order}', String(result.order)).replace('{round}', String(result.round))
-  return [format(replayText.order[0]), format(replayText.order[1])]
-}
 
 export function replaySceneText(action: MapAction): Pair {
   if (!action.scene) return sceneText.replay

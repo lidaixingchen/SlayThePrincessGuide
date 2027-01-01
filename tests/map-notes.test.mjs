@@ -8,6 +8,7 @@ import {
   visibleMapNote,
 } from '../src/domain/map-notes.ts'
 import { positionIndex, stablePosition } from '../src/domain/map-positions.ts'
+import { mapPositionDestination, unlockTier } from '../src/domain/sharing.ts'
 
 test('六段图例各有稳定位置，规则与例子分开排版', () => {
   assert.deepEqual(
@@ -64,6 +65,23 @@ test('剧透上限和本次揭示均参与说明显示', () => {
   assert.equal(visibleMapNote(920, 1, 'full'), undefined)
   assert.equal(visibleMapNote(920, 2, 'full'), mapNote(920))
   assert.equal(visibleMapNote(406, 2, 'full').groups.length, 1)
+})
+
+test('本次阅览塔楼的声音位置只显示该章允许的说明', () => {
+  const towerVoice = positionIndex('yAge70BMrPjmioGPCQegG')
+  const destination = mapPositionDestination(towerVoice, '', 'zh')
+  const level = unlockTier(destination)
+  assert.equal(level, 2)
+  const note = visibleMapNote(destination.point, level, 'first', true)
+  assert.deepEqual(note.title, ['获得偏执之声', 'Gain Paranoid'])
+  assert.equal(note.groups.length, 1)
+  assert.deepEqual(note.groups[0].voices[0].title, ['偏执的声音', 'Voice of the Paranoid'])
+
+  const companion = positionIndex('OYYRw0c9FCiK9CRKSHFGN')
+  const apotheosis = mapPositionDestination(companion, 'tower', 'en')
+  const later = visibleMapNote(apotheosis.point, unlockTier(apotheosis), 'first', true)
+  assert.match(later.groups[1].lead[0], /塔楼章拿过刀.*成神/)
+  assert.match(later.groups[1].lead[1], /Taking the blade in the Tower.*Apotheosis/)
 })
 
 test('场景说明保留长句及声音变化的原文依据', () => {

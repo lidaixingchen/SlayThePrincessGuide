@@ -13,7 +13,7 @@ import {
   BETWEEN,
   variants,
 } from './catalog.ts'
-import type { Achievement, Language, Memory, Step, Tier, Variant } from './catalog.ts'
+import type { Achievement, Language, Memory, Pair, Step, Tier, Variant } from './catalog.ts'
 import { chapterStart } from './walk-section.ts'
 import type { WalkSection } from './walk-section.ts'
 import {
@@ -33,8 +33,9 @@ import { positionIndex, stablePosition } from './map-positions.ts'
 import type { PositionId } from './map-positions.ts'
 import { actionFor } from './map-actions.ts'
 import type { MapAction } from './map-actions.ts'
-import { eventPoint, eventTarget, replayPoint } from './map-events.ts'
+import { eventPoint, eventTarget, eventsFor, replayPoint } from './map-events.ts'
 import type { MapEvent } from './map-events.ts'
+import { albumEventCopy } from './album.ts'
 
 type ShareKind = 'route' | 'memory' | 'achievement' | 'fact'
 type ReadingPage = 'map' | 'guide' | 'preview'
@@ -133,15 +134,22 @@ export function sharedRoute({ kind, id, origin, action }: Destination): SharedRo
 export function sharedSteps(
   { key, origin, target, targetId, action: selected }: SharedRoute,
   level: Tier = FULL_SPOILER_TIER,
+  site?: MapEvent,
 ): Step[] {
+  if (target && 'body' in target && !visibleFact(target, level)) return []
   const part: Step[] = detailSteps(key, origin, targetId, selected)
   if (!target || !solutionInScope(targetId, level, origin, selected)) return part
   const action: MapAction | undefined = actionFor(targetId, origin, selected)
+  const point: number | undefined = eventPoint(site)
+  const localGoal: Pair | undefined =
+    site?.conditions.includes('afterFirstDelivery') && point !== undefined && visible(point, level)
+      ? albumEventCopy(site, targetId).goal
+      : undefined
   const finish: Step = {
     id: 'goal-' + targetId,
     ...(action && { title: action.title, action: action.id }),
-    anchor: target.anchor,
-    text: action?.detail ?? ('body' in target ? target.body : target.goal),
+    anchor: localGoal && point !== undefined ? vertices[point]!.n : target.anchor,
+    text: action?.detail ?? localGoal ?? ('body' in target ? target.body : target.goal),
   }
   if (key === START || key === BETWEEN) return [finish]
   return [...part, finish]
@@ -182,6 +190,13 @@ function pointOnRoute(route: SharedRoute, point: number): boolean {
     const event: MapEvent | undefined = eventTarget(targetId, origin, FULL_SPOILER_TIER, route.action)
     return point === eventPoint(event) || point === replayPoint(event, FULL_SPOILER_TIER)
   }
+  if (
+    eventsFor(targetId, { origin }).some(
+      (event: MapEvent): boolean =>
+        event.verified && event.conditions.includes('afterFirstDelivery') && eventPoint(event) === point,
+    )
+  )
+    return true
   const path: MapRouteResult = mapRoute(key, origin, undefined, targetId)
   return (
     path.nodes.includes(point) || path.steps.some((step: MapStepLocation): boolean => step.point === point)

@@ -11,7 +11,9 @@ import type { ReplayRequirement } from '../domain/map-replay.ts'
 import { eventPoint, eventTarget, replayPoint } from '../domain/map-events.ts'
 import type { MapEvent } from '../domain/map-events.ts'
 import { solutionInScope } from '../domain/navigation.ts'
-import { replayOrderText, replaySceneText, replayText, sceneText as labels } from '../i18n/album.ts'
+import { replaySceneText, replayText, sceneText as labels } from '../i18n/album.ts'
+import { replayStageText } from '../i18n/inspector.ts'
+import type { ReplayPhase } from '../i18n/inspector.ts'
 import { entryHint } from '../game-progress.ts'
 import {
   goalLabel,
@@ -31,7 +33,7 @@ interface Props {
   chapter: string
   origin: string
   menuOnly?: boolean
-  finale?: boolean
+  stage?: ReplayPhase
   showFinale?: boolean
   sharedLang?: Language
   previewPaths?: boolean
@@ -44,15 +46,33 @@ const emit: {
 const entry: ComputedRef<readonly string[]> = computed((): readonly string[] =>
   entryExample(props.chapter, props.origin, props.action),
 )
-const bi: (pair: Pair) => string = (pair: Pair): string => asPair(pair, props.sharedLang ?? prefs.lang)
-const translation: (pair: Pair) => string = (pair: Pair): string =>
-  asPair(pair, (props.sharedLang ?? prefs.lang) === 'zh' ? 'en' : 'zh')
+const bi: (pair: Pair) => string = (pair: Pair): string =>
+  asPair(pair, props.sharedLang ?? prefs.lang) || pair[0] || pair[1]
 const requirement: ComputedRef<ReplayRequirement | undefined> = computed(
   (): ReplayRequirement | undefined =>
     props.sharedLang || props.action.mode !== 'replay'
       ? undefined
       : replayRequirement(run.value, props.action, props.origin),
 )
+const phase: ComputedRef<ReplayPhase> = computed((): ReplayPhase => {
+  if (props.stage) return props.stage
+  const result: ReplayRequirement | undefined = requirement.value
+  return (props.showFinale || props.menuOnly) &&
+    (result?.kind === 'round' || (result?.kind === 'checkOrder' && !!result.action))
+    ? 'finale'
+    : 'delivery'
+})
+const phases: ComputedRef<ReplayPhase[]> = computed((): ReplayPhase[] => {
+  if (phase.value === 'finale') return ['finale', 'delivery']
+  return props.showFinale ? ['delivery', 'finale'] : ['delivery']
+})
+const deliveryHint: ComputedRef<Pair | undefined> = computed((): Pair | undefined =>
+  phases.value.includes('finale') ? props.action.deliveryHint : props.action.detail,
+)
+function phaseStatus(stage: ReplayPhase): string {
+  const label: Pair | undefined = replayStageText(stage, requirement.value)
+  return label ? bi(label) : ''
+}
 function visiblePath(action: MapAction): Target | undefined {
   const id: string = action.items[0]!
   const site: MapEvent | undefined =
@@ -74,8 +94,7 @@ const actualPath: ComputedRef<Target | undefined> = computed((): Target | undefi
 })
 const turn: ComputedRef<string> = computed((): string => {
   const result: ReplayRequirement | undefined = requirement.value
-  if (!result || result.kind === 'guide') return ''
-  if (result.kind === 'round') return bi(replayOrderText(result))
+  if (!result || result.kind === 'guide' || result.kind === 'round') return ''
   if (result.kind === 'checkOrder' && result.action)
     return bi(replayText.checkDeliveredOrder).replace('{chapter}', localName(props.chapter))
   if (result.kind === 'other') {
@@ -110,7 +129,8 @@ const advance: ComputedRef<string> = computed((): string => {
 const deliveryPlan: ComputedRef<boolean> = computed(
   (): boolean =>
     !!requirement.value &&
-    (requirement.value.kind === 'checkOrder' ||
+    (requirement.value.kind === 'guide' ||
+      requirement.value.kind === 'checkOrder' ||
       requirement.value.kind === 'checkOutcome' ||
       requirement.value.kind === 'blocked' ||
       requirement.value.kind === 'skipped' ||
@@ -123,7 +143,8 @@ function openActualPath(): void {
   else if (requirement.value?.kind !== 'other' && view.page === 'map') {
     const origin: string = target.origin ?? props.origin
     const site: MapEvent | undefined = eventTarget(target.id, origin, prefs.level, target.action)
-    const point: number | undefined = props.finale ? replayPoint(site, prefs.level) : eventPoint(site)
+    const point: number | undefined =
+      props.stage === 'finale' ? replayPoint(site, prefs.level) : eventPoint(site)
     if (point !== undefined) inspectAction(target.id, origin, target.action!, point)
   } else preview(target)
 }
@@ -149,10 +170,8 @@ const count: ComputedRef<string> = computed((): string =>
     :data-scene-action="action.id"
     :data-action-mode="action.mode"
   >
-    <template v-if="!menuOnly && !finale && !showFinale">
+    <template v-if="action.mode !== 'replay' && !menuOnly">
       <small>{{ bi(labels[action.mode]) }}</small>
-    </template>
-    <template v-if="!menuOnly && !finale">
       <strong>{{ bi(action.title) }}</strong>
       <p class="goal-text">{{ bi(action.detail) }}</p>
     </template>
@@ -178,12 +197,6 @@ const count: ComputedRef<string> = computed((): string =>
           .replace('{remaining}', String(requirement.remaining))
       }}
     </p>
-    <p v-if="finale || showFinale || (menuOnly && action.mode === 'replay')" class="goal-text">
-      {{ bi(replaySceneText(action)) }}
-    </p>
-    <p v-if="finale && requirement?.kind === 'round' && requirement.remaining === 0" class="goal-text">
-      {{ advance }}
-    </p>
     <button v-if="actualPath" type="button" class="small-link" @click="openActualPath">
       {{
         requirement?.kind === 'other'
@@ -200,63 +213,83 @@ const count: ComputedRef<string> = computed((): string =>
     >
       {{ bi(replayText.checkDelivery) }}
     </button>
-    <details
-      v-if="!finale && groups.length && (!menuOnly || action.mode === 'replay')"
-      :key="action.id + origin"
-      data-action-steps
-      :open="menuOnly && requirement?.kind !== 'round'"
+    <div
+      v-for="stageName in phases"
+      :key="stageName + action.id + origin"
+      :class="{ 'scene-phase': action.mode === 'replay' }"
+      :data-replay-phase="action.mode === 'replay' ? stageName : undefined"
+      :aria-current="action.mode === 'replay' && stageName === phase ? 'step' : undefined"
     >
-      <summary>
-        {{ bi(action.mode === 'replay' ? labels.deliveryMenu : labels.menu) }} · {{ count }}
-      </summary>
-      <ol>
-        <li v-for="(group, index) in groups" :key="index">
-          <template v-for="(ref, choice) in group" :key="ref">
-            <span v-if="choice" class="scene-or">{{ bi(labels.or) }}</span>
-            <span>{{ bi(actionLabels[ref]!) }}</span>
-            <small v-if="action.mode === 'replay'" class="scene-translation">{{
-              translation(actionLabels[ref]!)
-            }}</small>
-          </template>
-        </li>
-      </ol>
-    </details>
-    <details
-      v-if="
-        action.mode === 'replay' && (finale || showFinale || (menuOnly && requirement?.kind === 'round'))
-      "
-      :key="action.id + String(finale)"
-      data-replay-menu
-      :open="menuOnly && requirement?.kind === 'round' && requirement.remaining === 0"
-    >
-      <summary>{{ bi(replayText.steps) }}</summary>
-      <p>{{ bi(replayText.reverse).replace('{count}', String(CAPACITY)) }}</p>
-      <ol>
-        <li v-for="(pair, index) in replayChoices.opening" :key="index">
-          <span>{{ bi(pair) }}</span>
-          <small class="scene-translation">{{ translation(pair) }}</small>
-        </li>
-        <li>
-          <span>{{ advance }}</span>
-          <small v-if="requirement?.kind !== 'round' || requirement.round > 1" class="scene-translation">{{
-            translation(replayChoices.advance)
-          }}</small>
-        </li>
-      </ol>
-    </details>
-    <details v-if="!finale && entry.length" :key="'entry-' + action.id + origin" data-action-entry>
-      <summary>
-        {{ bi(labels.entryMenu) }} · {{ bi(labels.count).replace('{count}', String(entry.length)) }}
-      </summary>
-      <ol>
-        <li v-for="(ref, index) in entry" :key="index">
-          <span>{{ bi(actionLabels[ref]!) }}</span>
-          <small v-if="action.mode === 'replay'" class="scene-translation">{{
-            translation(actionLabels[ref]!)
-          }}</small>
-        </li>
-      </ol>
-    </details>
+      <div v-if="action.mode === 'replay'" class="scene-phase-heading">
+        <strong>{{ bi(replayText[stageName]) }}</strong>
+        <slot v-if="stageName === 'delivery'" name="delivery-location" />
+        <slot v-else name="finale-location" />
+      </div>
+      <p
+        v-if="action.mode === 'replay' && phaseStatus(stageName)"
+        class="scene-order"
+        :data-replay-order="stageName === phase && !turn ? (requirement?.kind ?? 'guide') : undefined"
+      >
+        {{ phaseStatus(stageName) }}
+      </p>
+      <template v-if="stageName === 'delivery'">
+        <template v-if="action.mode === 'replay'">
+          <p class="scene-path">{{ bi(action.title) }}</p>
+          <p
+            v-if="deliveryHint && ((phase === 'delivery' && !menuOnly) || !groups.length)"
+            class="goal-text"
+          >
+            {{ bi(deliveryHint) }}
+          </p>
+        </template>
+        <details
+          v-if="groups.length && (!menuOnly || action.mode === 'replay')"
+          data-action-steps
+          :open="menuOnly && phase === 'delivery'"
+        >
+          <summary>
+            {{ bi(action.mode === 'replay' ? labels.deliveryMenu : labels.menu) }} · {{ count }}
+          </summary>
+          <p v-if="action.mode === 'replay' && phase !== 'delivery' && deliveryHint" class="goal-text">
+            {{ bi(deliveryHint) }}
+          </p>
+          <ol>
+            <li v-for="(group, index) in groups" :key="index">
+              <template v-for="(ref, choice) in group" :key="ref">
+                <span v-if="choice" class="scene-or">{{ bi(labels.or) }}</span>
+                <span>{{ bi(actionLabels[ref]!) }}</span>
+              </template>
+            </li>
+          </ol>
+        </details>
+        <details v-if="entry.length" data-action-entry>
+          <summary>
+            {{ bi(labels.entryMenu) }} · {{ bi(labels.count).replace('{count}', String(entry.length)) }}
+          </summary>
+          <ol>
+            <li v-for="(ref, index) in entry" :key="index">{{ bi(actionLabels[ref]!) }}</li>
+          </ol>
+        </details>
+      </template>
+      <template v-else>
+        <p class="goal-text">{{ bi(replaySceneText(action)) }}</p>
+        <details
+          data-replay-menu
+          :open="menuOnly && requirement?.kind === 'round' && requirement.remaining === 0"
+        >
+          <summary>{{ bi(replayText.steps) }}</summary>
+          <p>{{ bi(replayText.reverse).replace('{count}', String(CAPACITY)) }}</p>
+          <ol>
+            <li v-for="(pair, index) in replayChoices.opening" :key="index">
+              <span>{{ bi(pair) }}</span>
+            </li>
+            <li>
+              <span>{{ advance }}</span>
+            </li>
+          </ol>
+        </details>
+      </template>
+    </div>
   </div>
 </template>
 
@@ -291,7 +324,7 @@ const count: ComputedRef<string> = computed((): string =>
   color: var(--red);
   line-height: 1.45;
 }
-.scene-action > .goal-text {
+.scene-action .goal-text {
   margin: 0.35rem 0;
   font-size: inherit;
   line-height: 1.65;
@@ -320,9 +353,19 @@ const count: ComputedRef<string> = computed((): string =>
   color: var(--red);
   font-weight: 600;
 }
-.scene-translation {
-  display: block;
-  color: var(--muted);
-  font: 13px/1.5 var(--sans);
+.scene-phase + .scene-phase {
+  border-block-start: 1px solid var(--line);
+  margin-block-start: 0.65rem;
+  padding-block-start: 0.65rem;
+}
+.scene-phase-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+}
+.scene-path {
+  margin: 0.35rem 0;
+  font-weight: 600;
 }
 </style>

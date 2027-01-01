@@ -102,7 +102,8 @@ test('查看分岔、跨章搜索和起点都保留原追踪，选中回应女�
   await nextTick()
 })
 
-test('分享位置只增加一条历史，跟随路线和收集独立保留，刷新按图元标识恢复', async () => {
+test('分享位置只增加一条历史，保留接收者语言、跟随与收集，刷新按图元标识恢复', async () => {
+  state.setLanguage('zh')
   trace(thorn)
   const context = walk.captureWalkContext()
   assert.ok(await walk.startFollowingAt(context, steps.value, 5))
@@ -111,12 +112,13 @@ test('分享位置只增加一条历史，跟随路线和收集独立保留，�
   assert.equal(frames.length, before + 1)
   assert.equal(view.focus, 915)
   assert.equal(view.track.id, 'thorn_15')
-  assert.equal(prefs.lang, 'en')
+  assert.equal(prefs.lang, 'zh')
   assert.equal(walk.getWalkProgress(context, steps.value).index, 5)
   assert.equal(history.state.frame.position, vertices[915].id)
   assert.equal('focus' in history.state.frame, false)
   window.dispatchEvent(new Event('pagehide'))
   const reloaded = await import('../src/state.ts?stored')
+  assert.equal(reloaded.prefs.lang, 'zh')
   assert.equal(reloaded.view.focus, 915)
   assert.equal(reloaded.view.track.id, 'thorn_15')
   assert.deepEqual(state.progress.value.images, [])

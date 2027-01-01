@@ -62,6 +62,26 @@
 .map-scene-heading > button {
   flex: none;
 }
+.map-tracking-summary {
+  display: none;
+}
+.map-approach-picker {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 0.4rem 0.7rem;
+  color: var(--muted);
+  font: 14px/1.4 var(--sans);
+}
+.map-approach-picker select {
+  min-width: 0;
+  min-height: var(--tool);
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--ink);
+  padding-inline: 0.5em;
+}
 .map-inspector-block > h4 {
   margin-block: 0.7em 0.25em;
 }
@@ -472,6 +492,14 @@
 }
 
 @media (max-width: 820px) {
+  .inspector .map-tracking-title {
+    display: none;
+  }
+
+  .inspector .map-tracking-summary {
+    display: inline;
+  }
+
   .map-exit-count {
     min-block-size: 44px;
   }

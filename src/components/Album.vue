@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch, onUnmounted } from 'vue'
-import type { ComputedRef, Ref } from 'vue'
+import type { ComputedRef, Ref, WritableComputedRef } from 'vue'
 import { achievements, ALL, chapterKey, cell, COLUMNS } from '../domain/catalog.ts'
 import { albumChapterItems, albumScopeCounts } from '../domain/album.ts'
 import { logo, galleryImage, quality } from '../media.ts'
@@ -9,13 +9,14 @@ import { textMatches } from '../domain/navigation.ts'
 import { albumEntryReadable, collectionMatches, previewAlbumEntry } from '../album.ts'
 import { openCollectionProgress } from '../collection-progress.ts'
 import { albumLabels } from '../i18n/album.ts'
+import { catalogCounts, catalogLabels } from '../i18n/catalog.ts'
+import { collectionRows, storageStatus } from '../progress-store.ts'
 import { reading } from '../reading.ts'
 import {
   view,
   prefs,
   t,
   bi,
-  other,
   localName,
   goalLabel,
   targetVisible,
@@ -54,6 +55,8 @@ interface Hover {
 }
 const filters: Filter[] = ['displayAll', 'missing', 'available']
 const root: Ref<HTMLElement | null> = ref(null)
+const chapterControl: Ref<HTMLSelectElement | null> = ref(null)
+const IMPORT_DISMISSED_KEY: string = 'princess-guide.gallery-import-dismissed'
 const album: ComputedRef<boolean> = computed((): boolean => view.page === 'gallery')
 const category: ComputedRef<'images' | 'badges'> = computed((): 'images' | 'badges' =>
   album.value ? 'images' : 'badges',
@@ -102,8 +105,35 @@ function changeLabel(change: CollectionChange): string {
 const checklistVisible: ComputedRef<boolean> = computed(
   (): boolean => !!view.checklist && !!view.track && targetVisible(view.track),
 )
+function skippedImport(): boolean {
+  try {
+    return sessionStorage.getItem(IMPORT_DISMISSED_KEY) !== null
+  } catch {
+    return false
+  }
+}
+const importDismissed: Ref<boolean> = ref(skippedImport())
+const offerImport: ComputedRef<boolean> = computed(
+  (): boolean =>
+    album.value &&
+    reading.mode === 'collect' &&
+    !checklistVisible.value &&
+    storageStatus.value !== 'loading' &&
+    !importDismissed.value &&
+    !collectionRows.value.images.revision,
+)
+async function dismissImport(): Promise<void> {
+  importDismissed.value = true
+  try {
+    sessionStorage.setItem(IMPORT_DISMISSED_KEY, 'dismissed')
+  } catch {
+    // 本页仍可收起导入入口。
+  }
+  await nextTick()
+  chapterControl.value?.focus()
+}
 const name: ComputedRef<string> = computed((): string => (album.value ? view.gallery : view.badges))
-const chapterSelect: ComputedRef<string> = computed({
+const chapterSelect: WritableComputedRef<string> = computed({
   get: (): string => name.value,
   set: (key: string): void => {
     if (album.value) view.gallery = key
@@ -113,9 +143,14 @@ const chapterSelect: ComputedRef<string> = computed({
 const filter: ComputedRef<Filter> = computed(
   (): Filter => (album.value ? view.memoryFilter : view.awardFilter),
 )
-const query: ComputedRef<string> = computed((): string =>
-  (album.value ? view.galleryQuery : view.awardQuery).trim(),
-)
+const queryInput: WritableComputedRef<string> = computed({
+  get: (): string => (album.value ? view.galleryQuery : view.awardQuery),
+  set: (value: string): void => {
+    if (album.value) view.galleryQuery = value
+    else view.awardQuery = value
+  },
+})
+const query: ComputedRef<string> = computed((): string => queryInput.value.trim())
 const visibleIds: ComputedRef<string[]> = computed((): string[] =>
   visibleGroups.value.flatMap((group: Chapter): string[] => {
     const { cells, badges }: ReturnType<typeof albumChapterItems> = albumChapterItems(group, prefs.level)
@@ -131,7 +166,7 @@ const checked: ComputedRef<string[]> = computed((): string[] => {
   return visibleIds.value.filter((id: string): boolean => items.includes(id))
 })
 const pop: Ref<Hover | null> = ref(null)
-const filtersOpen: Ref<boolean> = ref(false)
+const filtersOpen: Ref<boolean> = ref(!!query.value)
 const PREVIEW_DELAY: number = 410
 const PREVIEW_WIDTH: number = 290
 const PREVIEW_HEIGHT: number = 246
@@ -175,6 +210,13 @@ const resultIds: ComputedRef<string[]> = computed((): string[] =>
     (album.value ? section.cells : section.badges).map((entry: Memory | Achievement): string => entry.id),
   ),
 )
+const resultCount: ComputedRef<string> = computed((): string => {
+  const count: string = String(resultIds.value.length)
+  if (query.value) return t('results') + ' · ' + count
+  const labels: (typeof catalogCounts)[typeof category.value] = catalogCounts[category.value]
+  if (filter.value !== 'displayAll') return bi(labels[filter.value]).replace('{count}', count)
+  return bi(name.value === ALL ? labels.all : labels.chapter).replace('{count}', count)
+})
 const scopeComplete: ComputedRef<boolean> = computed((): boolean => {
   if (filter.value !== 'missing' || query.value || resultIds.value.length) return false
   const scoped: string[] = visibleIds.value.filter(
@@ -183,6 +225,15 @@ const scopeComplete: ComputedRef<boolean> = computed((): boolean => {
   )
   return scoped.length > 0 && scoped.every((id: string): boolean => checked.value.includes(id))
 })
+function jumpChapter(event: Event): void {
+  const select: HTMLSelectElement = event.currentTarget as HTMLSelectElement
+  const heading: HTMLElement | null | undefined = root.value?.querySelector(
+    `[data-album-section="${CSS.escape(select.value)}"]`,
+  )
+  select.value = ''
+  heading?.focus({ preventScroll: true })
+  heading?.closest('.chapter-block')?.scrollIntoView({ block: 'start' })
+}
 function hide(): void {
   window.clearTimeout(timer)
   pop.value = null
@@ -206,8 +257,7 @@ function chooseFilter(f: Filter): void {
 }
 function clear(): void {
   chooseFilter('displayAll')
-  if (album.value) view.galleryQuery = ''
-  else view.awardQuery = ''
+  queryInput.value = ''
 }
 function show(id: string): void {
   hide()
@@ -223,7 +273,7 @@ function gridPosition(m: Memory): Record<string, string> | undefined {
 }
 watch([filter, name, query, album], hide)
 watch(album, (): void => {
-  filtersOpen.value = false
+  filtersOpen.value = !!query.value
 })
 watch(
   (): ListSource | undefined => ui.list,
@@ -277,39 +327,37 @@ onUnmounted(hide)
     </div>
     <template v-if="!(checklistVisible && view.checklist === 'endings')">
       <div class="catalog-filters">
-        <div class="album-search-fields" id="album-search-fields" v-show="!mobile || filtersOpen">
-          <label class="paper-search">
-            <Glyph name="search" :size="16" />
-            <input
-              v-if="album"
-              v-model="view.galleryQuery"
-              :aria-label="t('searchGallery')"
-              :placeholder="t('searchGallery')"
-            />
-            <input
-              v-else
-              v-model="view.awardQuery"
-              :aria-label="t('searchBadges')"
-              :placeholder="t('searchBadges')"
-            />
-            <button
-              v-if="query"
-              :title="t('clear')"
-              @click="album ? (view.galleryQuery = '') : (view.awardQuery = '')"
+        <div class="album-chapter-controls">
+          <label class="album-chapter-picker">
+            <span>{{ t('chapter') }}</span>
+            <select
+              ref="chapterControl"
+              v-model="chapterSelect"
+              :aria-label="t('chapter')"
+              data-album-chapter
             >
-              <Glyph name="close" :size="15" />
-            </button>
+              <option :value="ALL">{{ t('chapterAll') }}</option>
+              <option v-for="g in visibleGroups" :key="g.key" :value="g.key">{{ bi(g.title) }}</option>
+            </select>
           </label>
-          <select v-if="mobile || ui.collapsed" v-model="chapterSelect" :aria-label="t('chapter')">
-            <option :value="ALL">{{ t('chapterAll') }}</option>
-            <option v-for="g in visibleGroups" :key="g.key" :value="g.key">{{ bi(g.title) }}</option>
+          <select
+            v-if="name === ALL"
+            class="album-jump"
+            :aria-label="bi(catalogLabels.jumpChapter)"
+            :disabled="!sections.length"
+            @change="jumpChapter"
+          >
+            <option value="" selected disabled>{{ bi(catalogLabels.jumpChapter) }}</option>
+            <option v-for="s in sections" :key="s.chapter.key" :value="s.chapter.key">
+              {{ bi(s.chapter.title) }}
+            </option>
           </select>
-          <span v-else class="album-chapter-filter">{{ localName(name) }}</span>
         </div>
         <div class="segmented">
           <button
             v-for="f in filters"
             :key="f"
+            type="button"
             :aria-pressed="filter === f"
             :data-filter="f"
             @click="chooseFilter(f)"
@@ -321,24 +369,48 @@ onUnmounted(hide)
           v-if="mobile"
           type="button"
           class="tool album-filter-toggle"
-          :aria-label="bi(albumLabels.filters)"
-          :title="bi(albumLabels.filters)"
           aria-controls="album-search-fields"
           :aria-expanded="filtersOpen"
-          :class="{ 'has-query': query || name !== ALL }"
+          :class="{ 'has-query': query }"
           @click="filtersOpen = !filtersOpen"
         >
           <Glyph :name="filtersOpen ? 'up' : 'search'" :size="18" />
+          <span>{{ t('filter') }}</span>
+        </button>
+        <div class="paper-search" id="album-search-fields" v-show="!mobile || filtersOpen">
+          <Glyph name="search" :size="16" />
+          <input
+            v-model="queryInput"
+            :aria-label="t(album ? 'searchGallery' : 'searchBadges')"
+            :placeholder="t(album ? 'searchGallery' : 'searchBadges')"
+          />
+          <button
+            v-if="query"
+            type="button"
+            :aria-label="t('clear')"
+            :title="t('clear')"
+            @click="queryInput = ''"
+          >
+            <Glyph name="close" :size="15" />
+          </button>
+        </div>
+      </div>
+      <div v-if="offerImport" class="album-import">
+        <button type="button" class="small-link" aria-haspopup="dialog" @click="openModal('progress')">
+          <Glyph name="upload" :size="16" />{{ bi(catalogLabels.importGallery) }}
+        </button>
+        <button type="button" class="small-link" @click="dismissImport">
+          {{ bi(catalogLabels.later) }}
         </button>
       </div>
       <div class="album-hint">
-        <span class="album-source"
-          ><span v-if="album" class="album-source-note">{{ t('baseGallery') }}</span>
-          <button v-if="album" class="small-link" data-art-source @click="openModal('art')">
+        <span v-if="album" class="album-source"
+          ><span class="album-source-note">{{ t('baseGallery') }}</span>
+          <button class="small-link" data-art-source @click="openModal('art')">
             <Glyph name="gallery" :size="15" />{{ t(quality) }}
           </button>
         </span>
-        <span role="status">{{ t('results') }} · {{ resultIds.length }}</span>
+        <span role="status" data-album-count>{{ resultCount }}</span>
       </div>
       <div v-if="!sections.length" class="empty">
         <p data-list-empty tabindex="-1">
@@ -353,8 +425,7 @@ onUnmounted(hide)
         <header class="section-title">
           <img v-if="reading.mode === 'full'" :src="logo(s.chapter.key)" alt="" loading="lazy" />
           <div class="album-chapter-name">
-            <h2>{{ bi(s.chapter.title) }}</h2>
-            <p>{{ other(s.chapter.title) }}</p>
+            <h2 :data-album-section="s.chapter.key" tabindex="-1">{{ bi(s.chapter.title) }}</h2>
           </div>
           <div class="section-count">{{ uiText(s.found, s.count) }}</div>
           <ToolButton icon="map" :label="t('jump')" @click="showGroup(s.chapter.key, 'map')" />
@@ -410,8 +481,7 @@ onUnmounted(hide)
             <button :data-award="a.id" @click="show(a.id)">
               <AchievementIcon :id="a.id" size="list" />
               <span class="award-name"
-                ><strong>{{ bi(a.title) }}</strong
-                ><small>{{ other(a.title) }}</small></span
+                ><strong>{{ bi(a.title) }}</strong></span
               >
               <span class="award-task">{{
                 albumEntryReadable('achievement', a.id) ? bi(a.goal) : bi(albumLabels.hint)

@@ -45,6 +45,9 @@ body:has(dialog[open]) {
   flex-shrink: 0;
   align-self: flex-start;
 }
+.detail-copy .save-box strong {
+  white-space: nowrap;
+}
 .dialog-actions {
   border-top: 1px solid var(--line);
   padding: 13px 28px;
@@ -152,11 +155,11 @@ body:has(dialog[open]) {
   color: var(--red);
 }
 .preview-list-nav {
-  display: flex;
-  justify-content: flex-end;
-  padding: 12px clamp(15px, 3vw, 30px) 0;
+  min-width: 0;
+  min-height: 44px;
+  justify-self: start;
 }
-.preview-list-nav button,
+.preview-list-nav,
 .preview-sites button,
 .relation-save {
   gap: 6px;
@@ -165,6 +168,13 @@ body:has(dialog[open]) {
   margin-block: 0.4em;
   color: var(--muted);
   font-size: 0.94em;
+}
+.detail-copy > .preview-warning {
+  border-inline-start: 2px solid var(--red);
+  padding-inline-start: 10px;
+}
+.preview-summary p + p {
+  margin-block-start: 8px;
 }
 .preview-entry,
 .preview-counter,
@@ -224,10 +234,7 @@ body:has(dialog[open]) {
   display: none;
 }
 .preview-relations {
-  margin-block-start: 20px;
-}
-.preview-relations h3 {
-  margin-block-end: 8px;
+  margin-block-start: 14px;
 }
 .relation-group {
   margin-block-end: 8px;
@@ -236,11 +243,15 @@ body:has(dialog[open]) {
   color: var(--red);
   margin: 0 0 6px;
 }
-.relation-group li + li {
+.relation-group li + li,
+.relation-event + .relation-event {
   border-block-start: 1px solid var(--line);
   padding-block-start: 6px;
 }
-.relation-group button {
+.relation-event + .relation-event {
+  margin-block-start: 6px;
+}
+.relation-target {
   width: 100%;
   min-height: 36px;
   display: grid;
@@ -249,15 +260,21 @@ body:has(dialog[open]) {
   align-items: center;
   text-align: start;
 }
-.relation-group button:hover span {
+.relation-target:hover span {
   color: var(--red);
   text-decoration: underline;
 }
-.relation-group button small {
+.relation-target small {
   color: var(--muted);
 }
 .relation-conditions {
   padding-inline-start: 23px;
+}
+.relation-event > .relation-conditions {
+  padding-inline-start: 0;
+}
+.preview-alternatives {
+  margin-block: 8px 0;
 }
 [data-event-status] {
   color: var(--muted);
@@ -496,6 +513,7 @@ code {
     padding: 7px 9px;
     font-size: 13px;
     gap: 4px;
+    white-space: normal;
   }
   .dialog-actions .mark {
     font-size: 13px;

@@ -120,18 +120,6 @@
   .book-line:has(.share-control) .tool {
     width: 31px;
   }
-  .modal-preview .dialog-heading {
-    flex-wrap: wrap;
-  }
-  .modal-preview > .dialog-heading .tools {
-    position: absolute;
-    right: 6px;
-    top: 8px;
-  }
-  .modal-preview .dialog-heading small {
-    padding-right: 154px;
-    min-height: 25px;
-  }
   .modal-preview .dialog-heading h2 {
     font-size: 19px;
   }

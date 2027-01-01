@@ -47,7 +47,8 @@ import {
   solutionInScope,
 } from './domain/navigation.ts'
 import type { Route, Hit, Fact, Vertex, MapRouteResult, MapStepLocation } from './domain/navigation.ts'
-import { runMapConditions } from './domain/planner.ts'
+import { deliveryKnowledge, runMapConditions } from './domain/planner.ts'
+import { runGoalEvent } from './domain/album.ts'
 import { replayMapConditions } from './domain/map-replay.ts'
 import { FINALE, BETWEEN } from './domain/catalog.ts'
 import type { MapConditions } from './domain/map-path.ts'
@@ -167,6 +168,7 @@ export interface View {
 interface Preferences {
   reading: Reading
   lang: Language
+  languageChosen?: boolean
   dark: boolean
   level: Tier
   mini: boolean
@@ -285,7 +287,6 @@ export const ui: Ui = reactive({
 })
 export const t = (k: Label): string => asPair(messages[k], prefs.lang)
 export const bi = (pair: Pair): string => asPair(pair, prefs.lang)
-export const other = (pair: Pair): string => asPair(pair, reverse(prefs.lang))
 export const localName = (key: string): string => (key === ALL ? t('chapterAll') : bi(chapter(key).title))
 export const chapterTitle = (key: string): string =>
   t(partLabels[chapterTier(key)]) + ' · ' + localName(key)
@@ -322,10 +323,20 @@ export const targetVisible = (target: Target): boolean =>
 export const trackText: ComputedRef<string> = computed((): string =>
   view.track ? goalLabel(view.track) : localName(view.key),
 )
+export function currentGoalEvent(target: Target, origin: string): MapEvent | undefined {
+  if (target.kind === 'fact') return
+  return runGoalEvent(
+    target.id,
+    { origin, level: prefs.level, ...deliveryKnowledge(run.value) },
+    target.action,
+  )
+}
+
 export function stepsFor({ key, origin, track }: WalkContext): Step[] {
   return sharedSteps(
     { key, origin, target: track ? goal(track) : null, targetId: track?.id ?? '', action: track?.action },
     prefs.level,
+    track ? currentGoalEvent(track, origin) : undefined,
   )
 }
 export const steps: ComputedRef<Step[]> = computed((): Step[] => stepsFor(view))
@@ -333,7 +344,8 @@ function targetPoint(target: Target): number | undefined {
   const key: string = goalGroup(target)
   const origin: string = goalOrigin(target)
   if (target.kind === 'fact') return focusAt(key, origin, goal(target).anchor)
-  const point: number | undefined = locateMapGoal(key, origin, target.id, target.action)
+  const point: number | undefined =
+    eventPoint(currentGoalEvent(target, origin)) ?? locateMapGoal(key, origin, target.id, target.action)
   if (point === undefined || visible(point, prefs.level)) return point
   return mapRoute(key, origin, point, target.id, { action: target.action }).nodes.findLast(
     (id: number): boolean => visible(id, prefs.level),
@@ -567,7 +579,11 @@ watch(
   { immediate: true },
 )
 export const setLanguage = (lang: Language): void => {
+  prefs.languageChosen = true
   prefs.lang = lang
+}
+export const suggestWelcomeLanguage = (lang: Language): void => {
+  if (!prefs.languageChosen) prefs.lang = lang
 }
 export const changeLanguage = (): void => setLanguage(reverse(prefs.lang))
 const copyView = (): View => JSON.parse(JSON.stringify(view)) as View
@@ -1013,8 +1029,11 @@ export function inspect(id: number, reading: MapReading = {}): void {
   })
 }
 export function focusedStepPoint(step: Step, index: number): number {
+  const target: number | undefined = view.track
+    ? eventPoint(currentGoalEvent(view.track, view.origin))
+    : undefined
   const plan: MapRouteResult = followedPlan(
-    mapRoute(view.key, view.origin, undefined, view.track?.id, {
+    mapRoute(view.key, view.origin, target, view.track?.id, {
       action: view.track?.action,
       conditions: chapterConditions(view.key),
     }),
@@ -1110,7 +1129,6 @@ export function openSharedView(link: Destination, replace: boolean = false, opti
     link.kind === 'route'
       ? null
       : { kind: link.kind, id: link.id, origin: route.origin, action: link.action }
-  prefs.lang = link.lang
   if (link.page === 'preview' && target) {
     preview(target)
     return
@@ -1208,8 +1226,8 @@ export function preview(
   ui.preview = target
   ui.modal = 'preview'
 }
-type ReferenceSection = 'endingRules' | 'redRules' | 'cross' | 'correction'
-export const referenceTabs: ReferenceSection[] = ['endingRules', 'redRules', 'cross', 'correction']
+type ReferenceSection = 'endingRules' | 'redRules' | 'cross'
+export const referenceTabs: ReferenceSection[] = ['endingRules', 'redRules', 'cross']
 export function openReference(section: ReferenceSection): void {
   ui.refTab = referenceTabs.indexOf(section)
   openModal('reference')

@@ -6,7 +6,7 @@ import type { Pair, Step, Tier } from '../domain/catalog.ts'
 import type { ChoiceLookup, ChoiceSet } from '../domain/choices.ts'
 import { eventTarget, replayPoint } from '../domain/map-events.ts'
 import type { MapEvent } from '../domain/map-events.ts'
-import { mapNote } from '../domain/map-notes.ts'
+import { visibleMapNote } from '../domain/map-notes.ts'
 import type { MapNote } from '../domain/map-notes.ts'
 import { caption, originAt, vertices } from '../domain/navigation.ts'
 import { sharedRoute, sharedSteps, unlockTier } from '../domain/sharing.ts'
@@ -16,10 +16,10 @@ import type { MenuPlan } from '../domain/walk-menu.ts'
 import { walkSource } from '../domain/walk-progress.ts'
 import type { WalkContext, WalkSource } from '../domain/walk-progress.ts'
 import { messages } from '../i18n/messages.ts'
-import { replayText } from '../i18n/album.ts'
 import { readText } from '../i18n/reading.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
 import { getChoices } from '../sections.ts'
+import { prefs } from '../state.ts'
 import MapActionDetail from './MapActionDetail.vue'
 
 interface Props {
@@ -80,7 +80,7 @@ const menu: ComputedRef<MenuPlan | undefined> = computed((): MenuPlan | undefine
 })
 
 function local(pair: Pair): string {
-  return asPair(pair, props.link.lang)
+  return asPair(pair, prefs.lang)
 }
 
 const heading: ComputedRef<string> = computed((): string => {
@@ -92,10 +92,12 @@ const heading: ComputedRef<string> = computed((): string => {
 })
 const pointTitle: ComputedRef<string> = computed((): string => {
   const point: number | undefined = props.link.point
-  return point === undefined ? '' : caption(vertices[point]!.n, props.link.lang)
+  return point === undefined ? '' : caption(vertices[point]!.n, prefs.lang)
 })
 const note: ComputedRef<MapNote | undefined> = computed((): MapNote | undefined =>
-  props.link.point === undefined ? undefined : mapNote(props.link.point),
+  props.link.point === undefined
+    ? undefined
+    : visibleMapNote(props.link.point, tier.value, prefs.reading.mode, true),
 )
 const scene: ComputedRef<MapEvent | undefined> = computed((): MapEvent | undefined => {
   const { link }: Props = props
@@ -104,7 +106,9 @@ const scene: ComputedRef<MapEvent | undefined> = computed((): MapEvent | undefin
 })
 const finale: ComputedRef<boolean> = computed(
   (): boolean =>
-    scene.value?.kind === 'replay' && props.link.point === replayPoint(scene.value, tier.value),
+    props.link.point !== undefined &&
+    scene.value?.kind === 'replay' &&
+    props.link.point === replayPoint(scene.value, tier.value),
 )
 const origin: ComputedRef<string> = computed((): string => {
   const { point }: Destination = props.link
@@ -123,7 +127,7 @@ const rows: ComputedRef<Step[]> = computed((): Step[] => {
 </script>
 
 <template>
-  <section class="reader-body scrollable" :lang="link.lang === 'zh' ? 'zh-CN' : 'en'" data-shared-preview>
+  <section class="reader-body scrollable" :lang="prefs.lang === 'zh' ? 'zh-CN' : 'en'" data-shared-preview>
     <p class="fine">
       {{
         local(
@@ -140,15 +144,14 @@ const rows: ComputedRef<Step[]> = computed((): Step[] => {
       {{ local(messages.entry) }} · {{ local(chapter(origin).title) }}
     </p>
     <article v-if="scene?.action">
-      <h4 v-if="scene.kind === 'replay'">{{ local(finale ? replayText.finale : replayText.delivery) }}</h4>
       <p v-if="pointTitle" class="shared-point">{{ pointTitle }}</p>
       <MapActionDetail
         :action="scene.action"
         :chapter="scene.key"
         :origin="route.origin"
-        :finale="finale"
+        :stage="finale ? 'finale' : link.point !== undefined ? 'delivery' : undefined"
         :show-finale="scene.kind === 'replay' && link.page === 'preview'"
-        :shared-lang="link.lang"
+        :shared-lang="prefs.lang"
       />
     </article>
     <article v-else-if="note" data-shared-note>

@@ -1,18 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, computed, watch } from 'vue'
 import type { Ref, ComputedRef } from 'vue'
-import {
-  t,
-  bi,
-  prefs,
-  ui,
-  closeOverlay,
-  preview,
-  level,
-  referenceTabs,
-  levelLabels,
-  openReference,
-} from '../state.ts'
+import { t, bi, prefs, ui, closeOverlay, preview, level, referenceTabs, levelLabels } from '../state.ts'
 import { saveDrawing } from '../download.ts'
 import { takeCollectionProgressCategory } from '../collection-progress.ts'
 import type { Checklist } from '../domain/catalog.ts'
@@ -200,9 +189,6 @@ onMounted((): void => modal.value?.showModal())
           <button class="action" :disabled="downloading" data-download @click="exportDrawing">
             <Glyph name="download" />{{ t('download') }}
           </button>
-          <button class="action" @click="openReference('correction')">
-            <Glyph name="scroll" />{{ t('correction') }}
-          </button>
         </div>
         <p v-if="downloadFailed" role="alert">{{ t('downloadError') }}</p>
       </div>
@@ -230,7 +216,6 @@ onMounted((): void => modal.value?.showModal())
           >
             <strong>{{ bi(note.title) }} <Glyph name="right" :size="14" /></strong>
             <p>{{ bi(note.body) }}</p>
-            <code>{{ note.ref }}</code>
           </button>
         </div>
       </template>

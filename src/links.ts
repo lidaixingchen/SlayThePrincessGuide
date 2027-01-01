@@ -13,6 +13,8 @@ import {
   openModal,
   flash,
   closeOverlay,
+  setLanguage,
+  suggestWelcomeLanguage,
   ui,
 } from './state.ts'
 import type { Target } from './state.ts'
@@ -115,25 +117,24 @@ export async function followRoute(): Promise<void> {
   readRoute()
   if (link.page === 'guide' && !link.stepId) await followOpenedRoute('guide')
 }
-function receive(applyLanguage: boolean = true, restored?: string): void {
+function receive(restored?: string): void {
   const hash: string = restored ?? location.hash
   if (!hash) return
   const link: Destination | null = readShare(hash, prefs.lang)
   const replace: boolean = !!restored || history.state === null
   if (link && !prefs.reading.chosen) {
-    prefs.lang = link.lang
+    suggestWelcomeLanguage(link.lang)
     return
   }
   if (!restored) history.replaceState(history.state, '', location.href.split('#')[0]!)
   if (hash === '#lang=en' || hash === '#lang=zh') {
-    prefs.lang = hash === '#lang=en' ? 'en' : 'zh'
+    setLanguage(hash === '#lang=en' ? 'en' : 'zh')
     return
   }
   if (!link) {
     flash('shareMissing')
     return
   }
-  if (!applyLanguage) link.lang = prefs.lang
   const ask: boolean =
     unlockTier(link) > prefs.level ||
     (link.page === 'guide' && (!link.stepId || changesTracking(link))) ||
@@ -150,7 +151,9 @@ export function installShareLinks(): void {
   receive()
   watch(
     (): boolean => prefs.reading.chosen,
-    (): void => receive(false),
+    (chosen: boolean): void => {
+      if (chosen) receive()
+    },
   )
   watch(
     (): typeof ui.modal => ui.modal,
@@ -163,6 +166,6 @@ export function installShareLinks(): void {
     pendingLink.value = null
     if (ui.modal === 'shared') closeOverlay()
     const hash: string | undefined = event.state?.share
-    if (hash && ui.modal !== 'preview') receive(true, hash)
+    if (hash && ui.modal !== 'preview') receive(hash)
   })
 }

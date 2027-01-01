@@ -1,10 +1,17 @@
+<script lang="ts">
+import type { MapReading } from '../state.ts'
+
+// 定位交付或终局会重建详情面板，显露状态只随这次主动定位传递。
+const revealedReplayVisits: WeakSet<MapReading> = new WeakSet()
+</script>
+
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { FocusedAction, Target } from '../state.ts'
 import type { ComputedRef, Ref } from 'vue'
 import { chapter, isStory, saveText } from '../domain/catalog.ts'
 import type { Chapter, Pair, Step, Tier } from '../domain/catalog.ts'
-import { eventPoint, eventTarget } from '../domain/map-events.ts'
+import { eventPoint, eventsFor } from '../domain/map-events.ts'
 import type { EventEntry, MapEvent } from '../domain/map-events.ts'
 import { mapNote } from '../domain/map-notes.ts'
 import type { MapNote } from '../domain/map-notes.ts'
@@ -19,6 +26,7 @@ import { targetRunCondition } from '../domain/collection.ts'
 import type { GoalRunCondition } from '../domain/collection.ts'
 import { replayText, sceneText } from '../i18n/album.ts'
 import { conditionText, inspectorText as labels } from '../i18n/inspector.ts'
+import type { ReplayPhase } from '../i18n/inspector.ts'
 import { noteText } from '../i18n/map-notes.ts'
 import { plannerLabels, plannerStatus, runConditionText } from '../i18n/planner.ts'
 import { entryHint, entryLabel } from '../game-progress.ts'
@@ -88,6 +96,7 @@ import {
   selected,
   steps,
   t,
+  currentGoalEvent,
   trackText,
   ui,
   undoMark,
@@ -110,7 +119,7 @@ import WalkEntry from './WalkEntry.vue'
 const emit: (event: 'highlight', option: number | undefined) => void = defineEmits<{
   highlight: [option: number | undefined]
 }>()
-const revealed: Ref<boolean> = ref(false)
+const revealed: Ref<boolean> = ref(revealedReplayVisits.delete(view.mapReading))
 const collapsedReplay: Ref<string> = ref('')
 const pointed: Ref<number | undefined> = ref()
 const focused: Ref<number | undefined> = ref()
@@ -132,7 +141,7 @@ watch(
     (): string => view.origin,
   ],
   (): void => {
-    revealed.value = false
+    revealed.value = revealedReplayVisits.delete(view.mapReading)
     clearHighlight()
   },
 )
@@ -149,26 +158,66 @@ const noteOnly: ComputedRef<boolean> = computed(
   (): boolean => noteRole.value === 'legend' || noteRole.value === 'voice',
 )
 const trackedEvent: ComputedRef<MapEvent | undefined> = computed((): MapEvent | undefined => {
-  if (view.track && view.track.kind !== 'fact')
-    return eventTarget(view.track.id, view.origin, prefs.level, view.track.action)
+  if (view.track && view.track.kind !== 'fact') return currentGoalEvent(view.track, view.origin)
 })
 const trackedClue: ComputedRef<boolean> = computed((): boolean => trackedEvent.value?.verified === false)
 const actionTarget: ComputedRef<Target | undefined> = computed((): Target | undefined =>
   focusedAction.value ? { kind: 'memory', ...focusedAction.value.target } : undefined,
 )
-interface ReplayStage {
-  name: 'delivery' | 'finale'
-  point: number
-}
-const replayStage: ComputedRef<ReplayStage | undefined> = computed((): ReplayStage | undefined => {
+const replayStage: ComputedRef<ReplayPhase | undefined> = computed((): ReplayPhase | undefined => {
   const scene: FocusedAction | undefined = focusedAction.value
   if (!scene || scene.finale === undefined || !readablePoint(scene.finale) || !readablePoint(scene.point))
     return
   if (!solutionInScope(scene.target.id, prefs.level, scene.target.origin, scene.action.id)) return
-  return view.focus === scene.finale
-    ? { name: 'finale', point: scene.point }
-    : { name: 'delivery', point: scene.finale }
+  return view.focus === scene.finale ? 'finale' : 'delivery'
 })
+const sharedTrackingTitle: ComputedRef<string> = computed((): string =>
+  view.track && !view.compactTracking ? trackText.value : '',
+)
+function showsTrackedTitle(title: string): boolean {
+  if (!sharedTrackingTitle.value) return false
+  const comparable: (name: string) => string = (name: string): string =>
+    name
+      .replace(/["“”]/g, '')
+      .replace(/^the\s+/i, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase()
+  return comparable(title) === comparable(sharedTrackingTitle.value)
+}
+interface ReplayApproach {
+  action: string
+  point: number
+}
+const replayApproaches: ComputedRef<Map<string, ReplayApproach>> = computed(
+  (): Map<string, ReplayApproach> => {
+    const result: Map<string, ReplayApproach> = new Map()
+    const scene: FocusedAction | undefined = focusedAction.value
+    if (!replayStage.value || !scene) return result
+    const { id }: FocusedAction['target'] = scene.target
+    for (const site of eventsFor(id, { level: prefs.level })) {
+      const point: number | undefined = replayStage.value === 'finale' ? scene.finale : eventPoint(site)
+      if (site.kind !== 'replay' || !site.action || point === undefined || !readablePoint(point)) continue
+      for (const origin of site.origins) {
+        if (!solutionInScope(id, prefs.level, origin, site.action.id)) continue
+        if (!result.has(origin) || site.action.id === scene.action.id)
+          result.set(origin, { action: site.action.id, point })
+      }
+    }
+    return result
+  },
+)
+function changeReplayApproach(event: Event): void {
+  const origin: string = (event.currentTarget as HTMLSelectElement).value
+  const approach: ReplayApproach | undefined = replayApproaches.value.get(origin)
+  const target: FocusedAction['target'] | undefined = focusedAction.value?.target
+  if (!approach || !target) return
+  openReplayPoint(
+    approach.point,
+    { id: target.id, origin, action: approach.action },
+    '[data-replay-origin]',
+  )
+}
 const actionExpanded: ComputedRef<boolean> = computed(
   (): boolean =>
     !!focusedAction.value &&
@@ -217,16 +266,28 @@ function collapseReplay(): void {
   collapsedReplay.value = target.id
   focusAfterNavigation(`[data-replay-requirements="${target.id}"]`)
 }
-async function goToReplayStage(): Promise<void> {
-  const stage: ReplayStage | undefined = replayStage.value
+function openReplayPoint(point: number, target: FocusedAction['target'], selector: string): void {
+  inspect(point, { scene: target, origin: target.origin })
+  if (view.focus !== point || !replayStage.value) return
+  const visit: MapReading = view.mapReading
+  revealedReplayVisits.add(visit)
+  revealed.value = true
+  void nextTick((): void => {
+    revealedReplayVisits.delete(visit)
+  })
+  focusAfterNavigation(selector)
+}
+function goToReplayStage(): void {
   const scene: FocusedAction | undefined = focusedAction.value
-  if (!stage || !scene) return
-  inspect(stage.point, { scene: scene.target, origin: scene.target.origin })
-  await nextTick()
-  if (view.focus === stage.point) {
-    revealed.value = true
-    expandReplay()
-  }
+  const point: number | undefined = replayStage.value === 'finale' ? scene?.point : scene?.finale
+  if (!replayStage.value || !scene || point === undefined) return
+  openReplayPoint(point, scene.target, '.map-scene-heading h3')
+}
+function closeDetails(): void {
+  view.inspect = false
+  void nextTick((): void => {
+    document.querySelector<HTMLElement>('[data-open-details]')?.focus({ preventScroll: true })
+  })
 }
 function followedAction(exit: MapExit): WalkAction | undefined {
   if (trackedClue.value || arrowChoice.value || !stepActions.value || !currentStep.value?.following) return
@@ -406,7 +467,7 @@ const currentEntry: ComputedRef<EntryAvailability | undefined> = computed(
 const runCondition: ComputedRef<GoalRunCondition | undefined> = computed(
   (): GoalRunCondition | undefined => {
     if (hasGameProgress.value && (view.track?.kind === 'memory' || view.track?.kind === 'achievement'))
-      return targetRunCondition(run.value, { kind: view.track.kind, id: view.track.id })
+      return targetRunCondition(run.value, { kind: view.track.kind, id: view.track.id }, prefs.level)
   },
 )
 const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefined => {
@@ -420,7 +481,12 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
 })
 </script>
 <template>
-  <section v-if="selected && noteRole" class="inspector scrollable" :aria-label="bi(labels.details)">
+  <section
+    v-if="selected && noteRole"
+    class="inspector scrollable"
+    :aria-label="bi(labels.details)"
+    tabindex="-1"
+  >
     <header>
       <button
         v-if="previousChoice && showRoute"
@@ -435,7 +501,7 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
         }}
       </button>
       <span v-else>{{ bi(labels.details) }}</span>
-      <ToolButton icon="close" :label="t('close')" @click="view.inspect = false" />
+      <ToolButton icon="close" :label="bi(labels.closeDetails)" @click="closeDetails" />
     </header>
 
     <div v-if="noteOnly" class="inspector-head">
@@ -443,7 +509,9 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
     </div>
     <div v-else class="inspector-head">
       <img v-if="reading.mode === 'full'" :src="logo(focusKey)" alt="" />
-      <h2 tabindex="-1">{{ localName(focusKey) }}</h2>
+      <h2 tabindex="-1" :class="{ 'map-tracking-title': showsTrackedTitle(localName(focusKey)) }">
+        {{ localName(focusKey) }}
+      </h2>
       <p v-if="focusOrigin">{{ t('from') }} {{ localName(focusOrigin) }}</p>
       <div
         v-if="
@@ -453,6 +521,7 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
           !(showRoute && (arrowChoice || choicePrompt(view.focus)))
         "
         class="focus-name"
+        :class="{ 'map-tracking-title': showsTrackedTitle(nodeTitle(view.focus)) }"
       >
         <strong>{{ nodeTitle(view.focus) }}</strong>
       </div>
@@ -481,6 +550,7 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
         v-if="view.track && groupedItems.current && (!focusedAction || !showRoute)"
         type="button"
         class="small-link map-focus-target"
+        :class="{ 'map-tracking-title': sharedTrackingTitle }"
         @click="preview(view.track)"
       >
         {{ trackText }}
@@ -494,18 +564,33 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
     >
       <div class="map-scene-heading">
         <h3 tabindex="-1">
-          <template v-if="replayStage">{{ bi(replayText[replayStage.name]) }} · </template>
-          <button type="button" class="small-link" @click="preview(actionTarget)">
+          <span v-if="showsTrackedTitle(goalLabel(actionTarget))" class="map-tracking-summary">
+            {{ bi(labels.currentTarget) }}
+          </span>
+          <button
+            type="button"
+            class="small-link"
+            :class="{ 'map-tracking-title': showsTrackedTitle(goalLabel(actionTarget)) }"
+            @click="preview(actionTarget)"
+          >
             {{ goalLabel(actionTarget) }} <Glyph name="right" :size="15" />
           </button>
         </h3>
         <ToolButton
-          v-if="replayStage?.name === 'delivery'"
-          icon="close"
+          v-if="replayStage === 'delivery'"
+          icon="up"
           :label="bi(replayText.close)"
           @click="collapseReplay"
         />
       </div>
+      <label v-if="replayApproaches.size > 1" class="map-approach-picker">
+        {{ bi(labels.switchOrigin) }}
+        <select :value="focusedAction.target.origin" data-replay-origin @change="changeReplayApproach">
+          <option v-for="replayOrigin in replayApproaches.keys()" :key="replayOrigin" :value="replayOrigin">
+            {{ localName(replayOrigin) }}
+          </option>
+        </select>
+      </label>
       <MapActionPicker
         :id="focusedAction.target.id"
         :origin="focusedAction.target.origin"
@@ -517,26 +602,22 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
         :action="focusedAction.action"
         :chapter="focusedAction.site.key"
         :origin="focusedAction.target.origin"
-        :finale="replayStage?.name === 'finale'"
-      />
-      <div v-if="replayStage || previewingAction" class="map-scene-controls">
-        <button
-          v-if="replayStage"
-          type="button"
-          class="small-link"
-          :data-replay-stage="replayStage.name"
-          @click="goToReplayStage"
-        >
-          <Glyph name="locate" :size="15" />
-          {{ bi(replayStage.name === 'delivery' ? replayText.locate : replayText.back) }}
-        </button>
-        <button
-          v-if="previewingAction"
-          type="button"
-          class="small-link"
-          data-track-action
-          @click="trace(actionTarget)"
-        >
+        :stage="replayStage"
+        :show-finale="!!replayStage"
+      >
+        <template v-if="replayStage === 'delivery'" #finale-location>
+          <button type="button" class="small-link" data-replay-stage="delivery" @click="goToReplayStage">
+            <Glyph name="locate" :size="15" />{{ bi(replayText.locate) }}
+          </button>
+        </template>
+        <template v-if="replayStage === 'finale'" #delivery-location>
+          <button type="button" class="small-link" data-replay-stage="finale" @click="goToReplayStage">
+            <Glyph name="locate" :size="15" />{{ bi(replayText.deliveryLocation) }}
+          </button>
+        </template>
+      </MapActionDetail>
+      <div v-if="previewingAction" class="map-scene-controls">
+        <button type="button" class="small-link" data-track-action @click="trace(actionTarget)">
           <Glyph name="pin" :size="15" />{{ bi(view.track ? sceneText.switch : sceneText.track) }}
         </button>
       </div>

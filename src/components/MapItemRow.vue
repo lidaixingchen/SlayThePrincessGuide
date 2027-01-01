@@ -5,7 +5,7 @@ import type { Checklist, Pair } from '../domain/catalog.ts'
 import type { EventEntry } from '../domain/map-events.ts'
 import { replayRequirement } from '../domain/map-replay.ts'
 import type { ReplayRequirement } from '../domain/map-replay.ts'
-import { conditionText, inspectorText as labels } from '../i18n/inspector.ts'
+import { conditionText, inspectorText as labels, replayStageText } from '../i18n/inspector.ts'
 import {
   bi,
   focusedAction,
@@ -17,7 +17,7 @@ import {
   run,
   t,
 } from '../state.ts'
-import { replayOrderText, replaySceneText, replayText } from '../i18n/album.ts'
+import { replaySceneText, replayText } from '../i18n/album.ts'
 import type { Target } from '../state.ts'
 import CheckMark from './CheckMark.vue'
 import CollectionIcon from './CollectionIcon.vue'
@@ -57,7 +57,7 @@ const summary: ComputedRef<Pair | undefined> = computed((): Pair | undefined => 
   if (!finale.value || !action) return
   const active: Target = target()
   const result: ReplayRequirement = replayRequirement(run.value, action, active.origin)
-  return result.kind === 'round' ? replayOrderText(result) : replaySceneText(action)
+  return replayStageText('finale', result) ?? replaySceneText(action)
 })
 function openRequirements(): void {
   const active: Target = target()

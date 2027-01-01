@@ -125,8 +125,8 @@ export const voiceIntro: Pair = [
 ]
 
 export const galleryOverview: Pair = [
-  '在记忆画廊按行列查找插图与解锁条件。打开单格记忆可查看路线和脚本出处。',
-  'Use the gallery to look up memories by row and column. Open a memory for its route and script reference.',
+  '在记忆画廊按行列查找插图。打开单格记忆可查看解锁条件和路线。',
+  'Find memories by row and column in the gallery. Open a memory to see how to unlock it and follow its route.',
 ]
 
 export const finaleMemory: Pair = [

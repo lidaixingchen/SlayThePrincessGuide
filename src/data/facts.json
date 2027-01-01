@@ -34,8 +34,8 @@
       "Leaving during the confrontation"
     ],
     "body": [
-      "从第 2 轮起，多处菜单允许提前结束对抗并与她离开，授予 ACH_END_FREE2。直接离开或交锋后离开的共同终点都会授予 ACH_END_FREE1。想收最后一格回放时，要等目标容器出现再离开。",
-      "From round two, some choices let you end the dispute early and leave with her. This grants Through Conflict as well as the shared departure achievement. Wait for a particular vessel before leaving to collect its memory."
+      "直接和她离开，或进入交锋后再和她离开，两种走法都能获得「没有结局」。从第 2 轮起，在允许离开的对话中和她离开，还能获得「历经冲突」。想收最后一格回放时，要等目标容器出现再离开。",
+      "Leave with her right away or after entering the confrontation to earn “There are no endings.” From round two, choose to leave with her when offered to also earn “Through Conflict.” To collect the last replay memory, wait until its vessel appears before leaving."
     ],
     "key": "zfinale",
     "section": 0,
@@ -104,8 +104,8 @@
       "The Good Ending"
     ],
     "body": [
-      "持刀立即送她上路，确信她已死并接受奖励。尚未成功交付时会进入片尾。已交付过再接受，获得 ACH_GOOD2 并回到选择，不会以同样方式结束游戏。",
-      "Before delivering any vessel, take the blade, slay her at once, stay certain and accept the reward. After a delivery, accepting it grants ACH_GOOD2 and returns you to the choice."
+      "持刀立即送她上路，确信她已死并接受奖励。尚未成功交付时会进入片尾。已交付过再接受奖励，会获得「无路可退」并回到选择处。",
+      "Take the blade, slay her at once, stay certain and accept the reward. If you have yet to deliver a vessel, the credits roll. After a delivery, accepting the reward earns “Past the Point of No Return” and takes you back to the choice."
     ],
     "key": "zch1",
     "section": 0,
@@ -272,8 +272,8 @@
       "Happily Ever After"
     ],
     "body": [
-      "火炬熄灭后杀死她。守住最后的火焰会得到 tend，不能出红字。",
-      "Slay her after the last flame goes out. Tending it does not count."
+      "火炬熄灭后再杀死她。守住最后的火焰无法触发这条红字。",
+      "Slay her after the last flame goes out. Keeping the last flame lit does not unlock this red reply."
     ],
     "key": "happy",
     "section": 1,
@@ -319,6 +319,7 @@
     ],
     "key": "nightmare",
     "section": 2,
+    "revealWith": "wraith",
     "ref": "nightmare_encounter:1005–1008, 1117, 1127, 1222–1223, 1501–1506, 1545–1550"
   },
   {
@@ -417,6 +418,7 @@
     ],
     "key": "grey",
     "section": 2,
+    "revealWith": "zfinale",
     "ref": "damsel_1_encounter:373 · prisoner_1_encounter:1779–1782 · grey_start:13, 29–58 · felina_fight_1:4358, 4364"
   },
   {
@@ -473,104 +475,7 @@
     ],
     "key": "needle",
     "section": 2,
+    "revealWith": "zfinale",
     "ref": "adversary_2_start:871, 908, 1062–1064, 1397, 1523, 1699–1703, 1769"
-  },
-  {
-    "anchor": 241,
-    "title": [
-      "The Thorn · 棘刺",
-      "The Thorn"
-    ],
-    "body": [
-      "游戏第三章标题与画廊都写「棘刺」。场景里的荆棘仍是植物。",
-      "The Chinese chapter title and gallery both use 棘刺."
-    ],
-    "key": "thorn",
-    "section": 3,
-    "ref": "zh-Hans witch_2_start:2891 · gallery_staging:247"
-  },
-  {
-    "anchor": 95,
-    "title": [
-      "Mutually Assured Destruction · 相互保证毁灭",
-      "Mutually Assured Destruction"
-    ],
-    "body": [
-      "第四章标题采用游戏原译。「同归于尽」仍可用于普通事件。剃刀的另一个第四章是空杯。",
-      "The game calls this Chapter IV 相互保证毁灭 in Chinese. The other Razor finale is The Empty Cup."
-    ],
-    "key": "razor",
-    "section": 3,
-    "ref": "zh-Hans razor_final:823, 827"
-  },
-  {
-    "anchor": 53,
-    "title": [
-      "The Grey · 灰公主",
-      "The Grey"
-    ],
-    "body": [
-      "游戏画廊只有一个灰公主分组。图中「烧焦的灰公主」「溺亡的灰公主」是区分来源的导航名。",
-      "Both versions share a single gallery. Burned and Drowned describe the two entrances."
-    ],
-    "key": "grey",
-    "section": 3,
-    "ref": "zh-Hans grey_start:2759 · gallery_staging:197"
-  },
-  {
-    "anchor": 118,
-    "title": [
-      "梦魇的口令",
-      "The Paranoid’s mantra"
-    ],
-    "body": [
-      "偏执的声音反复念「心。肺。肝。神经。」图中按游戏用词显示。",
-      "Heart. Lungs. Liver. Nerves. The Chinese text follows the game script."
-    ],
-    "key": "nightmare",
-    "section": 3,
-    "ref": "zh-Hans nightmare_encounter:19, 101"
-  },
-  {
-    "anchor": 553,
-    "title": [
-      "声音的全名与图中简称",
-      "Voices and aliases"
-    ],
-    "body": [
-      "被害者的声音（被害）、坠入情网的声音（痴情）、投机者的声音（投机）、受骗者的声音（受骗）。其余为英雄、逆反、冷淡、崩坏、怀疑、固执、偏执的声音。",
-      "Look up any voice by its full name or an abbreviation. The Hero is present on most paths."
-    ],
-    "key": "zch1",
-    "section": 3,
-    "ref": "zh-Hans staging/voice_rendering.rpy"
-  },
-  {
-    "anchor": 294,
-    "title": [
-      "世界与角色名称",
-      "The Long Quiet"
-    ],
-    "body": [
-      "《再见公主》、长终之寂、千变之丘均有本机简中依据。画廊的「中点」是 The Spaces Between 的条目名。",
-      "The title for this gallery is The Spaces Between. The Shifting Mound and the Long Quiet retain their in-game names."
-    ],
-    "key": "ztlq",
-    "section": 3,
-    "ref": "zh-Hans options:7 · felina_start:391 · mirror:657 · gallery_staging:15"
-  },
-  {
-    "anchor": 273,
-    "title": [
-      "心的名称",
-      "Hearts and memories"
-    ],
-    "body": [
-      "地图用成就短名，画廊保留游戏提示。如公主与龙 4-4 的简中提示是「一颗充满同情的心，被困在模板中」。画廊和 Steam 的名称应分开引用。",
-      "The map uses short achievement names while the gallery keeps its own hints. The text at 4-4 of the Princess and the Dragon differs from the Steam title."
-    ],
-    "key": "dragon",
-    "section": 3,
-    "ref": "gallery_staging.rpy · dragon 4-4"
   }
 ]

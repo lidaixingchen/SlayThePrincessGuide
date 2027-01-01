@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import { START } from '../domain/catalog.ts'
 import { mapNote } from '../domain/map-notes.ts'
 import { mapToolsText as labels } from '../i18n/map-tools.ts'
+import { inspectorText } from '../i18n/inspector.ts'
 import { searchText } from '../i18n/search.ts'
 import { chapterNavigation, directoryVisible } from '../chapter-navigation.ts'
 import { canReturnToChecklist, returnToChecklist } from '../checklist.ts'
@@ -84,6 +85,23 @@ function closeMapRoute(): void {
 function collapseTracking(): void {
   closeMore(false)
   view.compactTracking = true
+  focusTrackingToggle(true)
+}
+function expandTracking(): void {
+  view.compactTracking = false
+  focusTrackingToggle(false)
+}
+function openDetails(): void {
+  view.inspect = true
+  void nextTick((): void => {
+    document.querySelector<HTMLElement>('.inspector')?.focus({ preventScroll: true })
+  })
+}
+function focusTrackingToggle(expand: boolean): void {
+  void nextTick((): void => {
+    const selector: string = expand ? '[data-expand-tracking]' : '[data-collapse-tracking]'
+    document.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })
+  })
 }
 watch(
   (): number => ui.revision,
@@ -111,7 +129,7 @@ onUnmounted((): void => document.removeEventListener('pointerdown', onPointerDow
         data-map-clear-selection
         @click="closeMapRoute"
       >
-        <Glyph name="close" :size="16" />
+        <Glyph v-if="!view.track" name="close" :size="16" />
         {{ view.track ? t('exitTrack') : bi(labels.clearSelection) }}
       </button>
       <div
@@ -121,15 +139,17 @@ onUnmounted((): void => document.removeEventListener('pointerdown', onPointerDow
         <ToolButton
           v-if="view.track"
           :label="t('expandTracking')"
-          icon="pin"
-          @click="view.compactTracking = false"
+          icon="down"
+          aria-expanded="false"
+          data-expand-tracking
+          @click="expandTracking"
         />
         <ToolButton
           v-if="pinned"
-          :label="t('focusItem')"
+          :label="bi(inspectorText.reopenDetails)"
           icon="panel"
           data-open-details
-          @click="view.inspect = true"
+          @click="openDetails"
         />
         <ToolButton
           v-if="canResume"
@@ -198,11 +218,12 @@ onUnmounted((): void => document.removeEventListener('pointerdown', onPointerDow
       <div v-if="pinned" class="pinned-goal">
         <button
           type="button"
-          :aria-label="t('focusItem')"
+          :aria-label="bi(inspectorText.reopenDetails)"
           :title="
             focusedAction && prefs.reading.mode === 'full' ? bi(focusedAction.action.title) : t('focusItem')
           "
-          @click="view.inspect = true"
+          @click="openDetails"
+          data-open-details
         >
           <Glyph name="pin" :size="16" />
           <span
@@ -248,7 +269,13 @@ onUnmounted((): void => document.removeEventListener('pointerdown', onPointerDow
           <Glyph name="back" :size="16" />{{ bi(labels.source) }}
         </button>
       </div>
-      <ToolButton icon="close" :label="collapseLabel" @click="collapseTracking" />
+      <ToolButton
+        :icon="view.track ? 'up' : 'close'"
+        :label="collapseLabel"
+        :aria-expanded="view.track ? true : undefined"
+        data-collapse-tracking
+        @click="collapseTracking"
+      />
     </div>
     <slot name="overview" />
   </div>

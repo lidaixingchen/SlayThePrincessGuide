@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
-import type { Step } from '../domain/catalog.ts'
+import type { Pair, Step } from '../domain/catalog.ts'
+import { albumEventCopy } from '../domain/album.ts'
 import { mapRoute, visible } from '../domain/navigation.ts'
 import type { MapExit, MapRouteResult, MapStepLocation } from '../domain/navigation.ts'
+import { eventPoint } from '../domain/map-events.ts'
+import type { MapEvent } from '../domain/map-events.ts'
 import { alignWalkMenu, confirmedMapRoute } from '../domain/walk-map.ts'
 import { routeStepPoint } from '../domain/sharing.ts'
 import {
@@ -18,7 +21,7 @@ import type { WalkContext, WalkNote } from '../domain/walk-progress.ts'
 import { readableRoutePoint } from '../map/access.ts'
 import { branchQuery } from '../map/collection.ts'
 import { reading } from '../reading.ts'
-import { bi, chapterConditions, goalLabel, prefs, preview } from '../state.ts'
+import { bi, chapterConditions, currentGoalEvent, goalLabel, prefs, preview } from '../state.ts'
 import type { Target } from '../state.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
 import CollectionIcon from './CollectionIcon.vue'
@@ -43,10 +46,14 @@ interface StepLocation {
 }
 const props: Readonly<Props> = defineProps<Props>()
 const collectedOpen: Ref<boolean> = ref(false)
+const goalEvent: ComputedRef<MapEvent | undefined> = computed((): MapEvent | undefined => {
+  const { track, origin }: WalkContext = props.context
+  if (track && props.step.id === 'goal-' + track.id) return currentGoalEvent(track, origin)
+})
 const location: ComputedRef<StepLocation | undefined> = computed((): StepLocation | undefined => {
   const { key, origin, track }: WalkContext = props.context
   const base: MapRouteResult = confirmedMapRoute(
-    mapRoute(key, origin, undefined, track?.id, {
+    mapRoute(key, origin, eventPoint(goalEvent.value), track?.id, {
       action: track?.action,
       conditions: chapterConditions(key),
     }),
@@ -125,6 +132,16 @@ function target({ entry }: WalkEventRow): Target {
 function openEntry(row: WalkEventRow): Record<string, () => void> {
   return props.compact ? {} : { click: (): void => preview(target(row)) }
 }
+
+function detail({ entry }: WalkEventRow): Pair | undefined {
+  const { event, item }: WalkEventRow['entry'] = entry
+  const goal: Target | null = props.context.track
+  if (goal && goalEvent.value?.id === event.id && !event.action?.detail) {
+    const shared: Pair | undefined = albumEventCopy(event, goal.id).goal
+    if (shared && albumEventCopy(event, item.id).goal === shared) return
+  }
+  return event.action?.detail ?? item.goal
+}
 </script>
 
 <template>
@@ -162,10 +179,10 @@ function openEntry(row: WalkEventRow): Record<string, () => void> {
             <CollectionIcon :kind="row.entry.item.kind" :id="row.entry.item.id" />
             <span class="walk-event-copy">
               <strong>{{ goalLabel(target(row)) }}</strong>
-              <small v-if="reading.mode === 'full'">{{
-                bi(row.entry.event.action?.detail ?? row.entry.item.goal)
+              <small v-if="reading.mode === 'full' && detail(row)">{{ bi(detail(row)!) }}</small>
+              <small v-else-if="reading.mode !== 'full'">{{
+                bi(row.timing === 'check' ? labels.checkNow : labels.atThisSpot)
               }}</small>
-              <small v-else>{{ bi(row.timing === 'check' ? labels.checkNow : labels.atThisSpot) }}</small>
             </span>
             <Glyph v-if="!compact" name="right" :size="16" />
           </component>

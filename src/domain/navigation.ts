@@ -102,6 +102,7 @@ export interface Fact {
   body: Pair
   section: number
   ref: string
+  revealWith?: string
 }
 export interface Voice {
   anchor: number
@@ -236,7 +237,7 @@ export const visible = (id: number, level: Tier): boolean => levels[id]! <= leve
 export const occurrences = (n: number, level: Tier): number[] =>
   (marks.get(n) ?? []).filter((id: number): boolean => visible(id, level))
 export const factTier = (f: Fact): Tier =>
-  f.section < 2 ? 4 : f.anchor === VOICE_NAMES ? 2 : f.key === 'razor' ? 3 : chapterTier(f.key)
+  f.section < 2 ? 4 : f.key === 'razor' ? 3 : chapterTier(f.revealWith ?? f.key)
 export const visibleFact = (f: Fact, level: Tier): boolean => factTier(f) <= level
 export const OPENING: number = fromGroup(START)
 const ORIGIN: number = fromGroup(BETWEEN)
@@ -978,23 +979,6 @@ export const fold = (s: string): string =>
     .toLowerCase()
     .replace(/[\s·.,!?！？、，。“”"'‘’_（）()\[\]【】\-/—]+/gu, '')
 export const textMatches = (value: string, query: string): boolean => fold(value).includes(fold(query))
-function searchableFactTier(fact: Fact): Tier {
-  // 一则说明可能会在正文里交代更晚的章节去向。
-  let level: Tier = factTier(fact)
-  for (const group of ordered) {
-    const tier: Tier = chapterTier(group.key)
-    if (tier <= level) continue
-    if (
-      group.title.some((title: string, language: number): boolean =>
-        textMatches(fact.body[language]!, title),
-      )
-    ) {
-      level = tier
-    }
-  }
-  return level
-}
-
 function indexCatalog(): Hit[] {
   const result: Hit[] = []
   ordered.forEach((g: Chapter): void => {
@@ -1053,7 +1037,7 @@ function indexCatalog(): Hit[] {
       key: f.key,
       label: f.title,
       anchor: f.anchor,
-      level: searchableFactTier(f),
+      level: factTier(f),
       keywords: f.body.join(' '),
     })
   })
