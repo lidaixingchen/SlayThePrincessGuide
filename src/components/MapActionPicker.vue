@@ -71,14 +71,4 @@ function select(event: Event): void {
   color: var(--muted);
   font: 14px/1.4 var(--sans);
 }
-.scene-picker select {
-  min-width: 0;
-  max-width: 100%;
-  min-height: var(--tool);
-  border: 1px solid var(--line);
-  background: var(--soft);
-  color: var(--ink);
-  padding: 6px;
-  text-overflow: ellipsis;
-}
 </style>

@@ -74,14 +74,6 @@
   color: var(--muted);
   font: 14px/1.4 var(--sans);
 }
-.map-approach-picker select {
-  min-width: 0;
-  min-height: var(--tool);
-  border: 1px solid var(--line);
-  background: var(--soft);
-  color: var(--ink);
-  padding-inline: 0.5em;
-}
 .map-inspector-block > h4 {
   margin-block: 0.7em 0.25em;
 }

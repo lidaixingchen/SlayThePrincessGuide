@@ -55,6 +55,9 @@ body:has(dialog[open]) {
 .dialog-actions .mark {
   margin-right: auto;
 }
+.dialog-actions .action {
+  font: 500 15px/1.4 var(--serif);
+}
 .modal-preview {
   width: min(1090px, 92vw);
 }
@@ -203,12 +206,6 @@ body:has(dialog[open]) {
 }
 .preview-entry select {
   flex: 1 1 170px;
-  min-width: 0;
-  max-width: 100%;
-  background: var(--soft);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  padding: 6px;
 }
 .preview-entry p,
 .preview-counter p,
@@ -579,18 +576,18 @@ code {
 }
 .progress-choices label {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   gap: 0.6rem;
   padding-block: 0.28rem;
+}
+.progress-choices input[type='checkbox'] {
+  margin-block-start: max(0px, (1lh - var(--check-size)) / 2);
 }
 .progress-choices label small {
   color: var(--muted);
 }
 .progress-choices label span > small {
   display: block;
-}
-.progress-choices input {
-  accent-color: var(--red);
 }
 .progress-impact {
   margin-block: 0.75rem;

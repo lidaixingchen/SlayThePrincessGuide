@@ -322,14 +322,6 @@
 [data-ornaments='ink'] .action.ink:not(:focus-visible) {
   clip-path: var(--pen-line);
 }
-[data-ornaments='ink'] .mark.checked .box-mark {
-  transform: rotate(-3deg);
-  border-radius: 1px 2px 3px 1px;
-}
-[data-ornaments='ink'] .mark.checked .box-mark .icon {
-  stroke-width: 2.45;
-  transform: scale(1.14);
-}
 [data-ornaments='ink'] .main-tabs button:is(:focus-visible, :hover):not([aria-current])::after {
   content: '';
   position: absolute;
@@ -347,9 +339,6 @@
 [data-theme='dark'] .page-title h1:after {
   background: var(--chapter-light);
 }
-[data-ornaments='ink'] .walk-guide-reading .line-heading > h2 {
-  text-wrap: balance;
-}
 :root[data-type='plain'] .chapter-hero h1 {
   --title-spacing: 0;
 }
@@ -363,7 +352,7 @@
   :root[data-motion='system'] .chapter-hero .hero-drawing {
     animation: ink-appear 0.36s ease-out;
   }
-  :root[data-motion='system'] .mark.checked .box-mark svg {
+  :root[data-motion='system'] .mark.checked .box-mark::after {
     animation: ink-appear 0.18s ease-out;
   }
   :root[data-motion='system'] .prologue-page {

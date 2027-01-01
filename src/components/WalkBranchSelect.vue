@@ -100,10 +100,5 @@ async function choose(event: Event): Promise<void> {
 }
 .saved-walks select {
   width: min(100%, 36rem);
-  min-height: 38px;
-  padding: 6px 8px;
-  color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--line);
 }
 </style>

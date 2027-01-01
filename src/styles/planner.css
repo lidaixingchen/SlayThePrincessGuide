@@ -18,11 +18,10 @@
 .under-tabs button[aria-pressed='true']:after {
   content: '';
   background: currentColor;
-  height: 2px;
+  height: var(--space-1);
   position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
+  inset: auto 0 -1px;
+  clip-path: var(--ink-underline, none);
 }
 .progress-setup {
   max-width: 42rem;
@@ -161,7 +160,6 @@
   margin-top: 4px;
   width: 100%;
   font-size: 15px;
-  text-overflow: ellipsis;
 }
 .plan-goal {
   font-size: 15px;
@@ -188,9 +186,7 @@
   justify-content: space-between;
 }
 .mirror-setting select {
-  height: 34px;
-  padding-right: 15px;
-  min-width: 64px;
+  min-width: 4rem;
 }
 .check-text {
   font-size: 13px;
@@ -424,8 +420,6 @@
   align-items: stretch;
 }
 .plan-target-actions select {
-  min-width: 0;
-  max-width: 100%;
   font-size: 13px;
 }
 .target-list button {

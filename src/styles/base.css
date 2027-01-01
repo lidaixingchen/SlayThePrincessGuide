@@ -7,6 +7,9 @@
   --line: #cfc5b6;
   --dim: #e7dfd1;
   --red: #8e2226;
+  --seal: #842229;
+  --seal-hover: #6b151c;
+  --seal-text: #fff7eb;
   --accent: #732026;
   --washed: #eadbd4;
   --white: #f6f1e6;
@@ -218,18 +221,6 @@ em {
 input {
   min-width: 0;
 }
-select,
-option {
-  font-family: var(--serif);
-  font-weight: 400;
-}
-input[type='checkbox'] {
-  width: 17px;
-  height: 17px;
-  flex-shrink: 0;
-  margin: 0;
-  accent-color: var(--red);
-}
 .icon {
   display: block;
   flex: none;
@@ -262,21 +253,24 @@ input[type='checkbox'] {
   gap: 7px;
 }
 .action {
-  border: 1px solid var(--line);
-  background: var(--soft);
+  border: 1px solid var(--control-stroke);
+  min-height: var(--field-height);
+  background: transparent;
   border-radius: 2px;
 }
 .action:hover:not(:disabled) {
   border-color: var(--red);
+  background: var(--selection-wash);
 }
 .action.ink {
-  border-color: #842229;
-  background: #842229;
-  color: #fff7eb;
+  border-color: var(--seal);
+  background: var(--seal);
+  color: var(--seal-text);
 }
 .action.ink:hover:not(:disabled) {
-  background: #6b151c;
-  color: #fff7eb;
+  border-color: var(--seal-hover);
+  background: var(--seal-hover);
+  color: var(--seal-text);
 }
 .row-opts {
   display: flex;
@@ -358,9 +352,6 @@ input[type='checkbox'] {
   }
   h2 {
     font-size: 25px;
-  }
-  .action {
-    min-height: var(--tap);
   }
   .small-link {
     min-height: 32px;

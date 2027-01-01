@@ -74,6 +74,7 @@
   display: block;
   height: 100%;
   background: var(--red);
+  clip-path: var(--ink-underline, none);
 }
 .counter .meter {
   width: clamp(94px, 12vw, 190px);
@@ -84,83 +85,6 @@
   gap: 12px;
   margin-bottom: 10px;
   flex-wrap: wrap;
-}
-.paper-search,
-.book-page select {
-  background: color-mix(in srgb, var(--soft) 62%, transparent);
-  height: 40px;
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  font-size: 14px;
-  min-width: 0;
-  color: var(--ink);
-}
-.paper-search {
-  min-width: 150px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-inline: 12px;
-  flex: 1;
-}
-.paper-search input {
-  flex: 1;
-  background: none;
-  border: none;
-  padding: 0;
-  width: 100%;
-  outline: 0;
-}
-.paper-search input::placeholder {
-  color: var(--muted);
-}
-.paper-search:focus-within {
-  border-color: var(--red);
-}
-.paper-search:has(input:focus-visible),
-.search-field:has(input:focus-visible) {
-  outline: 2px solid var(--red);
-  outline-offset: 2px;
-}
-.book-page select {
-  padding: 4px 27px 4px 10px;
-  max-width: 100%;
-  cursor: pointer;
-}
-.catalog-filters select {
-  max-width: 210px;
-}
-.book-page option {
-  background: var(--soft);
-  color: var(--ink);
-}
-.segmented {
-  display: inline-flex;
-  align-items: stretch;
-  height: 40px;
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  overflow: hidden;
-}
-.segmented button {
-  font: 14px/1.2 var(--sans);
-  padding: 7px 15px;
-  white-space: nowrap;
-}
-.segmented button + button {
-  border-left: 1px solid var(--line);
-}
-.segmented button:focus-visible {
-  outline-offset: -4px;
-  outline-color: currentColor;
-}
-.segmented button[aria-pressed='true'] {
-  background: #382b29;
-  color: var(--white);
-}
-[data-theme='dark'] .segmented button[aria-pressed='true'] {
-  background: #e0cdbd;
-  color: #2a2221;
 }
 .album-hint {
   gap: 12px;
@@ -280,25 +204,6 @@
   font-size: 14px;
   text-align: left;
 }
-.box-mark {
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  border: 1px solid var(--muted);
-  width: 19px;
-  height: 19px;
-  border-radius: 2px;
-  background: var(--soft);
-  color: var(--red);
-}
-.box-mark svg {
-  stroke-width: 2.7;
-}
-.mark.checked .box-mark {
-  background: #8b1e24;
-  border-color: #8b1e24;
-  color: #fff;
-}
 .memory-tile .mark {
   position: absolute;
   right: 0;
@@ -308,15 +213,16 @@
 .small-pos {
   display: none;
 }
-.memory-tile .box-mark {
-  border-color: #fff8ed;
-  background: #1b171aa1;
-  box-shadow: 0 1px 3px #151315a8;
-  width: 17px;
-  height: 17px;
-}
-.memory-tile .mark.checked .box-mark {
-  border-color: #fff8ed;
+@media (width > 640px) {
+  .memory-tile .mark {
+    --check-line: var(--white);
+    --check-tick: var(--white);
+    --check-paper: #1b171ad9;
+    --check-size: 18px;
+  }
+  .memory-tile .mark.checked {
+    --check-paper: var(--seal);
+  }
 }
 .pop-thumb {
   background: var(--soft);
@@ -512,15 +418,9 @@
   font-size: 14px;
   color: var(--muted);
 }
-.origin-row button {
-  padding: 6px 10px;
-  border: 1px solid var(--line);
-  color: var(--ink);
-}
-.origin-row [aria-pressed='true'] {
-  background: var(--washed);
-  color: var(--red);
-  border-color: var(--red);
+.origin-row > button[aria-pressed] {
+  padding: var(--space-2) var(--space-3);
+  min-height: var(--field-height);
 }
 .guide-section {
   margin: 28px 0;
@@ -645,16 +545,6 @@
   .book-page {
     padding: 12px 28px 55px;
   }
-  .catalog-filters {
-    gap: 8px;
-  }
-  .segmented button {
-    padding: 5px 10px;
-  }
-  .catalog-filters .paper-search {
-    min-width: 210px;
-  }
-
   .planner-columns {
     gap: 26px;
     grid-template-columns: minmax(0, 1.3fr) minmax(210px, 1fr);
@@ -676,16 +566,6 @@
   .destinations {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .segmented {
-    height: 37px;
-  }
-  .segmented button {
-    font-size: 13px;
-    padding: 6px 8px;
-  }
-  .book-page .catalog-filters select {
-    max-width: 60%;
-  }
   .gallery-grid {
     gap: 9px;
   }
@@ -695,10 +575,6 @@
   .memory-tile .mark {
     min-width: 28px;
     min-height: 28px;
-  }
-  .memory-tile .box-mark {
-    width: 15px;
-    height: 15px;
   }
   .slot-number {
     font-size: 13px;
@@ -731,16 +607,6 @@
   }
   .page-title .meter {
     display: none;
-  }
-  .catalog-filters .paper-search {
-    width: 100%;
-    flex-basis: 100%;
-  }
-  .catalog-filters select {
-    flex: 1;
-    height: 37px;
-    max-width: calc(100% - 164px);
-    font-size: 13px;
   }
   .album-hint {
     font-size: 12px;
@@ -781,18 +647,8 @@
     font-size: 13px;
     font-variant-numeric: tabular-nums;
   }
-  .memory-tile .box-mark {
-    background: var(--soft);
-    border-color: var(--muted);
-    box-shadow: none;
-  }
   .memory-tile .mark.checked {
     color: var(--red);
-  }
-  .memory-tile .mark.checked .box-mark {
-    background: var(--red);
-    color: var(--paper);
-    border-color: var(--red);
   }
   .small-pos {
     display: inline;
@@ -814,8 +670,5 @@
   .destinations img {
     width: 34px;
     height: 36px;
-  }
-  .walk-guide-reading .line-heading {
-    margin: 20px 0 13px;
   }
 }

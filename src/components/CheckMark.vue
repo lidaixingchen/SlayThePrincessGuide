@@ -4,7 +4,6 @@ import type { ComputedRef, Ref } from 'vue'
 import type { Checklist } from '../domain/catalog.ts'
 import { hasProgress, mark, t } from '../state.ts'
 import { storageStatus } from '../progress-store.ts'
-import Glyph from './Glyph.vue'
 const props: Readonly<{ kind: Checklist; id: string; label: string; full?: boolean }> = defineProps<{
   kind: Checklist
   id: string
@@ -38,7 +37,7 @@ async function toggle(): Promise<void> {
     :disabled="storageStatus !== 'ready'"
     @click.stop="toggle"
   >
-    <span class="box-mark"><Glyph v-if="checked" name="check" :size="14" /></span>
+    <span class="box-mark" aria-hidden="true" />
     <span v-if="full">{{ t(checked ? 'marked' : 'mark') }}</span>
     <slot />
   </button>

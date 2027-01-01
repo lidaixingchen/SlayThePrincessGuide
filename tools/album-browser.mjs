@@ -56,6 +56,44 @@ async function titleIsMemory(page, id) {
   const group = chapters.get(chapterKey(id))
   assert.equal(await page.locator('dialog #dialog-title').innerText(), group.title[0] + ' ' + mem.pos)
 }
+async function keyboardControls() {
+  const page = await open()
+  try {
+    await tab(page, 'gallery')
+    await chapter(page, 'zch1')
+    const collected = mark(page, 'zch1_1')
+    await collected.press('Space')
+    await collected.and(page.locator('[aria-checked=true]')).waitFor()
+    assert.equal(await page.locator('dialog[open]').count(), 0)
+    const filter = page.locator('[data-filter=available]')
+    await page.evaluate(() => document.fonts.ready)
+    const before = await filter.boundingBox()
+    await filter.press('Enter')
+    assert.equal(await filter.getAttribute('aria-pressed'), 'true')
+    assert.deepEqual(await filter.boundingBox(), before, '切换筛选时按钮保持原位')
+    assert.equal(await item(page, 'zch1_1').isVisible(), true)
+
+    await page.locator('.reading-status').click()
+    await page.locator('[data-settings]').click()
+    const decoration = page.locator('input[data-option=illustrated]')
+    const appearance = (control) => control.evaluate((el) => getComputedStyle(el).appearance)
+    assert.equal(await appearance(decoration), 'none')
+    await decoration.press('Space')
+    assert.equal(await decoration.isChecked(), false)
+    assert.notEqual(await appearance(decoration), 'none')
+    await decoration.locator('..').click()
+    assert.equal(await decoration.isChecked(), true)
+    await page.emulateMedia({ forcedColors: 'active' })
+    assert.notEqual(await appearance(decoration), 'none')
+    await close(page)
+    assert.notEqual(await appearance(page.locator('[data-album-chapter]')), 'none')
+    await collected.press('Space')
+    await item(page, 'zch1_1').waitFor({ state: 'hidden' })
+    console.log('✓ 键盘切换收集和筛选，章节装饰与强制颜色下的表单控件')
+  } finally {
+    await page.close()
+  }
+}
 async function catalogNavigation() {
   const page = await open('collect')
   await page.setViewportSize({ width: 390, height: 844 })
@@ -689,6 +727,7 @@ async function assertMobileWidth(page) {
 }
 
 try {
+  await keyboardControls()
   await catalogNavigation()
   await collectionReminders()
   await rewardBoundaries()

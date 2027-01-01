@@ -446,41 +446,46 @@
 .reveal-menu .open-reading .icon:last-child {
   margin-left: auto;
 }
-.reading-panel h3 {
-  margin-bottom: 10px;
+.modal-reading .dialog-heading {
+  border-bottom: none;
+  padding-bottom: var(--space-1);
+}
+.modal-reading .reading-panel {
+  padding-top: var(--space-2);
+}
+.reading-panel > h3 {
+  margin-bottom: var(--space-1);
+  font-size: 16px;
+  font-weight: 500;
 }
 .reading-panel .segmented {
   display: flex;
+  min-height: var(--tap);
 }
 .reading-panel .segmented button {
   flex: 1;
-  min-height: 2.75rem;
 }
 .reading-example {
   font-size: var(--reading-size);
   font-family: var(--serif);
-  padding: var(--space-4);
-  background: var(--dim);
-  margin: var(--space-4) 0;
+  margin-block: var(--space-2);
+  padding-block: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
   text-wrap: pretty;
 }
 .preference {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  border-bottom: 1px solid var(--line);
   padding-block: var(--space-3);
-  min-height: 2.75rem;
+  min-height: var(--tap);
   cursor: pointer;
 }
-.preference input {
-  accent-color: var(--red);
-  width: 18px;
-  height: 18px;
-  margin: 0;
+.preference:hover {
+  color: var(--red);
 }
 .reading-media {
-  padding: var(--space-4) 0;
+  padding-block: var(--space-3) 0;
   font-size: 16px;
 }
 .reading-route {

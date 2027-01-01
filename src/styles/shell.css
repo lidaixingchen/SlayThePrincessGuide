@@ -534,7 +534,7 @@
   height: 4px;
   content: '';
   background: var(--red);
-  clip-path: polygon(0 55%, 8% 19%, 24% 28%, 57% 0, 92% 16%, 100% 48%, 88% 56%, 95% 80%, 60% 68%, 14% 100%);
+  clip-path: var(--ink-underline, none);
 }
 .top-actions,
 .languages,
