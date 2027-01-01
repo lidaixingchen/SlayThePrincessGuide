@@ -10,6 +10,9 @@ from pathlib import Path
 
 from choices_verify import verify_conditional_menus
 from extract_game import GameArchive
+from route_bindings import binding_issues, project_bindings
+from route_regression import regression_counts, regressions
+from route_transitions import check_transitions
 from verify_forks import verify_forks
 from route_scripts import UNKNOWN, ScriptFlow, PathCheck, compare_grants
 
@@ -32,14 +35,15 @@ def data(name):
 
 def script_sources(game):
     archive = GameArchive(game / 'game' / 'archive.rpa')
-    sources = {
-        Path(file).stem: archive.load(file).decode('utf-8-sig').splitlines()
-        for file in archive.index
-        if file.startswith('scripts/') and file.endswith('.rpy')
-    }
-    for file in STAGING:
-        lines = archive.load(file).decode('utf-8-sig').splitlines()
-        sources[Path(file).stem] = [s if s.strip().startswith('default ') else '' for s in lines]
+    with archive.archive:
+        sources = {
+            Path(file).stem: archive.load(file).decode('utf-8-sig').splitlines()
+            for file in archive.index
+            if file.startswith('scripts/') and file.endswith('.rpy')
+        }
+        for file in STAGING:
+            lines = archive.load(file).decode('utf-8-sig').splitlines()
+            sources[Path(file).stem] = [s if s.strip().startswith('default ') else '' for s in lines]
     return sources
 
 
@@ -81,7 +85,7 @@ def entry_menus(mapping, choices):
 def menu_choices(menu):
     picks = [ref for ref in menu['options'] if ref not in menu.get('optional', ())]
     if menu['kind'] == 'choose':
-        return [tuple(picks)]
+        return [tuple(picks)] if picks else []
     if menu['kind'] in ('single', 'sequence'):
         return [(ref,) for ref in picks]
     if menu['kind'] == 'reference':
@@ -156,26 +160,27 @@ def menu_variants(menus):
                 # 空手与持刀可能共用下楼选项，禁止用先拿刀的路径证明空手走法。
                 arms = {ref for b in branches if b.get('blade') for ref in b['options']}
                 parts.append([
-                    (menu_choices(b), arms.difference(b['options']),
-                     tag + '/' + ','.join(b['options']), b.get('blade'))
+                    (menu_choices(b), arms.difference(b['options']), tag + '/' + ','.join(b['options']))
                     for b in branches
                 ])
             elif menu['kind'] == 'choose':
-                parts.append([([(ref,)], set(), tag + '/' + ref, None) for ref in menu['options']])
+                variants = [([(ref,)], set(), tag + '/' + ref) for ref in menu['options']]
+                if not menu_choices(menu):
+                    variants.append(([], set(menu['options']), None))
+                parts.append(variants)
             elif menu['kind'] != 'reference':
                 for ref in menu['options']:
                     if ref in menu.get('optional', ()):
-                        parts.append([([], set(), None, None), ([(ref,)], set(), tag + '/' + ref, None)])
+                        parts.append([([], {ref}, None), ([(ref,)], set(), tag + '/' + ref)])
                     else:
-                        parts.append([([(ref,)], set(), None, None)])
+                        parts.append([([(ref,)], set(), None)])
     if not any(len(part) > 1 for part in parts):
         return
+    # 每次进入小屋都能独立取刀，跨场景是否可行由脚本按顺序判定。
     for path in product(*parts):
-        if len({blade for _, _, _, blade in path if blade}) > 1:
-            continue
-        yield ([g for groups, _, _, _ in path for g in groups],
-               set().union(*(excluded for _, excluded, _, _ in path)),
-               {key for _, _, key, _ in path if key})
+        yield ([g for groups, _, _ in path for g in groups],
+               set().union(*(excluded for _, excluded, _ in path)),
+               {key for _, _, key in path if key})
 
 
 def alternative_checkpoints(flow, route, mapping, primary):
@@ -869,12 +874,21 @@ def verify(game):
     choices = data('choices')
     verify_conditional_menus(flow, scripts, choices, conditional)
     verify_conditional_paths(flow, conditional, data('routes'), choices)
-    mapping = read(ROOT / 'tools' / 'route-links.json')
+    links = read(ROOT / 'tools' / 'route-links.json')
+    mapping = project_bindings(links, collection=True)
     report = read(OUTPUT / '事件核对.json')
     events = data('map-events')
     sites = {item['id']: item for item in events['sites']}
     positions = {v['id'] for v in data('chart')['vertices']}
+    issues = list(binding_issues(flow, links, positions))
+    if issues:
+        raise ValueError(f'脚本操作与菜单绑定有误 {issues}')
     verify_bindings(flow, mapping, positions)
+    print('脚本转移', check_transitions(flow, links))
+    checks = regressions(flow, scripts, links, data('chart'), conditional)
+    print('条件回归', regression_counts(checks))
+    if checks['阻断']:
+        raise ValueError(f"路线操作回放与预期不符 {checks['阻断']}")
     check_blocked_grants(flow, events['blockedGrants'])
     outcomes = data('outcomes')
     orders = check_replay_orders(flow, data('map-actions'), outcomes, events['replay'])

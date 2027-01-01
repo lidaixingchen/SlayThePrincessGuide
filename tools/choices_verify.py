@@ -3,14 +3,16 @@ import argparse
 import ast
 import json
 import re
+from collections import defaultdict
 from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LITERAL = r'"(?:[^"\\]|\\.)*"'
 MENU_OPTION = re.compile(rf"^\s+({LITERAL})\s*(?:if\s+(?P<condition>.*?))?:\s*(?:#.*)?$")
-STYLE = re.compile(r"\{/?(?:i|b|u|s|alpha|color|size)(?:=[^}]*)?\}")
+STYLE = re.compile(r"\{/?(?:i|b|u|s|alpha|color|outlinecolor|size)(?:=[^}]*)?\}")
 BULLET = re.compile(r"^\s*[•-]\s*")
+LOCALE = "tl/chinese_simplified/"
 
 
 def render_option(value):
@@ -33,6 +35,41 @@ def translated_option(line, keyword):
     if not line.strip().startswith(prefix):
         raise ValueError(f"没有在指定位置找到翻译 {keyword}：{line.strip()}")
     return ast.literal_eval(line.strip()[len(prefix):])
+
+
+def choice_records(contents, filenames, refs):
+    """从归档文件名和源码读取函数提取给定菜单选项的中英词条。"""
+    sources = {}
+    translations = defaultdict(list)
+    for path in sorted(filenames):
+        if not path.endswith(".rpy"):
+            continue
+        if path.startswith("scripts/"):
+            sources[Path(path).stem] = path
+        elif path.startswith(LOCALE + "scripts/"):
+            lines = contents(path)
+            for number, (old, new) in enumerate(zip(lines, lines[1:]), start=2):
+                if old.lstrip().startswith("old ") and new.lstrip().startswith("new "):
+                    key = translation_key(translated_option(old, "old"))
+                    translations[key].append((path, number, render_option(translated_option(new, "new"))))
+
+    records = {}
+    for ref in sorted(set(refs)):
+        name, line = ref.rsplit(":", 1)
+        source, number = sources[name], int(line)
+        english = menu_option(contents(source)[number - 1])
+        matches = translations[translation_key(english)]
+        local = [entry for entry in matches if entry[0] == LOCALE + source]
+        candidates = local or matches
+        if len({entry[2] for entry in candidates}) != 1:
+            raise ValueError(f"{ref} 的官方简中选项翻译缺失或不唯一")
+        locale, locale_line, chinese = candidates[0]
+        records[ref] = {
+            "label": [chinese, render_option(english)],
+            "source": [source, number],
+            "translation": [locale, locale_line],
+        }
+    return records
 
 
 def verify(game_scripts, catalog):

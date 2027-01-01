@@ -1,0 +1,197 @@
+"""用真实交付顺序与回应计数寻找选项来路，再从开局重新执行整段选择。"""
+
+from collections import defaultdict, deque
+
+from route_history import CURRENT_CHAPTER, DELIVERIES, MIRROR, MIRROR_SORT, SETTLEMENT, START, exact_replay, fact
+from route_scripts import UNKNOWN, read_names, value_of
+from route_stages import MOUND_SLOTS, OPEN_FIGHT
+from route_witnesses import VOICING
+
+
+FIGHT_STAGE = 'felina_fight_staging'
+
+
+def expand_chapters(search, gaps):
+    """从实际进过的章节补查同一菜单多次出现后才满足的选项。"""
+    chapters = defaultdict(set)
+    for ref, gap in gaps.items():
+        if gap['reason'] in ('history', 'limit'):
+            for entry in gap['entries']:
+                if entry != FIGHT_STAGE and search.flow.labels[entry] in search.entries:
+                    chapters[entry].add(ref)
+    for entry in sorted(chapters):
+        StageChoices(search, entry).expand(requested=chapters[entry])
+
+
+class StageChoices:
+    def __init__(self, search, entry):
+        self.search = search
+        self.flow = search.flow
+        self.model = search.model
+        self.entry = entry
+        self.start = self.flow.labels[entry]
+        self.region = set()
+        todo = [self.start]
+        guards = set()
+        writes = set()
+        while todo:
+            ref = todo.pop()
+            if not ref or ref in self.region or (ref != self.start and ref in self.model.barriers):
+                continue
+            self.region.add(ref)
+            todo.extend(self.flow.arcs[ref])
+            stmt = self.flow.statements[ref]
+            if stmt.kind in ('if', 'elif', 'option'):
+                guards.add(frozenset(read_names(stmt.payload)))
+            elif stmt.kind == 'assign':
+                name, op, expr = stmt.payload
+                writes.add(name)
+                guards.add(frozenset(read_names(expr) | ({name} if op != '=' else set())))
+        self.writes = writes
+        observed = set(MOUND_SLOTS) if entry == FIGHT_STAGE else set()
+        self.history = sorted(set().union(*guards).difference(writes) | observed)
+        # 一条条件同时用到的值一起采样。采样仅用于发现候选，不证明其余走法不可达。
+        self.groups = sorted({tuple(sorted(names & writes)) for names in guards if names & writes}) or [()]
+
+    def values(self, state, names):
+        return tuple(fact(self.flow.defaults, state, name) for name in names)
+
+    def replay(self, start, choices, state, end=None):
+        return exact_replay(self.flow, choices, self.model.barriers, state=state, start=start,
+                            end=end, observe=self.model.observed, selected_only=True)
+
+    def outcome_paths(self, bases):
+        """同一容器可带入不同结局。用赋值定位候选，从开局重放到镜前才采纳。"""
+        ends = {key for key in self.history if key.endswith('_end')}
+        mirrors = tuple(self.flow.labels[label] for label in (MIRROR, MIRROR_SORT))
+        for ref, stmt in self.flow.statements.items():
+            if stmt.kind != 'assign' or stmt.payload[0] not in ends:
+                continue
+            name, _, expr = stmt.payload
+            value = value_of(expr, lambda _: UNKNOWN)
+            if value is UNKNOWN or any(fact(self.flow.defaults, state, name) == value for _, state in bases.values()):
+                continue
+            distances = self.flow.distances((ref,), self.model.barriers)
+            for start in sorted(self.search.entries.keys() & distances.keys(), key=lambda r: (distances[r], r)):
+                for prefix, state in sorted(self.search.entries[start].items(), key=lambda item: len(item[0])):
+                    if fact(self.flow.defaults, state, DELIVERIES) != 0:
+                        continue
+                    path = self.flow.follow(start, [(ref,), mirrors], facts=state, prefer_known=True,
+                                            excluded=self.model.barriers.difference(mirrors), observe=self.model.observed)
+                    if path.status != 'matched':
+                        continue
+                    choices = (*prefix, *path.choices)
+                    result = self.replay(START, choices, {VOICING: False})
+                    if (result.status == 'matched' and result.stop in (MIRROR, MIRROR_SORT)
+                            and result.state.get(name) == value):
+                        bases[choices] = result.stop, result.state
+                        break
+                else:
+                    continue
+                break
+
+    def first_visits(self, suite):
+        """镜前某些经历会改变会面的首个菜单，以当时事实找出能结算的选择。"""
+        bases = dict(self.search.first_deliveries)
+        for route in suite['deliveries'].values():
+            prefix = tuple(route['choices'])
+            if prefix in bases:
+                continue
+            result = self.replay(START, prefix, {VOICING: False})
+            if result.status == 'matched' and result.stop in (MIRROR, MIRROR_SORT):
+                bases[prefix] = result.stop, result.state
+        self.outcome_paths(bases)
+        seen = set()
+        for prefix, (start, state) in sorted(bases.items(), key=lambda item: (len(item[0]), item[0])):
+            key = self.values(state, (CURRENT_CHAPTER, *self.history))
+            if key in seen:
+                continue
+            choices = tuple(suite['meetings'][0])
+            first = self.replay(start, choices, state, START)
+            if first.status != 'matched':
+                path = self.flow.follow(start, [(self.flow.labels[SETTLEMENT],)], facts=state,
+                                        prefer_known=True, observe=self.model.observed)
+                if path.status != 'matched':
+                    continue
+                choices = tuple(path.choices)
+                first = self.replay(start, choices, state, START)
+            if first.status == 'matched' and first.state.get(MOUND_SLOTS[0]):
+                seen.add(key)
+                yield (*prefix, *choices), first.state
+
+    def deliveries(self, suite):
+        """轮换首个容器。其余顺位只接受经过实际结算且写入预期容器的走法。"""
+        for prefix, state in self.first_visits(suite):
+            for index, slot in enumerate(MOUND_SLOTS[1:], start=1):
+                final = slot == MOUND_SLOTS[-1]
+                used = self.values(state, MOUND_SLOTS[:index])
+                for route in suite['deliveries'].values():
+                    if route['vessel'] in used:
+                        continue
+                    meeting = route.get('meeting', suite['meetings'][index])
+                    choices = (*route['choices'], *meeting, *(OPEN_FIGHT if final else ()))
+                    step = self.replay(START, choices, state, self.entry if final else START)
+                    if step.status == 'matched' and step.state.get(slot) == route['vessel']:
+                        state = step.state
+                        prefix += choices
+                        break
+                else:
+                    break
+            else:
+                yield prefix, state
+
+    def expand(self, seeds=(), requested=None):
+        targets = (self.region & self.flow.choices) - self.search.results.keys() - self.search.external.keys()
+        if requested is not None:
+            targets &= requested
+        if not targets:
+            return
+        entries = [*self.search.entries[self.start].items(), *seeds]
+        if requested is not None:
+            # 本章从未改写的事实可在入口排除，局部变量仍需沿途执行。
+            def possible(choice, state):
+                condition = self.flow.statements[choice].payload
+                return value_of(condition, lambda name: UNKNOWN if name in self.writes
+                                else fact(self.flow.defaults, state, name)) is not False
+
+            entries = [(prefix, state) for prefix, state in entries if any(possible(ref, state) for ref in targets)]
+        queue = deque((self.start, state, prefix) for prefix, state in sorted(entries, key=lambda p: len(p[0])))
+        seen = defaultdict(set)
+        trials = {}
+        # 脚本若有持续自增又无退出条件的循环，每种来路最多展开区域大小个不同菜单状态。
+        counts = defaultdict(int)
+        while queue and len(trials) < len(targets):
+            start, state, prefix = queue.popleft()
+            upcoming = self.search.next_menu(self.entry, start, state, prefix, False)
+            if not upcoming or upcoming[0] != self.entry:
+                continue
+            _, menu, state = upcoming
+            history = self.values(state, self.history)
+            samples = {(names, self.values(state, names)) for names in self.groups}
+            known = seen[menu, history]
+            if samples <= known:
+                continue
+            if counts[history] >= len(self.region):
+                for ref in targets - trials.keys():
+                    self.search.pending[ref].add('limit')
+                continue
+            counts[history] += 1
+            known.update(samples)
+            for choice in self.flow.arcs[menu]:
+                after, _, uncertain = self.flow._advance(choice, state, self.model.observed)
+                if uncertain:
+                    self.search.pending[choice].add('conditional')
+                if not after or uncertain:
+                    continue
+                replay = self.replay(menu, (choice,), state)
+                if replay.status != 'matched':
+                    self.search.pending[choice].add(replay.status)
+                    continue
+                path = (*prefix, choice)
+                if choice in targets and (choice not in trials or len(path) < len(trials[choice])):
+                    trials[choice] = path
+                stop = self.flow.labels.get(replay.stop, replay.stop)
+                if stop in self.region:
+                    queue.append((stop, replay.state, path))
+        if trials:
+            self.search.explore(trials.values())

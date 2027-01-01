@@ -7,7 +7,7 @@ if (!root) throw new Error('请提供本机游戏目录，或设置 STP_GAME。'
 const conda = process.env.CONDA_EXE || 'conda'
 const tasks = routes
   ? [
-      ['-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_route_scripts.py'],
+      ['-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py'],
       ['tools/verify_routes.py', root],
     ]
   : check

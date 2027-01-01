@@ -5,6 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 from route_scripts import ScriptFlow, compare_grants
+from choices_verify import verify_conditional_menus
 from verify_forks import (rule_positions, verify_voices, verify_transfers, verify_neighbors, verify_menus,
                           verify_sources, collection_paths, verify_menu_conditions, verify_sequences, replay_sequences)
 from verify_routes import (project_route, verify_bindings, insert_reward, check_global, check_results,
@@ -45,6 +46,86 @@ label exit:
 default questions = 0'''
 
 class RouteScriptTests(unittest.TestCase):
+    def test_exact_sequence_precedes_shorter_supplemented_path(self):
+        source = '''label start:
+    if direct:
+        jump leaf
+    else:
+        menu:
+            "快捷路线":
+                jump stop
+label leaf:
+    $ marker = True
+    jump link
+label link:
+    $ marker = False
+    jump stop
+label stop:
+    return
+default direct = True'''
+        flow = ScriptFlow({'s': source.splitlines()})
+        stop = (flow.labels['stop'],)
+        self.assertEqual(flow.prove_sequence('start', (stop,)).status, 'exact')
+        required = flow.prove_sequence('start', (stop,), facts={'direct': False})
+        self.assertEqual(required.status, 'required')
+        self.assertEqual(required.exact.status, 'blocked')
+        self.assertEqual(required.restricted.status, 'blocked')
+        self.assertEqual(set(required.options), flow.choices)
+        unknown = ScriptFlow({'s': source.splitlines()[:-1]})
+        self.assertEqual(unknown.prove_sequence('start', (stop,)).status, 'conditional')
+        self.assertEqual(flow.prove_sequence('start', (stop,), budget=1).status, 'limit')
+
+    def test_omission_compares_stop_values_and_awards(self):
+        source = '''label start:
+    menu:
+        "问一句":
+            $ questions += 1
+            {effect}
+            jump start
+        "直接离开":
+            jump stop
+label stop:
+    return
+default questions = 0
+default trait_guide = False'''
+        for effect, expected in (('pass', 'optional'),
+                                 ('$ achievement.grant("ACH_REPLY")', 'different'),
+                                 ('$ trait_guide = True', 'different')):
+            with self.subTest(effect=effect):
+                flow = ScriptFlow({'s': source.format(effect=effect).splitlines()})
+                ask, leave = sorted(flow.choices, key=lambda r: int(r.split(':')[1]))
+                stop = (flow.labels['stop'],)
+                scope = {'observe': ('trait_guide',)}
+                steps = ((leave,), stop)
+                example = flow.follow(ask, steps, **scope)
+                self.assertEqual(example.extra, (ask,))
+                self.assertEqual(flow.prove_sequence('start', steps, **scope).status, 'exact')
+                proof = flow.prove_sequence('start', steps, example=example, **scope)
+                self.assertEqual(proof.status, expected)
+                self.assertEqual(proof.restricted.choices, (leave,))
+    def test_conditional_menu_verifies_script_order_and_visibility(self):
+        script = [
+            'label start:', '    menu:',
+            '        "Ask" if available:', '            jump start',
+            '        "Leave" if mound_can_attempt_flee:', '            return',
+        ]
+        scripts = {'s': script}
+        flow = ScriptFlow(scripts)
+        catalog = {'options': {ref: {'source': ['scripts/s.rpy', line]}
+                               for ref, line in [('s:3', 3), ('s:5', 5)]}}
+        table = {
+            'menus': {'s:2': ['s:3', 's:5']},
+            'conditions': {'s:3': 'available', 's:5': 'mound_can_attempt_flee'},
+            'emptyReturn': {'sites': [{'leave': ['s:5']}]},
+        }
+        verify_conditional_menus(flow, scripts, catalog, table)
+        with self.assertRaisesRegex(ValueError, '顺序'):
+            verify_conditional_menus(flow, scripts, catalog, {**table, 'menus': {'s:2': ['s:5', 's:3']}})
+        with self.assertRaisesRegex(ValueError, '显示条件'):
+            verify_conditional_menus(flow, scripts, catalog, {**table, 'conditions': {}})
+        with self.assertRaisesRegex(ValueError, '离开菜单覆盖'):
+            verify_conditional_menus(flow, scripts, catalog, {**table, 'emptyReturn': {'sites': []}})
+
     def test_replay_checks_the_complete_order_including_repeated_choices(self):
         walk = {'start': 'start', 'facts': {}, 'choices': ('demo:4', 'demo:11', 'demo:11', 'demo:14')}
         menu = {**walk, 'alternatives': []}
@@ -288,6 +369,25 @@ class RouteScriptTests(unittest.TestCase):
             self.assertEqual(len(keys), 2)
             coverage.update(keys)
         self.assertEqual(len(coverage), 4)
+
+    def test_optional_menu_has_a_path_for_each_choice_and_for_skipping_it(self):
+        choices = ['heart:1', 'heart:2']
+        menu = {'step': 'goal-heart', 'kind': 'choose', 'options': choices, 'optional': choices}
+        self.assertEqual(required_menu({'id': 'heart', 'menus': [menu]}), [])
+        variants = list(menu_variants([menu]))
+        self.assertEqual({tuple(group[0] for group in path) for path, _, _ in variants},
+                         {(), ('heart:1',), ('heart:2',)})
+        self.assertEqual(next(excluded for path, excluded, _ in variants if not path), set(choices))
+
+    def test_blade_choices_at_distinct_cabins_are_independent(self):
+        menus = [menu for room in ('beast', 'den') for menu in (
+            {'step': room, 'kind': 'sequence', 'blade': 'armed', 'options': [room + 'Take', room]},
+            {'step': room, 'kind': 'single', 'blade': 'unarmed', 'options': [room]},
+        )]
+        paths = list(menu_variants(menus))
+        self.assertEqual(len(paths), 4)
+        self.assertIn(([('beastTake',), ('beast',), ('den',)], {'denTake'}),
+                      [(path, excluded) for path, excluded, _ in paths])
 
     def test_all_offered_actions_need_evidence_for_the_same_target(self):
         flow = ScriptFlow({'m': [

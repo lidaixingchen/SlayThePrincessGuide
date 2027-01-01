@@ -2,7 +2,7 @@
 
 import ast
 from collections import defaultdict, deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from heapq import heappop, heappush
 from itertools import count
@@ -30,11 +30,20 @@ def expression(source):
         return None
 
 
+def read_names(expr):
+    if expr is None:
+        return set()
+    return {node.id if isinstance(node, ast.Name) else ast.unparse(node)
+            for node in ast.walk(expr) if isinstance(node, (ast.Name, ast.Attribute))}
+
+
 def value_of(expr, lookup):
     if isinstance(expr, ast.Constant):
         return expr.value
     if isinstance(expr, ast.Name):
         return lookup(expr.id)
+    if isinstance(expr, ast.Attribute) and isinstance(expr.value, ast.Name):
+        return lookup(expr.value.id + '.' + expr.attr)
     if isinstance(expr, ast.UnaryOp):
         operand = value_of(expr.operand, lookup)
         if operand is not UNKNOWN:
@@ -87,6 +96,18 @@ class PathCheck:
     blocked: tuple = ()
     grants: tuple = ()
     values: tuple = ()
+    stop: str | None = None
+    extra_at: tuple = ()
+
+
+@dataclass(frozen=True)
+class SequenceProof:
+    status: str
+    exact: PathCheck
+    path: PathCheck
+    restricted: PathCheck | None = None
+    missing_menu: str | None = None
+    options: tuple = ()
 
 
 def parse_script(file, lines):
@@ -116,7 +137,9 @@ def parse_script(file, lines):
             item = Statement(ref, 'option', expression(match[1] or 'True'))
         elif line.startswith(('$', 'default ', 'achievement.grant(', 'gallery_')):
             code = line.removeprefix('$').removeprefix('default ').lstrip()
-            if code.startswith(('renpy.quit(', 'renpy.full_restart(')):
+            if code.startswith('renpy.full_restart('):
+                item = Statement(ref, 'restart')
+            elif code.startswith('renpy.quit('):
                 item = Statement(ref, 'return')
             elif match := GRANT.match(code):
                 item = Statement(ref, 'grant', match[3] or f'{match[1]}_{match[2]}')
@@ -209,7 +232,7 @@ class ScriptFlow:
                 self.arcs[stmt.ref] = tuple(options)
             elif stmt.kind == 'jump':
                 self.arcs[stmt.ref] = (self.labels.get(stmt.payload),)
-            elif stmt.kind == 'return':
+            elif stmt.kind in ('return', 'restart'):
                 self.arcs[stmt.ref] = ()
             elif stmt.kind == 'label':
                 self.arcs[stmt.ref] = (self._compile(stmt.children, next_ref),)
@@ -217,6 +240,22 @@ class ScriptFlow:
                 self.arcs[stmt.ref] = (next_ref,)
             next_ref = stmt.ref
         return next_ref
+
+    def dependencies(self, refs):
+        """条件及赋值会读取的事实，包括累加前的值。"""
+        inputs = set()
+        for ref in refs:
+            stmt = self.statements[ref]
+            if stmt.kind in ('if', 'elif', 'option'):
+                expr = stmt.payload
+            elif stmt.kind == 'assign':
+                name, op, expr = stmt.payload
+                if op != '=':
+                    inputs.add(name)
+            else:
+                continue
+            inputs.update(read_names(expr))
+        return inputs
 
     @lru_cache(maxsize=DISTANCE_CACHE_SIZE)
     def distances(self, targets, barriers):
@@ -233,13 +272,14 @@ class ScriptFlow:
         return result
 
     @lru_cache(maxsize=EFFECT_CACHE_SIZE)
-    def _next_effect(self, ref):
+    def _next_effect(self, ref, observe=()):
         while ref:
             stmt = self.statements[ref]
-            if stmt.kind == 'else' or stmt.kind == 'assign' and stmt.payload[0] not in self.read:
+            if (stmt.kind == 'else' or stmt.kind == 'assign'
+                    and stmt.payload[0] not in self.read and stmt.payload[0] not in observe):
                 ref = self.arcs[ref][0]
             elif stmt.kind in ('if', 'elif'):
-                left, right = (self._next_effect(node) for node in self.arcs[ref])
+                left, right = (self._next_effect(node, observe) for node in self.arcs[ref])
                 return left if left == right else ref
             else:
                 break
@@ -268,7 +308,7 @@ class ScriptFlow:
         if stmt.kind in ('if', 'elif', 'option'):
             result = value_of(stmt.payload, lookup)
             if result is UNKNOWN:
-                uncertain = stmt.kind == 'option' or len({self._next_effect(r) for r in next_refs}) > 1
+                uncertain = stmt.kind == 'option' or len({self._next_effect(r, observe) for r in next_refs}) > 1
             elif stmt.kind == 'option':
                 if not result:
                     return (), state, False
@@ -276,17 +316,23 @@ class ScriptFlow:
                 next_refs = (next_refs[0] if result else next_refs[1],)
         return next_refs, state, uncertain
 
-    def follow(self, start, milestones, *, facts=None, barriers=(), excluded=(), preferred=(),
-               required=(), observe=(), budget=None, stop_on=()):
+    def follow(self, start, milestones, **options):
+        return next(self.follow_paths(start, milestones, **options))
+
+    def follow_paths(self, start, milestones, *, facts=None, barriers=(), excluded=(), preferred=(),
+               required=(), observe=(), budget=None, stop_on=(), forbidden_extra=(),
+               allow_extra=True, prefer_known=False, accept=None, extra_after=0, stop_after=0, grant_after=0):
         """地图和攻略分别保持原顺序。同一次选择可同时满足两者，补充对话不能替代指定的操作。"""
         current = self.labels.get(start, start)
         groups = tuple(tuple(group) for group in milestones)
         instructions = tuple(tuple(group) for group in required)
         if current not in self.arcs or not groups:
-            return PathCheck('unmapped')
+            yield PathCheck('unmapped')
+            return
         for group in (*groups, *instructions):
             if not group or any(ref not in self.arcs for ref in group):
-                return PathCheck('unmapped')
+                yield PathCheck('unmapped')
+                return
         boundaries = frozenset(self.labels.get(name, name) for name in barriers) | set(excluded)
         hints = set(preferred)
         remaining = budget if budget is not None else len(self.arcs)
@@ -296,6 +342,8 @@ class ScriptFlow:
         seen = set()
         rejected = set()
         furthest = 0
+        conditional = None
+        forbidden_extra = frozenset(forbidden_extra)
 
         def enqueue(ref, index, step, state, cost, picked, extra, unknown, rewards):
             pending = []
@@ -311,19 +359,21 @@ class ScriptFlow:
                 if length is None and cost:
                     return
                 distance = max(distance, length or 0)
-            priority = (-(index + step), cost + distance, distance)
+            priority = (prefer_known and bool(unknown), -(index + step), cost + distance, distance)
             heappush(queue, (priority, next(serial), ref, index, step, state, cost,
                              picked, extra, unknown, rewards))
 
         enqueue(current, 0, 0, dict(facts or {}), 0, (), (), (), ())
         while queue:
             _, _, ref, index, step, state, cost, picked, extra, unknown, rewards = heappop(queue)
-            signature = (ref, index, step, frozenset(state.items()))
+            signature = (ref, index, step, frozenset(state.items()),
+                         prefer_known and bool(unknown), self.reward_order(rewards) if accept else ())
             if signature in seen:
                 continue
             seen.add(signature)
             if not remaining:
-                return PathCheck('limit', reached=furthest)
+                yield PathCheck('limit', reached=furthest)
+                return
             remaining -= 1
             following, updated, uncertain = self._advance(ref, state, observe)
             choice = self.statements[ref].kind == 'option'
@@ -335,11 +385,13 @@ class ScriptFlow:
                 continue
             if choice:
                 picked += (ref,)
-                if not hit and not selected:
-                    extra += (ref,)
+                if not hit and not selected and index >= extra_after:
+                    if not allow_extra or ref in forbidden_extra:
+                        continue
+                    extra += ((index, ref),)
             if uncertain:
                 unknown += (ref,)
-            if self.statements[ref].kind == 'grant':
+            if self.statements[ref].kind == 'grant' and index >= grant_after:
                 rewards += (ref,)
             if hit:
                 index += 1
@@ -349,10 +401,19 @@ class ScriptFlow:
             if selected:
                 step += 1
             if index == len(groups) and step == len(instructions):
-                values = tuple((k, updated[k]) for k in observe if updated.get(k, UNKNOWN) is not UNKNOWN)
-                return PathCheck('conditional' if unknown else 'matched', picked, extra, unknown, index,
-                                 grants=rewards, values=values)
-            if ref in stop_on:
+                values = tuple((k, value) for k in observe
+                               if (value := updated.get(k, self.defaults.get(k, UNKNOWN))) is not UNKNOWN)
+                result = PathCheck('conditional' if unknown else 'matched', picked,
+                                   tuple(r for _, r in extra), unknown, index, grants=rewards,
+                                   values=values, stop=ref, extra_at=extra)
+                if accept and not accept(result):
+                    continue
+                if not prefer_known or not unknown:
+                    yield result
+                elif conditional is None:
+                    conditional = result
+                continue
+            if ref in stop_on and index >= stop_after:
                 continue
             for target in following:
                 if target is None or target in boundaries:
@@ -361,7 +422,73 @@ class ScriptFlow:
                 if target in self.choices and target not in hints:
                     weight += len(hints)
                 enqueue(target, index, step, updated, cost + weight, picked, extra, unknown, rewards)
-        return PathCheck('blocked', reached=furthest, blocked=tuple(sorted(rejected)))
+        yield conditional or PathCheck('blocked', reached=furthest, blocked=tuple(sorted(rejected)))
+
+    def reward_keys(self, refs):
+        return frozenset(self.statements[ref].payload for ref in refs)
+
+    def reward_order(self, refs):
+        return tuple(self.statements[ref].payload for ref in refs)
+
+    def effect(self, result):
+        return result.stop, result.values, self.reward_order(result.grants)
+
+    def prove_sequence(self, start, milestones, *, example=None, observe=(), accept=None,
+                       prefer_known_supplement=True, **scope):
+        """用同一组事实比较显式操作与补选，在同一停点核对状态和授予。"""
+        steps = tuple(tuple(group) for group in milestones)
+        if example is not None and (example.status != 'matched' or not example.stop):
+            raise ValueError('补选对照需要可以重放的脚本停点')
+
+        def matches(result):
+            return ((accept is None or accept(result))
+                    and (example is None or self.effect(result) == self.effect(example)))
+
+        settings = dict(scope, observe=observe, prefer_known=True)
+        settings.setdefault('budget', len(self.arcs) * (len(steps) + 1))
+        validation = matches if accept is not None or example is not None else None
+        exact = self.follow(start, steps, allow_extra=False, accept=validation, **settings)
+        if example is not None:
+            # 固定实际操作的次数和顺序，同时复查对照是否来自相同的起点和事实。
+            replay = self.follow(start, steps, required=tuple((ref,) for ref in example.choices),
+                                 allow_extra=False, accept=lambda result: (result.choices == example.choices
+                                                                          and matches(result)), **settings)
+            if replay.status != 'matched':
+                status = 'different' if replay.status == 'blocked' else replay.status
+                return SequenceProof(status, exact, replay)
+        if exact.status == 'matched':
+            if example is not None and example.extra:
+                status = 'optional' if len(exact.values) == len(observe) else 'conditional'
+                return SequenceProof(status, exact, example, exact)
+            return SequenceProof('exact', exact, exact)
+        if exact.status in ('limit', 'conditional', 'unmapped'):
+            return SequenceProof(exact.status, exact, exact)
+
+        supplemental_scope = dict(settings, prefer_known=prefer_known_supplement)
+        supplemented = example or self.follow(start, steps, accept=validation, **supplemental_scope)
+        if supplemented.status != 'matched':
+            if supplemented.status == 'blocked' and validation is not None:
+                other = self.follow(start, steps, **supplemental_scope)
+                status = 'different' if other.status == 'matched' else other.status
+                return SequenceProof(status, exact, other)
+            return SequenceProof(supplemented.status, exact, supplemented)
+
+        if validation is not None:
+            other = self.follow(start, steps, allow_extra=False, **settings)
+            if other.status == 'matched':
+                status = 'different' if len(other.values) == len(observe) else 'conditional'
+                return SequenceProof(status, exact, supplemented, other)
+            if other.status != 'blocked':
+                return SequenceProof(other.status, exact, supplemented, other)
+
+        _, missing = supplemented.extra_at[0]
+        menu = next(ref for ref in self.reverse[missing] if self.statements[ref].kind == 'menu')
+        alternatives = tuple(self.arcs[menu])
+        restricted = self.follow(start, steps, forbidden_extra=alternatives, accept=validation, **supplemental_scope)
+        if restricted.status in ('limit', 'conditional'):
+            return SequenceProof(restricted.status, exact, supplemented, restricted)
+        return SequenceProof('required', exact, supplemented, restricted,
+                             menu if restricted.status == 'blocked' else None, alternatives)
 
 
 def compare_grants(flow, first, second):

@@ -261,6 +261,9 @@ def menu_prefixes(flow, target, examples, boundaries):
 
 def earlier_choice(flow, setup):
     """从先前章节实际触发一次赋值，把结果带入后续阶段的检查。"""
+    if 'delivery' in setup:
+        from route_history import delivery_state
+        return delivery_state(flow, *setup['delivery'])
     effect = flow.statements[setup['effect']]
     if effect.kind != 'assign' or setup['option'] not in flow.choices:
         raise ValueError(f'菜单前置缺少选项或赋值 {setup}')
@@ -277,6 +280,12 @@ def menu_path(flow, target, examples, setup, boundaries):
         path, index = examples[target]
         return {'start': path['start'], 'facts': path['facts'], 'choices': path['choices'][:index + 1]}
     prior = earlier_choice(flow, setup) if setup else {}
+    if setup and 'delivery' in setup:
+        steps = [(ref,) for ref in (*setup.get('prefix', ()), target)]
+        path = flow.follow('start', steps, facts=prior, barriers=RUN_BOUNDARIES)
+        if path.status == 'matched':
+            return {'start': 'start', 'facts': prior, 'choices': path.choices, 'prior': setup}
+        return
     attempts = set()
     for path, size in menu_prefixes(flow, target, examples, boundaries):
         prefix = tuple(path['choices'][:size])
