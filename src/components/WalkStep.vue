@@ -419,7 +419,7 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
           )
         }}</b>
       </div>
-      <ul class="walk-action-cards" :aria-busy="pending">
+      <ul class="walk-action-cards game-options" :aria-busy="pending">
         <li v-for="choice in actions" :key="choice.menu + ':' + choice.option">
           <WalkOutcomes
             v-if="choice.outcomes"
@@ -431,7 +431,7 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
           <button
             v-else
             type="button"
-            class="walk-action-card"
+            class="game-choice walk-action-card"
             :data-walk-option="comparing ? undefined : choice.option"
             :data-entry-option="comparing ? choice.option : undefined"
             :data-walk-menu="choice.menu"
@@ -457,7 +457,6 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
             <small v-if="(showResults || atBladeTable) && actionResult(choice)" class="walk-outcome">{{
               actionResult(choice)
             }}</small>
-            <Glyph name="right" :size="16" />
           </button>
         </li>
       </ul>
@@ -488,7 +487,7 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
             <button
               v-if="canResumeMenu(group, item)"
               type="button"
-              class="walk-start-menu"
+              class="game-choice walk-start-menu"
               :data-start-menu="item.id"
               :aria-label="bi(labels.startMenu) + ' · ' + bi(item.label)"
               :disabled="pending || loading"
@@ -526,7 +525,7 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
           <button
             v-if="diversions.has(item.option) && resultAllowed(item)"
             type="button"
-            class="walk-divert"
+            class="game-choice walk-divert"
             :data-other-choice="item.option"
             :disabled="pending"
             :aria-expanded="alternate === item.option"

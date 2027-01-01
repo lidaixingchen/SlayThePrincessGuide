@@ -509,11 +509,12 @@ function stats(facts: MapConditions): string[] {
         >
           <Glyph name="locate" :size="15" />{{ bi(labels.inspect) }} · {{ nodeTitle(location) }}
         </button>
-        <div v-if="actions.length" class="route-choices-list">
+        <div v-if="actions.length" class="route-choices-list game-options">
           <button
             v-for="action in actions"
             :key="action.operationId"
             type="button"
+            class="game-choice"
             :data-script-choice="action.option"
             :aria-pressed="chosen?.operationId === action.operationId"
             @click="selectAction(action)"

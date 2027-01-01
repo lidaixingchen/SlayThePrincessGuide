@@ -1,9 +1,5 @@
 .walk-sequence,
 .walk-companion {
-  --walk-charcoal: #211d1e;
-  --walk-cream: #fff5e7;
-  --walk-faded: #dfcdbb;
-  --walk-rouge: #9d3035;
   --walk-tap: var(--tap);
 }
 .walk-hero-text {
@@ -273,7 +269,7 @@
   color: var(--muted);
   font: 0.83rem/1.5 var(--voice);
 }
-.walk-current button:where(:hover:not(:disabled)) {
+.walk-current button:where(:hover:not(:disabled, .game-choice)) {
   color: var(--red);
   background: var(--washed);
 }
@@ -315,6 +311,9 @@
   flex: none;
   line-height: 1;
   font: 0.62rem var(--voice);
+}
+.walk-menu-group:not([data-relation='sequence']) li:has(.walk-start-menu)::before {
+  display: none;
 }
 .walk-menu-group[data-relation='sequence'] li::before {
   content: counter(choices);
@@ -379,22 +378,9 @@
   font-weight: 400;
   font-size: 1.03rem;
 }
-.walk-divert {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  text-align: start;
-  width: 100%;
-  min-height: var(--walk-tap);
-  gap: 8px;
-  padding: 5px 12px;
-  border: 1px solid var(--line);
-  color: var(--red);
-}
-.walk-divert:hover,
-.walk-divert[aria-expanded='true'] {
-  background: var(--soft);
-  border-color: var(--red);
+.game-choice:is(.walk-divert, .walk-start-menu) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
 }
 .walk-change-path p {
   flex-basis: 100%;
@@ -422,11 +408,12 @@
   font-size: 0.92rem;
 }
 .walk-task-actions > button.walk-primary {
-  background: var(--walk-rouge);
-  color: var(--walk-cream);
-  padding-inline: 18px;
+  background: var(--seal);
+  color: var(--seal-text);
+  padding-inline: var(--space-4);
   font-weight: 600;
-  border: 1px solid color-mix(in srgb, var(--walk-rouge) 63%, var(--walk-cream));
+}
+[data-ornaments='ink'] .walk-task-actions > button.walk-primary:not(:focus-visible) {
   clip-path: var(--pen-line);
 }
 .walk-task-actions > button.walk-secondary {
@@ -438,11 +425,8 @@
   background: var(--soft);
 }
 .walk-current button.walk-primary:hover {
-  color: var(--walk-cream);
-  background: color-mix(in srgb, var(--walk-rouge) 80%, var(--walk-charcoal));
-}
-.walk-current button.walk-primary:focus-visible {
-  clip-path: none;
+  color: var(--seal-text);
+  background: var(--seal-hover);
 }
 .walk-undo {
   margin-left: auto;
@@ -715,6 +699,9 @@
     width: 100%;
     justify-content: space-between;
   }
+  .walk-nav:lang(en) .icon {
+    display: none;
+  }
 }
 @media (max-width: 820px) {
   .walk-guide-source.walk-follow-source {
@@ -784,17 +771,13 @@
   }
 }
 .walk-companion {
-  padding: 15px clamp(13px, 4vw, 26px);
+  padding: var(--space-4) clamp(var(--space-3), 4vw, 1.625rem);
   width: min(580px, calc(100vw - 16px));
   max-width: none;
   max-height: calc(100dvh - 16px);
   overflow: auto;
   overscroll-behavior: contain;
-  background: var(--paper);
   border: 1px solid var(--line);
-  border-top: 3px solid var(--red);
-  color: var(--ink);
-  box-shadow: 0 8px 35px #130d0e7a;
 }
 .walk-companion::backdrop {
   background: #1d1618b0;
@@ -803,9 +786,7 @@
   width: 100%;
   min-height: 100dvh;
   max-height: 100dvh;
-  border-inline: 0;
-  border-block-end: 0;
-  box-shadow: none;
+  border: 0;
 }
 .walk-companion-head {
   display: flex;
@@ -870,49 +851,23 @@
 }
 
 .walk-action-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 0.6rem;
   list-style: none;
-  padding: 0;
   margin: 0;
 }
-.walk-action-card {
-  position: relative;
-  display: grid;
-  justify-content: stretch;
-  align-content: center;
-  gap: var(--space-1);
-  width: 100%;
-  height: 100%;
-  min-height: var(--walk-tap);
-  padding: var(--space-4) calc(2 * var(--walk-gap) + 1rem) var(--space-4) var(--walk-gap);
-  border-radius: 2px;
-  background: var(--walk-charcoal);
-  color: var(--walk-cream);
-  text-align: start;
-  overflow-wrap: anywhere;
-}
-:root[data-theme='dark'] .walk-action-card {
-  --walk-charcoal: var(--washed);
-  box-shadow: inset 0 0 0 1px var(--muted);
+.walk-action-card[aria-expanded] {
+  padding-inline-end: calc(2 * var(--space-4) + var(--space-2));
 }
 .walk-action-card > .icon {
   position: absolute;
-  inset-inline-end: var(--walk-gap);
+  inset-inline-end: var(--space-4);
   top: 50%;
   transform: translateY(-50%);
-  color: var(--walk-faded);
-}
-.walk-current button.walk-action-card:is(:hover:not(:disabled), [data-highlighted='true']) {
-  color: var(--walk-cream);
-  background: color-mix(in srgb, var(--walk-rouge) 40%, var(--walk-charcoal));
 }
 .walk-action-card .walk-option-text {
   font: 500 calc(var(--reading-size) + 5px) / 1.45 var(--menu);
 }
-.walk-current .walk-action-card :is(.walk-condition, .walk-outcome) {
-  color: var(--walk-faded);
+.walk-action-card :is(.walk-condition, .walk-outcome) {
+  color: var(--muted);
   font-size: 0.94rem;
   margin: 0;
 }
@@ -925,15 +880,11 @@
 .walk-observation-list {
   text-align: start;
 }
+.game-options .walk-observation-list {
+  padding: var(--space-2) var(--space-3);
+}
 .walk-observation-list p {
   margin: 0;
-}
-.walk-observation-list button {
-  padding: 0.65rem 0.8rem;
-  border: 1px solid currentColor;
-  border-radius: 3px;
-  text-align: start;
-  overflow-wrap: anywhere;
 }
 .walk-checkpoint {
   display: flex;
@@ -955,26 +906,7 @@
   font: 0.89rem/1.5 var(--voice);
 }
 .walk-current .walk-start-menu {
-  display: flex;
-  inline-size: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  text-align: start;
-  min-height: var(--walk-tap);
-  padding: 6px 10px;
-  border: 1px solid var(--line);
-  background: var(--soft);
-  color: var(--ink);
   font: inherit;
-}
-.walk-start-menu .icon {
-  color: var(--red);
-  flex-shrink: 0;
-}
-.walk-current .walk-start-menu:is(:hover, :focus-visible) {
-  border-color: var(--red);
-  background: var(--washed);
 }
 .walk-task-actions.walk-preview {
   margin-top: 8px;

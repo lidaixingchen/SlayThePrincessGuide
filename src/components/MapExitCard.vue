@@ -77,6 +77,7 @@ function focusOption(event: FocusEvent): void {
     <button
       type="button"
       class="map-exit-content"
+      :class="{ 'game-choice': action }"
       :data-walk-action="action?.option"
       @pointerenter="point"
       @pointermove="point"

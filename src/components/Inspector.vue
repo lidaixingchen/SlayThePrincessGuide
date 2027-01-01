@@ -836,7 +836,7 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
               v-else
               :data-walk-action="action.option"
               type="button"
-              class="action ink"
+              class="game-choice"
               :disabled="mapSaving"
               data-map-finish
               @click="finishOnMap(action)"

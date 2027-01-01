@@ -1,0 +1,125 @@
+.game-menu,
+.game-options,
+.game-choice {
+  color-scheme: dark;
+  --paper: #201c1f;
+  --soft: #292326;
+  --dim: #392f32;
+  --ink: #fcf3e6;
+  --muted: #e2cbb5;
+  --line: #76665a;
+  --red: #ffb4a6;
+  --accent: var(--red);
+  --washed: #513335;
+  --control-stroke: #d1b8a3;
+  --selection-wash: var(--washed);
+  color: var(--ink);
+  background-color: var(--paper);
+}
+.game-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: 2px;
+}
+.game-choice {
+  --choice-gutter: calc(2 * var(--space-4) + var(--space-1));
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-4);
+  padding-inline-start: var(--choice-gutter);
+  border-radius: 2px;
+  font: 400 var(--reading-size) / 1.5 var(--menu);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:where([data-theme='dark'], .game-menu) :is(.game-options, .game-choice) {
+  background-color: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.game-options .game-choice {
+  background-color: transparent;
+  box-shadow: none;
+}
+.game-choice .walk-option-text {
+  position: relative;
+}
+.game-choice:not(:has(.walk-option-text))::after,
+.game-choice .walk-option-text::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: var(--space-4);
+  top: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  transform: translateY(-50%) rotate(45deg);
+  border: 1px var(--choice-edge, solid) currentColor;
+  background: var(--choice-mark, transparent);
+}
+.game-choice .walk-option-text::after {
+  inset-inline-start: calc(var(--space-4) - var(--choice-gutter));
+  top: 0.5lh;
+}
+.game-choice:enabled:hover {
+  color: var(--ink);
+}
+.game-choice:focus-visible {
+  outline: 2px solid var(--seal-text);
+  outline-offset: -4px;
+}
+.game-choice:disabled {
+  --choice-edge: dashed;
+  opacity: 1;
+  color: var(--muted);
+}
+.game-choice:enabled:not([data-highlighted], [aria-pressed]):is(:hover, :focus-visible),
+.game-choice:enabled:is(:active, [data-highlighted='true'], [aria-expanded='true'], [aria-pressed='true']),
+.map-exit-card.is-highlighted .game-choice,
+.opening-choices button:is(:hover, :focus-visible) {
+  --choice-wash: var(--seal);
+  --choice-mark: currentColor;
+}
+.game-choice[aria-pressed='false']:is(:hover, :focus-visible, :active) {
+  --choice-wash: var(--dim);
+  --choice-mark: transparent;
+}
+.game-choice::before,
+.opening-choices button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--choice-wash, transparent);
+}
+[data-ornaments='ink'] :is(.game-choice, .opening-choices button)::before {
+  clip-path: var(--pen-line);
+}
+@media (forced-colors: active) {
+  .game-choice {
+    border: 1px solid ButtonText;
+    color: ButtonText;
+  }
+  .game-choice:focus-visible {
+    outline-color: Highlight;
+  }
+  .game-choice:is([aria-pressed='true'], [aria-expanded='true']) {
+    --choice-mark: Highlight;
+  }
+  .game-choice::after,
+  .game-choice .walk-option-text::after {
+    forced-color-adjust: none;
+    color: ButtonText;
+  }
+  .game-choice:disabled {
+    color: GrayText;
+  }
+}

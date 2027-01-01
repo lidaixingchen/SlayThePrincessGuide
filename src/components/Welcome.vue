@@ -48,7 +48,7 @@ function enter(mode: ReadingMode): void {
               <strong>{{ bi(copy[mode]) }}</strong>
               <small>{{ bi(copy[`${mode}Detail`]) }}</small>
             </span>
-            <Glyph name="right" :size="17" />
+            <Glyph :name="reading.chosen && mode === reading.mode ? 'check' : 'right'" :size="17" />
           </button>
         </div>
         <button

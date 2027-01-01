@@ -40,7 +40,7 @@ const results: ComputedRef<Response[]> = computed((): Response[] =>
   <div class="walk-observation">
     <button
       type="button"
-      :class="onMap ? 'action ink' : 'walk-action-card'"
+      class="game-choice walk-action-card"
       :aria-expanded="open"
       :data-walk-menu="choice.menu"
       :data-walk-option="comparing || onMap ? undefined : choice.option"
@@ -60,6 +60,7 @@ const results: ComputedRef<Response[]> = computed((): Response[] =>
         v-for="result in results"
         :key="result.choice.observed"
         type="button"
+        class="game-choice"
         :data-walk-outcome="result.choice.observed"
         :disabled="pending"
         @click="emit('select', result.choice)"

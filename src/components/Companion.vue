@@ -189,7 +189,7 @@ onUnmounted((): void => {
     <dialog
       v-if="companionSession && permitted"
       ref="dialog"
-      class="walk-companion"
+      class="walk-companion game-menu"
       :class="{ 'walk-companion-popup': popupRoot }"
       aria-labelledby="walk-companion-heading"
       @cancel.prevent="closeCompanion()"

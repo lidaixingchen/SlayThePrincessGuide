@@ -308,7 +308,30 @@ async function followGameMenus() {
   }
   const crossing = 'script:2074'
   await panel.locator('summary').first().click()
-  await option(cabinChoice).click()
+  const cabin = option(cabinChoice)
+  await cabin.waitFor()
+  await reader.evaluate(() => document.fonts.ready)
+  const dimensions = () => cabin.evaluate((node) => [node.offsetWidth, node.offsetHeight])
+  const initial = await dimensions()
+  assert.equal(await cabin.getAttribute('aria-pressed'), 'false')
+  await cabin.press('Space')
+  await panel.locator('[data-script-preview]').waitFor()
+  assert.equal(await cabin.getAttribute('aria-pressed'), 'true')
+  assert.equal(await panel.locator('[data-script-choice][aria-pressed=true]').count(), 1)
+  assert.deepEqual(await dimensions(), initial, '选中游戏原文时保留选项尺寸')
+  const other = option(leaveChoice)
+  const markerColor = (choice) =>
+    choice.evaluate((node) => getComputedStyle(node, '::after').backgroundColor)
+  await other.hover()
+  assert.notEqual(
+    await markerColor(cabin),
+    await markerColor(other),
+    '鼠标移到相邻选项时只有当前选择为实心',
+  )
+  await reader.emulateMedia({ forcedColors: 'active' })
+  assert.ok(await cabin.evaluate((node) => node.matches(':focus-visible')), '强制颜色下保留键盘焦点')
+  assert.notEqual(await markerColor(cabin), await markerColor(other), '强制颜色下保留选中标记')
+  await reader.emulateMedia({ forcedColors: 'none' })
   await panel.locator('[data-script-preview]').click()
   await option(crossing).waitFor()
   await option(crossing).click()
@@ -660,10 +683,13 @@ async function verifyWalkthrough() {
   await page.locator('.walk-companion-entry').click()
   const popupEvent = page.waitForEvent('popup')
   const dialog = page.locator('.walk-companion[open]')
+  const scheme = (surface) => surface.evaluate((element) => getComputedStyle(element).colorScheme)
+  assert.equal(await scheme(dialog), 'dark')
   await dialog.getByRole('button', { name: '在小窗口打开' }).click()
   const companion = await popupEvent
   await companion.setViewportSize(NARROW_VIEWPORT)
   await companion.locator('.walk-companion-popup[open]').waitFor()
+  assert.equal(await scheme(companion.locator('.walk-companion-popup[open]')), 'dark')
   const pinned = await companion.locator('.walk-companion h2').innerText()
   assert.match(pinned, /游戏之夜/)
   await loadGuide(page, memory('happy_5'), { browsing: true })

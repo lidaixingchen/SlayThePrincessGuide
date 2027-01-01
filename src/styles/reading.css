@@ -1,7 +1,6 @@
 .prologue {
   --vellum: #f7f0e3;
   --soft-ink: #c8b9a9;
-  --ribbon: #972f32;
   height: 100%;
   background: var(--stage);
   overflow: auto;
@@ -166,55 +165,6 @@
   color: var(--vellum);
   gap: var(--space-3);
 }
-.opening-choices button::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(93deg, #7420258c, #8d292b 10%, #7a2226 75%, #7021236e), var(--paper-grain);
-  opacity: 0;
-  transition: opacity 0.17s;
-  clip-path: polygon(
-    0 11%,
-    4% 7%,
-    7% 9%,
-    19% 5%,
-    30% 7%,
-    48% 4%,
-    52% 7%,
-    73% 3%,
-    74% 6%,
-    97% 5%,
-    100% 11%,
-    99% 18%,
-    99.7% 34%,
-    98.5% 38%,
-    99.4% 44%,
-    99.1% 79%,
-    100% 89%,
-    95% 94%,
-    82% 93%,
-    61% 97%,
-    34% 94%,
-    25% 98%,
-    13% 94%,
-    1% 96%,
-    2% 85%,
-    0.5% 81%,
-    1.3% 70%,
-    0.3% 38%,
-    1.9% 26%
-  );
-  z-index: -1;
-}
-.opening-choices button:not(:last-child)::after {
-  position: absolute;
-  bottom: 0;
-  inset-inline: var(--space-4);
-  content: '';
-  height: 1px;
-  background: linear-gradient(90deg, #b2997b55, transparent);
-  transform: rotate(-0.12deg);
-}
 .opening-copy {
   display: grid;
   min-width: 0;
@@ -237,14 +187,9 @@
 .opening-choices button > .icon {
   color: #c1aa94;
 }
-.opening-choices button:is(:hover, :focus-visible):not(:disabled) {
-  color: #fff6eb;
-}
-.opening-choices button:is(:hover, :focus-visible)::before {
-  opacity: 0.97;
-}
-.opening-choices button:is(:hover, :focus-visible) :is(.opening-copy small, .icon) {
-  color: #fff4e6;
+.opening-choices button:is(:hover, :focus-visible, [aria-current='true']):enabled,
+.opening-choices button:is(:hover, :focus-visible, [aria-current='true']) :is(.opening-copy small, .icon) {
+  color: var(--seal-text);
 }
 .opening-note {
   display: flex;
@@ -353,9 +298,6 @@
   .opening-choices button {
     padding: var(--space-3);
     gap: var(--space-2);
-  }
-  .opening-choices button:not(:last-child)::after {
-    inset-inline: var(--space-3);
   }
   .opening-copy strong,
   .opening-copy strong:lang(en) {

@@ -192,7 +192,7 @@
   border-color: var(--red);
 }
 
-.map-exit-content {
+.map-exit-content:not(.game-choice) {
   display: grid;
   justify-content: stretch;
   gap: 0.2em;
@@ -203,9 +203,19 @@
   line-height: 1.45;
 }
 
-.map-exit-card.is-highlighted .map-exit-content {
+.map-exit-card.is-highlighted .map-exit-content:not(.game-choice) {
   background: var(--washed);
   color: var(--red);
+}
+.map-exit-card:has(.game-choice:only-child) {
+  border: none;
+}
+.map-exit-content.game-choice {
+  padding-inline-end: var(--space-3);
+}
+.map-exit-content.game-choice :is(.map-exit-result, .map-exit-destination) {
+  color: var(--muted);
+  font-family: var(--serif);
 }
 
 .map-exit-title {
@@ -312,7 +322,7 @@
   padding-block: 0.8em;
 }
 .route-choices-body,
-.route-choices-list,
+.route-choices-list:not(.game-options),
 .route-choices-results,
 .route-result {
   display: grid;
@@ -342,7 +352,7 @@
   justify-content: space-between;
   padding-block-start: 0.3em;
 }
-.route-choices-list > button,
+.route-choices-list > button:not(.game-choice),
 .route-confirm {
   line-height: 1.45;
   white-space: normal;
@@ -353,10 +363,10 @@
   border-radius: 0.25em;
   background: var(--soft);
 }
-.route-choices-list > button:is(:hover, [aria-pressed='true']) {
+.route-choices-list > button:not(.game-choice):is(:hover, [aria-pressed='true']) {
   border-color: var(--red);
 }
-.route-choices-list > button[aria-pressed='true'] {
+.route-choices-list > button:not(.game-choice)[aria-pressed='true'] {
   background: var(--washed);
 }
 .route-result {
@@ -468,6 +478,9 @@
 
 .map-walk-prompt {
   flex-basis: 100%;
+}
+.map-step-actions .walk-observation {
+  width: 100%;
 }
 .map-action-when {
   display: block;
