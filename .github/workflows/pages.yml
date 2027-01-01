@@ -23,12 +23,16 @@ jobs:
           runtime: node@26
       - run: pnpm run format:check
       - run: pnpm test
+      - name: 核对路线与游戏脚本的合成回归用例
+        run: python3 -B -X utf8 -m unittest discover -s tests -p 'test_*.py'
+      - run: pnpm run verify:walk
       - run: pnpm run build:web
       - run: pnpm run test:web
       - name: 浏览器验证
         run: |
           pnpm run test:public
           pnpm run test:experience
+          pnpm run test:progress web-dist/index.html
         env:
           GUIDE_BROWSER: /usr/bin/google-chrome
       - name: 准备网站文件

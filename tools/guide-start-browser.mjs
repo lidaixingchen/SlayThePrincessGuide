@@ -253,7 +253,8 @@ async function chapterSections() {
         if (n + 1 < count) await next.click()
       }
       assert.equal(await next.isDisabled(), true)
-      while (await previous.isEnabled()) await previous.click()
+      for (let step = count - 1; step > 0; step--) await previous.click()
+      assert.equal(await previous.isDisabled(), true)
       await button('逐步查看如何进入「亡灵」').click()
       const advance = page.locator('[data-entry-option]').first()
       await advance.click()
@@ -278,8 +279,34 @@ async function chapterSections() {
       await origins.getByText(origin, { exact: true }).click()
       assert.equal(await advance.getAttribute('data-entry-option'), option)
       const arrived = button('查看本章攻略')
+      const observations = new Map([
+        ['nightmare_encounter:528', 'nightmare_encounter:1303'],
+        ['basement_1_knife:1121', 'basement_1_knife:1203'],
+        ['spectre_hostile:199', 'spectre_encounter:1747'],
+      ])
+      const selected = new Set()
+      const observed = (menu) => page.locator('[data-walk-outcome="' + menu + '"]')
       while (!(await arrived.isVisible())) {
+        const ref = await advance.getAttribute('data-entry-option')
+        const step = await page.locator('.walk-current').getAttribute('data-step')
+        const key = [step, ref].join('/')
+        assert.ok(!selected.has(key), origin + ' 的进入步骤停在 ' + key)
+        selected.add(key)
         await advance.click()
+        if (observations.has(ref)) {
+          const target = observations.get(ref)
+          await observed(target).waitFor()
+          if (ref === 'spectre_hostile:199') {
+            await observed('spectre_hostile:126').click()
+            await page.locator('[data-walk-blocked]').waitFor()
+            assert.equal(await arrived.isVisible(), false)
+            assert.deepEqual(await snapshot(page), original)
+            await page.locator('[data-entry-undo]').click()
+            assert.equal(await advance.getAttribute('data-entry-option'), ref)
+            await advance.click()
+          }
+          await observed(target).click()
+        }
         await advance.or(arrived).first().waitFor()
       }
       await arrived.click()

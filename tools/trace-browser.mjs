@@ -374,6 +374,27 @@ async function branchScenes() {
   await follow(906, 317)
   await choice(318).waitFor()
   await choice(945).waitFor()
+  const call = positionIndex('call-downstairs')
+  const ambush = positionIndex('arm-after-calling')
+  for (const called of [false, true]) {
+    await locate(page, 71)
+    await follow(214, 924)
+    if (called) {
+      await follow(call, 924)
+      await choice(call).waitFor({ state: 'detached' })
+      await page.reload({ waitUntil: 'commit' })
+      await position(page, 924)
+      assert.equal(await choice(call).count(), 0)
+    }
+    await follow(926, 215)
+    await follow(216, 217)
+    assert.equal(await choice(called ? 922 : ambush).count(), 0)
+    await follow(called ? ambush : 922, called ? 228 : 921)
+    if (!called) {
+      assert.match(await choice(222).innerText(), /反击/)
+      await choice(227).waitFor()
+    }
+  }
   await locate(page, 325)
   await follow(345, 345)
   await choice(888).hover()
@@ -448,7 +469,9 @@ async function branchScenes() {
   ]) {
     await locate(page, id)
     if (id === 576) {
-      assert.match(await panel.locator('[data-exit="379"]').innerText(), /愤怒/)
+      const escape = await panel.locator('[data-exit="379"]').innerText()
+      assert.match(escape, /愤怒/)
+      assert.match(escape, /本轮是否到过/)
       assert.match(await panel.locator('[data-exit="630"]').innerText(), /针眼/)
     }
     if (id === 182) {
@@ -506,6 +529,14 @@ async function branchDevices() {
   assert.match(await panel.innerText(), /轻触前进/)
   assert.doesNotMatch(await panel.innerText(), /悬浮预览|点选预览/)
   assert.match(await first.innerText(), /初遇公主时/)
+  assert.equal(await later.count(), 0)
+  await first.tap()
+  await position(page, 326)
+  assert.equal(await panel.locator('[data-exit="457"]').count(), 0)
+  await locate(page, 330)
+  await panel.locator('[data-exit="459"] .map-exit-content').tap()
+  await position(page, 458)
+  assert.equal(await first.count(), 0)
   assert.match(await later.innerText(), /与公主交谈时/)
   await shot(page, '囚徒-关门后的选择')
   await later.tap()

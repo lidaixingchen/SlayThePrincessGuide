@@ -306,6 +306,10 @@ async function reopenSavedPaths() {
   await main.locator('[data-walk-here]').click()
   await main.locator('[data-hospitality-start="pendingMeal"]').click()
   await main.locator('[data-walk-option="happily_ever_after:854"]').click()
+  const parlor = main.locator('[data-walk-outcome="happily_ever_after:498"]')
+  await parlor.waitFor()
+  assert.equal(await main.locator('[data-walk-option="happily_ever_after:1225"]').count(), 0)
+  await parlor.click()
   await main.locator('[data-walk-option="happily_ever_after:1225"]').waitFor()
 
   const fresh = await context.newPage()

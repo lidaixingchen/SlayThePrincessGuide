@@ -15,6 +15,13 @@ import {
 } from '../src/domain/catalog.ts'
 import { exportNotes } from '../src/domain/import.ts'
 import { startRun } from '../src/domain/planner.ts'
+import {
+  beginOpening,
+  confirmScriptTurn,
+  restoreScriptWalk,
+  scriptTurns,
+  scriptWalkKey,
+} from '../src/domain/route-session.ts'
 import { walkContextKey } from '../src/domain/walk-progress.ts'
 
 const DATABASE = 'stp-guide-progress'
@@ -224,6 +231,72 @@ async function snapshot(page) {
     },
     { name: DATABASE, stores: STORES },
   )
+}
+
+async function verifyScriptRecovery() {
+  const profile = await browser.newContext({ reducedMotion: 'reduce' })
+  const page = await profile.newPage()
+  page.setDefaultTimeout(WAIT_MS)
+  page.on('pageerror', (error) => errors.push(error.message))
+  try {
+    await open(page)
+    await launch(page)
+    let note = beginOpening()
+    for (const option of ['script:1625', 'script:2074']) {
+      const turn = scriptTurns(restoreScriptWalk(note)).find((item) => item.action?.option === option)
+      note = confirmScriptTurn(note, turn)
+    }
+    const damaged = structuredClone(note)
+    damaged.history.at(-1).transition.events = []
+    assert.notDeepEqual(damaged, note)
+    const before = await snapshot(page)
+    await page.locator('input[type=file]').setInputFiles({
+      ...backup,
+      buffer: Buffer.from(exportNotes(blankProgress(), startRun(), { [scriptWalkKey]: damaged })),
+    })
+    await page.locator('[data-progress-message]').filter({ hasText: '请核对第 2 步' }).waitFor()
+    assert.equal(await page.locator('[data-import-preview]').count(), 0)
+    assert.deepEqual(await snapshot(page), before)
+    await page.evaluate(
+      async ({ name, key, value }) => {
+        const db = await new Promise((resolve, reject) => {
+          const request = indexedDB.open(name)
+          request.onsuccess = () => resolve(request.result)
+          request.onerror = () => reject(request.error)
+        })
+        const tx = db.transaction('walk', 'readwrite')
+        tx.objectStore('walk').put({ key, revision: value.revision, value }, key)
+        await new Promise((resolve, reject) => {
+          tx.oncomplete = resolve
+          tx.onabort = () => reject(tx.error)
+        })
+        db.close()
+      },
+      { name: DATABASE, key: scriptWalkKey, value: { ...damaged, revision: 1 } },
+    )
+    await page.reload()
+    await launch(page)
+    const review = page.locator('[data-walk-review]')
+    await review.filter({ hasText: '请核对第 2 步' }).waitFor()
+    const download = page.waitForEvent('download')
+    await page.getByRole('button', { name: '导出攻略备份', exact: true }).click()
+    const file = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+    assert.deepEqual(file.steps[scriptWalkKey].history, damaged.history)
+    await review.getByRole('button', { name: '只保留核对通过的步骤' }).click()
+    const current = async () => (await snapshot(page))[2].find((row) => row.key === scriptWalkKey).value
+    assert.deepEqual((await current()).history, damaged.history)
+    await review.getByRole('button', { name: '确认覆盖这条记录' }).click()
+    await review.waitFor({ state: 'hidden' })
+    const recovered = await current()
+    assert.deepEqual(recovered.history, note.history.slice(0, -1))
+    assert.equal(restoreScriptWalk(recovered).context.menu, note.history.at(-1).menu)
+    await page.reload()
+    await launch(page)
+    assert.equal(await review.count(), 0)
+    assert.deepEqual(await current(), recovered)
+  } finally {
+    await profile.close()
+  }
 }
 
 async function imageReset(page) {
@@ -476,7 +549,7 @@ try {
       cursor: 'missing',
     }),
   )
-  await a.locator('[data-progress-message]').filter({ hasText: '无法识别文件' }).waitFor()
+  await a.locator('[data-progress-message]').filter({ hasText: '请核对跟随起点。' }).waitFor()
   assert.equal(await a.locator('[data-import-preview]').count(), 0)
   assert.deepEqual(await snapshot(b), [collections, runs, paths])
   await input.setInputFiles(backup)
@@ -675,6 +748,7 @@ try {
   assert.equal(await unavailable.locator('[data-import-walk]').isChecked(), false)
   await close(unavailable)
   await destination.waitFor()
+  await verifyScriptRecovery()
   assert.deepEqual(errors, [])
   console.log('双窗口收集、画廊核对、周目回退、事务回滚、备份验证与临时跟随恢复通过')
 } finally {
