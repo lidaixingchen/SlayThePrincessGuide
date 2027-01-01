@@ -8,12 +8,115 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 
 from audit_routes import ChapterFlow, reverse_choices, runtime_issues, runtime_sources
+from route_boundaries import check_stop_paths
 from route_coverage import ChoiceTargets, ReachableMenus, external_operations
 from route_rounds import StageChoices, expand_chapters
 from route_scripts import ScriptFlow
 
 
 class CoverageTests(unittest.TestCase):
+    def test_condition_proof_distinguishes_an_integer_from_a_boolean(self):
+        flow = ScriptFlow({'story': dedent("""
+            default flag = False
+            label start:
+                menu:
+                    "布尔值":
+                        jump door
+                    "整数":
+                        $ flag = 0
+                        jump door
+            label door:
+                menu:
+                    "出示" if flag is not False:
+                        return
+                    "离开":
+                        return
+        """).strip().splitlines()})
+        _, integer, present, _ = sorted(flow.choices, key=lambda r: int(r.split(':')[1]))
+        model = ChapterFlow(flow, {'chapters': {'inside': 'door'}, 'stages': {}, 'entrances': {}})
+        search = ReachableMenus(model, flow.choices)
+        evidence = ChoiceTargets(search).gaps(include_inputs=True)[present]
+        self.assertNotIn('scriptEvidence', evidence)
+        search.explore([(integer, present)])
+        value = next(iter(search.results[integer].values()))['values']['flag']
+        self.assertIs(type(value), int)
+        self.assertEqual(value, 0)
+
+    def test_same_response_can_open_a_menu_or_continue_to_the_next_round(self):
+        flow = ScriptFlow({'story': dedent("""
+            default ready = False
+            label start:
+                menu:
+                    "早":
+                        jump talk
+                    "晚":
+                        $ ready = True
+                        jump talk
+            label talk:
+                menu:
+                    "回应":
+                        menu:
+                            "选择" if ready:
+                                return
+                        jump next_round
+            label next_round:
+                menu:
+                    "继续":
+                        return
+        """).strip().splitlines()})
+        early, late, reply, pick, more = sorted(flow.choices, key=lambda r: int(r.split(':')[1]))
+        mapping = {'chapters': {}, 'stages': {'phase': ['next_round']}, 'entrances': {},
+                   'operations': {}, 'scenes': {}}
+        model = ChapterFlow(flow, mapping)
+        search = ReachableMenus(model, ())
+        search.explore([(early, reply), (late, reply)])
+        rows, _ = reverse_choices(model, mapping, [], [], [], [], search)
+        response = next(row for row in rows if row['choice'] == reply)
+        stops = {row['ref']: row for row in response['stops'] if row['status'] == 'matched'}
+        hidden, = flow.reverse[pick]
+        shown, = flow.reverse[more]
+        stage = flow.labels['next_round']
+        self.assertEqual(stops[stage]['skippedMenus'], [hidden])
+        self.assertEqual(stops[hidden]['prefix'], (late,))
+        proof = check_stop_paths(flow, model.barriers, rows)
+        self.assertFalse(proof['issues'])
+        self.assertEqual(proof['continuations'], [
+            {'choice': reply, 'skipped': [hidden], 'stop': 'next_round', 'next': shown}])
+        stops[stage]['ref'] = hidden
+        issue, = check_stop_paths(flow, model.barriers, rows)['issues']
+        self.assertEqual(issue['case'], reply)
+
+    def test_visibility_includes_the_continuation_of_an_empty_menu(self):
+        for condition in ('permission', 'True'):
+            with self.subTest(condition=condition):
+                flow = ScriptFlow({'story': dedent(f"""
+                    default entered = False
+                    label start:
+                        menu:
+                            "直接前往":
+                                jump door
+                            "查验证件":
+                                jump gate
+                    label gate:
+                        menu:
+                            "结束" if {condition}:
+                                return
+                        $ entered = True
+                        jump door
+                    label door:
+                        menu:
+                            "登记" if entered:
+                                return
+                            "离开":
+                                return
+                """).strip().splitlines()})
+                model = ChapterFlow(flow, {'chapters': {'inside': 'door'}, 'stages': {'root': ['start']},
+                                           'entrances': {}})
+                search = ReachableMenus(model, flow.choices)
+                gaps = ChoiceTargets(search).gaps(include_inputs=True)
+                option = next(row for row in gaps.values() if row['guard'] == 'entered')
+                self.assertEqual('scriptEvidence' in option, condition == 'True')
+
     def test_script_visibility_tracks_assignments_across_entrances(self):
         flow = ScriptFlow({'story': dedent("""
             default item = False

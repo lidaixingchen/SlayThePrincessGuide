@@ -1,4 +1,26 @@
 {
+  "menuChecks": {
+    "isolated": ["testing_ground"],
+    "ending": "credits",
+    "wait": {
+      "profile": {
+        "persistent.one_time_gallery_unlock_sync": true
+      },
+      "save": "gimmick",
+      "checkpoint": "wait_forever_late_join",
+      "fallback": "quick-1",
+      "flag": "persistent.quiet_gimmick",
+      "resume": "persistent.quiet_gimmick_stage_2",
+      "grant": "ACH_MOUND_WAIT",
+      "returns": {
+        "quiet_1:583": "quiet1_decision",
+        "quiet_2:304": "quiet_2_menu",
+        "quiet_3:299": "quiet_3_menu",
+        "quiet_4:280": "quiet_4_menu",
+        "quiet_4:310": "quiet_4_menu"
+      }
+    }
+  },
   "visibilityScopes": [
     {
       "entries": [

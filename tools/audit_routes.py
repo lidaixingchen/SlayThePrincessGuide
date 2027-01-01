@@ -10,8 +10,10 @@ import json
 import os
 import subprocess
 
-from route_scripts import ScriptFlow, UNKNOWN
+from route_scripts import ScriptFlow, UNKNOWN, same_value
 from route_bindings import binding_issues, project_bindings
+from route_boundaries import check_boundaries, check_stop_paths
+from route_compiled import check_compiled
 from route_coverage import (ChoiceTargets, ReachableMenus, external_operations, partial_stops,
                             web_stop, witness_sequences)
 from route_rounds import FIGHT_STAGE, StageChoices, expand_chapters
@@ -26,12 +28,12 @@ from route_paths import (MapPaths, append_operation, exclusions, explicit_steps,
                          operation_source, settlement_targets)
 from route_stages import read_runs
 from verify_forks import RUN_BOUNDARIES, chapter_labels, menu_refs
-from verify_routes import EXAMPLES, OPENING, ROOT, arrival, data, read, script_sources
+from verify_routes import EXAMPLES, OPENING, ROOT, archive_sources, arrival, data, read, scenario_sources
 
 
 REPORT = ROOT / 'artifacts' / '路线图验收' / '分岔'
 GAP_STATUS = {
-    'constant': '根据脚本默认值与已解析赋值，显示条件始终关闭',
+    'constant': '按脚本默认值与已解析赋值，可选条件恒假',
     'credits': '结局后的片尾菜单',
     'entry': '未发现可接入的章节或阶段',
     'history': '需补充可从开局执行的来路',
@@ -60,7 +62,7 @@ PATH_STATUS = {
 
 def merge_facts(left, right):
     """汇合时只保留各条来路一致的赋值。缺失的变量可取任意值。"""
-    return {key: value for key, value in left.items() if right.get(key, UNKNOWN) == value}
+    return {key: value for key, value in left.items() if same_value(right.get(key, UNKNOWN), value)}
 
 
 class ChapterFlow:
@@ -413,6 +415,13 @@ def reverse_choices(model, mapping, trails, vertices, bindings, candidates, sear
     for choice in sorted(flow.choices):
         menu = parent_menu(choice)
         stops = model.option_stops(choice)
+        # 全部选项隐藏时可以直接越过菜单。具体重放保留当次实际遇到的首个停点。
+        arrivals = dict(model.routes.arrivals.get(choice, {}))
+        if search:
+            arrivals.update(search.results.get(choice, {}))
+        skipped = {(ref, model.stop_kind(ref)) for ref, record in arrivals.items() if record.get('skippedMenus')}
+        if skipped:
+            stops = tuple(sorted(set(stops) | skipped))
         entries = sites.get(choice, ())
         contexts = entries or related.get(menu, ())
         anchor = min(contexts, key=lambda item: (item[0] != START, len(item[2])), default=None)
@@ -731,6 +740,7 @@ def inspect(flow, mapping, report, vertices, entry_menus=(), *, observe=(), hist
         targets.revisit(targets.gaps())
         gaps = targets.gaps(include_inputs=True, scopes=EXAMPLES['visibilityScopes'])
     reverse, outcome_groups = reverse_choices(reverse_model, mapping, trails, vertices, bindings, candidates, search)
+    menu_replay = check_stop_paths(flow, reverse_model.barriers, reverse) if search else {}
     proof_counts = Counter(item['status'] for proof in proofs for item in proof['checks'])
     anchors = [{'id': site, 'ref': ref, 'kind': kind}
                for kind in ('operations', 'scenes', 'terminals')
@@ -775,9 +785,12 @@ def inspect(flow, mapping, report, vertices, entry_menus=(), *, observe=(), hist
                if ref not in search.results or 'conditional' in reasons} if search else {}
     if search:
         summary['开局可复现选项'] = len(search.results)
+        summary['反查停点复验'] = menu_replay['count']
+        summary['空菜单续行'] = len(menu_replay['continuations'])
+        if menu_replay['choices'] != len(search.results):
+            menu_replay['issues'].append({'kind': '反查停点', 'case': START, 'reason': '已复验选项和开局选项总数不符'})
         summary['开局来路待核'] = len(gaps)
         summary['已核网页入口下隐藏'] = sum('webEntryEvidence' in row for row in gaps.values())
-        summary['开局脚本条件排除'] = sum('scriptEvidence' in row for row in gaps.values())
         summary['操作库选项'] = len(search.catalog)
         summary['操作库开局可复现'] = sum(any(row['coverage'] == 'operation' for row in records.values())
                                       for records in search.results.values())
@@ -793,7 +806,7 @@ def inspect(flow, mapping, report, vertices, entry_menus=(), *, observe=(), hist
             'issues': issues, 'siblings': siblings, 'independent': independent,
             'direct': direct, 'sequences': sequences, 'bindings': bindings,
             'proofs': proofs, 'proofCounts': proof_counts, 'reverse': reverse,
-            'outcomeGroups': outcome_groups, 'anchorIssues': anchors, 'pendingChoices': pending,
+            'outcomeGroups': outcome_groups, 'anchorIssues': anchors, 'pendingChoices': pending, 'menuReplay': menu_replay,
             'externalChoices': search.external if search else {}, 'unprovenChoices': gaps}
 
 
@@ -835,9 +848,18 @@ def report_summary(result):
     ]
     if '开局可复现选项' in counts:
         table.extend([
-            f"| 游戏菜单 | {counts['游戏选项']:,} 个选项，从开局复现 {counts['开局可复现选项']:,} 个，"
-            f"依赖外部状态 {len(result['externalChoices'])} 个，来路待核 {counts['开局来路待核']} 个 "
-            "| reverse、externalChoices、unprovenChoices |",
+            f"| 编译脚本 | {counts['编译脚本']} 份脚本，{counts['编译菜单']} 个菜单，"
+            f"{counts['编译选项']:,} 个选项（{counts['编译带条件选项']:,} 个带条件），"
+            f"剧情标签 {counts['编译剧情标签']} 个、跳转 {counts['编译跳转']:,} 处、分支条件"
+            f" {counts['编译分支条件']:,} 个，差异 {counts['编译脚本差异']} 处 | 条件差分.json 的阻断 |",
+            f"| 游戏菜单 | {counts['游戏选项']:,} 个选项，已核可选 {counts['已核可选合计']:,} 个"
+            f"（常规重放 {counts['开局可复现选项']:,}、PC 片尾 {counts['片尾可选']}、"
+            f"等待重启 {counts['等待重启已核']}） | reverse、boundaryChoices、externalChoices |",
+            f"| 菜单条件 | 禁用显示 {counts['禁用显示']} 个，条件隐藏 {counts['条件隐藏']} 个，"
+            f"独立测试入口 {counts['独立测试入口选项']} 个，来路待核 {counts['开局来路待核']} 个，"
+            f"外部后续待核 {counts['外部后续待核']} 个 | boundaryChoices、unprovenChoices、externalChoices |",
+            f"| 反查停点复验 | 从开局重放 {counts['反查停点复验']:,} 条记录，其中 "
+            f"{counts['空菜单续行']} 条越过空菜单 | menuReplay |",
             f"| 部分后继进章 | {counts['部分后继进章选项']} 个选项，{counts['部分后继候选停点']} 个候选停点。"
             f"网页实证 {counts['部分后继实际停点']} 个，已核入口排除 {counts['入口条件排除候选']} 个，"
             f"仅脚本复现 {counts['仅脚本复现停点']} 个，来路待核 {counts['候选停点待核']} 个 "
@@ -863,6 +885,70 @@ def report_summary(result):
     return table
 
 
+def boundary_report(result):
+    summary = result['summary']
+    checked = result['boundaryChoices']
+    modes = {'disabled': '禁用显示', 'hidden': '条件隐藏', 'isolated': '独立测试入口'}
+    groups = defaultdict(list)
+    for ref, row in checked.items():
+        mode = row['classification']
+        if mode == 'credits':
+            action = '外链后回到菜单' if row['paths'][0]['action'] == 'link' else '返回'
+            title = f'PC 片尾 · {action}'
+        else:
+            title = modes[mode]
+        groups[title].append(ref)
+    lines = ['## 菜单边界核对', '',
+             f"从 {summary['片尾重放来路']} 条结局来路继续重放 PC 片尾，外链只记录调用。"
+             '测试入口同时核对从开局到菜单的连通性和游戏包内的标签引用。', '',
+             '| 结果 | 选项数 | 脚本位置 |', '| --- | ---: | --- |']
+    for title, refs in groups.items():
+        lines.append(f"| {title} | {len(refs)} | " + '、'.join(f'`{ref}`' for ref in refs) + ' |')
+    if result['menuReplay']['continuations']:
+        lines.extend(['', '### 空菜单续行', '',
+                      '在指定来路上，所有选项均隐藏时继续执行。换一轮交锋后，同一菜单可再次出现。', '',
+                      '| 选择 | 越过的菜单 | 首个停点 | 继续后的菜单或终点 |', '| --- | --- | --- | --- |'])
+        for row in result['menuReplay']['continuations']:
+            menus = '、'.join(f'`{ref}`' for ref in row['skipped'])
+            lines.append(f"| `{row['choice']}` | {menus} | `{row['stop']}` | `{row['next']}` |")
+    lines.extend(['', '### 选择条件', '',
+                  f"从开局遍历所有通往目标菜单的脚本分支，对照 {summary['核对源文件']} 份游戏脚本中的"
+                  f" {summary['核对条件字段']} 个条件字段。未跟踪的条件沿全部出口展开。"
+                  '表中组合是保留的可能取值，单调计数超过目标值时停止。'
+                  '禁用或隐藏取自重放到该菜单时的设置。完整前缀与赋值位置见 `boundaryChoices`。', '',
+                  '| 选项 | 可选条件 | 保留的取值组合 | 已核网页入口 |', '| --- | --- | --- | --- |'])
+    guards = defaultdict(list)
+    for ref, row in checked.items():
+        if 'scriptEvidence' in row:
+            guards[row['menu'], row['guard']].append(ref)
+    for (_, guard), refs in guards.items():
+        row = checked[refs[0]]
+        options = '、'.join(f'`{ref}`' for ref in refs)
+        values = ['、'.join(f'`{k}={v!r}`' for k, v in case.items()) or '条件恒假'
+                  for case in row['scriptEvidence']['cases']]
+        entries = row.get('webEntryEvidence', {}).get('entries', {})
+        sources = '、'.join(f'`{label}` × {count}' for label, count in entries.items())
+        lines.append(f"| {options} | `{guard}` | {' 或 '.join(values)} | {sources or '—'} |")
+    wait = EXAMPLES['menuChecks']['wait']
+    lines.extend(['', '### 等待与重启', '',
+                  '按首次画廊同步已完成的 PC 环境，在内存中模拟存档和重启。'
+                  f"专用存档 `{wait['save']}` 优先，从回滚标签 `{wait['checkpoint']}` 重新执行，"
+                  f"核对存档清理、`{wait['grant']}` 授予和返回菜单。"
+                  f"只有快速存档时核对选中 `{wait['fallback']}`，实际落点取决于存档内容。"
+                  '两者都缺失时核对启动脚本正常返回且两个等待标记均已清除。'
+                  '网页只预览已绑定的选择。本检查不启动游戏或访问个人存档。', '',
+                  '| 选项 | 存档与退出 | 专用与快速读档 | 缺档返回 | 清理与授予 | 返回菜单 |',
+                  '| --- | --- | --- | --- | --- | --- |'])
+    for ref, row in sorted(result['externalChoices'].items()):
+        if proof := row.get('continuation'):
+            lines.append(f"| `{ref}` | `{proof['save']}` → `{proof['quit']}` | `{proof['load']}`、"
+                         f"`{proof['fallback']}` | `{proof['empty']}` | `{proof['unlink']}`、"
+                         f"`{proof['grant']}` | `{proof['menu']}` |")
+        else:
+            lines.append(f"| `{ref}` | 待核 | — | — | — | — |")
+    return lines
+
+
 def write_report(result, vertices, captions):
     def name(point):
         title = ''.join(captions[vertices[point]['n']][0].split())
@@ -886,7 +972,8 @@ def write_report(result, vertices, captions):
              '必经只说明至少要在该菜单补选一次。具体台词能否替换、其他走法的授予和状态是否相同须分别核对。'
              'JSON 的 paths 记录前缀、图元、菜单、授予和停点。', '',
              '严格验收阻断已排除的菜单顺序、可复现的进章断点和声音缺失，以及未经过的操作图元。'
-             '证实的必选缺步也会阻断。条件待核、前史待核、定位失败和搜索超限单列。', '',
+             '编译脚本差异、反查停点不符、证实的必选缺步、选项缺少来路或排除证据、跨启动回归失败也会阻断。'
+             '章内搜索的条件待核和超限另列。', '',
              '## 条件与阶段回归', '']
     if 'regression' in result:
         checks = result['regression']
@@ -964,11 +1051,8 @@ def write_report(result, vertices, captions):
                   '`prefixSearch: script` 表示脚本已能到达，仍缺可重放的网页操作。'
                   '`pending` 与 `limit` 分别表示来路待核和搜索超限。', '',
                   '`outcomeGroups` 按相同覆盖范围、菜单、来路和事实归并停点、观察状态和授予一致的具体重放。'
-                  '`externalChoices` 只核对到可见的选择。结果依赖游戏外部状态时，网页只可预览。', ''])
-    for ref, row in result['externalChoices'].items():
-        condition = row['condition']
-        evidence = '已核对网页预览' if row.get('runtime', {}).get('operationId') else '脚本可选'
-        lines.append(f"- `{ref}`（{evidence}）选择后需在 `{condition['ref']}` 核对 `{condition['expression']}`。")
+                  '`externalChoices` 区分网页预览与游戏脚本的跨启动验证。', ''])
+    lines.extend(boundary_report(result))
     gaps = result['unprovenChoices']
     if gaps:
         lines.extend(['', '## 开局来路待核', '',
@@ -980,30 +1064,6 @@ def write_report(result, vertices, captions):
             refs = [ref for ref, row in gaps.items() if row['reason'] == status]
             if refs:
                 lines.append(f"| {description} | {len(refs)} | " + '、'.join(f'`{ref}`' for ref in refs) + ' |')
-        hidden = [ref for ref, row in gaps.items() if 'webEntryEvidence' in row]
-        if hidden:
-            lines.extend(['', f'其中 {len(hidden)} 个选项在已从开局重放的网页入口下无法满足显示条件。'
-                          '这项判断只适用于表中列出的入口样例。'
-                          '共同赋值、条件组合和计数上界见 `unprovenChoices` 中的 `webEntryEvidence`。', '',
-                          '| 脚本选项 | 显示条件 | 入口及样例数 |', '| --- | --- | --- |'])
-            for ref in hidden:
-                row = gaps[ref]
-                entries = row['webEntryEvidence']['entries']
-                sources = '、'.join(f'`{name}` × {count}' for name, count in entries.items())
-                lines.append(f"| `{ref}` | `{row['guard']}` | {sources} |")
-        excluded = [ref for ref, row in gaps.items() if 'scriptEvidence' in row]
-        if excluded:
-            lines.extend(['', '### 从开局核对显示条件', '',
-                          f'从游戏开局遍历已解析的脚本图，另有证据表明上表中 {len(excluded)} 个选项'
-                          '无法满足显示条件。这个检查包括网页尚未绑定的操作。未跟踪的条件沿所有出口展开，'
-                          '因此表中列出的是可能取值的上界，不能据此认定每组值都能实际到达。'
-                          '完整赋值出处和单调计数限制见 `scriptEvidence`。', '',
-                          '| 选项 | 显示条件 | 到达菜单时保留的组合 |', '| --- | --- | --- |'])
-            for ref in excluded:
-                row = gaps[ref]
-                values = ['、'.join(f'`{name}={value!r}`' for name, value in case.items())
-                          for case in row['scriptEvidence']['cases']]
-                lines.append(f"| `{ref}` | `{row['guard']}` | " + ' 或 '.join(values) + ' |')
     if result['anchorIssues']:
         lines.extend(['', '## 待定位的脚本锚点', ''])
         lines.extend(f"- `{item['id']}` · {item['kind']} · `{item['ref']}`" for item in result['anchorIssues'])
@@ -1166,7 +1226,8 @@ def main():
     if not game:
         raise SystemExit('请设置 STP_GAME 指向游戏安装目录。')
     report = json.loads(subprocess.check_output(['node', 'tools/map-forks.mjs'], cwd=ROOT))
-    scripts = script_sources(Path(game))
+    archive = archive_sources(Path(game), include_support=True)
+    scripts = scenario_sources(archive)
     flow = ScriptFlow(scripts)
     chart = data('chart')
     vertices = chart['vertices']
@@ -1198,6 +1259,9 @@ def main():
     for row in result['siblings'] + result['independent']:
         if row['status'] == 'matched':
             checks['阻断'].append({'kind': '直达进章', 'case': row['choice'], 'reason': '缺少操作绑定'})
+    checks['阻断'].extend(result['menuReplay']['issues'])
+    checks['阻断'].extend(check_compiled(Path(game), flow, scripts, result['summary']))
+    checks['阻断'].extend(check_boundaries(flow, scripts, archive, result, EXAMPLES['menuChecks']))
     actual, previews = runtime_sources(result, checks['阻断'])
     checks['阻断'].extend(path_issues(result, settlements, suite['finales']))
     checks['网页重放'] = runtime_comparison(result['bindings'], links, result['paths'], actual, previews,
