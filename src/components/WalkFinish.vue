@@ -91,13 +91,15 @@ const destinations: ComputedRef<Chapter[]> = computed((): Chapter[] => {
           v-if="!skipped"
           type="button"
           class="walk-primary"
+          data-walk-record
           :disabled="storageStatus !== 'ready'"
           @click="record"
         >
           {{ bi(labels.record) }}
         </button>
-        <button v-if="!skipped" type="button" @click="skipped = true">{{ bi(labels.laterCheck) }}</button>
-        <button v-else type="button" @click="skipped = false">{{ bi(labels.checkNow) }}</button>
+        <button type="button" :data-walk-check-later="skipped ? undefined : ''" @click="skipped = !skipped">
+          {{ bi(skipped ? labels.reviewResult : labels.laterCheck) }}
+        </button>
       </div>
       <small v-if="!obtained && !compact">
         <button type="button" class="walk-finish-requirements" @click="preview(target)">

@@ -12,7 +12,6 @@ import {
   bi,
   goalLabel,
   localName,
-  other,
   t,
   view,
   prefs,
@@ -64,6 +63,15 @@ import ReturnGuide from './ReturnGuide.vue'
 import OptionReading from './OptionReading.vue'
 
 const context: ComputedRef<WalkContext> = computed(captureWalkContext)
+const followingGoal: ComputedRef<boolean> = computed((): boolean => {
+  const active: WalkContext | undefined = followingSession.value?.context
+  return (
+    !!context.value.track &&
+    !!active &&
+    canSeeWalk(active) &&
+    walkContextKey(active) === walkContextKey(context.value)
+  )
+})
 const followingElsewhere: ComputedRef<string> = computed((): string => {
   const active: WalkContext | undefined = followingSession.value?.context
   if (!active || !canSeeWalk(active) || walkContextKey(active) === walkContextKey(context.value)) return ''
@@ -152,7 +160,8 @@ const sourceLabel: ComputedRef<string> = computed((): string =>
 const heading: Ref<HTMLElement | null> = ref(null)
 const returnVisible: ComputedRef<boolean> = computed(
   (): boolean =>
-    (canReturnToChecklist.value || !!view.source) && !guideSourceHidden(canReturnToChecklist.value),
+    (canReturnToChecklist.value || !!view.source) &&
+    (followingGoal.value || !guideSourceHidden(canReturnToChecklist.value)),
 )
 function dismissSource(): void {
   hideGuideSource(canReturnToChecklist.value)
@@ -178,7 +187,11 @@ function openFact(fact: Fact): void {
 }
 </script>
 <template>
-  <div :key="current.key" class="chapter-hero" :class="{ 'walk-hero-text': !showArtwork }">
+  <div
+    :key="current.key"
+    class="chapter-hero"
+    :class="{ 'walk-hero-text': !showArtwork, 'walk-hero-following': followingGoal }"
+  >
     <img v-if="showArtwork" class="hero-drawing" :src="galleryImage(hero)" :alt="bi(current.title)" />
     <div class="hero-copy">
       <div class="kicker">
@@ -187,11 +200,10 @@ function openFact(fact: Fact): void {
         <ChapterMark />
       </div>
       <h1 ref="heading" tabindex="-1">{{ bi(current.title) }}</h1>
-      <p>{{ other(current.title) }}</p>
     </div>
   </div>
   <div
-    v-if="!view.checklist && view.track && !guideTrackingCompact"
+    v-if="!view.checklist && view.track && !followingGoal && !guideTrackingCompact"
     class="tracking-banner walk-guide-tracking"
   >
     <div class="walk-notice-content">
@@ -200,13 +212,17 @@ function openFact(fact: Fact): void {
         <Glyph v-else name="pin" />
         {{ t('track') }} · {{ trackText }}
       </button>
-      <button class="small-link" type="button" @click="stopTracking">{{ t('exitTrack') }}</button>
+      <button class="small-link" type="button" @click="stopTracking">{{ bi(labels.stopTracking) }}</button>
     </div>
     <ToolButton :label="t('collapseTracking')" icon="close" @click="toggleTracking(true)" />
   </div>
-  <div v-if="!view.checklist && returnVisible" class="tracking-banner walk-guide-source">
+  <div
+    v-if="!view.checklist && (returnVisible || followingGoal)"
+    class="tracking-banner walk-guide-source"
+    :class="{ 'walk-follow-source': followingGoal }"
+  >
     <button
-      v-if="canReturnToChecklist"
+      v-if="returnVisible && canReturnToChecklist"
       type="button"
       class="small-link"
       data-return-checklist
@@ -214,15 +230,30 @@ function openFact(fact: Fact): void {
     >
       <Glyph name="back" :size="16" />{{ bi(checklistLabels.returnToChecklist) }}
     </button>
-    <button v-else class="small-link" type="button" data-return-source @click="returnToSource">
+    <button
+      v-else-if="returnVisible"
+      class="small-link"
+      type="button"
+      data-return-source
+      @click="returnToSource"
+    >
       <Glyph name="back" :size="16" />{{ sourceLabel }}
     </button>
-    <ToolButton :label="t('closeReturn')" icon="close" @click="dismissSource" />
+    <button
+      v-if="followingGoal"
+      class="small-link walk-stop-tracking"
+      type="button"
+      data-stop-guide-tracking
+      @click="stopTracking"
+    >
+      {{ bi(labels.stopTracking) }}
+    </button>
+    <ToolButton v-else :label="t('closeReturn')" icon="close" @click="dismissSource" />
   </div>
 
   <AlbumChecklist v-if="view.checklist" />
   <div v-else class="walk-guide-reading">
-    <div class="line-heading walk-guide-heading">
+    <div v-if="!followingGoal" class="line-heading walk-guide-heading">
       <h2>{{ t('routeSteps') }}</h2>
       <div class="walk-guide-actions">
         <template v-if="view.track && guideTrackingCompact">
@@ -232,7 +263,9 @@ function openFact(fact: Fact): void {
             icon="pin"
             @click="toggleTracking(false)"
           />
-          <button class="small-link" type="button" @click="stopTracking">{{ t('exitTrack') }}</button>
+          <button class="small-link" type="button" @click="stopTracking">
+            {{ bi(labels.stopTracking) }}
+          </button>
         </template>
         <button
           v-if="steps.length && !returnGoal && !view.walkReading?.pickOrigin"
@@ -283,7 +316,15 @@ function openFact(fact: Fact): void {
         :steps="steps"
         route-details
         @locate="stepOnMap"
-      />
+      >
+        <template v-if="followingGoal" #tools>
+          <button class="walk-toolbar-action walk-companion-entry" type="button" @click="openCompanion">
+            <Glyph name="panel" :size="17" />{{
+              bi(switchCompanion ? labels.switchCompanion : labels.companionMode)
+            }}
+          </button>
+        </template>
+      </WalkSequence>
     </div>
     <OptionReading v-if="view.walkReading?.option" />
 

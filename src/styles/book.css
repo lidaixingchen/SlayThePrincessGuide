@@ -437,12 +437,8 @@
   fill: currentColor;
 }
 .hero-copy h1 {
-  margin: 14px 0 6px;
+  margin: 14px 0 0;
   line-height: 1.2;
-}
-.hero-copy p {
-  font-size: 15px;
-  color: #e5daca;
 }
 .tracking-banner {
   display: grid;
@@ -819,10 +815,7 @@
   }
   .hero-copy h1 {
     font-size: 29px;
-    margin: 9px 0 5px;
-  }
-  .hero-copy p {
-    font-size: 14px;
+    margin: 9px 0 0;
   }
   .destinations {
     gap: 0 9px;

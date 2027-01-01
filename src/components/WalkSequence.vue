@@ -15,7 +15,7 @@ import type { WalkAction, WalkMenuStart, WalkStepState } from '../domain/walk-ac
 import { chapterOneBlade } from '../domain/menu-opening.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
 import { reading } from '../reading.ts'
-import { bi, chapterTitle, goalLabel, localName, openGameProgress, prefs, t, view } from '../state.ts'
+import { bi, chapterTitle, goalLabel, localName, openGameProgress, prefs, view } from '../state.ts'
 import type { Target, WalkReading } from '../state.ts'
 import { sharedWalkStep } from '../links.ts'
 import { chapterNavigation, directoryVisible } from '../chapter-navigation.ts'
@@ -76,7 +76,6 @@ const emit: {
 const compactDisplay: Ref<WalkDisplay> = ref('step')
 const toolbar: Ref<HTMLElement | null> = ref(null)
 const currentAction: Ref<HTMLElement | null> = ref(null)
-const saveAdvice: Ref<HTMLElement | null> = ref(null)
 const compactReading: Ref<WalkReading> = ref(props.initialReading ?? {})
 const loadedTurn: ShallowRef<WalkTurn | null> = shallowRef(null)
 const highlightedAction: ShallowRef<WalkAction | undefined> = shallowRef()
@@ -288,7 +287,7 @@ async function showStart(top?: number): Promise<void> {
   const reader: HTMLElement | null = scrollArea()
   if (!block || !reader) return
   block.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true })
-  const align = (): void => {
+  const align: () => void = (): void => {
     if (!block.isConnected) return
     if (top !== undefined) {
       reader.scrollTop = top
@@ -296,10 +295,8 @@ async function showStart(top?: number): Promise<void> {
     }
     const frame: DOMRect = reader.getBoundingClientRect()
     const rect: DOMRect = block.getBoundingClientRect()
-    const advice: DOMRect | undefined = saveAdvice.value?.getBoundingClientRect()
-    const actionTop: number = advice && advice.right <= rect.right ? advice.top : rect.top
     const header: number = toolbar.value?.getBoundingClientRect().top ?? rect.top
-    const start: number = rect.bottom - header <= frame.height ? header : actionTop
+    const start: number = rect.bottom - header <= frame.height ? header : rect.top
     if (start < frame.top || rect.bottom > frame.bottom) reader.scrollTop += start - frame.top
   }
   align()
@@ -532,7 +529,11 @@ watch(
 </script>
 
 <template>
-  <section v-if="active" class="walk-sequence" :class="{ 'walk-compact': compact }">
+  <section
+    v-if="active"
+    class="walk-sequence"
+    :class="{ 'walk-compact': compact, 'walk-single-goal': total === 1 && context.track && followingRoute }"
+  >
     <div class="walk-step-layout">
       <div ref="toolbar" class="walk-toolbar">
         <div
@@ -563,7 +564,12 @@ watch(
         >
           <Glyph name="map" :size="16" /><span>{{ bi(labels.map) }}</span>
         </button>
-        <div v-if="!previewing || !section" class="walk-tally" role="status">
+        <slot name="tools" />
+        <div
+          v-if="(!previewing || !section) && (total > 1 || !context.track || !followingRoute)"
+          class="walk-tally"
+          role="status"
+        >
           <progress
             :value="visible.progress.complete.length"
             :max="total"
@@ -574,12 +580,6 @@ watch(
           }}</small>
         </div>
       </div>
-      <p v-if="savePoint" ref="saveAdvice" class="walk-save-now">
-        <Glyph name="bookmark" :size="16" /><span
-          ><b>{{ t('savePoint') }}</b
-          >{{ bi(savePoint) }}</span
-        >
-      </p>
       <div ref="currentAction" class="walk-current-target" @keydown="switchStep">
         <WalkStep
           :step="active"
@@ -591,6 +591,7 @@ watch(
           :total="total"
           :preview="previewing"
           :following="followingRoute"
+          :compact="!!compact"
           :resume-menu="previewing && !section && !otherFollowed && !departure"
           :shared-menu="sharedMenu?.menu"
           :turn="turn"
@@ -690,8 +691,17 @@ watch(
         :compact="compact"
       />
     </div>
-    <div class="walk-controls">
-      <button type="button" class="walk-toggle" :aria-expanded="showList" @click="toggleList">
+    <div
+      v-if="total > 1 || (followingRoute && !compact && !context.track && !previewing)"
+      class="walk-controls"
+    >
+      <button
+        v-if="total > 1"
+        type="button"
+        class="walk-toggle"
+        :aria-expanded="showList"
+        @click="toggleList"
+      >
         <Glyph name="scroll" :size="15" />{{ bi(showList ? labels.hideIndex : labels.showIndex) }}
       </button>
       <button
@@ -705,7 +715,7 @@ watch(
       </button>
     </div>
     <WalkIndex
-      v-if="showList"
+      v-if="total > 1 && showList"
       :steps="visible.steps"
       :progress="visible.progress"
       :index="displayIndex"

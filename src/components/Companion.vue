@@ -230,7 +230,7 @@ onUnmounted((): void => {
           </button>
         </div>
         <button v-else type="button" class="small-link" @click="closeCompanion(true)">
-          <Glyph name="external" :size="15" />{{ bi(walkLabels.openInMain) }} · {{ target }}
+          <Glyph name="external" :size="15" />{{ bi(walkLabels.openInMain) }}
         </button>
       </div>
       <WalkSequence

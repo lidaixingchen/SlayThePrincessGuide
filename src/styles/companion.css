@@ -61,6 +61,16 @@
 .book-guide .chapter-hero:not(.walk-hero-text) {
   min-height: clamp(138px, 12.5vw, 184px);
 }
+.walk-follow-source {
+  margin-block-end: 8px;
+}
+.walk-follow-source .walk-stop-tracking {
+  grid-column: 2;
+  justify-self: end;
+}
+.walk-toolbar:has(.walk-companion-entry) {
+  justify-content: space-between;
+}
 .book-guide .walk-guide-heading {
   margin-block: 10px 12px;
 }
@@ -184,6 +194,20 @@
 .walk-current-heading h3:focus:not(:focus-visible) {
   outline: none;
 }
+.walk-current .walk-goal-title {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+}
+.walk-current .walk-goal-title:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.walk-step-title {
+  margin: 4px 0 0;
+  font: var(--reading-size) / 1.4 var(--voice);
+}
 .walk-current small,
 .walk-condition,
 .walk-counter,
@@ -221,22 +245,32 @@
   display: flex;
   gap: 8px;
   align-items: baseline;
-  margin-block: 0 12px;
-  color: var(--ink);
+  margin-block: 10px;
+  color: var(--walk-note);
   padding: 10px 12px;
-  border-inline-start: 2px solid var(--red);
-  background: var(--washed);
+  border-inline-start: 2px solid var(--walk-highlight);
+  background: var(--walk-hover);
   text-wrap: pretty;
 }
 .walk-save-now .icon {
   align-self: flex-start;
   margin-top: 2px;
-  color: var(--red);
+  color: var(--walk-highlight);
   flex: none;
 }
 .walk-save-now b {
-  color: var(--red);
+  color: var(--walk-highlight);
   margin-inline-end: 10px;
+}
+.walk-change-path .walk-diversion-save {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  color: var(--walk-highlight);
+}
+.walk-diversion-save .icon {
+  flex: none;
+  align-self: center;
 }
 .walk-instruction {
   margin-top: 11px;
@@ -501,7 +535,7 @@
 }
 .walk-controls button:hover:not(:disabled),
 .walk-stage:hover,
-.walk-locate:hover,
+:is(.walk-locate, .walk-toolbar-action):hover,
 .walk-foot summary:hover {
   background: var(--washed);
   color: var(--red);
@@ -510,10 +544,10 @@
   margin-inline-start: auto;
 }
 .walk-controls .walk-toggle,
-.walk-locate {
+:is(.walk-locate, .walk-toolbar-action) {
   color: var(--red);
 }
-.walk-locate {
+:is(.walk-locate, .walk-toolbar-action) {
   min-width: var(--walk-tap);
   min-height: var(--walk-tap);
   gap: 0.45em;
@@ -670,6 +704,14 @@
     justify-content: space-between;
     flex-wrap: wrap;
   }
+  .walk-single-goal .walk-current-heading {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .walk-single-goal .walk-counter {
+    width: auto;
+    margin-inline-start: auto;
+  }
   .walk-task-actions > button:is(.walk-primary, .walk-secondary) {
     width: 100%;
     text-align: center;
@@ -695,6 +737,15 @@
   }
   .walk-stage small {
     white-space: normal;
+  }
+}
+@media (max-width: 820px) {
+  .book-guide .chapter-hero.walk-hero-following {
+    height: auto;
+    min-height: 0;
+  }
+  .walk-hero-following .hero-copy {
+    padding-block: 12px;
   }
 }
 .walk-companion {
@@ -1009,23 +1060,19 @@ button.walk-event-open:is(:hover, :focus-visible) strong,
   .walk-sequence:not(.walk-compact) .walk-step-layout {
     display: grid;
     grid-template-columns: minmax(0, 1.45fr) minmax(15rem, 1fr);
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto 1fr;
     align-items: start;
     column-gap: clamp(16px, 3cqi, 36px);
   }
   .walk-sequence:not(.walk-compact) .walk-toolbar {
-    grid-area: 1 / 1;
+    grid-area: 1 / 1 / 2 / -1;
   }
   .walk-sequence:not(.walk-compact) .walk-current-target {
-    grid-area: 2 / 1 / span 2;
+    grid-area: 2 / 1;
     min-width: 0;
   }
   .walk-sequence:not(.walk-compact) .walk-route-context {
     grid-area: 2 / 2;
     margin-block: 0 14px;
-  }
-  .walk-sequence:not(.walk-compact) .walk-save-now {
-    grid-area: 3 / 2;
-    margin-block: 0;
   }
 }
