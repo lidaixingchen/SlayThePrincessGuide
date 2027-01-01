@@ -22,9 +22,54 @@ import {
 } from '../src/domain/map-replay.ts'
 import graph from '../src/data/route-stops.json' with { type: 'json' }
 import game from '../src/data/map-events.json' with { type: 'json' }
+import { replayStageText } from '../src/i18n/inspector.ts'
 
 const replays = mapActions.filter((action) => action.mode === 'replay')
 const actionFor = (id) => eventTarget(id).action
+
+test('幸福生活的回放结局未确定时仍显示已知交付顺位', () => {
+  const action = actionFor('happy_20')
+  const requirement = replayRequirement(projectState({ second_mound: 'happy' }), action)
+  assert.equal(requirement.kind, 'checkOutcome')
+  assert.deepEqual(replayStageText('delivery', requirement), ['本轮第 2 个交付。', 'Delivery 2 this run.'])
+  assert.deepEqual(replayStageText('finale', requirement), ['出场回合未知。', 'Finale round unknown.'])
+  assert.equal(requirement.canConfirm, false)
+})
+
+test('回放的交付提示保留标题以外的选项、分支和结局条件', () => {
+  const hints = new Map(replays.map((action) => [action.id, action.deliveryHint]))
+  for (const [key, zh, en] of [
+    ['witch-broken-back-replay', /先上楼.*先走.*刺/, /first.*first.*stab/i],
+    ['razor-fight-replay', /相互保证毁灭/, /Mutually Assured Destruction/],
+    ['razor-empty-cup-replay', /空杯/, /The Empty Cup/],
+    ['apotheosis-replay', /反抗.*束缚.*崩解.*放飞/, /defiance.*imprisonment.*unraveling.*flight/i],
+    ['happy-seated-replay', /共舞/, /danc/i],
+  ]) {
+    const hint = hints.get(key)
+    assert.ok(hint, key)
+    assert.match(hint[0], zh, key)
+    assert.match(hint[1], en, key)
+  }
+  for (const { title, deliveryHint } of replays) {
+    if (!deliveryHint) continue
+    assert.ok(deliveryHint[0] && deliveryHint[1])
+    assert.notDeepEqual(deliveryHint, title)
+    assert.doesNotMatch(deliveryHint.join(' '), /终局|final confrontation|unlocks when/i)
+  }
+})
+
+test('针眼的交付顺位和终局回合分别说明，未知顺位不推定进度', () => {
+  const needle = actionFor('needle_20')
+  const known = replayRequirement(projectState({ second_mound: 'needle' }), needle)
+  assert.deepEqual(replayStageText('delivery', known), ['本轮第 2 个交付。', 'Delivery 2 this run.'])
+  assert.deepEqual(replayStageText('finale', known), [
+    '终局第 4 回合出场。',
+    'Appears in round 4 of the finale.',
+  ])
+  const unknown = replayRequirement(blankRun(), needle)
+  assert.deepEqual(replayStageText('delivery', unknown), ['交付顺位未知。', 'Delivery order unknown.'])
+  assert.deepEqual(replayStageText('finale', unknown), ['出场回合未知。', 'Finale round unknown.'])
+})
 
 test('所有交付位和有条件的结局在脚本中都有对应事实，手工换位后重新判断小屋', () => {
   for (const key of [...FIELDS, ...new Set(branches.map((outcome) => outcome.flag).filter(Boolean))])

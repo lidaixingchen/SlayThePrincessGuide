@@ -538,8 +538,8 @@
         "translation": 395,
         "anchor": 295,
         "goal": [
-          "走完第五个容器，接近镜子，见证镜中的旁白。",
-          "Finish your fifth vessel. Approach the mirror and meet the Narrator."
+          "交付第五个容器后，走到镜前，问旁白「你是我吗？」",
+          "After the fifth delivery, approach the mirror and ask the Narrator “Are you me?”"
         ],
         "target": "ztlq",
         "origin": "",
@@ -757,8 +757,8 @@
         "translation": 427,
         "anchor": 306,
         "goal": [
-          "首位交付普通容器。随英雄回到小屋，空手下楼，与她离开并打开门。",
-          "Start with a regular vessel. Return with the Hero, descend unarmed and open the door with her."
+          "首位交付普通容器。随英雄回到小屋，空手下楼，选择和她离开。走到门前时解锁。",
+          "Deliver a regular vessel first. Return with the Hero, go downstairs unarmed and choose to leave together. This memory unlocks at the door."
         ],
         "target": "zfinale",
         "origin": "",
@@ -777,8 +777,8 @@
         "translation": 427,
         "anchor": 306,
         "goal": [
-          "首位交付普通容器。随英雄回到小屋，空手下楼，与她离开并打开门。",
-          "Start with a regular vessel. Return with the Hero, descend unarmed and open the door with her."
+          "随英雄回到最终小屋，空手下楼，选择和她一起离开，走到门前并打开门。首位交付陌生人也能达成。",
+          "Return to the final cabin with the Hero, go downstairs unarmed, choose to leave together and open the door. This also works if you delivered the Stranger first."
         ],
         "target": "zfinale",
         "origin": "",

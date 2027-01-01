@@ -1,9 +1,38 @@
 import type { Pair } from '../domain/catalog.ts'
 import type { EventStatus } from '../domain/map-events.ts'
 import type { MapExit } from '../domain/navigation.ts'
+import type { ReplayRequirement } from '../domain/map-replay.ts'
+
+export type ReplayPhase = 'delivery' | 'finale'
+
+const phaseText: Readonly<Record<ReplayPhase, { unknown: Pair; order: Pair }>> = {
+  delivery: {
+    unknown: ['交付顺位未知。', 'Delivery order unknown.'],
+    order: ['本轮第 {place} 个交付。', 'Delivery {place} this run.'],
+  },
+  finale: {
+    unknown: ['出场回合未知。', 'Finale round unknown.'],
+    order: ['终局第 {place} 回合出场。', 'Appears in round {place} of the finale.'],
+  },
+}
+
+export function replayStageText(phase: ReplayPhase, requirement?: ReplayRequirement): Pair | undefined {
+  if (!requirement || requirement.kind === 'guide' || requirement.kind === 'checkOrder')
+    return phaseText[phase].unknown
+  if (requirement.kind !== 'round' && requirement.kind !== 'checkOutcome') return
+  const position: number | undefined =
+    phase === 'delivery' ? requirement.order : requirement.kind === 'round' ? requirement.round : undefined
+  if (position === undefined) return phaseText[phase].unknown
+  const place: string = String(position)
+  const [zh, en]: Pair = phaseText[phase].order
+  return [zh.replace('{place}', place), en.replace('{place}', place)]
+}
 
 export const inspectorText = {
   details: ['地点详情', 'Location details'],
+  closeDetails: ['关闭地点详情', 'Close location details'],
+  reopenDetails: ['展开地点详情', 'Open location details'],
+  switchOrigin: ['切换来路', 'Switch approach'],
   voice: ['声音说明', 'Voice notes'],
   voiceChange: ['查看声音变化', 'View the voice change'],
   viewing: ['正在查看', 'Viewing'],

@@ -62,6 +62,7 @@
     },
     {
       "id": "thorn-walk-away-wait",
+      "goalFrom": "thorn_7",
       "key": "thorn",
       "origins": [
         "witch"
@@ -140,6 +141,78 @@
       "items": [],
       "exclusiveGroup": "thorn-rescue-exit",
       "saveAt": "EE-Um3bCGJwUiubB1bwZF"
+    },
+    {
+      "id": "damsel-deliver-intact",
+      "key": "damsel",
+      "node": "G0SZPm6L4f46F6WE1ILuY",
+      "kind": "delivery",
+      "items": [
+        "damsel_17",
+        "damsel_18",
+        "ACH_DAMSEL"
+      ],
+      "refs": {
+        "damsel_17": [
+          "restart_staging:43",
+          "mirror:1291"
+        ]
+      },
+      "goalFrom": "damsel_18"
+    },
+    {
+      "id": "damsel-deliver-deconstructed",
+      "key": "damsel",
+      "node": "p8nBKmq3HKSk0KroncCkb",
+      "kind": "delivery",
+      "items": [
+        "damsel_17",
+        "damsel_19",
+        "ACH_DAMSEL_DEREAL"
+      ],
+      "refs": {
+        "damsel_17": [
+          "restart_staging:48",
+          "mirror:1296"
+        ]
+      },
+      "goalFrom": "damsel_19"
+    },
+    {
+      "id": "dragon-deliver-separate",
+      "key": "dragon",
+      "node": "LVrYrAwnIpqclJdRAz_Yn",
+      "kind": "delivery",
+      "items": [
+        "dragon_17",
+        "dragon_18",
+        "ACH_DRAGON"
+      ],
+      "refs": {
+        "dragon_17": [
+          "restart_staging:152",
+          "mirror:1400"
+        ]
+      },
+      "goalFrom": "dragon_18"
+    },
+    {
+      "id": "dragon-deliver-fused",
+      "key": "dragon",
+      "node": "xXY-l0cjBWN5NkKBcSIa2",
+      "kind": "delivery",
+      "items": [
+        "dragon_17",
+        "dragon_19",
+        "ACH_DRAGON_FUSE_HEART"
+      ],
+      "refs": {
+        "dragon_17": [
+          "restart_staging:157",
+          "mirror:1405"
+        ]
+      },
+      "goalFrom": "dragon_19"
     },
     {
       "id": "thorn-deliver",
@@ -321,6 +394,7 @@
     },
     {
       "id": "thorn-fight-after-rush",
+      "goalFrom": "ACH_THORN_TRAP",
       "key": "thorn",
       "origins": [
         "witch"
@@ -598,6 +672,10 @@
     },
     {
       "id": "beast-play-dead",
+      "locationContext": [
+        "第二次选择",
+        "Second choice"
+      ],
       "key": "beast",
       "node": "H4CETQplI3jTtKj0cI7Di",
       "marks": [
@@ -657,6 +735,10 @@
     },
     {
       "id": "prisoner-false-reward-after-fight",
+      "locationContext": [
+        "杀死囚徒后",
+        "After slaying the Prisoner"
+      ],
       "key": "prisoner",
       "node": "dUXkxRbpdAd1MsxBkxPCq",
       "marks": [
@@ -668,6 +750,10 @@
     },
     {
       "id": "prisoner-false-reward-leave-head",
+      "locationContext": [
+        "留下头颅后",
+        "After leaving her head behind"
+      ],
       "key": "prisoner",
       "node": "JRVp6UN-ZC23JO0u5qas-",
       "marks": [
@@ -786,6 +872,9 @@
     },
     {
       "id": "witch-fight-first",
+      "individualGoals": [
+        "ACH_WITCH_ATTACK"
+      ],
       "key": "witch",
       "node": "1C3dWM-okeaJvfaHcdkHC",
       "marks": [
@@ -874,6 +963,9 @@
     },
     {
       "id": "cage-lose-head",
+      "individualGoals": [
+        "cage_6"
+      ],
       "key": "cage",
       "origins": [
         "prisoner"
@@ -919,6 +1011,10 @@
     },
     {
       "id": "cage-free",
+      "locationContext": [
+        "救出她后",
+        "After freeing her"
+      ],
       "key": "cage",
       "origins": [
         "prisoner"
@@ -939,6 +1035,10 @@
     },
     {
       "id": "cage-free-after-discussion",
+      "locationContext": [
+        "继续交谈后",
+        "After talking further"
+      ],
       "key": "cage",
       "origins": [
         "prisoner"
@@ -1261,6 +1361,9 @@
     },
     {
       "id": "beast-stubborn-fight",
+      "individualGoals": [
+        "ACH_BEAST_FIGHT"
+      ],
       "key": "beast",
       "node": "-HiwmjQm-WIQJCoUivE_h",
       "marks": [
@@ -1298,6 +1401,10 @@
     },
     {
       "id": "den-counterattack",
+      "locationContext": [
+        "空手迎战",
+        "Fight unarmed"
+      ],
       "key": "den",
       "node": "BaW6qDwTOjTLXwCjEYeKY",
       "marks": [],
@@ -2503,6 +2610,9 @@
     },
     {
       "id": "beast-skeptic-end-of-chase",
+      "individualGoals": [
+        "beast_14"
+      ],
       "key": "beast",
       "node": "QBw_aP7iueodG4LaNlvlH",
       "items": [
@@ -2611,6 +2721,9 @@
     },
     {
       "id": "den-pull-free-passage",
+      "individualGoals": [
+        "den_15"
+      ],
       "key": "den",
       "node": "RtzgiMhMwSFZAmVyZX2Mr",
       "items": [
@@ -2752,6 +2865,10 @@
     },
     {
       "id": "den-skeptic-nearly-swallowed",
+      "locationContext": [
+        "引入隧道",
+        "Lure her into the tunnel"
+      ],
       "key": "den",
       "origins": [
         "beast"
@@ -2973,6 +3090,9 @@
     },
     {
       "id": "dragon-fusion-memories",
+      "individualGoals": [
+        "dragon_9"
+      ],
       "key": "dragon",
       "node": "Bie1j-29jbvwwe1210sZt",
       "items": [
@@ -3688,6 +3808,9 @@
     },
     {
       "id": "fury-no-words-from-tower",
+      "individualGoals": [
+        "fury_9"
+      ],
       "key": "fury",
       "origins": [
         "tower"
@@ -3947,6 +4070,10 @@
     },
     {
       "id": "damsel-slay-in-basement",
+      "locationContext": [
+        "地下室",
+        "In the basement"
+      ],
       "key": "damsel",
       "origins": [
         ""
@@ -3968,6 +4095,10 @@
     },
     {
       "id": "damsel-slay-at-table",
+      "locationContext": [
+        "回到桌边",
+        "Back at the table"
+      ],
       "key": "damsel",
       "origins": [
         ""
@@ -4813,6 +4944,10 @@
     },
     {
       "id": "beast-play-dead-third",
+      "locationContext": [
+        "第三次选择",
+        "Third choice"
+      ],
       "key": "beast",
       "node": "281gcB4p3dsS2SXd-LjKN",
       "marks": [
@@ -4830,6 +4965,10 @@
     },
     {
       "id": "beast-play-dead-fourth",
+      "locationContext": [
+        "第四次选择",
+        "Fourth choice"
+      ],
       "key": "beast",
       "node": "cgGqVDbrwJn4975e_9_Xq",
       "marks": [
@@ -5201,6 +5340,60 @@
       }
     }
   ],
+  "sameRouteGoals": {
+    "ACH_WITCH_SACRIFICE": [
+      "witch_3"
+    ],
+    "ACH_WITCH_FOOL": [
+      "witch_12",
+      "witch_13",
+      "witch_14",
+      "witch_15"
+    ],
+    "ACH_STRANGER_FINISH": [
+      "stranger_6",
+      "stranger_7",
+      "stranger_8",
+      "stranger_9"
+    ],
+    "ACH_DAMSEL_SLAY": [
+      "damsel_12"
+    ],
+    "ACH_FURY_SAD_SLAY": [
+      "fury_5"
+    ],
+    "ACH_FURY_FREE": [
+      "fury_6"
+    ],
+    "ACH_FURY_HEART": [
+      "fury_8"
+    ],
+    "ACH_APOTH_BATTLE": [
+      "apotheosis_4",
+      "apotheosis_5"
+    ],
+    "ACH_APOTH_GRACE": [
+      "apotheosis_14",
+      "apotheosis_15",
+      "apotheosis_16",
+      "apotheosis_17"
+    ],
+    "ACH_DEN_STRIKE": [
+      "den_4",
+      "den_5"
+    ],
+    "ACH_DEN_EAT": [
+      "den_6",
+      "den_7",
+      "den_17"
+    ],
+    "ACH_DEN_LION": [
+      "den_15"
+    ],
+    "ACH_WILD_FREE": [
+      "wild_2"
+    ]
+  },
   "relations": {
     "ztlq_8": {
       "ACH_MIRROR_BREAK": "route",

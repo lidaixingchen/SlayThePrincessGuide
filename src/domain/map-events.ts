@@ -82,6 +82,7 @@ export interface EventItem {
 
 export interface MapEvent {
   id: string
+  locationContext?: Pair
   action?: MapAction
   key: string
   origins: readonly string[]
@@ -94,10 +95,12 @@ export interface MapEvent {
   edges?: readonly EventEdge[]
   marks: readonly number[]
   items: readonly EventItem[]
+  individualGoals?: readonly string[]
   conditions: readonly EventCondition[]
   requires?: readonly PathRequirement[]
   exclusiveGroup?: string
   saveAt?: number
+  advice?: keyof typeof eventData.saveNotes
   saveNote?: Pair
   count?: number
   deliveryStage?: number
@@ -181,12 +184,12 @@ interface EventSpec
   node?: PositionId
   owner?: PositionId
   saveAt?: PositionId
-  advice?: keyof typeof eventData.saveNotes
   edge?: StableEdge
   edges?: readonly StableEdge[]
   marks?: readonly PositionId[]
   conditions?: readonly EventCondition[]
   refs?: Readonly<Record<string, readonly string[]>>
+  goalFrom?: string
   goals?: Readonly<Record<string, Pair>>
 }
 
@@ -198,6 +201,14 @@ const auditedPairs: Readonly<Record<string, readonly CandidateRow[]>> =
   catalogData.candidates as unknown as Readonly<Record<string, readonly CandidateRow[]>>
 const relationOverrides: Readonly<Record<string, Readonly<Record<string, EventRelation>>>> =
   eventData.relations as unknown as Readonly<Record<string, Readonly<Record<string, EventRelation>>>>
+const sameRouteGoals: Readonly<Record<string, readonly string[]>> = eventData.sameRouteGoals
+
+export function shareRouteGoal(first: EventItem, second: EventItem): boolean {
+  const achievement: EventItem = first.kind === 'achievement' ? first : second
+  const memory: EventItem = first.kind === 'memory' ? first : second
+  return first.kind !== second.kind && !!sameRouteGoals[achievement.id]?.includes(memory.id)
+}
+
 const siteSpecs: readonly EventSpec[] = eventData.sites as unknown as readonly EventSpec[]
 type StarBinding = readonly [badge: string, event: string]
 const starSpecs: Readonly<Record<PositionId, readonly StarBinding[]>> =
@@ -350,7 +361,9 @@ function edgeIndex(edge: StableEdge): EventEdge {
 }
 
 function fromSpec(spec: EventSpec): MapEvent {
-  const { refs, goals, node, owner, saveAt, advice, edge, edges, marks, ...site }: EventSpec = spec
+  const { refs, goals, goalFrom, node, owner, saveAt, advice, edge, edges, marks, ...site }: EventSpec =
+    spec
+  const shared: Pair | undefined = goalFrom ? (goals?.[goalFrom] ?? byId.get(goalFrom)!.goal) : undefined
   return {
     ...site,
     kind: spec.kind ?? 'action',
@@ -362,6 +375,7 @@ function fromSpec(spec: EventSpec): MapEvent {
     node: node === undefined ? undefined : positionIndex(node),
     owner: owner === undefined ? undefined : positionIndex(owner),
     saveAt: saveAt === undefined ? undefined : positionIndex(saveAt),
+    advice,
     saveNote: advice ? [eventData.saveNotes[advice][0]!, eventData.saveNotes[advice][1]!] : undefined,
     edge: edge === undefined ? undefined : edgeIndex(edge),
     edges: edges?.map(edgeIndex),
@@ -375,7 +389,7 @@ function fromSpec(spec: EventSpec): MapEvent {
             selection.includes(source.script + ':' + source.line),
           )
         : item.sources
-      return { ...item, goal: goals?.[id] ?? item.goal, sources }
+      return { ...item, goal: goals?.[id] ?? shared ?? item.goal, sources }
     }),
   }
 }

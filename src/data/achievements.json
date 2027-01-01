@@ -372,8 +372,8 @@
       "Whatever it is, you'll face it together."
     ],
     "goal": [
-      "随英雄回到公主的内心，空手下楼，和她一起离开小屋。",
-      "Follow the Hero into her heart, go downstairs unarmed and leave the cabin together."
+      "随英雄回到最终小屋，空手下楼，选择和她一起离开，走到门前并打开门。首位交付陌生人也能达成。",
+      "Return to the final cabin with the Hero, go downstairs unarmed, choose to leave together and open the door. This also works if you delivered the Stranger first."
     ],
     "cell": "zfinale_9",
     "grants": "felina_leave_cabin_ending.rpy:284",

@@ -5,7 +5,7 @@ import type { Pair, Tier } from './catalog.ts'
 import { entryAvailability, runCount, runMapConditions } from './planner.ts'
 import type { ActiveRoute, EntryAvailability, Run } from './planner.ts'
 import type { ReturnWalk } from './return-progress.ts'
-import { requiredReturns } from './return-rewards.ts'
+import { requiredReturns, returnRewards } from './return-rewards.ts'
 import { deliveriesAtLeast, leaveDisposition, leaveSites } from './leave.ts'
 import type { LeaveResult, LeaveSite, LeaveVisibility } from './leave.ts'
 import type { MapConditions } from './map-path.ts'
@@ -41,6 +41,20 @@ const [repeatExistence, dissolve]: readonly string[] = menus[emptyReturn.sixth]!
 export const repeatReturnOption: string = repeatExistence!
 export const dissolveReturnOption: string = dissolve!
 export const returnVesselLimit: number = emptyReturn.vesselLimit
+
+export interface EmptyReturnSummary {
+  count: number | null
+  blocked: boolean
+  next: readonly string[]
+}
+
+export function emptyReturnSummary(run: Run): EmptyReturnSummary {
+  const count: number | null = runCount(run, 'empty')
+  const conditions: MapConditions = runMapConditions(run)
+  const blocked: boolean =
+    conditions.canAttemptFlee === false || deliveriesAtLeast(conditions, returnVesselLimit) === true
+  return { count, blocked, next: blocked || count === null ? [] : (returnRewards[count] ?? []) }
+}
 
 const returnChoiceIds: ReadonlySet<string> = new Set([
   ...emptyReturn.secondChapter,

@@ -21,7 +21,7 @@ export type ReplayOrder = { kind: 'skipped' | 'other' } | { kind: 'round'; order
 export type ReplayRequirement =
   | { kind: 'guide' | 'deliver' | 'skipped'; canConfirm: false }
   | { kind: 'checkOrder'; action?: MapAction; canConfirm: false }
-  | { kind: 'checkOutcome'; choices: MapAction[]; canConfirm: false }
+  | { kind: 'checkOutcome'; choices: MapAction[]; order: number | undefined; canConfirm: false }
   | { kind: 'blocked'; entries: EntryAvailability[]; canConfirm: false }
   | { kind: 'other'; other: MapAction; canConfirm: false }
   | {
@@ -72,7 +72,7 @@ export function replayRequirement(run: Run, action: MapAction, origin: string = 
 
   // 存档可能只保留容器形态。只有所有可能结局指向同一回放时，才能给出回合。
   const candidates: string[] = possibleOutcomes(slot).map((outcome: Outcome): string => outcome.id)
-  if (!candidates.length) return { kind: 'checkOutcome', choices: [], canConfirm: false }
+  if (!candidates.length) return { kind: 'checkOutcome', choices: [], order, canConfirm: false }
   const matching: MapAction | undefined = mapActions.find(
     (path: MapAction): boolean =>
       path.mode === 'replay' &&
@@ -84,7 +84,7 @@ export function replayRequirement(run: Run, action: MapAction, origin: string = 
         path.mode === 'replay' &&
         candidates.some((id: string): boolean => path.outcomes?.includes(id) === true),
     )
-    return { kind: 'checkOutcome', choices, canConfirm: false }
+    return { kind: 'checkOutcome', choices, order, canConfirm: false }
   }
   if (!matching.items.some((id: string): boolean => action.items.includes(id)))
     return { kind: 'other', other: matching, canConfirm: false }

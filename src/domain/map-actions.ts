@@ -20,6 +20,7 @@ export interface MapAction {
   through?: readonly PositionId[]
   conditions?: readonly EventCondition[]
   delivery?: string
+  deliveryHint?: Pair
   deliverySteps?: Readonly<Record<string, readonly string[]>>
   outcomes?: readonly string[]
   cue?: string

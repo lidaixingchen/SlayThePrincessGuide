@@ -149,12 +149,18 @@ const FULL_STORY: Tier = 4
 const GOOD_ENDING: string = 'ACH_GOOD'
 const NARRATOR_REWARD: string = 'ACH_GOOD2'
 
-export function targetRunCondition(run: Run, goal: GroupGoal): GoalRunCondition | undefined {
-  const before: boolean =
-    goal.kind === 'achievement' ? goal.id === GOOD_ENDING : goal.id === achievements.get(GOOD_ENDING)?.cell
-  if (before || (goal.kind === 'achievement' && goal.id === NARRATOR_REWARD)) {
+export function targetRunCondition(
+  run: Run,
+  goal: GroupGoal,
+  level: Tier = FULL_STORY,
+): GoalRunCondition | undefined {
+  const memory: boolean = goal.kind === 'memory' && goal.id === achievements.get(GOOD_ENDING)?.cell
+  if (memory || (goal.kind === 'achievement' && (goal.id === GOOD_ENDING || goal.id === NARRATOR_REWARD))) {
     const knowledge: DeliveryKnowledge = deliveryKnowledge(run)
     const delivered: boolean | undefined = firstDeliveryComplete(knowledge)
+    const before: boolean = memory
+      ? delivered !== true || !visibleAward(achievements.get(NARRATOR_REWARD)!, level)
+      : goal.id === GOOD_ENDING
     return {
       kind: before ? 'beforeFirstDelivery' : 'afterFirstDelivery',
       state: delivered === undefined ? 'unknown' : delivered === before ? 'conflict' : 'met',
@@ -202,7 +208,7 @@ export function planCollection(progress: Progress, run: Run, level: Tier = FULL_
       entries.find((value: EntryAvailability): boolean => value.state === 'unknown') ??
       entries[0]
     const origin: string = entry && entry.origin !== key ? entry.origin : ''
-    const condition: GoalRunCondition | undefined = targetRunCondition(run, item)
+    const condition: GoalRunCondition | undefined = targetRunCondition(run, item, level)
     let stage: Stage = goalStage(key, finale, run, entry)
     if (condition?.kind === 'beforeFirstDelivery' || condition?.kind === 'afterFirstDelivery') {
       if (condition.state === 'unknown' && stage === 'thisRun') stage = 'unknown'

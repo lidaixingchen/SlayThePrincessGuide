@@ -2272,6 +2272,10 @@
   },
   {
     "id": "razor-fight-replay",
+    "deliveryHint": [
+      "完成「相互保证毁灭」。",
+      "Complete Mutually Assured Destruction."
+    ],
     "items": [
       "razor_20"
     ],
@@ -2316,6 +2320,10 @@
   },
   {
     "id": "razor-empty-cup-replay",
+    "deliveryHint": [
+      "完成「空杯」。",
+      "Complete The Empty Cup."
+    ],
     "items": [
       "razor_20"
     ],
@@ -2360,6 +2368,10 @@
   },
   {
     "id": "beast-escape-replay",
+    "deliveryHint": [
+      "等她把你吐出来，再交付她。",
+      "Deliver her after she spits you out."
+    ],
     "items": [
       "beast_17"
     ],
@@ -2397,6 +2409,10 @@
   },
   {
     "id": "witch-broken-back-replay",
+    "deliveryHint": [
+      "你可以先上楼，让她把你拖倒。也可以让她先走，再刺向她。",
+      "Go first and let her pull you down, or let her go first and stab her."
+    ],
     "items": [
       "witch_19"
     ],
@@ -2524,6 +2540,10 @@
   },
   {
     "id": "prisoner-chains-replay",
+    "deliveryHint": [
+      "给自己戴上锁链。",
+      "Shackle yourself."
+    ],
     "items": [
       "prisoner_17"
     ],
@@ -2654,6 +2674,10 @@
   },
   {
     "id": "damsel-deconstructed-replay",
+    "deliveryHint": [
+      "一直问她真正想要什么。",
+      "Keep asking what she really wants."
+    ],
     "items": [
       "damsel_20"
     ],
@@ -2854,6 +2878,10 @@
   },
   {
     "id": "apotheosis-replay",
+    "deliveryHint": [
+      "反抗、束缚、崩解或放飞都可以。",
+      "Defiance, imprisonment, unraveling and flight all count."
+    ],
     "items": [
       "apotheosis_20"
     ],
@@ -2899,6 +2927,10 @@
   },
   {
     "id": "dragon-replay",
+    "deliveryHint": [
+      "分开后可以一同离开，也可以抛下同伴。",
+      "Leave in separate bodies or abandon her."
+    ],
     "items": [
       "dragon_20"
     ],
@@ -3166,6 +3198,10 @@
   },
   {
     "id": "wild-wounded-replay",
+    "deliveryHint": [
+      "交付受伤的荒野。",
+      "Deliver the Wounded Wild."
+    ],
     "items": [
       "wild_12"
     ],
@@ -3384,6 +3420,10 @@
   },
   {
     "id": "happy-seated-replay",
+    "deliveryHint": [
+      "避开共舞，完成交付。",
+      "Complete the delivery without dancing."
+    ],
     "items": [
       "happy_19"
     ],
