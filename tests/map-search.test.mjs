@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { caption, fold, mapRoute, vertices } from '../src/domain/navigation.ts'
-import { searchGuide } from '../src/domain/search.ts'
+import { groupSearchHits, searchGuide } from '../src/domain/search.ts'
 import choices from '../src/data/choices.json' with { type: 'json' }
 import conditionalMenus from '../src/data/conditional-menus.json' with { type: 'json' }
 import { chapterChoices, indexOptions, sectionFiles, validateChapterEntries } from '../tools/sections.mjs'
@@ -15,6 +15,62 @@ import { walkLabels } from '../src/i18n/walk.ts'
 
 const scope = (mode = 'full', level = 4) => ({ mode, level, key: 'zch1', origin: '' })
 const options = indexOptions(choices)
+
+test('跨语言章名精确命中置顶，记忆在所属章节按游戏格位顺序排列', () => {
+  for (const query of ['The Tower', '塔楼', 'Chapter II The Tower']) {
+    const groups = groupSearchHits(searchGuide(query, { ...scope(), options }))
+    const tower = groups[0]
+    assert.equal(tower.key, 'tower', query)
+    assert.equal(tower.chapter?.id, 'tower', query)
+    if (query.startsWith('Chapter')) continue
+    const entries = tower.sections.find(({ kind }) => kind === 'memory').entries
+    assert.equal(entries.length, 13, query)
+    assert.deepEqual(
+      entries.map(({ hits }) => memories.get(hits[0].id).pos),
+      ['1-1', '1-2', '1-3', '1-4', '1-5', '2-1', '2-2', '2-3', '2-4', '2-5', '3-1', '3-2', '3-3'],
+    )
+  }
+  assert.equal(searchGuide('The Tower', scope('full', 1)).length, 0)
+})
+
+test('全站索引用实际章节和声音承接常用别名', () => {
+  for (const [query, kind, id] of [
+    ['Specter', 'chapter', 'spectre'],
+    ['灰色公主', 'chapter', 'grey'],
+    ['幸福结局', 'chapter', 'happy'],
+    ['被害', 'voice', 'beast'],
+    ['Voice of the Hunted', 'voice', 'beast'],
+    ['投机', 'voice', 'witch'],
+  ]) {
+    const [hit] = searchGuide(query, scope())
+    assert.equal(hit.kind, kind, query)
+    assert.equal(hit.id, id, query)
+  }
+  assert.equal(searchGuide('灰色公主', scope('full', 2)).length, 0)
+})
+
+test('地图重名位置和不同走法的同句选项可分别到达', () => {
+  const query = choices.options['happily_ever_after:854'].label[1]
+  const hits = searchGuide(query, { ...scope(), options })
+  const choice = hits.find(
+    ({ kind, destination }) => kind === 'option' && destination.id === 'ACH_HAPPY_GAMES',
+  )
+  const distinct = [
+    choice,
+    { ...choice, id: `${choice.id}-other`, destination: { ...choice.destination, origin: 'other' } },
+  ]
+  const groups = groupSearchHits([...distinct, choice])
+  assert.deepEqual(groups[0].sections[0].entries[0].hits, distinct)
+
+  const locations = searchGuide('冲向门', scope()).filter(
+    ({ key, kind }) => key === 'grey' && kind === 'node',
+  )
+  assert.deepEqual(
+    groupSearchHits(locations)[0].sections[0].entries.flatMap(({ hits }) => hits.map(({ point }) => point)),
+    locations.map(({ point }) => point),
+  )
+  assert.equal(new Set(locations.map(({ origin }) => origin)).size, 2)
+})
 
 test('跨类型检索先列出完整匹配和前缀匹配，再列出只包含关键词的原文', () => {
   const hits = searchGuide('离开', { ...scope(), options })

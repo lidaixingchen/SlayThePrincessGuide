@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import type { ComputedRef, Ref, ShallowRef, WritableComputedRef } from 'vue'
-import { atTier, cell, chapterTier, variants, ALL } from '../domain/catalog.ts'
+import { achievements, atTier, cell, chapterTier, variants, ALL } from '../domain/catalog.ts'
 import type { Chapter, Tier } from '../domain/catalog.ts'
 import { findChapters } from '../domain/chapter-search.ts'
 import { albumScopeCounts } from '../domain/album.ts'
 import type { AlbumCount, CollectionCount } from '../domain/album.ts'
-import { searchGuide } from '../domain/search.ts'
-import type { SearchHit } from '../domain/search.ts'
+import { genericMapHit, groupSearchHits, searchGuide, searchHitId } from '../domain/search.ts'
+import type { ChapterResults, SearchEntry, SearchHit, SearchSection } from '../domain/search.ts'
 import type { IndexedOption } from '../domain/option-search.ts'
-import { captions, fold, mapLinksFrom, vertices, visible } from '../domain/navigation.ts'
+import { captions, mapLinksFrom, vertices, visible } from '../domain/navigation.ts'
 import type { MapLink } from '../domain/navigation.ts'
 import { searchText } from '../i18n/search.ts'
+import { readText } from '../i18n/reading.ts'
 import { guideStartText } from '../i18n/guide-start.ts'
 import { readablePoint } from '../map/access.ts'
 import { chapterNavigation, directoryVisible } from '../chapter-navigation.ts'
@@ -56,19 +57,24 @@ import AchievementIcon from './AchievementIcon.vue'
 import FollowConflict from './FollowConflict.vue'
 import { pictures } from '../media.ts'
 
-interface SearchResult {
-  id: string
-  first: SearchHit
-  hits: SearchHit[]
-}
 interface SearchRow {
   id: string
   hit: SearchHit
-  group?: SearchResult
+  group?: SearchEntry
+  child?: boolean
+  occurrence?: number
+}
+interface SearchBlock {
+  section: SearchSection
+  rows: SearchRow[]
+}
+interface SearchChapter {
+  result: ChapterResults
+  rows: SearchBlock[]
 }
 interface SearchPosition {
   query: string
-  picked: number
+  rowId: string
   top: number
   expanded: string[]
   historyId?: number
@@ -87,6 +93,7 @@ const query: Ref<HTMLInputElement | null> = ref(null)
 const sidebar: Ref<HTMLElement | null> = ref(null)
 const index: Ref<HTMLElement | null> = ref(null)
 const picked: Ref<number> = ref(0)
+const pickedResult: Ref<string | undefined> = ref()
 const expandedResults: Ref<string[]> = ref([])
 const previousSearch: Ref<SearchPosition | undefined> = ref()
 const directory: Map<Page, DirectoryPosition> = new Map()
@@ -120,32 +127,38 @@ const list: ComputedRef<SearchHit[]> = computed((): SearchHit[] =>
     options: options.value,
   }),
 )
-const genericMapLabels: ReadonlySet<string> = new Set(
-  ['选择', 'Choice', 'Choose', '是', 'Yes', '否', 'No', '交谈／探索', 'Talk / Explore'].map(fold),
+const groups: ComputedRef<ChapterResults[]> = computed((): ChapterResults[] => groupSearchHits(list.value))
+const searchChapters: ComputedRef<SearchChapter[]> = computed((): SearchChapter[] =>
+  groups.value.map(
+    (result: ChapterResults): SearchChapter => ({
+      result,
+      rows: result.sections.map(
+        (section: SearchSection): SearchBlock => ({
+          section,
+          rows: section.entries.flatMap(entryRows),
+        }),
+      ),
+    }),
+  ),
 )
-const groups: ComputedRef<SearchResult[]> = computed((): SearchResult[] => {
-  const grouped: Map<string, SearchResult> = new Map()
-  for (const hit of list.value) {
-    const generic: boolean =
-      hit.kind === 'node' && hit.label.some((label: string): boolean => genericMapLabels.has(fold(label)))
-    const id: string =
-      generic || hit.kind === 'option'
-        ? JSON.stringify([hit.kind, hit.key, hit.label.map(fold)])
-        : JSON.stringify([hit.kind, hit.id])
-    const group: SearchResult | undefined = grouped.get(id)
-    if (group) group.hits.push(hit)
-    else grouped.set(id, { id, first: hit, hits: [hit] })
-  }
-  return [...grouped.values()]
-})
 const rows: ComputedRef<SearchRow[]> = computed((): SearchRow[] =>
-  groups.value.flatMap((group: SearchResult): SearchRow[] => {
-    if (group.hits.length === 1) return [{ id: group.id, hit: group.first }]
-    const heading: SearchRow = { id: group.id, hit: group.first, group }
-    return expandedResults.value.includes(group.id)
-      ? [heading, ...group.hits.map((hit: SearchHit): SearchRow => ({ id: hit.id, hit }))]
-      : [heading]
-  }),
+  searchChapters.value.flatMap(({ result, rows }: SearchChapter): SearchRow[] => [
+    ...(result.chapter ? [{ id: searchHitId(result.chapter), hit: result.chapter }] : []),
+    ...rows.flatMap((block: SearchBlock): SearchRow[] => block.rows),
+  ]),
+)
+const selectedResult: ComputedRef<string | undefined> = computed((): string | undefined =>
+  rows.value.some((row: SearchRow): boolean => row.id === pickedResult.value)
+    ? pickedResult.value
+    : rows.value[0]?.id,
+)
+const canSearchOptions: ComputedRef<boolean> = computed(
+  (): boolean =>
+    prefs.reading.mode === 'full' || (prefs.reading.mode === 'first' && !!chapterNavigation.readableOption),
+)
+const pendingOptions: ComputedRef<boolean> = computed(
+  (): boolean =>
+    canSearchOptions.value && (optionStatus.value === 'idle' || optionStatus.value === 'loading'),
 )
 const showAll: ComputedRef<boolean> = computed(
   (): boolean => view.page === 'gallery' || view.page === 'achievements',
@@ -198,30 +211,84 @@ async function loadOptions(): Promise<void> {
   }
 }
 function sourceFor(hit: SearchHit): string {
-  const origin: string | undefined = hit.origin
+  const origin: string | undefined =
+    hit.origin ||
+    (hit.sub && hit.kind === 'memory'
+      ? cell(hit.id).origin
+      : hit.sub && hit.kind === 'achievement'
+        ? achievements.get(hit.id)?.origin
+        : undefined)
+  const key: string = hit.kind === 'memory' ? cell(hit.id).target : hit.key
   return origin &&
     atTier(origin, prefs.level) &&
-    (hit.kind === 'option' ? origin !== hit.key : variants[hit.key]!.length > 1)
+    (hit.kind === 'option' ? origin !== key : variants[key]!.length > 1)
     ? t('sourceRoute') + ' ' + localName(origin)
     : ''
 }
-function description(hit: SearchHit): string {
+function optionTarget(hit: SearchHit): string {
+  if (hit.kind !== 'option') return ''
+  const { kind, id, origin }: IndexedOption['destination'] = hit.destination
+  const target: string = kind === 'memory' || kind === 'achievement' ? goalLabel({ kind, id }) : ''
+  const chapter: string = kind === 'route' && id !== hit.key ? localName(id) : ''
+  const entry: string =
+    origin && origin !== hit.origin && atTier(origin, prefs.level)
+      ? t('sourceRoute') + ' ' + localName(origin)
+      : ''
+  return [target, chapter, entry].filter(Boolean).join(' · ')
+}
+function description(row: SearchRow): string {
+  const { hit, child }: SearchRow = row
   if (hit.kind === 'option') {
-    const { kind, id }: IndexedOption['destination'] = hit.destination
-    const target: string | undefined =
-      kind === 'memory' || kind === 'achievement' ? goalLabel({ kind, id }) : undefined
-    return [bi(hit.sub), hit.condition && bi(hit.condition), target].filter(Boolean).join(' · ')
+    const target: string = optionTarget(hit)
+    return [child && !target ? '' : bi(hit.sub), hit.condition && bi(hit.condition), !child && target]
+      .filter(Boolean)
+      .join(' · ')
   }
   if (hit.kind === 'memory' && hit.sub && cell(hit.id).target !== hit.key)
     return [bi(hit.sub), bi(searchText.triggers) + ' · ' + localName(cell(hit.id).target)].join(' / ')
   if (hit.sub) return bi(hit.sub)
-  if (hit.kind !== 'node' || hit.point === undefined || !genericMapLabels.has(fold(bi(hit.label))))
-    return ''
+  if (!genericMapHit(hit) || hit.point === undefined) return ''
   const names: string[] = mapLinksFrom(hit.point).flatMap((link: MapLink): string[] => {
     if (!visible(link.destination, prefs.level) || !readablePoint(link.destination)) return []
     return [bi(captions[vertices[link.destination]!.n]!)]
   })
   return [...new Set(names)].join(' / ')
+}
+function resultName(row: SearchRow): string {
+  const { hit }: SearchRow = row
+  if (hit.kind === 'memory') return cell(hit.id).pos
+  if (row.child && hit.kind === 'option') return optionTarget(hit) || bi(hit.sub)
+  return bi(hit.label)
+}
+function collected(hit: SearchHit): string {
+  if (hit.kind === 'achievement') return t(progress.value.badges.includes(hit.id) ? 'marked' : 'unmarked')
+  return ''
+}
+function entryRows(entry: SearchEntry): SearchRow[] {
+  if (entry.hits.length === 1) return [{ id: searchHitId(entry.first), hit: entry.first }]
+  const heading: SearchRow = { id: entry.id, hit: entry.first, group: entry }
+  if (!expandedResults.value.includes(entry.id)) return [heading]
+  const children: SearchRow[] = entry.hits.map(
+    (hit: SearchHit): SearchRow => ({
+      id: searchHitId(hit),
+      hit,
+      child: true,
+    }),
+  )
+  const occurrences: Map<string, SearchRow[]> = new Map()
+  for (const row of children) {
+    const context: string = JSON.stringify([resultName(row), sourceFor(row.hit), description(row)])
+    const identical: SearchRow[] = occurrences.get(context) ?? []
+    identical.push(row)
+    occurrences.set(context, identical)
+  }
+  for (const identical of occurrences.values()) {
+    if (identical.length > 1)
+      identical.forEach((row: SearchRow, number: number): void => {
+        row.occurrence = number + 1
+      })
+  }
+  return [heading, ...children]
 }
 function chapterCount(key: string): CollectionCount | undefined {
   const count: AlbumCount | undefined = counts.value.chapters.get(key)
@@ -269,11 +336,11 @@ function openGuideStart(): void {
   if (mobile.value) finishDrawer()
   else void nextTick(focusHeading)
 }
-function openHit(hit: SearchHit): void {
+function openHit(hit: SearchHit, rowId: string): void {
   drawerNavigation = true
   previousSearch.value = {
     query: ui.search,
-    picked: picked.value,
+    rowId,
     top: index.value?.scrollTop ?? 0,
     expanded: [...expandedResults.value],
     historyId: (history.state as { guide?: number } | null)?.guide,
@@ -293,12 +360,12 @@ function openHit(hit: SearchHit): void {
   restoreOnPreviewClose = ui.modal === 'preview'
   if (!ui.modal) {
     if (mobile.value) finishDrawer()
-    else if (hit.kind === 'chapter') void nextTick(focusHeading)
+    else void nextTick(focusHeading)
   }
 }
 function selectResult(row: SearchRow): void {
   if (!row.group) {
-    openHit(row.hit)
+    openHit(row.hit, row.id)
     return
   }
   const id: string = row.group.id
@@ -324,11 +391,17 @@ function align(element: HTMLElement | null | undefined): void {
   if (rect.top < boundary.top) box.scrollTop -= boundary.top - rect.top
 }
 function select(delta: number, focus: boolean = false): void {
-  const selector: string = chapterSearch.value ? '[data-chapter-result]' : '.match'
-  const results: NodeListOf<HTMLElement> | undefined = index.value?.querySelectorAll<HTMLElement>(selector)
-  if (!results?.length) return
-  picked.value = (picked.value + delta + results.length) % results.length
-  const row: HTMLElement | undefined = results[picked.value]
+  const chapterOnly: boolean = chapterSearch.value
+  const selector: string = chapterOnly ? '[data-chapter-result]' : '[data-search-row]'
+  const results: HTMLElement[] = Array.from(index.value?.querySelectorAll<HTMLElement>(selector) ?? [])
+  if (!results.length) return
+  const current: number = chapterOnly
+    ? picked.value
+    : rows.value.findIndex((row: SearchRow): boolean => row.id === selectedResult.value)
+  const next: number = (current + delta + results.length) % results.length
+  const row: HTMLElement | undefined = results[next]
+  if (chapterOnly) picked.value = next
+  else pickedResult.value = row?.dataset.searchRow
   align(row)
   if (focus) row?.focus({ preventScroll: true })
 }
@@ -338,7 +411,9 @@ function go(): void {
     if (chapter) openChapter(chapter.key)
     return
   }
-  const hit: SearchRow | undefined = rows.value[picked.value]
+  const hit: SearchRow | undefined = rows.value.find(
+    (row: SearchRow): boolean => row.id === selectedResult.value,
+  )
   if (hit) selectResult(hit)
 }
 function leaveSearch(blur: boolean = true): void {
@@ -352,12 +427,21 @@ async function restoreSearch(): Promise<void> {
   ui.search = position.query
   await nextTick()
   expandedResults.value = position.expanded
-  picked.value = Math.min(position.picked, Math.max(0, rows.value.length - 1))
+  pickedResult.value = position.rowId
   await nextTick()
   if (index.value) index.value.scrollTop = position.top
-  const row: HTMLElement | undefined = index.value?.querySelectorAll<HTMLElement>('.match')[picked.value]
+  const row: HTMLElement | undefined = resultControl(selectedResult.value)
   if (row) row.focus({ preventScroll: true })
   else focusField()
+}
+function resultControl(id: string | undefined): HTMLElement | undefined {
+  return Array.from(index.value?.querySelectorAll<HTMLElement>('[data-search-row]') ?? []).find(
+    (control: HTMLElement): boolean => control.dataset.searchRow === id,
+  )
+}
+function pointAtResult(id: string): void {
+  const focused: Element | null = document.activeElement
+  if (!(focused instanceof HTMLElement) || !focused.dataset.searchRow) pickedResult.value = id
 }
 function restoreSearchHistory(event: PopStateEvent): void {
   const historyId: number | undefined = previousSearch.value?.historyId
@@ -491,21 +575,31 @@ watch(
   },
   { flush: 'sync' },
 )
-watch(searching, (enabled: boolean): void => {
-  if (enabled && (prefs.reading.mode === 'full' || chapterNavigation.readableOption)) void loadOptions()
+watch([searching, canSearchOptions], ([enabled, optionsEnabled]: [boolean, boolean]): void => {
+  if (enabled && optionsEnabled) void loadOptions()
 })
 watch([searchQuery, chapterSearch], (): void => {
   picked.value = 0
+  pickedResult.value = undefined
   expandedResults.value = []
   if (directorySearching.value && index.value) index.value.scrollTop = 0
 })
-watch(
-  (): string => prefs.reading.mode,
-  (): void => {
-    if (searching.value && (prefs.reading.mode === 'full' || chapterNavigation.readableOption))
-      void loadOptions()
-  },
-)
+watch(rows, (): void => {
+  const focused: Element | null = document.activeElement
+  if (!searching.value || !(focused instanceof HTMLElement) || !focused.dataset.searchRow) return
+  const id: string = focused.dataset.searchRow
+  void nextTick((): void => {
+    if (
+      !searching.value ||
+      (document.activeElement !== document.body && document.activeElement !== focused)
+    )
+      return
+    const control: HTMLElement | null | undefined =
+      resultControl(id) ?? resultControl(selectedResult.value) ?? query.value
+    control?.focus({ preventScroll: true })
+    if (control !== query.value) align(control)
+  })
+})
 watch(
   (): Page => view.page,
   (current: Page): void => {
@@ -605,7 +699,9 @@ defineExpose({ focusField, focusChapters })
       <button class="image-brand" @click="returnHome" :aria-label="t('reset')" :title="t('reset')">
         <span class="princess" aria-hidden="true"></span>
         <span class="wordmark">{{ t('title') }}</span>
-        <span class="wordmark-sub">{{ t('subtitle') }}</span>
+        <span class="wordmark-sub">
+          <span>{{ prefs.lang === 'en' ? t('subtitle') + ' · ' : '' }}{{ bi(readText.edition) }}</span>
+        </span>
       </button>
       <ToolButton v-if="mobile" :label="t('close')" icon="close" @click="dismiss" />
     </div>
@@ -703,47 +799,112 @@ defineExpose({ focusField, focusChapters })
         </button>
       </template>
       <template v-else-if="searching">
-        <p class="sidebar-heading">
-          {{ bi(searchText.resultGroups).replace('{count}', String(groups.length)) }}
-        </p>
-        <p v-if="optionStatus === 'loading'" class="small-copy" role="status">
+        <p v-if="pendingOptions" class="small-copy" role="status">
           {{ bi(searchText.loadingOptions) }}
         </p>
-        <p v-else-if="optionStatus === 'error'" class="small-copy">
+        <p v-else-if="canSearchOptions && optionStatus === 'error'" class="small-copy" role="status">
           {{ bi(searchText.optionsFailed) }}
           <button class="hidden-groups" @click="loadOptions">{{ bi(searchText.retryOptions) }}</button>
         </p>
-        <p v-if="!list.length && optionStatus !== 'loading'" class="small-copy">{{ t('noMatches') }}</p>
-        <button
-          v-for="(row, i) in rows"
-          :key="row.id"
-          class="match"
-          :class="{ selected: i === picked, 'match-group': row.group }"
-          :data-search-kind="row.group ? undefined : row.hit.kind"
-          :data-search-point="row.group ? undefined : row.hit.point"
-          :aria-expanded="row.group ? expandedResults.includes(row.group.id) : undefined"
-          @click="selectResult(row)"
-          @pointermove="picked = i"
-          @keydown.down.prevent="select(1, true)"
-          @keydown.up.prevent="select(-1, true)"
+        <p
+          v-if="!list.length && !pendingOptions && (!canSearchOptions || optionStatus === 'ready')"
+          class="small-copy"
+          role="status"
         >
-          <small>
-            {{ row.hit.kind === 'option' ? bi(searchText.option) : t(row.hit.kind) }}
-            {{ row.hit.kind === 'chapter' ? '' : ' · ' + localName(row.hit.key) }}
-            {{ !row.group && sourceFor(row.hit) ? ' · ' + sourceFor(row.hit) : '' }}
-          </small>
-          <span class="match-name">
-            <AchievementIcon v-if="row.hit.kind === 'achievement'" :id="row.hit.id" size="small" />
-            {{ bi(row.hit.label) }}
-          </span>
-          <small v-if="row.group">{{
-            bi(searchText.locations).replace('{count}', String(row.group.hits.length))
-          }}</small>
-          <small v-else-if="view.page === 'plan' && row.hit.kind === 'chapter'">{{
-            bi(searchText.chapterGuide)
-          }}</small>
-          <small v-else-if="description(row.hit)">{{ description(row.hit) }}</small>
-        </button>
+          {{ t('noMatches') }}
+        </p>
+        <section
+          v-for="{ result, rows: blocks } in searchChapters"
+          :key="result.key"
+          :data-search-chapter="result.key"
+          class="match-chapter"
+        >
+          <h2 class="match-chapter-title">
+            <button
+              v-if="result.chapter"
+              type="button"
+              class="match match-chapter-link"
+              :class="{ selected: selectedResult === searchHitId(result.chapter) }"
+              :data-search-row="searchHitId(result.chapter)"
+              data-search-kind="chapter"
+              @click="openHit(result.chapter, searchHitId(result.chapter))"
+              @focus="pickedResult = searchHitId(result.chapter)"
+              @pointermove="pointAtResult(searchHitId(result.chapter))"
+              @keydown.down.prevent="select(1, true)"
+              @keydown.up.prevent="select(-1, true)"
+            >
+              <span class="match-name">{{ chapterTitle(result.key) }}</span>
+              <small>{{
+                bi(
+                  showAll
+                    ? searchText.chapterCollection
+                    : view.page === 'map'
+                      ? searchText.optionOnMap
+                      : searchText.chapterGuide,
+                )
+              }}</small>
+            </button>
+            <span v-else>{{ chapterTitle(result.key) }}</span>
+          </h2>
+          <section
+            v-for="{ section, rows: matches } in blocks"
+            :key="section.kind"
+            :data-search-section="section.kind"
+          >
+            <h3 class="match-section-title">
+              {{
+                section.kind === 'option'
+                  ? bi(searchText.option)
+                  : section.kind === 'node'
+                    ? bi(searchText.mapPosition)
+                    : t(section.kind)
+              }}
+            </h3>
+            <button
+              v-for="row in matches"
+              :key="row.id"
+              type="button"
+              class="match"
+              :class="{
+                selected: selectedResult === row.id,
+                'match-group': row.group,
+                'match-child': row.child,
+              }"
+              :data-search-row="row.id"
+              :data-search-kind="row.group ? undefined : row.hit.kind"
+              :data-search-point="row.group ? undefined : row.hit.point"
+              :aria-description="
+                row.hit.kind === 'memory' ? [t('memory'), localName(row.hit.key)].join(' · ') : undefined
+              "
+              :aria-expanded="row.group ? expandedResults.includes(row.group.id) : undefined"
+              @click="selectResult(row)"
+              @focus="pickedResult = row.id"
+              @pointermove="pointAtResult(row.id)"
+              @keydown.down.prevent="select(1, true)"
+              @keydown.up.prevent="select(-1, true)"
+            >
+              <span v-if="row.child && row.hit.kind === 'option'" class="match-context">{{
+                bi(row.hit.label)
+              }}</span>
+              <span class="match-name">
+                <AchievementIcon v-if="row.hit.kind === 'achievement'" :id="row.hit.id" size="small" />
+                {{ resultName(row) }}
+              </span>
+              <small v-if="row.group" class="match-expand">
+                <Glyph :name="expandedResults.includes(row.group.id) ? 'down' : 'right'" :size="13" />
+                {{ bi(searchText.locations).replace('{count}', String(row.group.hits.length)) }}
+              </small>
+              <template v-else>
+                <small v-if="sourceFor(row.hit)">{{ sourceFor(row.hit) }}</small>
+                <small v-if="description(row)">{{ description(row) }}</small>
+                <small v-if="collected(row.hit)">{{ collected(row.hit) }}</small>
+                <small v-if="row.occurrence">{{
+                  bi(searchText.occurrence).replace('{count}', String(row.occurrence))
+                }}</small>
+              </template>
+            </button>
+          </section>
+        </section>
       </template>
       <template v-else-if="view.page === 'plan'">
         <button

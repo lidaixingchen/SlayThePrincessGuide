@@ -1,6 +1,27 @@
-import type { Pair } from '../domain/catalog.ts'
+import type { Language, Pair, Tier } from '../domain/catalog.ts'
+import type { ReadingMode } from '../domain/reading.ts'
+
+export const mobileLanguage: Record<Language, { current: string; target: string; label: string }> = {
+  zh: { current: '中', target: 'EN', label: '当前使用中文，切换到英文' },
+  en: { current: 'EN', target: '中', label: 'Current language is English. Switch to Chinese.' },
+}
+
+export const shortReadingModes: Record<ReadingMode, Pair> = {
+  first: ['初次', 'First'],
+  collect: ['收集', 'Collect'],
+  full: ['完整', 'Full'],
+}
+
+export const shortChapterLimits: Record<Tier, Pair> = {
+  1: ['一章', 'I'],
+  2: ['二章', 'II'],
+  3: ['三章+', 'III+'],
+  4: ['全部', 'All'],
+}
 export const readText = {
   reading: ['阅读设置', 'Reading settings'],
+  welcome: ['欢迎页', 'Welcome'],
+  returnGuide: ['返回攻略', 'Back to guide'],
   choose: ['选择阅读方式', 'Choose how to read'],
   intro: ['你想知道多少？', 'How much do you want to know?'],
   heading: ['再见公主', 'Slay the Princess'],
@@ -20,7 +41,8 @@ export const readText = {
     '展开全部路线、插图和结局。包含完整剧透。',
     'Show every path, illustration and ending. Full spoilers.',
   ],
-  later: ['随时可以在「剧透范围」中调整。', 'You can change this anytime under Spoilers.'],
+  later: ['随时可以在「阅读设置」中调整。', 'You can change this anytime under Reading settings.'],
+  appearance: ['页面显示', 'Page appearance'],
   scale: ['阅读字号', 'Reading size'],
   regular: ['标准', 'Default'],
   large: ['大', 'Large'],

@@ -21,9 +21,12 @@ const options: readonly ('illustrated' | 'clearType' | 'still')[] = ['illustrate
       </button>
     </div>
     <div class="reading-example">{{ bi(copy.sample) }}</div>
-    <label v-for="key in options" :key="key" class="preference"
-      ><input type="checkbox" v-model="reading[key]" :data-option="key" />{{ bi(copy[key]) }}</label
-    >
+    <h3 id="appearance-heading">{{ bi(copy.appearance) }}</h3>
+    <div role="group" aria-labelledby="appearance-heading">
+      <label v-for="key in options" :key="key" class="preference"
+        ><input type="checkbox" v-model="reading[key]" :data-option="key" />{{ bi(copy[key]) }}</label
+      >
+    </div>
     <button class="small-link reading-media" @click="openModal('art')">
       <Glyph name="gallery" />{{ bi(copy.tools) }}<Glyph name="right" />
     </button>
