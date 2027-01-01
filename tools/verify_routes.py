@@ -33,18 +33,26 @@ def data(name):
     return read(DATA / (name + '.json'))
 
 
-def script_sources(game):
+def archive_sources(game, *, include_support=False):
     archive = GameArchive(game / 'game' / 'archive.rpa')
     with archive.archive:
-        sources = {
-            Path(file).stem: archive.load(file).decode('utf-8-sig').splitlines()
+        return {
+            file: archive.load(file).decode('utf-8-sig').splitlines()
             for file in archive.index
-            if file.startswith('scripts/') and file.endswith('.rpy')
+            if file.endswith('.rpy') and not file.startswith('tl/')
+            and (include_support or file.startswith('scripts/') or file in STAGING)
         }
-        for file in STAGING:
-            lines = archive.load(file).decode('utf-8-sig').splitlines()
-            sources[Path(file).stem] = [s if s.strip().startswith('default ') else '' for s in lines]
+
+
+def scenario_sources(archive):
+    sources = {Path(file).stem: lines for file, lines in archive.items() if file.startswith('scripts/')}
+    for file in STAGING:
+        sources[Path(file).stem] = [s if s.strip().startswith('default ') else '' for s in archive[file]]
     return sources
+
+
+def script_sources(game):
+    return scenario_sources(archive_sources(game))
 
 
 def options(value):
