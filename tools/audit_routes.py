@@ -27,7 +27,7 @@ from route_history import WITNESSES
 from route_display import check_display
 from route_encounters import encounter_histories
 from route_leaves import expand_leaves
-from route_paths import (MapPaths, append_operation, exclusions, explicit_steps, history_seeds,
+from route_paths import (MapPaths, append_operation, check_trail_replays, exclusions, explicit_steps, history_seeds,
                          operation_source, settlement_targets)
 from route_stages import read_runs
 from route_successors import SuccessorSearch, verify_successors
@@ -876,7 +876,7 @@ def report_summary(result):
         f"**阻断项 {counts['阻断项']}**。按首个分歧定位。每行的计数单位不同，不能相加。", '',
         '| 检查范围 | 结果 | 证据位置 |', '| --- | --- | --- |',
         f"| 地图 | {counts['分岔']} 处分岔，{counts['分支']} 条分支，{counts['章内路径']:,} 条章内路径。"
-        f"{counts['含待定条件']:,} 条含待定条件，{counts['循环截点']} 个循环截点 | 全图排查.json |",
+        f"{counts['含待定条件']:,} 条在初筛时需要补充前史，{counts['循环截点']} 个循环截点 | 全图排查.json |",
         f"| 顺序筛查 | 保留 {counts.get('保留可能', 0):,} 条，冲突 {counts.get('顺序冲突', 0)} 条。"
         f"另有 {len(result['stageTrails'])} 条按阶段事件核对 | sequences、issues、stageTrails |",
         f"| 进章实证 | {counts['实证来路']:,} 条来路中，原序列 {counts['原序列进章']:,} 条，"
@@ -892,6 +892,12 @@ def report_summary(result):
         f"| 直达进章 | {counts['直接进章选项']} 个选项，已绑定 {counts['已绑定直接进章选项']} 个，"
         f"共 {counts['操作与场景位置']} 处操作或场景引用 | bindings |",
     ]
+    if 'trailReplay' in result:
+        replay = result['trailReplay']
+        screened = replay['screened']
+        table.append(f"| 完整走法复核 | {replay['replayed']:,} 条从开局复验操作与终点变量，"
+                     f"{replay['stages']} 条按阶段事件验证。其中初筛需要前史的走法分别为 "
+                     f"{screened['replayed']:,} 条和 {screened['stages']} 条 | trailReplay、initialConditions |")
     if '开局可复现选项' in counts:
         table.extend([
             f"| 编译脚本 | {counts['编译脚本']} 份脚本，{counts['编译菜单']} 个菜单，"
@@ -1342,6 +1348,8 @@ def main():
     result['anchorIssues'].extend(binding_issues(flow, links, {v['id'] for v in vertices}))
     result['summary']['待定位锚点'] = len(result['anchorIssues'])
     checks['阻断'].extend(link_stage_trails(result['stageTrails'], checks['阶段核对']['mapPaths']))
+    result['trailReplay'] = check_trail_replays(flow, report['trails'], vertices, result)
+    checks['阻断'].extend(result['trailReplay']['issues'])
     for category in ('待定位入口或停点', '待定位前史'):
         if result['summary'].get(category):
             checks['阻断'].append({'kind': '章内来路', 'case': category,

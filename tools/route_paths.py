@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from route_history import exact_replay, fact, known_facts
-from route_scripts import UNKNOWN, state_key
+from route_scripts import UNKNOWN, same_value, state_key
 from route_transitions import fact_name
 from route_witnesses import START, VOICING
 
@@ -15,6 +15,83 @@ RUN_FACTS = ('loops_finished', 'wild_encountered')
 OPENING_FACTS = ('basement_1_shared_task', 'basement_1_nerves_fear')
 INPUT_FACTS = {fact_name(name): name for name in (*RUN_FACTS, *OPENING_FACTS)}
 DELIVERY_STOPS = ('mirror_start', 'mirror_sort')
+
+
+def replay_difference(flow, ready, choices, witness, observe):
+    """从首个菜单或已实走的共用前缀出发，核对完整选择、停点和当时的取值。"""
+    if ready.status != 'matched':
+        return f'前缀在 {ready.stop} 停止，状态 {ready.status}'
+    expected = witness['stop']
+    target = flow.labels.get(expected, expected)
+    replay = exact_replay(flow, choices, {target}, start=ready.stop, state=ready.state, selected_only=True,
+                          observe=observe)
+    if (replay.status != 'matched' or tuple(replay.choices) != tuple(choices)
+            or flow.labels.get(replay.stop, replay.stop) != target):
+        return f'预期 {expected}，实际 {replay.stop} / {replay.status}'
+    for key, value in witness['values'].items():
+        if not same_value(fact(flow.defaults, replay.state, key), value):
+            return f'{expected} 的 {key} 与开局重放结果不一致'
+
+
+def check_trail_replays(flow, trails, vertices, result):
+    """按图元顺序和周目前史配对，每条走法都要有一次完整重放或已核对的阶段事件。"""
+    indexed = defaultdict(deque)
+    fields = set()
+    for group in ('paths', 'settlements', 'finales', 'stageTrails'):
+        for index, row in enumerate(result[group]):
+            if group == 'stageTrails':
+                key = tuple(row['positions']), (), None
+            else:
+                history = None if group == 'finales' else row['history']
+                key = (row['start'], *row['path']), tuple(row.get('mapPrefix', ())), history
+                fields.update(row['witness'].get('values', {}))
+            indexed[key].append((group, index, row))
+    observe = tuple(sorted(fields))
+    first = exact_replay(flow, (), (), state={VOICING: False}, selected_only=True, observe=observe)
+
+    @cache
+    def before(prefix):
+        if not prefix:
+            return first
+        return exact_replay(flow, prefix, (), start=first.stop, state=first.state, selected_only=True,
+                            observe=observe)
+
+    issues = []
+    counts = {'replayed': 0, 'stages': 0}
+    screened = counts.copy()
+    for index, trail in enumerate(trails):
+        positions = tuple(vertices[p]['id'] for p in (trail['start'], *trail['path']))
+        history = trail.get('identity', {}).get('history')
+        key = positions, tuple(trail['prefix']) if history else (), history
+        if not indexed[key]:
+            issues.append({'kind': '地图走法', 'case': index, 'reason': '缺少对应的图元顺序与周目前史'})
+            continue
+        group, _, row = indexed[key].popleft()
+        row.update(trailIndex=index, initialConditions=trail['unknown'])
+        if group == 'stageTrails':
+            mode = 'stages'
+            if not row.get('stage') or not row.get('event') or not row.get('cases'):
+                issues.append({'kind': '地图走法', 'case': index, 'reason': '阶段图线缺少事件用例'})
+                continue
+        else:
+            mode = 'replayed'
+            witness = row['witness']
+            if witness['status'] not in ('exact', 'expanded'):
+                continue
+            prefix = (*witness['previousRun'], *witness['prefix'])
+            choices = witness['choices']
+            if not choices:
+                choices, prefix = prefix, ()
+            if reason := replay_difference(flow, before(prefix), choices, witness, observe):
+                issues.append({'kind': '地图走法', 'case': index, 'reason': reason})
+                continue
+        counts[mode] += 1
+        if trail['unknown']:
+            screened[mode] += 1
+    for rows in indexed.values():
+        for group, index, _ in rows:
+            issues.append({'kind': '地图走法', 'case': f'{group}[{index}]', 'reason': '缺少对应的章内走法'})
+    return {**counts, 'screened': screened, 'issues': issues}
 
 
 def settlement_targets(declarations, outcomes, sites):

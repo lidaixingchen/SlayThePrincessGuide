@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 
 from audit_routes import ChapterFlow, path_issues
 from route_bindings import binding_issues, project_bindings
-from route_paths import Arrival, MapPaths, explicit_steps, settlement_targets
+from route_paths import Arrival, MapPaths, check_trail_replays, explicit_steps, settlement_targets
 from route_scripts import ScriptFlow
 from verify_routes import ROOT, data, read
 
@@ -21,6 +21,64 @@ def story(script):
 
 
 class PrefixTests(unittest.TestCase):
+    def test_each_screened_trail_replays_its_history_choices_and_observed_values(self):
+        flow, (prior, proceed, finish) = story("""
+            default ready = False
+            label start:
+                $ hero = True
+                menu:
+                    "重开":
+                        $ ready = True
+                        jump start
+                    "继续" if ready:
+                        jump room
+            label room:
+                menu:
+                    "结束":
+                        jump destination
+            label destination:
+                return
+        """)
+        vertices = [{'id': 'a'}, {'id': 'b'}]
+        trail = {'start': 0, 'path': [1], 'prefix': ['route'], 'identity': {'history': 'later'},
+                 'unknown': ['ready']}
+        witness = {'status': 'expanded', 'previousRun': [prior], 'prefix': [proceed], 'choices': [finish],
+                   'stop': 'destination', 'values': {'ready': True, 'hero': True}}
+        row = {'start': 'a', 'path': ['b'], 'mapPrefix': ['route'], 'history': 'later', 'witness': witness}
+        result = {'paths': [row], 'settlements': [], 'finales': [], 'stageTrails': []}
+        proof = check_trail_replays(flow, [trail], vertices, result)
+        self.assertEqual(proof['issues'], [])
+        self.assertEqual(proof['replayed'], 1)
+        self.assertEqual(proof['screened']['replayed'], 1)
+        self.assertEqual(row['initialConditions'], ['ready'])
+        for change in ({'previousRun': []}, {'choices': []}, {'stop': 'room'},
+                       {'values': {'hero': False}}, {'values': {'ready': 1}}):
+            with self.subTest(change=change):
+                row['witness'] = {**witness, **change}
+                proof = check_trail_replays(flow, [trail], vertices, result)
+                self.assertTrue(proof['issues'])
+                self.assertEqual(proof['replayed'], 0)
+        row['witness'] = witness
+        for records in ([], [row, row], [dict(row, history='opening')], [dict(row, mapPrefix=['elsewhere'])]):
+            with self.subTest(records=len(records)):
+                result['paths'] = records
+                self.assertTrue(check_trail_replays(flow, [trail], vertices, result)['issues'])
+
+    def test_stage_trail_requires_a_linked_event_case_of_its_own(self):
+        flow, _ = story("""
+            label start:
+                return
+        """)
+        vertices = [{'id': 'a'}, {'id': 'b'}]
+        trail = {'start': 0, 'path': [1], 'unknown': ['returns']}
+        stage = {'positions': ['a', 'b'], 'stage': 'leave', 'cases': ['last'], 'event': 'ending'}
+        result = {'paths': [], 'settlements': [], 'finales': [], 'stageTrails': [stage]}
+        proof = check_trail_replays(flow, [trail], vertices, result)
+        self.assertEqual(proof['issues'], [])
+        self.assertEqual(proof['screened']['stages'], 1)
+        stage['cases'] = []
+        self.assertTrue(check_trail_replays(flow, [trail], vertices, result)['issues'])
+
     def test_existing_choice_requires_its_own_script_menu(self):
         flow, (first, later) = story("""
             label start:
