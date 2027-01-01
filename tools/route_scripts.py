@@ -293,6 +293,37 @@ class ScriptFlow:
             graph.reverse[target] = [*graph.reverse.get(target, ()), menu]
         return graph
 
+    @cached_property
+    def counter_floors(self):
+        """只递增、只与整数常量比较的计数器，超过最大阈值后可共用一个状态。"""
+        increasing = set()
+        excluded = set()
+        maximum = {}
+        for stmt in self.statements.values():
+            if stmt.kind in ('assign', 'default', 'setting'):
+                name, op, expr = stmt.payload
+                if stmt.kind == 'assign':
+                    if op == '+=' and isinstance(expr, ast.Constant) and type(expr.value) is int and expr.value >= 0:
+                        increasing.add(name)
+                    else:
+                        excluded.add(name)
+            elif stmt.kind in ('if', 'elif', 'option'):
+                expr = stmt.payload
+            else:
+                continue
+            if expr is None:
+                continue
+            compared = set()
+            for node in ast.walk(expr):
+                if (isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.left, ast.Name)
+                        and isinstance(node.comparators[0], ast.Constant) and type(node.comparators[0].value) is int
+                        and not isinstance(node.ops[0], (ast.Is, ast.IsNot))):
+                    compared.add(node.left)
+                    key, bound = node.left.id, node.comparators[0].value
+                    maximum[key] = max(maximum.get(key, bound), bound)
+            excluded.update(node.id for node in ast.walk(expr) if isinstance(node, ast.Name) and node not in compared)
+        return {k: maximum[k] + 1 for k in increasing.intersection(maximum) - excluded}
+
     def includes_disabled(self, state):
         actions = state.get(MENU_ACTIONS, True)
         show = state.get(INCLUDE_DISABLED, False)
@@ -375,6 +406,10 @@ class ScriptFlow:
         def lookup(name):
             return state.get(name, self.defaults.get(name, UNKNOWN))
 
+        # 放宽后的图允许越过全条件菜单。只要已有一项确定可选，这条自动出口就必须关闭。
+        if (stmt.kind == 'menu' and len(next_refs) > len(stmt.children)
+                and any(truth_of(item.payload, lookup) is True for item in stmt.children)):
+            next_refs = self.arcs[ref][:-1]
         uncertain = False
         if stmt.kind in ('assign', 'setting'):
             name, op, expr = stmt.payload

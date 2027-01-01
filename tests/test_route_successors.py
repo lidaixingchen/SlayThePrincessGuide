@@ -1,0 +1,253 @@
+"""同一游戏选项在不同前史下的首个停点。"""
+
+from pathlib import Path
+import sys
+from textwrap import dedent
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+
+from audit_routes import ChapterFlow
+from route_coverage import ReachableMenus
+from route_scripts import ScriptFlow
+from route_inputs import MenuInputs
+from route_successors import SuccessorSearch, verify_successors
+
+
+def setup(text, *, stages=(), web=()):
+    flow = ScriptFlow({'story': dedent(text).strip().splitlines()})
+    model = ChapterFlow(flow, {'chapters': {}, 'stages': {'steps': stages}, 'entrances': {}})
+    search = ReachableMenus(model, web)
+    search.explore([])
+    return search
+
+
+class SuccessorTests(unittest.TestCase):
+    def test_decision_fields_follow_the_exit_that_separates_the_target(self):
+        search = setup("""
+            label start:
+                menu:
+                    "前往" if permitted:
+                        if ready:
+                            if heard:
+                                $ clue = True
+                            jump finish
+                        jump retry
+            label finish:
+                menu:
+                    "完成":
+                        return
+            label retry:
+                return
+        """)
+        inputs = MenuInputs(search, 'story:3', search.menu_refs)
+        self.assertEqual(inputs.decision_fields('story:10'), {'permitted', 'ready'})
+
+    def test_projection_retains_a_possible_exit_when_an_independent_counter_keeps_growing(self):
+        search = setup("""
+            label start:
+                menu:
+                    "前往":
+                        $ steps = 0
+                        label again:
+                            $ steps += 1
+                            if steps > 0 and repeat:
+                                jump again
+                            if ready:
+                                jump finish
+                            return
+            label finish:
+                menu:
+                    "完成":
+                        return
+        """)
+        inputs = MenuInputs(search, 'story:3', search.menu_refs)
+        self.assertTrue(inputs.excluded('story:13', {'ready': False}))
+        self.assertFalse(inputs.excluded('story:13', {}))
+        self.assertFalse(inputs.excluded('story:13', {'ready': True}))
+
+    def test_automatic_exit_requires_all_choices_to_be_possibly_hidden(self):
+        for ready in (True, False, None):
+            with self.subTest(ready=ready):
+                search = setup("""
+                    label start:
+                        menu:
+                            "前往":
+                                menu:
+                                    "进入" if ready:
+                                        return
+                                jump outside
+                    label outside:
+                        menu:
+                            "继续":
+                                return
+                """)
+                inputs = MenuInputs(search, 'story:3', search.menu_refs)
+                facts = {} if ready is None else {'ready': ready}
+                self.assertEqual(inputs.excluded('story:9', facts), ready is True)
+
+    def test_increasing_counter_merges_values_only_above_all_comparison_thresholds(self):
+        story = """
+            default attempts = 0
+            label start:
+                label room:
+                menu:
+                    "等待":
+                        $ attempts += 1
+                        if attempts == 0:
+                            jump outside
+                        jump room
+            label outside:
+                menu:
+                    "继续":
+                        return
+        """
+        search = setup(story)
+        inputs = MenuInputs(search, 'story:5', search.menu_refs)
+        proof = SuccessorSearch(search).entry_evidence(inputs, 'story:11', {'attempts'}, ())
+        self.assertEqual(proof['counterFloors'], {'attempts': 1})
+        self.assertEqual(proof['cases'], [{'attempts': 0}, {'attempts': 1}])
+        for action in ('attempts -= 1', 'attempts = 0', 'remaining = attempts'):
+            with self.subTest(action=action):
+                changed = story.replace('jump room', f'$ {action}\n                jump room')
+                flow = ScriptFlow({'story': dedent(changed).strip().splitlines()})
+                self.assertNotIn('attempts', flow.counter_floors)
+
+    def test_each_expected_stop_needs_its_own_replayed_prefix(self):
+        rows = [{'choice': 'pick', 'stops': [
+            {'ref': 'first', 'status': 'matched', 'prefix': ()},
+            {'ref': 'later', 'status': 'matched'},
+        ]}]
+        expected = {'pick': ['first', 'later']}
+        self.assertEqual(len(verify_successors(rows, expected)), 1)
+        rows[0]['stops'][1]['prefix'] = ('prior',)
+        self.assertEqual(verify_successors(rows, expected), [])
+        self.assertTrue(verify_successors([], expected))
+
+    def test_script_projection_excludes_a_stop_only_when_all_arrivals_disagree(self):
+        source = """
+            default asked = False
+            label start:
+                menu:
+                    "询问":
+                        $ asked = True
+                        jump answer
+                    "等候":
+                        $ asked = True
+                        jump answer
+            label answer:
+                menu:
+                    "听回答":
+                        if asked:
+                            jump complete
+                        jump retry
+            label complete:
+                menu:
+                    "完成":
+                        return
+            label retry:
+                menu:
+                    "重来":
+                        return
+        """
+        for enabled in (True, False):
+            with self.subTest(enabled=enabled):
+                text = source if enabled else source.replace('$ asked = True', '$ asked = False', 1)
+                search = setup(text)
+                inputs = MenuInputs(search, 'story:12', search.menu_refs)
+                self.assertIsNone(inputs.script_conflict('start', {'asked'}, stop='story:17'))
+                proof = inputs.script_conflict('start', {'asked'}, stop='story:21')
+                if enabled:
+                    self.assertEqual(proof['cases'], [{'asked': True}])
+                else:
+                    self.assertIsNone(proof)
+
+    def test_countdown_carries_through_repeated_visits_to_the_same_menu(self):
+        search = setup("""
+            default times = 0
+            label start:
+                label room:
+                menu:
+                    "继续":
+                        $ times += 1
+                        jump room
+                    "回答":
+                        if times >= 3:
+                            jump finish
+                        jump pause
+            label pause:
+                menu:
+                    "停下":
+                        return
+            label finish:
+                menu:
+                    "结束":
+                        return
+        """, web=('story:5', 'story:8'))
+        self.assertEqual(set(search.results['story:8']), {'story:13'})
+        SuccessorSearch(search).expand()
+        self.assertEqual(set(search.results['story:8']), {'story:13', 'story:17'})
+        row = search.results['story:8']['story:17']
+        self.assertEqual(row['prefix'], ('story:5',) * 3)
+        self.assertEqual(row['coverage'], 'operation')
+
+    def test_history_is_replayed_and_web_coverage_requires_every_choice(self):
+        search = setup("""
+            default seen = False
+            label start:
+                menu:
+                    "回到开局":
+                        $ seen = True
+                        jump restart
+                    "前往小屋":
+                        jump cabin
+            label restart:
+                jump start
+            label cabin:
+                menu:
+                    "开门":
+                        if seen:
+                            jump outside
+                        jump inside
+            label inside:
+                menu:
+                    "坐下":
+                        return
+            label outside:
+                menu:
+                    "离开":
+                        return
+        """, stages=('restart', 'cabin'), web=('story:13',))
+        self.assertEqual(set(search.results['story:13']), {'story:18'})
+        SuccessorSearch(search).expand(histories=[('story:4',)])
+        row = search.results['story:13']['story:22']
+        self.assertEqual(row['prefix'], ('story:4', 'story:7'))
+        self.assertEqual(row['coverage'], 'prefix')
+
+    def test_incomplete_history_does_not_supply_a_stop(self):
+        search = setup("""
+            default key = False
+            label start:
+                menu:
+                    "取得钥匙" if unknown:
+                        $ key = True
+                        jump start
+                    "试锁":
+                        if key:
+                            jump unlocked
+                        jump locked
+            label unlocked:
+                menu:
+                    "进入":
+                        return
+            label locked:
+                menu:
+                    "等待":
+                        return
+        """)
+        SuccessorSearch(search).expand(histories=[('story:4',)])
+        self.assertEqual(set(search.results['story:7']), {'story:16'})
+
+
+if __name__ == '__main__':
+    unittest.main()

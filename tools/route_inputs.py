@@ -9,16 +9,17 @@ from route_scripts import UNKNOWN, read_names, state_key, truth_of
 
 
 class MenuInputs:
-    def __init__(self, search, choice, menus):
+    def __init__(self, search, choice, menus, *, entries=None):
         self.search = search
         self.flow = search.flow
         self.model = search.model
         self.choice = choice
         self.menus = menus
         self.menu = next(ref for ref in self.flow.reverse[choice] if ref in menus)
-        self.upstream = self.flow.distances((self.menu,), self.model.barriers)
-        self.roots = {ref: search.entries[ref] for ref in sorted(self.upstream.keys() & search.entries.keys())
-                      if search.entries[ref]}
+        self.graph = self.flow.visibility_graph
+        self.upstream = self.graph.distances((self.menu,), self.model.barriers)
+        entries = search.entries if entries is None else entries
+        self.roots = {ref: entries[ref] for ref in sorted(self.upstream.keys() & entries.keys()) if entries[ref]}
         self.fields = frozenset(self.flow.dependencies(search.before_stop(choice, menus)))
 
     def seeds(self, fields):
@@ -42,7 +43,7 @@ class MenuInputs:
         loop = {self.menu}
         todo = [self.menu]
         while todo:
-            for dest in self.flow.arcs[todo.pop()]:
+            for dest in self.graph.arcs[todo.pop()]:
                 if dest in self.upstream and dest not in loop:
                     loop.add(dest)
                     todo.append(dest)
@@ -61,6 +62,7 @@ class MenuInputs:
         """只合并所需事实完全相同的来路。未跟踪的变量按未知展开两侧，超限时保留待核。"""
         if fields is None:
             fields = self.related_fields()
+        floors = {k: v for k, v in self.flow.counter_floors.items() if k in fields}
         queue = deque(self.seeds(fields))
         seen = set()
         cases = []
@@ -68,7 +70,10 @@ class MenuInputs:
             ref, state = queue.popleft()
             if limits and any(isinstance(state.get(k), int) and state[k] > bound for k, bound in limits.items()):
                 continue
-            key = ref, state_key(state)
+            # 只合并后续比较等价的计数。证据保留首次到达时的实际值。
+            signature = state if not floors else {
+                k: min(v, floors[k]) if k in floors and type(v) is int else v for k, v in state.items()}
+            key = ref, state_key(signature)
             if key in seen:
                 continue
             if len(seen) >= len(self.flow.arcs):
@@ -76,7 +81,7 @@ class MenuInputs:
             seen.add(key)
             if ref == self.menu:
                 cases.append(state)
-            following, after, _ = self.model.local._advance(ref, state)
+            following, after, _ = self.graph._advance(ref, state)
             if state is not after:
                 after = {k: v for k, v in after.items() if k in fields and v is not UNKNOWN}
             for dest in following:
@@ -122,16 +127,16 @@ class MenuInputs:
         if cases and all(hidden(state) for state in cases):
             return {**evidence, 'cases': cases, 'limits': limits}
 
-    def script_conflict(self, start, context):
-        """从开局沿脚本所有分支核对显示条件。忽略的变量允许任意取值，仍有可能就保留待核。"""
+    def script_conflict(self, start, context, *, stop=None):
+        """从开局核对可选性或指定停点。忽略的变量允许任意取值，仍有可能就保留待核。"""
         guard = self.flow.statements[self.choice].payload
-        names = sorted(read_names(guard))
+        fields = read_names(guard).union(context)
+        names = sorted(fields if stop else read_names(guard))
         source = self.flow.labels.get(start)
         graph = self.flow.visibility_graph
         upstream = graph.distances((self.menu,), frozenset())
         if guard is None or source not in upstream:
             return
-        fields = set(names).union(context)
         limits = self.increasing_limits(guard, upstream)
         initial = known_facts(self.flow.defaults, {}, sorted(fields))
         kept = {source, self.menu}
@@ -169,7 +174,10 @@ class MenuInputs:
                 return
             seen.add(key)
             if ref == self.menu:
-                if truth_of(guard, lambda k: state.get(k, UNKNOWN)) is not False:
+                if stop is not None:
+                    if not self.excluded(stop, state):
+                        return
+                elif truth_of(guard, lambda k: state.get(k, UNKNOWN)) is not False:
                     return
                 values = {k: state[k] for k in names if k in state}
                 cases[state_key(values)] = values
@@ -189,10 +197,39 @@ class MenuInputs:
                     'limits': limits, 'states': len(seen),
                     'writes': {k: sorted(refs) for k, refs in sorted(writes.items())}}
 
-    def excluded(self, stop, facts):
-        result = self.model.local.follow(self.menu, [(self.choice,), (stop,)], facts=facts, allow_extra=False,
-                                         excluded=self.model.barriers - {stop}, stop_on=self.menus, stop_after=1)
-        return result.status == 'blocked'
+    def decision_fields(self, stop):
+        """保留选项条件和能够改变目标可达性的分支，跳过在目标前汇合的对白。"""
+        barriers = (self.model.barriers - {stop}) | self.flow.choices
+        upstream = self.graph.distances((stop,), barriers)
+        before = self.search.before_stop(self.choice, self.menus)
+        guards = [ref for ref in before if ref in upstream and self.flow.statements[ref].kind in ('if', 'elif')
+                  and any(dest not in upstream for dest in self.graph.arcs[ref])]
+        return self.flow.dependencies([self.choice, *guards])
+
+    def excluded(self, stop, facts, *, project=False):
+        """选择后仅沿自动出口推演。循环的每个计数分开检查，遇到可能的目标即保留该候选。"""
+        queue = deque([(self.choice, facts)])
+        seen = set()
+        while queue:
+            ref, state = queue.popleft()
+            if ref == stop:
+                return False
+            if not ref or ref in self.model.barriers:
+                continue
+            key = ref, state_key(state)
+            if key in seen:
+                continue
+            if len(seen) >= len(self.graph.arcs):
+                # 只跟踪入口事实时，其余写入均按未知展开。放宽之后仍无通路才能排除。
+                return not project and self.excluded(stop, facts, project=True)
+            seen.add(key)
+            arcs, after, _ = self.graph._advance(ref, state)
+            if project and after is not state:
+                after = {k: v for k, v in after.items() if k in facts and v is not UNKNOWN}
+            for dest in arcs:
+                if dest not in self.flow.choices:
+                    queue.append((dest, after))
+        return True
 
     def conflicts(self, stops):
         common = self.common()

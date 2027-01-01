@@ -124,7 +124,7 @@ class ReachableMenus:
             'status': 'conditional', 'stop': condition['ref'],
         }
 
-    def next_menu(self, entry, start, state, prefix, covered):
+    def next_menu(self, entry, start, state, prefix, covered, *, arrivals=None):
         seen = set()
         ref = self.flow.labels.get(start, start)
         if covered and not prefix:
@@ -135,6 +135,8 @@ class ReachableMenus:
             seen.add(ref)
             if covered:
                 self.entries[ref][prefix] = state
+            if arrivals is not None:
+                arrivals[ref][prefix] = state
             entry = self.model.labels[ref]
             step = exact_replay(self.flow, (), self.model.barriers, state=state, start=entry,
                                 observe=self.model.observed, selected_only=True)

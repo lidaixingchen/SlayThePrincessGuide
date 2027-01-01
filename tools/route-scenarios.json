@@ -2,6 +2,59 @@
   "menuChecks": {
     "isolated": ["testing_ground"],
     "ending": "credits",
+    "scopes": [
+      {
+        "entries": ["turn_and_leave_join"],
+        "fields": ["current_loop", "current_princess"]
+      },
+      {
+        "entries": ["adversary_1_start"],
+        "fields": ["adversary_1_narrator_accepts_origin", "current_loop", "current_princess"]
+      },
+      {
+        "entries": ["adversary_1_start"],
+        "fields": ["adversary_1_narrator_proof", "adversary_closer_comment", "adversary_scared_comment"]
+      },
+      {
+        "entries": ["adversary_1_start"],
+        "fields": [
+          "adversary_1_basement_different", "adversary_1_close_different",
+          "adversary_1_close_no_wounds", "adversary_1_close_single_file"
+        ]
+      },
+      {
+        "entries": ["beast_1_start"],
+        "fields": ["beast_encounter_count", "beast_encounter_phase", "beast_encounter_can_try_flee"]
+      },
+      {
+        "entries": ["felina_fight_staging"],
+        "fields": ["felina_round", "second_mound", "third_mound", "fourth_mound", "fifth_mound"]
+      },
+      {
+        "entries": ["fury_start"],
+        "fields": ["fury_unarmed_sub", "trait_contrarian"]
+      },
+      {
+        "entries": ["happy_start"],
+        "fields": [
+          "happy_eaten", "happy_happy_asked", "happy_played", "happy_post_eat_explore", "happy_refused_food"
+        ]
+      },
+      {
+        "entries": ["prisoner_1_start", "spectre_1_start"],
+        "fields": ["current_princess", "spectre_possession_ask"]
+      }
+    ],
+    "successors": {
+      "basement_1_knife:1116": ["credits:1", "basement_1_knife:1102"],
+      "basement_1_knife:1278": ["credits:1", "basement_1_knife:1102"],
+      "mirror:1000": ["mirror:212", "mirror:1103"],
+      "razor_1_basement:115": ["razor_1_basement:111", "razor_2_start:206"],
+      "nightmare_encounter:528": ["nightmare_encounter:1303", "nightmare_encounter:91"],
+      "spectre_hostile:199": ["spectre_encounter:1747", "spectre_hostile:126"],
+      "felina_fight_1:4217": ["felina_fight_1:4225", "felina_fight_0_staging:1"],
+      "felina_fight_1:5811": ["felina_fight_1:5820", "felina_fight_0_staging:1"]
+    },
     "wait": {
       "profile": {
         "persistent.one_time_gallery_unlock_sync": true

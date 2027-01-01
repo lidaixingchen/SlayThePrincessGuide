@@ -24,9 +24,11 @@ from route_regression import regression_counts, regressions
 from route_transitions import STAGES, check_transitions, fact_name, transition_stops
 from route_witnesses import ReachablePaths
 from route_history import WITNESSES
+from route_loops import classify_stops
 from route_paths import (MapPaths, append_operation, exclusions, explicit_steps, history_seeds,
                          operation_source, settlement_targets)
 from route_stages import read_runs
+from route_successors import SuccessorSearch, verify_successors
 from verify_forks import RUN_BOUNDARIES, chapter_labels, menu_refs
 from verify_routes import EXAMPLES, OPENING, ROOT, archive_sources, arrival, data, read, scenario_sources
 
@@ -139,7 +141,8 @@ class ChapterFlow:
     def advance(self, inputs, targets, excluded, *, revisit=False, fields=None):
         """合并到达锚点的共同事实。顺序核对止于首次到达，入口条件核对还需计入再次到达。"""
         barriers = self.barriers | excluded
-        allowed = self.flow.distances(targets, barriers.difference(targets))
+        graph = self.flow.visibility_graph if revisit else self.local
+        allowed = graph.distances(targets, barriers.difference(targets))
         states = {}
         pending = deque()
         reached = {}
@@ -157,11 +160,11 @@ class ChapterFlow:
             pending.append(ref)
 
         for prior, facts in inputs:
-            for ref in self.flow.arcs[prior]:
+            for ref in graph.arcs[prior]:
                 add(ref, dict(facts))
         while pending:
             ref = pending.popleft()
-            following, state, _ = self.local._advance(ref, states[ref])
+            following, state, _ = graph._advance(ref, states[ref])
             if not following and ref in self.flow.choices:
                 continue
             if ref in targets:
@@ -586,7 +589,7 @@ def transfer_choices(model, mapping, branches, trails, vertices):
 
 
 def inspect(flow, mapping, report, vertices, entry_menus=(), *, observe=(), histories=(), seeds=None, rules=None,
-            runs=None, stages=(), suite=None, settlements=None):
+            runs=None, stages=(), suite=None, settlements=None, archive=None):
     entry_menus = tuple(entry_menus)
     model = ChapterFlow(flow, mapping, entry_menus, observe, histories)
     trails = report['trails']
@@ -738,9 +741,19 @@ def inspect(flow, mapping, report, vertices, entry_menus=(), *, observe=(), hist
         expand_chapters(search, targets.gaps())
         targets = ChoiceTargets(search)
         targets.revisit(targets.gaps())
+        successors = SuccessorSearch(search)
+        prior_runs = {tuple(choices) for choices, _ in histories}
+        if suite and suite.get('meetings'):
+            prior_runs.update((*route['choices'], *route.get('meeting', suite['meetings'][0]))
+                              for route in suite['deliveries'].values())
+        paths = ((*row['previousRun'], *row['prefix'], *row['choices'])
+                 for path in (*actual, *settled, *endings) if (row := path['witness'])['status'] in ('exact', 'expanded'))
+        successors.expand(paths, prior_runs)
         gaps = targets.gaps(include_inputs=True, scopes=EXAMPLES['visibilityScopes'])
     reverse, outcome_groups = reverse_choices(reverse_model, mapping, trails, vertices, bindings, candidates, search)
     menu_replay = check_stop_paths(flow, reverse_model.barriers, reverse) if search else {}
+    if search:
+        menu_replay['barriers'] = sorted(reverse_model.barriers)
     proof_counts = Counter(item['status'] for proof in proofs for item in proof['checks'])
     anchors = [{'id': site, 'ref': ref, 'kind': kind}
                for kind in ('operations', 'scenes', 'terminals')
@@ -784,6 +797,7 @@ def inspect(flow, mapping, report, vertices, entry_menus=(), *, observe=(), hist
     pending = {ref: sorted(reasons) for ref, reasons in search.pending.items()
                if ref not in search.results or 'conditional' in reasons} if search else {}
     if search:
+        summary.update(successors.assess(reverse, archive, EXAMPLES['menuChecks']['scopes']))
         summary['开局可复现选项'] = len(search.results)
         summary['反查停点复验'] = menu_replay['count']
         summary['空菜单续行'] = len(menu_replay['continuations'])
@@ -860,6 +874,10 @@ def report_summary(result):
             f"外部后续待核 {counts['外部后续待核']} 个 | boundaryChoices、unprovenChoices、externalChoices |",
             f"| 反查停点复验 | 从开局重放 {counts['反查停点复验']:,} 条记录，其中 "
             f"{counts['空菜单续行']} 条越过空菜单 | menuReplay |",
+            f"| 其他后继 | 补查 {counts['补查后继候选']} 个候选，网页复现 {counts['补查网页实证']} 个，"
+            f"游戏脚本另复现 {counts['补查脚本实证']} 个，已核入口排除 {counts['补查入口排除']} 个，"
+            f"开局条件排除 {counts['补查脚本条件排除']} 个，待核 {counts['补查后继待核']} 个 "
+            "| reverse 中的 stops[].alternative |",
             f"| 部分后继进章 | {counts['部分后继进章选项']} 个选项，{counts['部分后继候选停点']} 个候选停点。"
             f"网页实证 {counts['部分后继实际停点']} 个，已核入口排除 {counts['入口条件排除候选']} 个，"
             f"仅脚本复现 {counts['仅脚本复现停点']} 个，来路待核 {counts['候选停点待核']} 个 "
@@ -904,6 +922,33 @@ def boundary_report(result):
              '| 结果 | 选项数 | 脚本位置 |', '| --- | ---: | --- |']
     for title, refs in groups.items():
         lines.append(f"| {title} | {len(refs)} | " + '、'.join(f'`{ref}`' for ref in refs) + ' |')
+    lines.extend(['', '### 同一选项的其他后继', '',
+                  '选项可选只要求一条完整来路。另按选项和停点成对补查不同前史、提问次数和交付顺序。'
+                  '脚本图中的循环标记只表示存在回边。部分后继进章单列。'
+                  '入口排除只适用于已有入口样例，待核表示还缺少来路或排除证据。', ''])
+    pending = defaultdict(list)
+    for row in result['reverse']:
+        for stop in row['stops']:
+            if stop.get('alternative') == 'pending':
+                pending[stop['ref']].append(row['choice'])
+    if pending:
+        lines.extend(['| 待核停点 | 相关选项 |', '| --- | --- |'])
+        for ref, choices in sorted(pending.items()):
+            lines.append(f"| `{ref}` | " + '、'.join(f'`{choice}`' for choice in choices) + ' |')
+    evidence = result['stopEvidence']
+    totals = Counter(evidence['counts'])
+    lines.extend(['', '### 反查停点证据', '',
+                  f"共 {sum(totals.values()):,} 条选项与候选停点记录。"
+                  f"从开局复现 {totals['replay']:,} 条，局部脚本条件排除 {totals['local']} 条，"
+                  f"已核入口排除 {totals['entry']} 条，开局条件排除 {totals['condition']} 条。"
+                  f"另有 {totals['loop']} 条循环标记和 {totals['boundary']} 条片尾、等待、"
+                  f"禁用、隐藏或测试入口记录，待核 {totals['pending']} 条。", '',
+                  '循环标记按脚本位置合并。每次回到起点都要经过计数更新和继续条件，'
+                  '条件不再成立时离开该循环。', '',
+                  '| 回边目标 | 计数更新 | 继续条件 | 退出位置 |', '| --- | --- | --- | --- |'])
+    for ref, proof in evidence['loops'].items():
+        lines.append(f"| `{ref}` | `{proof['update']}` · `{proof['counter']}` {proof['delta']:+} | "
+                     f"`{proof['guard']}` · `{proof['condition']}` | `{proof['exit']}` |")
     if result['menuReplay']['continuations']:
         lines.extend(['', '### 空菜单续行', '',
                       '在指定来路上，所有选项均隐藏时继续执行。换一轮交锋后，同一菜单可再次出现。', '',
@@ -1243,7 +1288,7 @@ def main():
                      data('map-entry-menus').values(), histories=histories,
                      stages={site['success'] for site in table['emptyReturn']['sites']},
                      runs=checks['阶段核对']['runs'], suite=suite, settlements=settlements,
-                     seeds=history_seeds(histories, suite), rules=data('map-path-rules')['points'])
+                     seeds=history_seeds(histories, suite), rules=data('map-path-rules')['points'], archive=archive)
     result['anchorIssues'].extend(binding_issues(flow, links, {v['id'] for v in vertices}))
     result['summary']['待定位锚点'] = len(result['anchorIssues'])
     checks['阻断'].extend(link_stage_trails(result['stageTrails'], checks['阶段核对']['mapPaths']))
@@ -1260,8 +1305,10 @@ def main():
         if row['status'] == 'matched':
             checks['阻断'].append({'kind': '直达进章', 'case': row['choice'], 'reason': '缺少操作绑定'})
     checks['阻断'].extend(result['menuReplay']['issues'])
+    checks['阻断'].extend(verify_successors(result['reverse'], EXAMPLES['menuChecks']['successors']))
     checks['阻断'].extend(check_compiled(Path(game), flow, scripts, result['summary']))
     checks['阻断'].extend(check_boundaries(flow, scripts, archive, result, EXAMPLES['menuChecks']))
+    checks['阻断'].extend(classify_stops(flow, frozenset(result['menuReplay']['barriers']), archive, result))
     actual, previews = runtime_sources(result, checks['阻断'])
     checks['阻断'].extend(path_issues(result, settlements, suite['finales']))
     checks['网页重放'] = runtime_comparison(result['bindings'], links, result['paths'], actual, previews,
