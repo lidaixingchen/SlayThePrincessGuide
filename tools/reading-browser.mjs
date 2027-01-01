@@ -11,6 +11,7 @@ const entry = process.argv[2] || 'web-dist/index.html'
 const url = /^https?:/.test(entry) ? entry : pathToFileURL(resolve(entry)).href
 const STARTUP_MS = 30000
 const navigation = { waitUntil: 'commit', timeout: STARTUP_MS }
+const bladeChoices = '.walk-current[data-step=zch1-cabin-blade] .walk-action-cards[aria-busy=false]'
 const requests = new WeakMap()
 const sections = (p) =>
   requests.get(p).filter((name) => name === INK_FILE || name.startsWith('guide-choices-'))
@@ -109,8 +110,7 @@ async function checkStepColumns(p) {
   await p.locator('.walk-event-preview').waitFor({ state: 'hidden' })
   assert.deepEqual(await stepColumn(p), forest, '退出预览时当前步骤保持栏宽')
   await choices.getByRole('button').first().click()
-  await save.waitFor()
-  await choices.waitFor()
+  await p.locator(bladeChoices).waitFor()
   assert.equal(await save.count(), 1, '本步存档建议只出现一次')
   assert.deepEqual(await stepColumn(p), forest, '切换步骤时当前步骤保持栏宽')
   const advicePosition = await save.boundingBox()
@@ -136,7 +136,7 @@ async function checkStepColumns(p) {
   await map.click()
   await p.locator('.inspector [data-walk-action]').first().waitFor()
   await p.goBack(navigation)
-  await p.locator('.walk-current[data-step=zch1-cabin-blade] .walk-action-cards').waitFor()
+  await p.locator(bladeChoices).waitFor()
   assert.equal(
     await map.evaluate((control) => control === document.activeElement),
     true,
@@ -166,8 +166,7 @@ async function checkStepColumns(p) {
   assert.equal(await save.count(), 0, '只有收集时省去存档建议')
   assert.deepEqual(await stepColumn(p), forest, '只有收集时当前步骤保持栏宽')
   await btn(p, '[data-walk-undo]')
-  await p.locator('.walk-current[data-step=zch1-cabin-blade]').waitFor()
-  await choices.waitFor()
+  await p.locator(bladeChoices).waitFor()
   await p.setViewportSize({ width: 390, height: 844 })
   await checkStackedAdvice(p.locator('.walk-sequence'))
 }
@@ -442,7 +441,7 @@ try {
   await choose(limited, 'first')
   await btn(limited, '[data-shared-follow]')
   await limited.locator('.walk-action-cards button').first().click()
-  await limited.locator('.walk-current[data-step=zch1-cabin-blade]').waitFor()
+  await limited.locator(bladeChoices).waitFor()
   const advice = limited.locator('.walk-save-now')
   await advice.waitFor()
   assert.equal(await limited.locator('.walk-route-context').count(), 0, '收集未公开时省去收集栏内容')
