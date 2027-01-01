@@ -98,13 +98,15 @@ const validCount = (value: number | null, maximum: number = Infinity): boolean =
   value === null || (Number.isInteger(value) && value >= 0 && value <= maximum)
 
 function readActive(active: ActiveRoute): ActiveRoute {
-  const { key, origin, state, wraithExplored, clarityWaited }: ActiveRoute = active
+  const { key, origin, state, entryPending, wraithExplored, clarityWaited }: ActiveRoute = active
   if (
+    (entryPending !== undefined && (entryPending !== true || key !== origin || state !== '')) ||
     (wraithExplored !== undefined && (key !== 'wraith' || typeof wraithExplored !== 'boolean')) ||
     (clarityWaited !== undefined && (key !== 'clarity' || typeof clarityWaited !== 'boolean'))
   )
     throw new Error('format')
   const route: ActiveRoute = { key, origin, state }
+  if (entryPending) route.entryPending = true
   if (wraithExplored !== undefined) route.wraithExplored = wraithExplored
   if (clarityWaited !== undefined) route.clarityWaited = clarityWaited
   const valid = (candidate: string): boolean =>

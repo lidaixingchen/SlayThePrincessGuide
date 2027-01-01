@@ -4,19 +4,24 @@ import { deflateSync } from 'node:zlib'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { readFileData, exportNotes } from '../src/domain/import.ts'
-import { readFields } from '../src/domain/renpy.ts'
+import { readFields, readLog } from '../src/domain/renpy.ts'
 import {
   blankRun,
   startRun,
   runStatus,
   runCount,
+  CAPACITY,
+  FIELDS,
   deliveryOrder,
+  deliveryPositions,
+  encountered,
   record,
   projectState,
+  runMapConditions,
   suggest,
   buildItinerary,
 } from '../src/domain/planner.ts'
-import { blankProgress, chapters, memories } from '../src/domain/catalog.ts'
+import { blankProgress, chapters, memories, roots } from '../src/domain/catalog.ts'
 import { galleryVerified } from '../src/domain/collection.ts'
 import { recordReturn, repeatVoidChoice, returnPhase, undoReturn } from '../src/domain/return-progress.ts'
 import { walkContextKey } from '../src/domain/walk-progress.ts'
@@ -324,6 +329,26 @@ test('存档字典分批写入时读取末批字段，导出再导入保留进�
   const pending = await readFileData(Buffer.from(exportNotes(blankProgress(), run, {})))
   assert.deepEqual(pending.run, run)
 })
+test('第一章已选定的路线在进章前保留存档相遇状态，进章后按新记录判断', async () => {
+  for (const { key } of roots) {
+    const flags = { current_princess: key, loops_finished: 0 }
+    const field = key + '_encountered'
+    const fact = key + 'Encountered'
+    const selected = projectState({ ...flags, [field]: false })
+    assert.equal(selected.active.key, key)
+    assert.equal(encountered(selected, key), false, key)
+    const backup = await readFileData(Buffer.from(exportNotes(blankProgress(), selected, {})))
+    assert.deepEqual(backup.run, selected)
+    assert.equal(runMapConditions(backup.run)[fact], false, key)
+    assert.equal(runMapConditions(backup.run, 'beforeActive')[fact], false, key)
+    const reached = projectState({ ...flags, [field]: true })
+    assert.equal(runMapConditions(reached)[fact], true, key)
+    assert.equal(runMapConditions(reached, 'beforeActive')[fact], undefined, key)
+    const delivered = record(backup.run, suggest(backup.run, [])[0].id, key)
+    assert.equal(runMapConditions(delivered)[fact], true, key)
+  }
+})
+
 test('不识别的存档、无关 JSON 与残缺压缩流返回错误', async () => {
   for (const junk of ['{}', 'x', 'abc', deflateSync(Buffer.from([128, 2, 46]))])
     await assert.rejects(() => readFileData(Buffer.from(junk)))
@@ -349,13 +374,28 @@ test('本机 Ren’Py 存档只读兼容性', { skip: !folder }, async () => {
   let total = 0,
     active = 0
   for (const slot of slots) {
-    const parsed = await readFileData(readFileSync(join(folder, slot)))
+    const bytes = readFileSync(join(folder, slot))
+    const parsed = await readFileData(bytes)
     assert.equal(parsed.kind, 'slot')
-    assert.ok(parsed.run.slots.length <= 5)
+    const fields = readFields(await readLog(bytes), true)
+    const facts = runMapConditions(parsed.run)
+    assert.ok(parsed.run.slots.length <= CAPACITY)
+    assert.equal(facts.deliveries, fields.get('store.loops_finished'))
+    for (const { order, slot: delivered } of deliveryPositions(parsed.run)) {
+      if (delivered) assert.equal(delivered.state, fields.get('store.' + FIELDS[order - 1]))
+    }
+    for (const key of parsed.run.knownEncounters)
+      assert.equal(facts[key + 'Encountered'], fields.get('store.' + key + '_encountered'), key)
+    const restored = await readFileData(Buffer.from(exportNotes(p.progress, parsed.run, {}, p.gallery)))
+    assert.deepEqual(restored.run, parsed.run)
+    assert.deepEqual(restored.progress, p.progress)
+    assert.deepEqual(restored.gallery, p.gallery)
     if (parsed.run.active) {
       assert.ok(suggest(parsed.run, []).length)
       assert.equal(
-        buildItinerary(['adversary', 'spectre', 'damsel'], parsed.run).every((r) => r.slots.length <= 5),
+        buildItinerary(['adversary', 'spectre', 'damsel'], parsed.run).every(
+          (r) => r.slots.length <= CAPACITY,
+        ),
         true,
       )
       active++

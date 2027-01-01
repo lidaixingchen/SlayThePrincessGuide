@@ -14,7 +14,14 @@ import { returnRewards } from '../src/domain/return-rewards.ts'
 import { blankProgress } from '../src/domain/catalog.ts'
 import { targetRunCondition } from '../src/domain/collection.ts'
 import { exportNotes, readFileData } from '../src/domain/import.ts'
-import { canUse, deliveryKnowledge, projectState, RETURN_LIMIT, startRun } from '../src/domain/planner.ts'
+import {
+  canUse,
+  deliveryKnowledge,
+  encountered,
+  projectState,
+  RETURN_LIMIT,
+  startRun,
+} from '../src/domain/planner.ts'
 import { leaveDisposition, leaveSites } from '../src/domain/leave.ts'
 import { recordReturn, undoReturn } from '../src/domain/return-progress.ts'
 
@@ -217,6 +224,19 @@ test('所有林中离开场景区分可见性、成功、拦截、已拦截和�
       }
     }
   }
+})
+
+test('第一章确定走向后，空返被拦截或撤销时按实际进章情况恢复相遇状态', () => {
+  const fields = { current_princess: 'razor', razor_encountered: false, mound_can_attempt_flee: true }
+  const selected = projectState({ ...fields, loops_finished: 0, loops_destroyed: 0 })
+  const noted = recordReturn(selected, 'razor', 'razor')
+  assert.equal(encountered(noted, 'razor'), true)
+  assert.equal(encountered(undoReturn(noted), 'razor'), false)
+  const later = projectState({ ...fields, loops_finished: RETURN_LIMIT })
+  const route = pick(later, 'razor')
+  const blocked = chooseReturnOption(beginReturnWalk(later, route), route.site.leave[0])
+  assert.equal(blocked.canAttemptFlee, false)
+  assert.equal(encountered(blocked, 'razor'), true)
 })
 
 test('已知至少交付一次的陌生人可以尝试，结果须根据游戏画面确认', () => {

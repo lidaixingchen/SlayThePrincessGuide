@@ -228,6 +228,7 @@ function markFleeBlocked(run: Run, walk: ReturnWalk): Run {
   )
   const existing: ActiveRoute | undefined = run.active?.key === walk.key ? run.active : undefined
   const active: ActiveRoute = { ...existing, key: walk.key, origin: walk.origin, state: '' }
+  delete active.entryPending
   delete active.possibleOrigins
   if (site?.explore) active.wraithExplored = walk.choices.includes(site.leave[0]!)
   if (site?.prepare) active.clarityWaited = true

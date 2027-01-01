@@ -21,7 +21,7 @@ const STRANGER: string = 'stranger'
 const RETURN_CHAPTERS: ReadonlySet<string> = new Set(
   menus.emptyReturn.sites.map(({ chapter }: { chapter: string }): string => chapter),
 )
-// 只有进章时会置真的相遇标记才能作证。荆棘和针眼的字段一直保留初始值。
+// 只有进章时会置真的相遇标记才能作证。棘刺和针眼的字段一直保留初始值。
 type PointEffect = Pick<PathRule, 'ref' | 'set'>
 const points: readonly PointEffect[] = Object.values(pathRules.points)
 const ENCOUNTER_CHAPTERS: readonly string[] = Object.keys(variants).filter((key: string): boolean =>
@@ -61,6 +61,7 @@ export interface Slot extends RouteOrigin {
 export interface ActiveRoute extends RouteOrigin {
   key: string
   state: string
+  entryPending?: true
   wraithExplored?: boolean
   clarityWaited?: boolean
 }
@@ -210,28 +211,32 @@ export const used = (run: Run): string[] => [
   ...run.away,
   ...run.slots.flatMap((s: Slot): string[] => (s.origin ? [s.origin, s.key] : [s.key])),
 ]
-export function encountered(run: Run, key: string): boolean | undefined {
+type EncounterTiming = 'current' | 'beforeActive'
+
+export function encountered(
+  run: Run,
+  key: string,
+  timing: EncounterTiming = 'current',
+): boolean | undefined {
   if (run.source === 'unrecorded') return undefined
-  if (used(run).includes(key) || run.active?.key === key || run.active?.origin === key) return true
+  if (used(run).includes(key)) return true
+  if (run.active?.key === key || run.active?.origin === key) {
+    if (run.active.entryPending) return false
+    // 读档时已经进章，只能证明当前的经历。
+    if (timing === 'beforeActive') return run.source === 'started' ? false : undefined
+    return true
+  }
   if (run.source === 'started' || run.knownEncounters.includes(key)) return false
   return undefined
 }
-export function runMapConditions(run: Run, timing: 'current' | 'beforeActive' = 'current'): MapConditions {
-  function encounter(key: string): boolean | undefined {
-    // 存档里的活动章节能证明已经进章，无法证明进章前是否已遇到。
-    if (timing === 'beforeActive' && (run.active?.key === key || run.active?.origin === key)) {
-      if (used(run).includes(key)) return true
-      return run.source === 'started' ? false : undefined
-    }
-    return encountered(run, key)
-  }
+export function runMapConditions(run: Run, timing: EncounterTiming = 'current'): MapConditions {
   const current: boolean = timing === 'current' || !run.active
   return {
     ...deliveryKnowledge(run),
     ...Object.fromEntries(
       ENCOUNTER_CHAPTERS.map((key: string): [string, boolean | undefined] => [
         key + 'Encountered',
-        encounter(key),
+        encountered(run, key, timing),
       ]),
     ),
     cruelMirrorReplies: run.cruel ?? undefined,
@@ -531,6 +536,8 @@ function activeRoute(flags: Flags, taken: string[]): ActiveRoute | undefined {
   // 灰公主在林中开场时按来路写入形态名。
   const state: string = match && value !== key && key !== 'grey' ? value : ''
   const active: ActiveRoute = { key, ...routeOrigin(key, available, flags), state }
+  // 第一章先写入路线，第二章分派时才记录相遇。
+  if (!state && active.origin === key && flags[key + '_encountered'] === false) active.entryPending = true
   if (key === 'wraith' && typeof flags.wraith_woods_leave_explore === 'boolean')
     active.wraithExplored = flags.wraith_woods_leave_explore
   if (key === 'clarity' && typeof flags.nightmare_2_wait_attempt === 'boolean')
@@ -588,7 +595,7 @@ export function projectState(flags: Flags): Run {
   )
     run.empty = 0
   const taken: string[] = used(run)
-  // 章节开场已写入 encountered，交付时才进入 first_mound 等字段。
+  // 正在走的路线占用入口，交付时才进入 first_mound 等字段。
   const active: ActiveRoute | undefined = activeRoute(flags, taken)
   if (active && !full(run) && !emptyKey(run)) {
     run.active = active
