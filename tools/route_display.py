@@ -6,14 +6,15 @@ from itertools import combinations
 from route_boundaries import source_gaps
 from route_history import START
 from route_inputs import MenuInputs
+from route_projection import arrival_proofs
 from route_scripts import INCLUDE_DISABLED, MENU_ACTIONS, UNKNOWN, read_names, truth_of
 
 
-def display_fields(flow, menu, scopes):
+def display_fields(flow, menu, configured):
     """只需证明每次到达至少能显示一项，先试较小的条件组合。"""
     yield frozenset((INCLUDE_DISABLED, MENU_ACTIONS))
-    if menu in scopes:
-        yield frozenset(scopes[menu])
+    if configured:
+        yield configured
     fields = {frozenset(read_names(item.payload)) for item in flow.statements[menu].children}
     guards = sorted(fields, key=lambda group: (len(group), sorted(group)))
     yield from guards
@@ -32,8 +33,8 @@ def shown(flow, menu, state):
 def visible_proof(inputs, scopes):
     flow = inputs.flow
     menu = inputs.menu
-    configured = frozenset(scopes.get(menu, ()))
-    for group in dict.fromkeys(display_fields(flow, menu, scopes)):
+    configured = frozenset(scopes.get(menu, {}).get('fields', ()))
+    for group in dict.fromkeys(display_fields(flow, menu, configured)):
         budget = len(flow.arcs) * (len(group) + 1) if group == configured else None
         cases = inputs.cases(fields=group, budget=budget)
         if cases and all(shown(flow, menu, state) for state in cases):
@@ -77,18 +78,27 @@ def check_display(search, entries, rows, continuations, scopes, archive):
         menus[menu] = {'mode': 'pending'}
         issues.append({'kind': '全条件菜单', 'case': menu, 'reason': reason})
 
-    missing = source_gaps(flow, archive, {name for proof in menus.values() for name in proof.get('fields', ())})
-    for menu, proof in menus.items():
-        if proof['mode'] != 'visible':
-            continue
-        gaps = {name: missing[name] for name in proof.get('fields', ()) if name in missing}
+    histories = {menu: frozenset(proof['fields']).union(scopes.get(menu, {}).get('history', ()))
+                 for menu, proof in menus.items() if proof['mode'] == 'visible'}
+    missing = source_gaps(flow, archive, set().union(*histories.values()))
+    grouped = defaultdict(set)
+    for menu, fields in histories.items():
+        gaps = {name: missing[name] for name in sorted(fields) if name in missing}
         if gaps:
-            proof.update(mode='pending', untrackedWrites=gaps)
+            menus[menu].update(mode='pending', untrackedWrites=gaps)
             issues.append({'kind': '全条件菜单', 'case': menu, 'reason': '存在未纳入脚本图的赋值'})
         elif archive:
-            inputs = MenuInputs(search, flow.arcs[menu][0], search.menu_refs, entries=entries)
-            evidence = inputs.prove_arrivals(START, set(proof['fields']), lambda state: shown(flow, menu, state),
-                                             budget=len(flow.arcs))
-            if evidence:
-                proof['scriptEvidence'] = evidence
+            grouped[fields].add(menu)
+    for fields, targets in grouped.items():
+        # 逐个菜单都可能由不同选项、周目和历史组合进入。相同变量只遍历一次。
+        options = sum(len(flow.arcs[menu]) for menu in targets)
+        budget = len(flow.arcs) * (len(fields) + 1) * options
+        proofs = arrival_proofs(flow, START, fields, targets, budget=budget)
+        for menu in sorted(targets):
+            evidence = proofs.get(menu)
+            if evidence and all(shown(flow, menu, state) for state in evidence['cases']):
+                menus[menu]['scriptEvidence'] = evidence
+            else:
+                menus[menu]['mode'] = 'pending'
+                issues.append({'kind': '全条件菜单', 'case': menu, 'reason': '从开局尚无法确认每次到达都会显示'})
     return {'menus': menus, 'issues': issues}

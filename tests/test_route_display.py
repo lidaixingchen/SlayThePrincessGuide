@@ -79,9 +79,45 @@ class DisplayTests(unittest.TestCase):
         entries = {room: {prefix: search.entries[room][prefix]}}
         single = check_display(search, entries, [], [], {}, archive)
         proof, = single['menus'].values()
-        self.assertEqual(proof['mode'], 'visible')
+        self.assertEqual(proof['mode'], 'pending')
+        self.assertEqual(single['issues'][0]['case'], next(iter(search.flow.menu_exits)))
         self.assertNotIn('scriptEvidence', proof)
         self.assertTrue(check_display(search, search.entries, [], [], {}, archive)['issues'])
+
+    def test_opening_history_proves_visibility_only_with_all_relevant_assignments(self):
+        search, _, _, archive = setup("""
+            default open_gate = True
+            default on_time = True
+            label start:
+                menu:
+                    "提前到":
+                        jump guard
+                    "迟到":
+                        $ open_gate = False
+                        $ on_time = False
+                        jump guard
+            label guard:
+                if open_gate:
+                    jump room
+                return
+            label room:
+                menu:
+                    "进门" if on_time:
+                        return
+                return
+        """, ['room'])
+        search.explore([])
+        menu, = search.flow.menu_exits
+        scopes = {menu: {'fields': ['on_time'], 'history': ['open_gate']}}
+        result = check_display(search, search.entries, [], [], scopes, archive)
+        self.assertEqual(result['issues'], [])
+        proof = result['menus'][menu]
+        self.assertEqual(proof['mode'], 'visible')
+        self.assertEqual(proof['scriptEvidence']['cases'], [{'on_time': True, 'open_gate': True}])
+        archive['screen.rpy'] = ['action SetVariable("open_gate", True)']
+        changed = check_display(search, search.entries, [], [], scopes, archive)
+        self.assertEqual(changed['menus'][menu]['mode'], 'pending')
+        self.assertIn('open_gate', changed['menus'][menu]['untrackedWrites'])
 
     def test_menu_with_only_narration_has_a_reported_location(self):
         search, _, _, archive = setup("""

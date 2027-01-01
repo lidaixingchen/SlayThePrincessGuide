@@ -128,23 +128,28 @@ def arrival_proofs(flow, start, fields, menus, *, accepts=None, guard=None, budg
                     stack.extend(graph.arcs[ref])
         return sorted(visited & kept)
 
-    pending = deque([(source, initial)])
-    seen = set()
+    pending = deque([(source, initial, None)])
+    # 多条语句常共享一组前史，每种取值组合只保存一份。
+    ids = {}
+    visited = defaultdict(set)
+    states = 0
     cases = defaultdict(dict)
     writes = defaultdict(set)
     if budget is None:
         budget = len(flow.arcs) * (len(fields) + 1)
     while pending:
-        ref, state = pending.popleft()
-        signature = state
-        if matches:
-            signature = {key: value == matches[key] if key in matches else value for key, value in state.items()}
-        key = ref, case_key(signature, floors)
-        if key in seen:
+        ref, state, key = pending.popleft()
+        if key is None:
+            signature = state
+            if matches:
+                signature = {k: v == matches[k] if k in matches else v for k, v in state.items()}
+            key = ids.setdefault(case_key(signature, floors), len(ids))
+        if key in visited[ref]:
             continue
-        if len(seen) >= budget:
+        if states >= budget:
             return {}
-        seen.add(key)
+        visited[ref].add(key)
+        states += 1
         if ref in menus:
             for values in expanded_cases(state, names, matches, domains):
                 if accepts is not None and not accepts(values if matches else state):
@@ -162,10 +167,11 @@ def arrival_proofs(flow, start, fields, menus, *, accepts=None, guard=None, budg
             after = {k: v for k, v in after.items() if k in fields and v is not UNKNOWN}
         if any(isinstance(after.get(k), int) and after[k] > upper for k, upper in limits.items()):
             continue
+        next_key = key if after is state else None
         for node in arcs:
-            pending.extend((dest, after) for dest in following(node))
+            pending.extend((dest, after, next_key) for dest in following(node))
     evidence = {'start': start, 'fields': list(observe), 'initial': initial, 'limits': limits,
-                'counterFloors': floors, 'states': len(seen),
+                'counterFloors': floors, 'states': states,
                 'writes': {k: sorted(refs) for k, refs in sorted(writes.items())}}
     if matches:
         evidence.update(matches=matches, domains=domains)

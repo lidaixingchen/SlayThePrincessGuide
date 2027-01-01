@@ -814,7 +814,7 @@ def inspect(flow, mapping, report, vertices, entry_menus=(), *, observe=(), hist
                if ref not in search.results or 'conditional' in reasons} if search else {}
     if search:
         summary.update(successors.assess(reverse, archive, EXAMPLES['menuChecks']))
-        display_scopes = {menu: scope['fields'] for scope in EXAMPLES['menuChecks']['displayScopes']
+        display_scopes = {menu: scope for scope in EXAMPLES['menuChecks']['displayScopes']
                           for menu in scope['menus']}
         display = check_display(search, successors.entries, reverse, menu_replay['continuations'],
                                 display_scopes, archive or {})
