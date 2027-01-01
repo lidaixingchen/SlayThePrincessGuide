@@ -11,7 +11,9 @@ from pathlib import Path
 from choices_verify import verify_conditional_coverage, verify_conditional_menus
 from extract_game import GameArchive
 from route_bindings import binding_issues, project_bindings
+from route_boundaries import BoundaryReplay
 from route_regression import regression_counts, regressions
+from route_stages import MOUND_SLOTS
 from route_transitions import check_transitions
 from verify_forks import verify_forks
 from route_scripts import UNKNOWN, ScriptFlow, PathCheck, compare_grants
@@ -655,10 +657,47 @@ def check_global(flow, gallery, groups, endings):
     return {'画廊组数': len(seen), '画廊格位': sum(seen.values()), '正常片尾': len(endings)}
 
 
+def verify_wait_routes(scripts, rows, runs, case):
+    """把地图目标的章节内选择接到各条首次交付来路，核对退出、重启和授予位置。"""
+    grant = case['grant']
+    targets = [row for row in rows if row['id'] == grant]
+    if not targets:
+        raise ValueError(f'{grant} 缺少等待成就的地图目标')
+    replay = BoundaryReplay(scripts, case.get('profile'))
+    for row in targets:
+        choices = row['choices']
+        destination = case['returns'].get(choices[-1]) if choices else None
+        if (row['status'] not in ('matched', 'conditional') or not destination
+                or (row['status'] == 'conditional' and not row['unknown'])
+                or row['stop'] not in row['grants']):
+            raise ValueError(f'{grant} 需要核对等待选项与地图授予位置')
+        paths = {}
+        for name, run in runs.items():
+            visit = run['visits'][0]
+            if not visit['after'][MOUND_SLOTS[0]]:
+                continue
+            # 从实际首轮选择走到章节入口，后面的会面对话由成就走法接续。
+            entry = replay.follow(visit['choices'], end=row['start'])
+            if entry.status not in ('matched', 'boundary') or entry.stop != row['start']:
+                raise ValueError(f"{grant} 在 {name} 没有抵达 {row['start']}")
+            prefix = tuple(entry.choices)
+            if prefix in paths:
+                continue
+            proof = replay.wait((*prefix, *choices), destination, case)
+            if (not proof or proof['grant'] != row['stop']
+                    or not set(row['unknown']).issubset(proof['resumedAt'])):
+                raise ValueError(f'{grant} 在 {name} 的重启条件、成就或返回菜单与目标不符')
+            paths[prefix] = {'run': name, 'prefix': prefix, **proof}
+        if not paths:
+            raise ValueError(f'{grant} 缺少从开局到首次交付的来路')
+        row.update(status='resumed', unknown=[], continuations=list(paths.values()))
+
+
 def check_results(rows, pairs):
     failed = [f"{r['id']}/{r['origin']} {r['status']}" for r in rows
               if r['status'] not in ('matched', 'global')
-              and not (r['status'] == 'conditional' and r['site'] == 'wait-with-the-mound')]
+              and not (r['status'] == 'resumed' and r.get('continuations') and not r['unknown']
+                       and all(p['grant'] == r['stop'] and p['resumedAt'] for p in r['continuations']))]
     failed.extend(f"{r['id']}/{r['origin']} 场景操作 {action['site']} / {action['status']}"
                   for r in rows for action in r.get('variants', ()) if action['status'] != 'matched')
     failed.extend(f"{r['id']}/{r['origin']} 备选动作 {action['point']} / {action['status']}"
@@ -682,6 +721,7 @@ def render_report(folder, summary, rows, pairs):
         f"共检验 {len(rows)} 个目标与入口组合。", '',
         '| 检查结果 | 组合数 | 依据 |', '| --- | ---: | --- |',
         f"| 脚本中找到路径 | {counts['matched']} | 指定入口和图上已绑定的操作按顺序可达，抵达对应授予语句 |",
+        f"| 跨启动授予 | {counts['resumed']} | 从开局重放首次交付和等待，核对读档后授予、清理和返回菜单 |",
         f"| 依赖运行时状态 | {counts['conditional']} | 需要确认持久化记录或平台条件 |",
         f"| 全局清单 | {counts['global']} | {summary['画廊格位']} 格记忆和 {summary['正常片尾']} 种正常片尾 |",
         f"| 尚待定位或搜索 | {sum(counts[k] for k in ('blocked','unmapped','limit'))} | 见下方差异 |", '',
@@ -704,7 +744,7 @@ def render_report(folder, summary, rows, pairs):
         f"将 {summary['交付结局']} 种交付结局分别放入每个顺位，共核对 {summary['回放顺位']} 个终局样例。"
         f"其中 {summary['跳过回放']} 个样例在首位交付陌生人，直接进入回合间场景。"
         '每个样例都从终局对话开始，沿途只使用界面列出的选项。', '',
-        '## 需要实机确认的条件和差异', '',
+        '## 跨启动条件与核对结果', '',
     ]
     for row in rows:
         if row['alternatives']:
@@ -712,11 +752,14 @@ def render_report(folder, summary, rows, pairs):
                            for option in row['alternatives']['missing'])
         if row['status'] in ('global', 'matched'):
             continue
+        if row['status'] == 'resumed':
+            details.append(f"- {row['id']} · 已从 {len(row['continuations'])} 条首次交付来路复验。"
+                           f"按 PC 启动逻辑在内存中选档，读回专用存档后抵达授予行 `{row['stop']}`。"
+                           "仅有快速存档时核对到选档，后续由存档内容决定。")
+            continue
         pending = row['checkpoints'][row['reached']:row['reached']+1]
         reason = ', '.join(row['unknown']) or str(pending)
         details.append(f"- {row['id']} {row['origin']} · {row['status']} · {reason}")
-        if row['site'] == 'wait-with-the-mound':
-            details.append('  电脑版在 quiet_1.rpy 保存等待状态并退出，script.rpy 的启动流程重新加载后才到达授予处。')
     simultaneous = [p for p in pairs if p['simultaneous']]
     guarded = [p for p in simultaneous if not p['linked']]
     relations = Counter(p['relation'] for p in pairs)
@@ -962,6 +1005,7 @@ def verify(game):
             'required': required_menu(route, mapping['operations']), **asdict(result),
         }))
     rows = [row for _, row in sorted(rows)]
+    verify_wait_routes(scripts, rows, checks['阶段核对']['runs'], EXAMPLES['menuChecks']['wait'])
     forks = verify_forks(OUTPUT.parent / '分岔', flow, scripts, data('map-path-rules')['points'],
                          mapping, EXAMPLES, data('chart'), data('captions'), report['routes'], rows)
     samples = {}

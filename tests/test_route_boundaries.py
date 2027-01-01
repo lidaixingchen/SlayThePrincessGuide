@@ -11,6 +11,7 @@ from route_boundaries import BoundaryReplay, check_boundaries, isolated_entry, s
 from audit_routes import ChapterFlow
 from route_coverage import ChoiceTargets, ReachableMenus
 from route_scripts import ScriptFlow
+from verify_routes import check_results, verify_wait_routes
 
 
 def story(text):
@@ -73,6 +74,67 @@ WAIT_CASE = {
 
 
 class BoundaryTests(unittest.TestCase):
+    def wait_target(self, text=WAIT):
+        scripts = story(text.replace('label start:', '''label start:
+    menu:
+        "初见":
+            jump encounter
+        "再次相遇":
+            jump encounter
+label encounter:'''))
+        choice = position(scripts, '"等待"')
+        grant = position(scripts, 'grant("WAIT")')
+        guard = position(scripts, 'if persistent.resume:')
+        record = {'id': 'WAIT', 'site': 'waiting', 'origin': '', 'start': 'encounter',
+                  'choices': [choice], 'status': 'conditional', 'unknown': [guard], 'stop': grant, 'grants': [grant]}
+        runs = {label: {'visits': [{'choices': [position(scripts, label), choice], 'after': {'first_mound': label}}]}
+                for label in ('初见', '再次相遇')}
+        return scripts, record, runs, {**WAIT_CASE, 'returns': {choice: 'next_menu'}}
+
+    def test_achievement_replays_each_distinct_first_visit_across_restart(self):
+        scripts, row, runs, case = self.wait_target()
+        runs['同一来路'] = runs['初见']
+        runs['空返'] = {'visits': [{'choices': [], 'after': {'first_mound': ''}}]}
+        verify_wait_routes(scripts, [row], runs, case)
+        self.assertEqual(row['status'], 'resumed')
+        self.assertEqual(row['unknown'], [])
+        paths = row['continuations']
+        self.assertEqual(len(paths), 2)
+        self.assertEqual({p['grant'] for p in paths}, {row['stop']})
+        self.assertEqual({tuple(p['prefix']) for p in paths},
+                         {(position(scripts, label),) for label in ('初见', '再次相遇')})
+        self.assertTrue(all(position(scripts, 'if persistent.resume:') in p['resumedAt'] for p in paths))
+        check_results([row], [])
+
+    def test_wait_achievement_requires_the_recorded_gate_and_grant_on_every_approach(self):
+        for change in ('gate', 'unknown', 'grant', 'menu', 'earlier', 'absent', 'slot', 'trigger', 'entry', 'empty'):
+            with self.subTest(change=change):
+                scripts, row, runs, case = self.wait_target()
+                rows = [row]
+                if change == 'gate':
+                    row['unknown'].append(position(scripts, 'if visit == 2:'))
+                elif change == 'unknown':
+                    row['unknown'].clear()
+                elif change == 'grant':
+                    row['stop'] = position(scripts, 'renpy.quit()')
+                    row['grants'] = [row['stop']]
+                elif change == 'menu':
+                    case['returns'][row['choices'][-1]] = 'start'
+                elif change == 'earlier':
+                    runs['再次相遇']['visits'][0]['choices'] = row['choices']
+                elif change == 'absent':
+                    rows.clear()
+                elif change == 'slot':
+                    case['fallback'] = 'other'
+                elif change == 'trigger':
+                    row['grants'] = []
+                elif change == 'entry':
+                    row['start'] = 'back'
+                elif change == 'empty':
+                    runs.clear()
+                with self.assertRaisesRegex(ValueError, 'WAIT'):
+                    verify_wait_routes(scripts, rows, runs, case)
+
     def test_proof_is_required_for_every_condition_exclusion(self):
         scripts = story("""
             default available = False

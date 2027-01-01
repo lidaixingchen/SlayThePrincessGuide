@@ -286,13 +286,17 @@ class BoundaryReplay:
         visits = [row['ref'] for row in back.boundaries]
         grants = [row['ref'] for row in back.grants if row['item'] == case['grant']]
         removed = [ref for ref in visits if self.events.get(ref) == ('renpy.unlink_save', slot)]
-        if (self.visible_menu(back) and label in visits and len(grants) == len(removed) == 1
+        # 只有同一处判断在退出前为假、读档后为真，才能解释单次执行时的待定条件。
+        before = {test['ref'] for test in exit_run.conditions if test['index'] == len(choices)
+                  and test['expression'] == case['resume'] and test['value'] is False}
+        resumed = [test['ref'] for test in back.conditions if test['ref'] in before and test['value'] is True]
+        if (resumed and self.visible_menu(back) and label in visits and len(grants) == len(removed) == 1
                 and save in visits and visits.index(save) < visits.index(removed[0])
                 and flag(back, 'flag') is False and flag(back, 'resume') is False):
             return {'checkpoint': checkpoint, 'save': save, 'quit': exit_run.stop,
                     'load': primary.stop, 'fallback': fallback.stop,
                     'empty': empty.stop, 'unlink': removed[0], 'grant': grants[0],
-                    'destination': destination, 'menu': back.stop}
+                    'resumedAt': resumed, 'destination': destination, 'menu': back.stop}
 
 
 def menu_prefixes(reverse, menus):

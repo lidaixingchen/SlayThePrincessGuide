@@ -564,6 +564,12 @@ default trait_guide = False'''
         rows[0]['status'] = 'conditional'
         with self.assertRaisesRegex(ValueError, 'demo_1'):
             check_results(rows, [])
+        rows[0]['site'] = 'wait-with-the-mound'
+        with self.assertRaisesRegex(ValueError, 'demo_1'):
+            check_results(rows, [])
+        rows[0]['status'] = 'resumed'
+        with self.assertRaisesRegex(ValueError, 'demo_1'):
+            check_results(rows, [])
         rows[0]['status'] = 'matched'
         check_results(rows, [])
         pair = dict(memory='demo_1', achievement='ACH_DEMO', simultaneous=True,
