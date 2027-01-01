@@ -107,11 +107,52 @@ class SuccessorTests(unittest.TestCase):
         proof = SuccessorSearch(search).entry_evidence(inputs, 'story:11', {'attempts'}, ())
         self.assertEqual(proof['counterFloors'], {'attempts': 1})
         self.assertEqual(proof['cases'], [{'attempts': 0}, {'attempts': 1}])
-        for action in ('attempts -= 1', 'attempts = 0', 'remaining = attempts'):
+        for action in ('attempts -= 1', 'attempts = attempts - 1', 'attempts = other', 'attempts = True',
+                       'remaining = attempts'):
             with self.subTest(action=action):
                 changed = story.replace('jump room', f'$ {action}\n                jump room')
                 flow = ScriptFlow({'story': dedent(changed).strip().splitlines()})
                 self.assertNotIn('attempts', flow.counter_floors)
+
+    def test_counter_assignment_replaces_the_previous_value_after_merging_high_counts(self):
+        story = """
+            default deliveries = 0
+            label start:
+                menu:
+                    "继续交付":
+                        $ deliveries += 1
+                        jump start
+                    "回到开局":
+                        $ deliveries = 0
+                        jump start
+                    "前往镜子" if deliveries < 4:
+                        jump mirror
+                    "直接进入终局" if deliveries > 4:
+                        $ deliveries = {final}
+                        jump mirror
+            label mirror:
+                menu:
+                    "转身":
+                        if deliveries == 4:
+                            jump target
+                        return
+            label target:
+                return
+        """
+        for final in (5, 4):
+            with self.subTest(final=final):
+                search = setup(story.format(final=final), stages=('target',))
+                flow = search.flow
+                menu, = flow.arcs[flow.labels['mirror']]
+                choice, = flow.arcs[menu]
+                inputs = MenuInputs(search, choice, search.menu_refs)
+                proof = inputs.successor_conflict('start', flow.labels['target'], {'deliveries'})
+                if final == 4:
+                    self.assertIsNone(proof)
+                else:
+                    self.assertIsNotNone(proof)
+                    self.assertEqual(proof['counterFloors'], {'deliveries': 5})
+                    self.assertEqual({case['deliveries'] for case in proof['cases']}, {0, 1, 2, 3, final})
 
     def test_each_expected_stop_needs_its_own_replayed_prefix(self):
         rows = [{'choice': 'pick', 'stops': [

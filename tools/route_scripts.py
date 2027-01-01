@@ -296,7 +296,7 @@ class ScriptFlow:
 
     @cached_property
     def counter_floors(self):
-        """只递增、只与整数常量比较的计数器，超过最大阈值后可共用一个状态。"""
+        """只与整数常量比较的计数器，递增或写入固定整数时可合并超过最大阈值的状态。"""
         increasing = set()
         excluded = set()
         maximum = {}
@@ -304,9 +304,11 @@ class ScriptFlow:
             if stmt.kind in ('assign', 'default', 'setting'):
                 name, op, expr = stmt.payload
                 if stmt.kind == 'assign':
-                    if op == '+=' and isinstance(expr, ast.Constant) and type(expr.value) is int and expr.value >= 0:
+                    integer = isinstance(expr, ast.Constant) and type(expr.value) is int
+                    if op == '+=' and integer and expr.value >= 0:
                         increasing.add(name)
-                    else:
+                    elif op != '=' or not integer:
+                        # 写入固定整数会覆盖旧值。减计数或依赖其他变量的写入则保留各次来路。
                         excluded.add(name)
             elif stmt.kind in ('if', 'elif', 'option'):
                 expr = stmt.payload
