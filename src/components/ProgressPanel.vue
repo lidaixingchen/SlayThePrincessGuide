@@ -16,9 +16,10 @@ import { galleryVerified, visibleCollection } from '../domain/collection.ts'
 import type { CollectionRow, GallerySummary } from '../domain/collection.ts'
 import { exportNotes, readFileData } from '../domain/import.ts'
 import type { Loaded } from '../domain/import.ts'
-import { blankRun, deliveryPositions } from '../domain/planner.ts'
+import { blankRun, deliveryPositions, runStatus } from '../domain/planner.ts'
 import type { DeliveryPosition, Run } from '../domain/planner.ts'
-import { deliveryCountText, plannerLabels } from '../i18n/planner.ts'
+import { deliveryCountText, plannerLabels, plannerStatus } from '../i18n/planner.ts'
+import { progressText } from '../i18n/progress.ts'
 import { reconcileReturnSave, returnPhase, returnTally } from '../domain/return-progress.ts'
 import type { WalkNotes } from '../domain/walk-progress.ts'
 import { scriptWalkKey } from '../domain/route-session.ts'
@@ -40,9 +41,22 @@ import {
   undoImport,
   undoReset,
   walkIssues,
+  walkNotes,
 } from '../progress-store.ts'
 import type { ImportPreview, ImportSelection } from '../progress-store.ts'
-import { bi, flash, goalLabel, localName, prefs, progress, t, targetVisible, uiText } from '../state.ts'
+import {
+  bi,
+  flash,
+  goalLabel,
+  hasGameProgress,
+  localName,
+  prefs,
+  progress,
+  run,
+  t,
+  targetVisible,
+  uiText,
+} from '../state.ts'
 import type { Target } from '../state.ts'
 import type { Label } from '../i18n/messages.ts'
 import { facts } from '../domain/navigation.ts'
@@ -158,6 +172,13 @@ const visibleCount = (kind: Checklist): number =>
   progress.value[kind].filter((id: string): boolean => total.value[kind].includes(id)).length
 const resettable = (key: Checklist, row: CollectionRow): boolean =>
   row.ids.length > 0 || (key === 'images' && !!row.gallery)
+const hasRecords: ComputedRef<boolean> = computed(
+  (): boolean =>
+    hasGameProgress.value ||
+    progressKinds.some((key: Checklist): boolean => resettable(key, collectionRows.value[key])) ||
+    Object.keys(walkNotes.value).length > 0 ||
+    Object.keys(walkIssues.value).length > 0,
+)
 const eligible: ComputedRef<Checklist[]> = computed((): Checklist[] => {
   const rows: Record<Checklist, CollectionRow> = resetPreview.value ?? collectionRows.value
   return progressKinds.filter((key: Checklist): boolean => resettable(key, rows[key]))
@@ -342,12 +363,18 @@ async function beginReset(): Promise<void> {
   cancelReset.value?.focus()
 }
 
-async function dismissReset(): Promise<void> {
+async function dismissReset(restoreFocus: boolean = true): Promise<void> {
   resetPreview.value = null
   resetSelection.value = []
   message.value = null
   await nextTick()
-  openReset.value?.focus()
+  if (restoreFocus) openReset.value?.focus()
+}
+
+function cancelClosedManagement(event: Event): void {
+  if ((event.currentTarget as HTMLDetailsElement).open || busy.value) return
+  review.value = undefined
+  if (resetPreview.value) void dismissReset(false)
 }
 
 async function reset(): Promise<void> {
@@ -451,216 +478,68 @@ async function retry(): Promise<void> {
 }
 </script>
 <template>
-  <div class="reader-body scrollable">
+  <div class="reader-body scrollable progress-panel">
     <p v-if="!ready" role="alert" class="restriction">
       {{ t('progressUnavailable') }}
       <button class="small-link" :disabled="busy" @click="retry">{{ t('retryProgress') }}</button>
     </p>
-    <section v-if="Object.keys(walkIssues).length" class="import-check" data-walk-review>
-      <p>{{ t('walkReviewHelp') }}</p>
-      <div v-for="(issue, key, index) in walkIssues" :key="key">
-        <strong>{{ pathLabel(key, index) }}</strong>
-        <template v-if="issue.kind === 'load'">
-          {{ t('walkReviewLoad') }}
-          <button class="small-link" :disabled="busy" @click="retry">{{ t('retryProgress') }}</button>
-        </template>
-        <template v-else>
-          {{ reviewStep(issue.step) }}
-          <button class="small-link" :disabled="busy || !ready" @click="repair(key, issue.revision)">
-            {{
-              review?.key === key && review.revision === issue.revision
-                ? t('walkConfirmRepair')
-                : issue.prefix
-                  ? t('walkKeepPrefix')
-                  : t('walkRestart')
-            }}
-          </button>
-        </template>
-      </div>
-    </section>
-    <section v-if="temporaryWalkStatus.active" class="import-check" data-temporary-walks>
-      <h3>{{ bi(['临时跟随', 'Temporary walkthroughs']) }}</h3>
-      <p>
-        {{
-          bi([
-            '临时跟随仍可在本页继续。可单独导出，再通过备份预览选择要保存的走法。',
-            'Temporary walkthroughs can continue on this page. Export them separately and choose which records to save in the backup preview.',
-          ])
-        }}
-      </p>
-      <p v-if="confirmDiscard" class="fine">
-        {{
-          bi([
-            '确认后将移除本页的临时跟随，恢复显示已保存的记录。',
-            'Confirm to remove temporary walkthroughs from this page and show saved records again.',
-          ])
-        }}
-      </p>
-      <div class="row-opts">
-        <button
-          type="button"
-          class="action"
-          :disabled="!temporaryWalkStatus.exportable"
-          data-export-temporary
-          @click="download(true)"
-        >
-          {{ bi(['导出临时跟随', 'Export temporary walkthroughs']) }}
-        </button>
-        <button
-          v-if="ready"
-          type="button"
-          class="small-link"
-          data-discard-temporary
-          @click="discardTemporary"
-        >
-          {{
-            confirmDiscard
-              ? bi(['确认恢复已保存的记录', 'Confirm showing saved records'])
-              : bi(['恢复已保存的记录', 'Show saved records'])
-          }}
-        </button>
-        <button v-if="confirmDiscard" type="button" class="small-link" @click="confirmDiscard = false">
-          {{ t('cancel') }}
-        </button>
-      </div>
-    </section>
-    <p v-if="prefs.level < 4" class="fine">{{ t('visibleProgress') }}</p>
-    <div class="score-sheet">
-      <div
-        v-for="key in progressKinds"
-        :key="key"
-        :data-progress-category="key"
-        :tabindex="key === props.category ? -1 : undefined"
-        :autofocus="key === props.category"
-        :role="key === props.category ? 'group' : undefined"
-        :aria-label="
-          key === props.category ? t(key) + ' · ' + uiText(visibleCount(key), total[key].length) : undefined
-        "
-      >
-        <p>{{ t(key) }}</p>
-        <strong>{{ uiText(visibleCount(key), total[key].length) }}</strong>
-        <span class="meter"
-          ><span
-            :style="{
-              width: (total[key].length ? (100 * visibleCount(key)) / total[key].length : 0) + '%',
-            }"
-        /></span>
-      </div>
-    </div>
-    <div v-if="galleryReadouts.current" class="fine" data-gallery-evidence>
-      <strong>{{ t('saveGalleryCurrent') }} · {{ galleryReadouts.current.counts }}</strong>
-      <p>{{ t(galleryReadouts.current.status) }} {{ t(galleryReadouts.current.menu) }}</p>
-    </div>
-    <div class="file-actions">
-      <button type="button" class="action" @click="download()">
-        <Glyph name="download" />{{ savedExportLabel }}
-      </button>
-    </div>
-
-    <section v-if="originals" class="collection-management">
-      <h3>{{ t('originalRecords') }}</h3>
-      <p class="fine">{{ t('originalScope') }}</p>
-      <button type="button" class="small-link" @click="downloadOriginals">
-        {{ t('exportOriginal') }}
-      </button>
-    </section>
-
-    <section class="collection-management">
-      <h3>{{ t('manageCollection') }}</h3>
-      <button
-        v-if="!resetPreview && eligible.length"
-        ref="openReset"
-        type="button"
-        class="small-link"
-        :disabled="!ready || reading || busy || !!pending"
-        data-reset-start
-        @click="beginReset"
-      >
-        {{ t('resetCollection') }}
-      </button>
-      <p v-else-if="!resetPreview" class="fine">{{ t('emptyCollection') }}</p>
-      <div v-if="resetPreview" class="import-check" data-reset-preview>
-        <h4>{{ t('resetCollection') }}</h4>
-        <p>{{ t('resetScope') }}</p>
-        <fieldset class="progress-choices" :disabled="busy">
-          <legend>{{ t('choose') }}</legend>
-          <button
-            class="small-link"
-            :disabled="!eligible.length"
-            type="button"
-            @click="resetSelection = [...eligible]"
+    <section :data-progress-entry="hasRecords ? 'recorded' : 'empty'">
+      <div v-if="hasRecords || props.category" class="progress-summary">
+        <h3>{{ bi(progressText.collection) }}</h3>
+        <p v-if="prefs.level < 4" class="fine">{{ t('visibleProgress') }}</p>
+        <div class="score-sheet">
+          <div
+            v-for="key in progressKinds"
+            :key="key"
+            :data-progress-category="key"
+            :tabindex="key === props.category ? -1 : undefined"
+            :autofocus="key === props.category"
+            :role="key === props.category ? 'group' : undefined"
+            :aria-label="
+              key === props.category
+                ? t(key) + ' · ' + uiText(visibleCount(key), total[key].length)
+                : undefined
+            "
           >
-            {{ t('selectAllProgress') }}
-          </button>
-          <label v-for="key in progressKinds" :key="key">
-            <input
-              type="checkbox"
-              v-model="resetSelection"
-              :value="key"
-              :disabled="!eligible.includes(key)"
-              :data-reset-kind="key"
-            />
-            {{ t(key) }} · {{ uiText(resetPreview[key].ids.length, totals[key]) }}
-          </label>
-        </fieldset>
-        <div v-if="selectedReset.length" class="progress-impact" data-reset-impact>
-          <strong>{{ t('resetImpact') }}</strong>
-          <ul>
-            <li v-for="key in selectedReset" :key="key">
-              {{ t(key) }} · {{ resetPreview[key].ids.length }}
-            </li>
-          </ul>
-          <p v-if="hiddenReset">{{ t('hiddenResetCount').replace('{count}', String(hiddenReset)) }}</p>
-          <p v-if="selectedReset.includes('images') && resetPreview.images.gallery">
-            {{ t('resetGallerySummary') }}
-          </p>
+            <p>{{ t(key) }}</p>
+            <strong>{{ uiText(visibleCount(key), total[key].length) }}</strong>
+            <span class="meter"
+              ><span
+                :style="{
+                  width: (total[key].length ? (100 * visibleCount(key)) / total[key].length : 0) + '%',
+                }"
+            /></span>
+          </div>
         </div>
-        <p class="fine">{{ t('resetOtherData') }}</p>
-        <p class="fine">{{ t('resetExpiry') }}</p>
-        <div class="row-opts">
-          <button type="button" class="action" @click="download()">{{ savedExportLabel }}</button>
-          <button type="button" ref="cancelReset" class="action" :disabled="busy" @click="dismissReset">
-            {{ t('cancel') }}
-          </button>
-          <button
-            type="button"
-            class="action ink"
-            :disabled="!ready || busy || !selectedReset.length"
-            data-reset-confirm
-            @click="reset"
+        <div v-if="galleryReadouts.current" class="fine" data-gallery-evidence>
+          <strong>{{ t('saveGalleryCurrent') }} · {{ galleryReadouts.current.counts }}</strong>
+          <p>{{ t(galleryReadouts.current.status) }} {{ t(galleryReadouts.current.menu) }}</p>
+        </div>
+        <p v-if="hasGameProgress" class="current-run-summary">
+          <strong>{{ t('currentRun') }}</strong> · {{ bi(plannerStatus[runStatus(run)]) }}
+          <template v-if="prefs.level === 4">
+            · {{ t('delivered') }} {{ bi(deliveryCountText(run)) }}</template
           >
-            {{ t('confirmResetCollection') }}
-          </button>
-        </div>
+        </p>
       </div>
-      <div v-if="canUndoReset && !resetPreview && !pending" class="row-opts import-ok" role="status">
-        {{ t('resetDone')
-        }}<button
-          type="button"
-          ref="resetUndoButton"
-          class="small-link"
-          :disabled="!ready || busy"
-          data-reset-undo
-          @click="restoreReset"
-        >
-          {{ t('undoResetCollection') }}
+      <h3>{{ bi(progressText.import) }}</h3>
+      <p>{{ bi(progressText.files) }}</p>
+      <p class="fine">{{ t('privacy') }}</p>
+      <div class="file-actions">
+        <label class="action ink file-pick"
+          ><Glyph name="upload" />{{ t('readFile') }}
+          <input
+            type="file"
+            :aria-label="t('readFile')"
+            :disabled="reading || busy || !!resetPreview"
+            @change="choose"
+          />
+        </label>
+        <button v-if="hasRecords" type="button" class="action" @click="download()">
+          <Glyph name="download" />{{ savedExportLabel }}
         </button>
       </div>
     </section>
-
-    <h3>{{ t('archive') }}</h3>
-    <p>{{ t('readInfo') }}</p>
-    <div class="file-actions">
-      <label class="action ink file-pick"
-        ><Glyph name="upload" />{{ t('readFile') }}
-        <input
-          type="file"
-          :aria-label="t('readFile')"
-          :disabled="reading || busy || !!resetPreview"
-          @change="choose"
-        />
-      </label>
-    </div>
     <p v-if="reading" role="status">{{ t('reading') }}</p>
     <p
       v-if="message && !(message === 'resetDone' && canUndoReset)"
@@ -674,7 +553,7 @@ async function retry(): Promise<void> {
     </p>
     <section v-if="pending" class="import-check" data-import-preview>
       <h3>{{ t('importTitle') }} · {{ t(pending.kind) }}</h3>
-      <fieldset class="progress-choices" :disabled="busy">
+      <fieldset v-if="pending.kind !== 'slot'" class="progress-choices" :disabled="busy">
         <legend>{{ t('chooseImport') }}</legend>
         <label v-for="key in progressKinds" :key="key" class="gain">
           <input
@@ -692,7 +571,11 @@ async function retry(): Promise<void> {
           <input type="checkbox" v-model="replaceRun" data-import-select-run />{{ t('replaceRun') }}
         </label>
       </fieldset>
-      <p v-if="kinds.includes('images') && pending.kind === 'backup' && !pending.gallery" class="fine">
+      <p v-if="kinds.length" class="fine">{{ t('previewNote') }}</p>
+      <p v-if="kinds.includes('images') && pending.gallery" class="fine">
+        {{ bi(progressText.adoptGallery) }}
+      </p>
+      <p v-else-if="kinds.includes('images') && pending.kind === 'backup'" class="fine">
         {{ t('backupGalleryMarks') }}
       </p>
       <p v-if="pending.kind === 'persistent'" class="fine">{{ t('importNote') }}</p>
@@ -722,6 +605,7 @@ async function retry(): Promise<void> {
         </p>
         <template v-if="pending.kind === 'slot' && saveAlignment">
           <p v-if="saveAlignment.status === 'ready'" class="fine" data-save-continues>
+            {{ bi(progressText.continueScope) }}
             {{ t('saveContinueExpected') }} · {{ returnReadout(saveAlignment.run) }}
           </p>
           <p v-else class="fine restriction" data-save-conflict>{{ t(alignText[saveAlignment.status]) }}</p>
@@ -736,7 +620,7 @@ async function retry(): Promise<void> {
           <p class="fine">{{ t('saveRewindEffect') }}</p>
         </template>
       </template>
-      <p class="fine">{{ t('previewNote') }}</p>
+      <p class="fine">{{ bi(progressText.undoScope) }}</p>
       <div class="row-opts">
         <template v-if="pending.kind === 'slot'">
           <button
@@ -783,12 +667,195 @@ async function retry(): Promise<void> {
         <Glyph name="undo" :size="15" />{{ t('undoImportProgress') }}
       </button>
     </div>
-    <details class="fold">
-      <summary>{{ t('location') }}</summary>
+    <section v-if="temporaryWalkStatus.active" class="import-check" data-temporary-walks>
+      <h3>{{ bi(['临时跟随', 'Temporary walkthroughs']) }}</h3>
+      <p>
+        {{
+          bi([
+            '临时跟随仍可在本页继续。可单独导出，再通过备份预览选择要保存的走法。',
+            'Temporary walkthroughs can continue on this page. Export them separately and choose which records to save in the backup preview.',
+          ])
+        }}
+      </p>
+      <p v-if="confirmDiscard" class="fine">
+        {{
+          bi([
+            '确认后将移除本页的临时跟随，恢复显示已保存的记录。',
+            'Confirm to remove temporary walkthroughs from this page and show saved records again.',
+          ])
+        }}
+      </p>
+      <div class="row-opts">
+        <button
+          type="button"
+          class="action"
+          :disabled="!temporaryWalkStatus.exportable"
+          data-export-temporary
+          @click="download(true)"
+        >
+          {{ bi(['导出临时跟随', 'Export temporary walkthroughs']) }}
+        </button>
+        <button
+          v-if="ready"
+          type="button"
+          class="small-link"
+          data-discard-temporary
+          @click="discardTemporary"
+        >
+          {{
+            confirmDiscard
+              ? bi(['确认恢复已保存的记录', 'Confirm showing saved records'])
+              : bi(['恢复已保存的记录', 'Show saved records'])
+          }}
+        </button>
+        <button v-if="confirmDiscard" type="button" class="small-link" @click="confirmDiscard = false">
+          {{ t('cancel') }}
+        </button>
+      </div>
+    </section>
+
+    <details
+      v-if="hasRecords || resetPreview || canUndoReset || importUndo || originals"
+      class="fold"
+      data-progress-management
+      @toggle="cancelClosedManagement"
+    >
+      <summary>{{ bi(progressText.management) }}</summary>
+      <section v-if="Object.keys(walkIssues).length" class="import-check" data-walk-review>
+        <p>{{ t('walkReviewHelp') }}</p>
+        <div v-for="(issue, key, index) in walkIssues" :key="key">
+          <strong>{{ pathLabel(key, index) }}</strong>
+          <template v-if="issue.kind === 'load'">
+            {{ t('walkReviewLoad') }}
+            <button class="small-link" :disabled="busy" @click="retry">{{ t('retryProgress') }}</button>
+          </template>
+          <template v-else>
+            {{ reviewStep(issue.step) }}
+            <button class="small-link" :disabled="busy || !ready" @click="repair(key, issue.revision)">
+              {{
+                review?.key === key && review.revision === issue.revision
+                  ? t('walkConfirmRepair')
+                  : issue.prefix
+                    ? t('walkKeepPrefix')
+                    : t('walkRestart')
+              }}
+            </button>
+          </template>
+        </div>
+      </section>
+      <section class="collection-management">
+        <h3>{{ t('manageCollection') }}</h3>
+        <button
+          v-if="!resetPreview && eligible.length"
+          ref="openReset"
+          type="button"
+          class="small-link"
+          :disabled="!ready || reading || busy || !!pending"
+          data-reset-start
+          @click="beginReset"
+        >
+          {{ t('resetCollection') }}
+        </button>
+        <p v-else-if="!resetPreview" class="fine">{{ t('emptyCollection') }}</p>
+        <div v-if="resetPreview" class="import-check" data-reset-preview>
+          <h4>{{ t('resetCollection') }}</h4>
+          <p>{{ t('resetScope') }}</p>
+          <fieldset class="progress-choices" :disabled="busy">
+            <legend>{{ t('choose') }}</legend>
+            <button
+              class="small-link"
+              :disabled="!eligible.length"
+              type="button"
+              @click="resetSelection = [...eligible]"
+            >
+              {{ t('selectAllProgress') }}
+            </button>
+            <label v-for="key in progressKinds" :key="key">
+              <input
+                type="checkbox"
+                v-model="resetSelection"
+                :value="key"
+                :disabled="!eligible.includes(key)"
+                :data-reset-kind="key"
+              />
+              {{ t(key) }} · {{ uiText(resetPreview[key].ids.length, totals[key]) }}
+            </label>
+          </fieldset>
+          <div v-if="selectedReset.length" class="progress-impact" data-reset-impact>
+            <strong>{{ t('resetImpact') }}</strong>
+            <ul>
+              <li v-for="key in selectedReset" :key="key">
+                {{ t(key) }} · {{ resetPreview[key].ids.length }}
+              </li>
+            </ul>
+            <p v-if="hiddenReset">{{ t('hiddenResetCount').replace('{count}', String(hiddenReset)) }}</p>
+            <p v-if="selectedReset.includes('images') && resetPreview.images.gallery">
+              {{ t('resetGallerySummary') }}
+            </p>
+          </div>
+          <p class="fine">{{ t('resetOtherData') }}</p>
+          <p class="fine">{{ t('resetExpiry') }}</p>
+          <div class="row-opts">
+            <button type="button" class="action" @click="download()">{{ savedExportLabel }}</button>
+            <button type="button" ref="cancelReset" class="action" :disabled="busy" @click="dismissReset()">
+              {{ t('cancel') }}
+            </button>
+            <button
+              type="button"
+              class="action ink"
+              :disabled="!ready || busy || !selectedReset.length"
+              data-reset-confirm
+              @click="reset"
+            >
+              {{ t('confirmResetCollection') }}
+            </button>
+          </div>
+        </div>
+        <div v-if="canUndoReset && !resetPreview && !pending" class="row-opts import-ok" role="status">
+          {{ t('resetDone')
+          }}<button
+            type="button"
+            ref="resetUndoButton"
+            class="small-link"
+            :disabled="!ready || busy"
+            data-reset-undo
+            @click="restoreReset"
+          >
+            {{ t('undoResetCollection') }}
+          </button>
+        </div>
+      </section>
+    </details>
+
+    <details class="fold" data-progress-help>
+      <summary>{{ bi(progressText.help) }}</summary>
       <code>SteamLibrary\steamapps\common\Slay the Princess\game\saves</code>
       <code>%APPDATA%\RenPy\SlaythePrincess-1651597024</code>
+      <p class="fine">{{ bi(progressText.backupScope) }}</p>
+      <button v-if="!hasRecords" type="button" class="small-link" @click="download()">
+        <Glyph name="download" />{{ savedExportLabel }}
+      </button>
+      <section v-if="originals" class="collection-management">
+        <h3>{{ t('originalRecords') }}</h3>
+        <p class="fine">{{ t('originalScope') }}</p>
+        <button type="button" class="small-link" @click="downloadOriginals">
+          {{ t('exportOriginal') }}
+        </button>
+      </section>
     </details>
-    <p class="fine">{{ t('localOnly') }}</p>
-    <p class="fine">{{ t('privacy') }}</p>
   </div>
 </template>
+<style scoped>
+.progress-summary {
+  margin-bottom: 16px;
+}
+.current-run-summary {
+  margin-top: 10px;
+}
+.progress-panel > .fold {
+  margin-top: 16px;
+}
+.progress-panel > .fold > .fine {
+  margin-block: 8px;
+}
+</style>

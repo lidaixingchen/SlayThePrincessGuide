@@ -10,6 +10,33 @@ export const plannerStatus: Record<RunStatus, Pair> = {
   imported: ['已导入游戏存档', 'Imported game save'],
 }
 
+export const runControls = {
+  deliveryRoute: ['选择交付走法', 'Choose a delivery route'],
+  manage: ['管理当前周目', 'Manage current run'],
+  forecast: ['红字与结局推演', 'Red replies and ending forecast'],
+  forecastNote: [
+    '根据已记录的交付和镜前回应推演结局。',
+    'The forecast uses your recorded deliveries and mirror replies.',
+  ],
+  recordReplies: ['记录镜前回应', 'Record mirror replies'],
+  recordRepliesNote: [
+    '记录这次游戏中已经选过的残酷回应次数。',
+    'Record the number of cruel replies made in this run.',
+  ],
+  startScope: [
+    '从「新游戏」建立一轮空记录。攻略累计和跟随记录继续保留。',
+    'Start an empty run from New Game. Guide collection and walkthrough records carry over.',
+  ],
+  newScope: [
+    '替换当前周目的交付、空手返回、镜前回应和在途记录。攻略累计和跟随记录继续保留。',
+    'Replace this run’s deliveries, empty returns, mirror replies and in-progress actions. Guide collection and walkthrough records carry over.',
+  ],
+  clearScope: [
+    '清除当前周目的交付、空手返回、镜前回应和在途记录。攻略累计和跟随记录继续保留。',
+    'Clear this run’s deliveries, empty returns, mirror replies and in-progress actions. Guide collection and walkthrough records carry over.',
+  ],
+} satisfies Record<string, Pair>
+
 const unknownReasons: Record<'originUnknown' | 'runIncomplete', Pair> = {
   originUnknown: ['存档未注明来路', 'Origin missing from save'],
   runIncomplete: ['缺少章节记录', 'Chapter history incomplete'],
@@ -40,7 +67,6 @@ export const chapterAdvice = {
 } satisfies Record<string, Pair>
 
 type PlannerLabel =
-  | 'currentNote'
   | 'startToRecord'
   | 'newGame'
   | 'confirmStart'
@@ -79,10 +105,6 @@ export const plannerLabels: Record<PlannerLabel, Pair> = {
   ],
   viewProgress: ['查看游戏进度', 'View game progress'],
   backToGuide: ['返回攻略', 'Back to the guide'],
-  currentNote: [
-    '请在攻略中手动记录带回的容器和空手返回的经历。记忆和成就可跨周目收集。',
-    'Record each vessel and empty return here. Memories and achievements carry over between runs.',
-  ],
   verifyEntries: ['存档中无法确认的章节', 'Chapters the save cannot confirm'],
   byChapter: ['按章节查找', 'By chapter'],
   unknownCount: ['未知', 'Unknown'],

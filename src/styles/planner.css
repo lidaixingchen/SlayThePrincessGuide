@@ -40,10 +40,7 @@
 .plan-top {
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
-}
-.plan-top .row-opts {
-  flex-shrink: 0;
+  margin-bottom: 12px;
 }
 .slots,
 .schedule {
@@ -118,6 +115,31 @@
 }
 .planner-columns .line-heading {
   margin-top: 25px;
+}
+.run-actions .line-heading:first-child {
+  margin-top: 0;
+}
+.run-actions h2 {
+  margin-bottom: 8px;
+}
+.run-actions .fine[data-entry-availability] {
+  margin-top: 8px;
+}
+.run-commit {
+  margin-top: 12px;
+}
+.run-fold {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+}
+.run-fold > summary {
+  padding: 12px 0;
+  color: var(--red);
+  font-weight: 650;
+  cursor: pointer;
+}
+.run-fold .row-opts {
+  margin-top: 10px;
 }
 .plan-pickers {
   display: grid;
@@ -214,14 +236,13 @@
   padding: 7px 0;
   border-bottom: 1px solid var(--line);
 }
+.run-flags {
+  margin-block: 12px;
+}
 .run-flags p span {
   max-width: 60%;
   text-align: right;
   color: var(--muted);
-}
-.run-flags small {
-  display: block;
-  margin-top: 7px;
 }
 .next-pick,
 .vessel-line > button:last-child {
@@ -406,6 +427,9 @@
 @media (max-width: 1000px) and (min-width: 821px), (max-width: 680px) {
   .planner-columns {
     display: block;
+  }
+  .run-actions > section + section {
+    margin-top: 20px;
   }
   .slots {
     gap: 6px;

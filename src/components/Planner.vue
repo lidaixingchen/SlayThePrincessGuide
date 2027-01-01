@@ -61,7 +61,7 @@ import type {
   ActiveRoute,
   EntryAvailability,
 } from '../domain/planner.ts'
-import { deliveryCountText, plannerLabels, plannerStatus } from '../i18n/planner.ts'
+import { deliveryCountText, plannerLabels, plannerStatus, runControls } from '../i18n/planner.ts'
 import { entryHint, entryLabel } from '../game-progress.ts'
 import { commitRun, runRevision, storageStatus } from '../progress-store.ts'
 import {
@@ -143,6 +143,12 @@ const completed: ComputedRef<Forecast> = computed((): Forecast => forecast(run.v
 const status: ComputedRef<Status> = computed((): Status => canUse(run.value, source.value, entry.value))
 const availability: ComputedRef<EntryAvailability> = computed(
   (): EntryAvailability => entryAvailability(run.value, source.value, entry.value),
+)
+const hasEntryAdvice: ComputedRef<boolean> = computed(
+  (): boolean =>
+    availability.value.state === 'unknown' ||
+    availability.value.reason === 'used' ||
+    availability.value.reason === 'shared',
 )
 const locks: ComputedRef<string[]> = computed((): string[] => [...new Set(used(run.value))])
 const missing: ComputedRef<string[]> = computed((): string[] =>
@@ -235,6 +241,9 @@ function clearRun(): void {
     confirmRevision.value = runRevision.value
   }
 }
+function cancelClosedManagement(event: Event): void {
+  if (!(event.currentTarget as HTMLDetailsElement).open) confirm.value = null
+}
 function recordPicked(): void {
   if (hasGameProgress.value && status.value === 'open' && option.value)
     replace(record(run.value, option.value.id, source.value))
@@ -281,9 +290,6 @@ function inspectPlan(plan: Run): void {
     ) ?? plan.slots[0]
   if (nextSlot) slotInfo(nextSlot)
 }
-function redTable(): void {
-  openReference('redRules')
-}
 function goal(id: string): void {
   preview({ kind: 'achievement', id })
 }
@@ -317,9 +323,6 @@ watch(
 <template>
   <div class="page-title">
     <h1>{{ t('plan') }}</h1>
-    <button v-if="showPlanner" class="small-link" @click="redTable">
-      <Glyph name="scroll" />{{ t('redRules') }}
-    </button>
   </div>
   <section v-if="!showPlanner" class="empty">
     <Glyph name="lock" :size="30" />
@@ -346,7 +349,7 @@ watch(
         </h2>
         <button class="small-link" @click="openReference('endingRules')">{{ t('endingRules') }}</button>
       </div>
-      <p>{{ bi(plannerLabels.startToRecord) }}</p>
+      <p>{{ bi(confirm ? runControls.startScope : plannerLabels.startToRecord) }}</p>
       <div class="row-opts">
         <button class="action ink" :disabled="!canWriteRun" @click="reset">
           <Glyph name="bookmark" :size="17" />{{
@@ -375,22 +378,117 @@ watch(
           <h2 id="current-run" data-plan-section :data-run-status="runStatus(run)">
             {{ bi(plannerStatus[runStatus(run)]) }}
           </h2>
-          <p class="fine">{{ bi(plannerLabels.currentNote) }}</p>
+          <p class="fine">{{ t('delivered') }} · {{ deliverySummary(run) }}</p>
         </div>
-        <div class="row-opts">
-          <button v-if="undo" class="small-link" :disabled="!canWriteRun" @click="restore">
-            <Glyph name="undo" :size="14" />{{ t('undo') }}
-          </button>
-          <button v-if="confirm" class="small-link" :disabled="savingRun" @click="confirm = null">
-            {{ t('cancel') }}
-          </button>
-          <button v-if="confirm !== 'clear'" class="small-link" :disabled="!canWriteRun" @click="reset">
-            {{ t(confirm === 'new' ? 'confirmRun' : 'newRun') }}
-          </button>
-          <button v-if="confirm !== 'new'" class="small-link" :disabled="!canWriteRun" @click="clearRun">
-            {{ t(confirm === 'clear' ? 'confirmClearRun' : 'clearCurrentRun') }}
-          </button>
-        </div>
+      </div>
+      <div class="planner-columns run-actions">
+        <section>
+          <template v-if="!endOfRun">
+            <h2 id="deliveries" data-plan-section>{{ bi(runControls.deliveryRoute) }}</h2>
+            <p v-if="run.active" class="fine" data-active-route>
+              <strong>{{ t('activeRoute') }} · {{ localName(run.active.key) }}</strong>
+              {{ t('activeAdvice') }}
+            </p>
+            <div class="plan-pickers">
+              <label
+                >{{ t('part2')
+                }}<select
+                  v-model="source"
+                  data-pick="origin"
+                  :disabled="!!run.active?.origin"
+                  @change="chooseOrigin"
+                >
+                  <option v-if="run.active && !run.active.origin" value="" disabled>
+                    {{ bi(plannerLabels.pickOrigin) }}
+                  </option>
+                  <option v-for="g in roots" :key="g.key" :value="g.key">
+                    {{ bi(g.title) }}{{ locks.includes(g.key) ? ' · ' + t('used') : '' }}
+                  </option>
+                </select></label
+              >
+              <label
+                >{{ t('chapter')
+                }}<select v-model="entry" data-pick="chapter" @change="chooseEntry">
+                  <option v-for="g in targets" :key="g.key" :value="g.key">
+                    {{ chapterAvailability(g.key) }}
+                  </option>
+                </select></label
+              >
+              <label
+                >{{ t('chooseOutcome')
+                }}<select v-model="picked" data-pick="outcome">
+                  <option v-for="o in choices" :key="o.id" :value="o.id">
+                    {{ bi(o.title) }}{{ o.red ? ' · ' + t('red') : '' }}
+                  </option>
+                </select></label
+              >
+            </div>
+            <p
+              v-if="hasEntryAdvice"
+              id="delivery-entry-advice"
+              class="fine"
+              :data-entry-availability="availability.state"
+            >
+              {{ entryHint(availability) }}
+            </p>
+          </template>
+          <div v-if="!endOfRun || undo" class="row-opts run-commit">
+            <button
+              v-if="!endOfRun"
+              class="action ink"
+              data-deliver
+              :aria-describedby="hasEntryAdvice ? 'delivery-entry-advice' : undefined"
+              :disabled="!canWriteRun || status !== 'open' || !option"
+              @click="recordPicked"
+            >
+              <Glyph name="plus" :size="17" />{{ t(status === 'open' ? 'addVessel' : status) }}
+            </button>
+            <button v-if="undo" class="small-link" :disabled="!canWriteRun" @click="restore">
+              <Glyph name="undo" :size="14" />{{ t('undo') }}
+            </button>
+          </div>
+          <div class="run-flags">
+            <p>
+              {{ t('entered') }} <span>{{ locks.map(localName).join(' · ') || t('none') }}</span>
+            </p>
+            <p>
+              {{ t('returnCount') }}
+              <strong data-empty-count>{{
+                empty === null ? bi(plannerLabels.unknownCount) : uiText(empty, LAST_EMPTY)
+              }}</strong>
+            </p>
+          </div>
+          <div class="plan-goal" v-if="!endOfRun && option">
+            <p>{{ bi(cell(option.cell).goal) }}</p>
+            <button class="small-link" @click="showGroup(option.key, 'guide', source)">
+              {{ t('routeSteps') }}<Glyph name="right" :size="14" />
+            </button>
+          </div>
+        </section>
+        <section v-if="!endOfRun">
+          <div class="line-heading">
+            <h2 id="recommendations" data-plan-section>{{ t('recommend') }}</h2>
+            <label class="check-text"
+              ><input v-model="restrict" type="checkbox" />{{ t('targetRed') }}</label
+            >
+          </div>
+          <p class="fine">{{ t('suggestInfo') }}</p>
+          <div class="next-pick" v-for="n in next" :key="n.id">
+            <button :data-goal="n.cell" @click="preview({ kind: 'memory', id: n.cell, origin: n.origin })">
+              <strong>{{ localName(n.key) }}</strong
+              ><small>{{ localName(n.origin) }} · {{ bi(n.title) }}</small>
+              <small v-if="entryAvailability(run, n.origin, n.key).state !== 'open'">{{
+                entryHint(entryAvailability(run, n.origin, n.key))
+              }}</small>
+            </button>
+            <ToolButton
+              :label="bi(plannerLabels.selectDelivery) + ' · ' + localName(n.key)"
+              icon="right"
+              @click="chooseSuggestion(n)"
+            />
+          </div>
+          <p class="fine" v-if="!next.length">{{ t('noSuggestion') }}</p>
+        </section>
       </div>
       <p v-if="run.unresolvedSlots" class="fine">
         {{ bi(plannerLabels.unresolvedDeliveries).replace('{count}', String(run.unresolvedSlots)) }}
@@ -438,180 +536,114 @@ watch(
           </div>
         </div>
       </div>
-      <div class="planner-columns">
-        <section>
-          <template v-if="!endOfRun">
+      <ReturnGuide planner :planned-key="entry" :planned-origin="source" />
+      <details class="run-fold" data-run-forecast :open="endOfRun">
+        <summary id="run-forecast" data-plan-section>{{ bi(runControls.forecast) }}</summary>
+        <p class="fine">{{ bi(runControls.forecastNote) }}</p>
+        <div class="planner-columns">
+          <section>
             <div class="line-heading">
-              <h2 id="deliveries" data-plan-section>{{ t('addVessel') }}</h2>
-              <small>{{ deliverySummary(run) }}</small>
+              <h2>{{ t('replies') }}</h2>
+              <span v-if="!run.unresolvedSlots">{{ redCount }} / {{ steps.length }}</span>
             </div>
-            <aside v-if="run.active" class="save-box" data-active-route>
-              <Glyph name="bookmark" />
-              <div>
-                <strong>{{ t('activeRoute') }} · {{ localName(run.active.key) }}</strong>
-                <p>{{ t('activeAdvice') }}</p>
-              </div>
-            </aside>
-            <div class="plan-pickers">
-              <label
-                >{{ t('part2')
-                }}<select
-                  v-model="source"
-                  data-pick="origin"
-                  :disabled="!!run.active?.origin"
-                  @change="chooseOrigin"
-                >
-                  <option v-if="run.active && !run.active.origin" value="" disabled>
-                    {{ bi(plannerLabels.pickOrigin) }}
-                  </option>
-                  <option v-for="g in roots" :key="g.key" :value="g.key">
-                    {{ bi(g.title) }}{{ locks.includes(g.key) ? ' · ' + t('used') : '' }}
-                  </option>
-                </select></label
-              >
-              <label
-                >{{ t('chapter')
-                }}<select v-model="entry" data-pick="chapter" @change="chooseEntry">
-                  <option v-for="g in targets" :key="g.key" :value="g.key">
-                    {{ chapterAvailability(g.key) }}
-                  </option>
-                </select></label
-              >
-              <label
-                >{{ t('chooseOutcome')
-                }}<select v-model="picked" data-pick="outcome">
-                  <option v-for="o in choices" :key="o.id" :value="o.id">
-                    {{ bi(o.title) }}{{ o.red ? ' · ' + t('red') : '' }}
-                  </option>
-                </select></label
-              >
+            <p class="fine">{{ t('reverseOrder') }}</p>
+            <div v-if="orderKnown" class="rounds">
+              <span v-for="{ slot, order } in steps" :key="order" :class="{ red: slot?.red }">{{
+                slot ? localName(slot.key) : bi(plannerLabels.unknownCount)
+              }}</span>
             </div>
-            <div class="plan-goal" v-if="option">
-              <p>{{ bi(cell(option.cell).goal) }}</p>
-              <button class="small-link" @click="showGroup(option.key, 'guide', source)">
-                {{ t('routeSteps') }}<Glyph name="right" :size="14" />
-              </button>
-            </div>
-            <div class="row-opts">
-              <button
-                class="action ink"
-                data-deliver
-                :disabled="!canWriteRun || status !== 'open' || !option"
-                @click="recordPicked"
-              >
-                <Glyph name="plus" :size="17" />{{ t(status === 'open' ? 'addVessel' : status) }}
-              </button>
-            </div>
-            <p v-if="availability.state === 'unknown'" class="fine" data-entry-availability="unknown">
-              {{ entryHint(availability) }}
+            <p v-else class="fine">{{ bi(plannerLabels.unknownOrder) }}</p>
+            <p v-if="completed.blocked.length" class="restriction">
+              {{ t('blockedBy') }} · {{ blockedNames }}
             </p>
-          </template>
-          <div class="line-heading">
-            <h2 id="mirror-replies" data-plan-section>{{ t('replies') }}</h2>
-            <span v-if="!run.unresolvedSlots">{{ redCount }} / {{ steps.length }}</span>
-          </div>
-          <p class="fine">{{ t('reverseOrder') }}</p>
-          <div v-if="orderKnown" class="rounds">
-            <span v-for="{ slot, order } in steps" :key="order" :class="{ red: slot?.red }">{{
-              slot ? localName(slot.key) : bi(plannerLabels.unknownCount)
-            }}</span>
-          </div>
-          <p v-else class="fine">{{ bi(plannerLabels.unknownOrder) }}</p>
-          <p v-if="completed.blocked.length" class="restriction">
-            {{ t('blockedBy') }} · {{ blockedNames }}
-          </p>
-          <p v-else-if="run.slots.length && completed.eligible" class="red fine">{{ t('redReady') }}</p>
-          <label class="mirror-setting"
-            >{{ t('mirror')
-            }}<select :value="cruel ?? ''" :disabled="!canWriteRun" data-pick="cruel" @change="changeCruel">
-              <option value="">{{ bi(plannerLabels.unknownCount) }}</option>
-              <option v-for="n in mirrors" :key="n" :value="n">{{ n }}</option>
-            </select></label
-          >
-          <p class="fine">{{ t('mirrorNote') }}</p>
-        </section>
-        <section>
-          <div class="line-heading">
-            <h2 id="ending-conditions" data-plan-section>{{ t('ending') }}</h2>
-            <button class="small-link" @click="openReference('endingRules')">
-              {{ t('endingRules') }}
+            <p v-else-if="run.slots.length && completed.eligible" class="red fine">{{ t('redReady') }}</p>
+            <p class="fine">{{ t('mirrorNote') }}</p>
+            <button class="small-link" @click="openReference('redRules')">
+              <Glyph name="scroll" />{{ t('redRules') }}
             </button>
-          </div>
-          <div class="forecast">
-            <strong v-if="firstVessel(run)">
-              {{ t(completed.special ? 'special' : 'regular') }}
-            </strong>
-            <p class="fine" v-if="!endOfRun">{{ t('requiredFive') }}</p>
-            <button
-              v-for="end in completed.endings"
-              :key="end"
-              :data-ending="end"
-              :data-goal="endingBadges[end]"
-              @click="goal(endingBadges[end])"
-            >
-              <AchievementIcon :id="endingBadges[end]" size="small" /><span>{{ t(end) }}</span
-              ><Glyph name="right" :size="15" />
-            </button>
-            <template v-if="completed.possibleEndings.length">
-              <p class="fine">{{ bi(plannerLabels.possibleEndings) }}</p>
+          </section>
+          <section>
+            <div class="line-heading">
+              <h2>{{ t('ending') }}</h2>
+              <button class="small-link" @click="openReference('endingRules')">
+                {{ t('endingRules') }}
+              </button>
+            </div>
+            <div class="forecast">
+              <strong v-if="firstVessel(run)">
+                {{ t(completed.special ? 'special' : 'regular') }}
+              </strong>
+              <p class="fine" v-if="!endOfRun">{{ t('requiredFive') }}</p>
               <button
-                v-for="end in completed.possibleEndings"
+                v-for="end in completed.endings"
                 :key="end"
                 :data-ending="end"
-                data-ending-state="unknown"
                 :data-goal="endingBadges[end]"
                 @click="goal(endingBadges[end])"
               >
-                <AchievementIcon :id="endingBadges[end]" size="small" /><span>{{ t(end) }}</span>
-                <Glyph name="right" :size="15" />
+                <AchievementIcon :id="endingBadges[end]" size="small" /><span>{{ t(end) }}</span
+                ><Glyph name="right" :size="15" />
               </button>
-            </template>
-          </div>
-          <div class="run-flags">
-            <p>
-              {{ t('returnCount') }}
-              <strong data-empty-count>{{
-                empty === null ? bi(plannerLabels.unknownCount) : uiText(empty, LAST_EMPTY)
-              }}</strong>
-            </p>
-            <p>
-              {{ t('entered') }} <span>{{ locks.map(localName).join(' · ') || t('none') }}</span>
-            </p>
-            <small>{{ t('returnAdvice') }}</small>
-            <small v-if="empty !== null && empty < LAST_EMPTY && completed.canReturn">
+              <template v-if="completed.possibleEndings.length">
+                <p class="fine">{{ bi(plannerLabels.possibleEndings) }}</p>
+                <button
+                  v-for="end in completed.possibleEndings"
+                  :key="end"
+                  :data-ending="end"
+                  data-ending-state="unknown"
+                  :data-goal="endingBadges[end]"
+                  @click="goal(endingBadges[end])"
+                >
+                  <AchievementIcon :id="endingBadges[end]" size="small" /><span>{{ t(end) }}</span>
+                  <Glyph name="right" :size="15" />
+                </button>
+              </template>
+            </div>
+            <p class="fine">{{ t('returnAdvice') }}</p>
+            <p class="fine" v-if="empty !== null && empty < LAST_EMPTY && completed.canReturn">
               {{ bi(plannerLabels.nextEmptyThreshold).replace('{count}', String(empty + 1)) }}
-            </small>
-          </div>
-          <template v-if="!endOfRun">
-            <div class="line-heading">
-              <h2 id="recommendations" data-plan-section>{{ t('recommend') }}</h2>
-              <label class="check-text"
-                ><input v-model="restrict" type="checkbox" />{{ t('targetRed') }}</label
-              >
-            </div>
-            <p class="fine">{{ t('suggestInfo') }}</p>
-            <div class="next-pick" v-for="n in next" :key="n.id">
-              <button
-                :data-goal="n.cell"
-                @click="preview({ kind: 'memory', id: n.cell, origin: n.origin })"
-              >
-                <strong>{{ localName(n.key) }}</strong
-                ><small>{{ localName(n.origin) }} · {{ bi(n.title) }}</small>
-                <small v-if="entryAvailability(run, n.origin, n.key).state !== 'open'">{{
-                  entryHint(entryAvailability(run, n.origin, n.key))
-                }}</small>
-              </button>
-              <ToolButton
-                :label="bi(plannerLabels.selectDelivery) + ' · ' + localName(n.key)"
-                icon="right"
-                @click="chooseSuggestion(n)"
-              />
-            </div>
-            <p class="fine" v-if="!next.length">{{ t('noSuggestion') }}</p>
-          </template>
-        </section>
-      </div>
-      <ReturnGuide planner :planned-key="entry" :planned-origin="source" />
+            </p>
+          </section>
+        </div>
+      </details>
+      <details class="run-fold" data-run-replies :open="endOfRun">
+        <summary>{{ bi(runControls.recordReplies) }}</summary>
+        <p class="fine">{{ bi(runControls.recordRepliesNote) }}</p>
+        <label class="mirror-setting">
+          {{ t('mirror') }}
+          <select :value="cruel ?? ''" :disabled="!canWriteRun" data-pick="cruel" @change="changeCruel">
+            <option value="">{{ bi(plannerLabels.unknownCount) }}</option>
+            <option v-for="n in mirrors" :key="n" :value="n">{{ n }}</option>
+          </select>
+        </label>
+      </details>
+      <details class="run-fold" data-run-management @toggle="cancelClosedManagement">
+        <summary>{{ bi(runControls.manage) }}</summary>
+        <p class="fine" v-if="confirm">
+          {{ bi(runControls[confirm === 'new' ? 'newScope' : 'clearScope']) }}
+        </p>
+        <div class="row-opts">
+          <button v-if="confirm" class="small-link" :disabled="savingRun" @click="confirm = null">
+            {{ t('cancel') }}
+          </button>
+          <button
+            v-if="confirm !== 'clear'"
+            :class="confirm === 'new' ? 'action ink' : 'action'"
+            :disabled="!canWriteRun"
+            @click="reset"
+          >
+            {{ t(confirm === 'new' ? 'confirmRun' : 'newRun') }}
+          </button>
+          <button
+            v-if="confirm !== 'new'"
+            :class="confirm === 'clear' ? 'action ink' : 'small-link'"
+            :disabled="!canWriteRun"
+            @click="clearRun"
+          >
+            {{ t(confirm === 'clear' ? 'confirmClearRun' : 'clearCurrentRun') }}
+          </button>
+        </div>
+      </details>
     </template>
     <template v-else-if="view.planTab === 'plans'">
       <div class="segmented plan-mode">
