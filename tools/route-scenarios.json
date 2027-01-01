@@ -219,6 +219,39 @@
         ]
       }
     ],
+    "webDeliveries": { "run": "violent", "alternates": ["stranger-window"] },
+    "webScopes": [
+      {
+        "entries": ["felina_fight_staging"],
+        "fields": ["damsel_encountered", "felina_rejection_count", "felina_round"],
+        "vessels": ["damsel", "dereal", "happy", "happydry"]
+      },
+      {
+        "entries": ["mirror_finale"],
+        "fields": ["mirror_death_followup", "mirror_reveal_count"]
+      },
+      {
+        "entries": ["prisoner_1_start"],
+        "fields": ["prisoner_1_forest_princess_why_strong", "prisoner_1_forest_princess_count"]
+      },
+      {
+        "entries": ["quiet_4_start"],
+        "fields": ["quiet_4_last_trip"]
+      }
+    ],
+    "webConditions": {
+      "adversary_1_blade:259": ["adversary_1_blade:839"],
+      "adversary_1_shared:256": ["adversary_1_shared:27"],
+      "damsel_1_encounter:800": ["damsel_1_encounter:553"],
+      "felina_fight_1:1798": ["felina_fight_0_staging:1"],
+      "felina_fight_1:5591": ["felina_fight_0_staging:1"],
+      "happily_ever_after:1038": ["happily_ever_after:1458"],
+      "mirror:483": ["mirror:212", "mirror:1103"],
+      "prisoner_1_start:220": ["prisoner_1_start:146"],
+      "quiet_4:237": ["quiet_4:36"],
+      "razor_1_basement:363": ["razor_2_start:206"],
+      "spectre_encounter:620": ["spectre_encounter:142"]
+    },
     "successors": {
       "game": {
         "basement_1_knife:1116": ["credits:1", "basement_1_knife:1102"],
@@ -228,7 +261,10 @@
         "felina_fight_1:5811": ["felina_fight_1:5820", "felina_fight_0_staging:1"]
       },
       "menu": {
+        "damsel_1_encounter:590": ["damsel_1_encounter:553", "mirror_intro_join:53"],
+        "felina_fight_1:2000": ["felina_fight_0_staging:1"],
         "felina_fight_1:2570": ["felina_violence:111"],
+        "felina_fight_1:3099": ["felina_fight_0_staging:1"],
         "felina_fight_1:3318": ["felina_violence:111"],
         "felina_fight_1:3321": ["felina_violence:111"],
         "felina_fight_1:3324": ["felina_violence:111"],
@@ -241,7 +277,10 @@
         "felina_fight_1:4868": ["felina_violence:111"],
         "felina_fight_1:5136": ["felina_violence:111"],
         "felina_fight_1:5449": ["felina_violence:111"],
-        "felina_fight_1:5699": ["felina_violence:111"]
+        "felina_fight_1:5699": ["felina_violence:111"],
+        "happily_ever_after:688": ["happily_ever_after:498"],
+        "mirror:215": ["mirror:212", "mirror:1103"],
+        "razor_1_basement:185": ["razor_2_start:206"]
       },
       "web": {
         "basement_1_knife:1278": ["credits:1", "basement_1_knife:1102"],

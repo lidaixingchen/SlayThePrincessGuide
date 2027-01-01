@@ -11,6 +11,7 @@ import os
 import subprocess
 
 from route_scripts import ScriptFlow, UNKNOWN, same_value
+from route_approaches import expand_approaches, verify_approaches, web_deliveries
 from route_bindings import binding_issues, project_bindings
 from route_boundaries import check_boundaries, check_stop_paths
 from route_compiled import check_compiled
@@ -730,6 +731,7 @@ def inspect(flow, mapping, report, vertices, entry_menus=(), *, observe=(), hist
     leaves = {'cases': [], 'issues': []}
     gaps = {}
     reverse_model = model
+    approaches = {}
     if 'catalog' in mapping:
         # 图上的连续步骤允许经过交锋轮次和空返的中转标签。选项反查要精确停在第一个事件。
         reverse_model = ChapterFlow(flow, mapping, entry_menus, observe, histories, STAGES | set(stages))
@@ -761,8 +763,17 @@ def inspect(flow, mapping, report, vertices, entry_menus=(), *, observe=(), hist
             successors.entries[flow.labels[START]].update(arrivals)
         if empty_return:
             leaves = expand_leaves(search, empty_return)
+        if archive:
+            menu_checks = EXAMPLES['menuChecks']
+            deliveries = web_deliveries(fight, suite, menu_checks['webDeliveries']) if fight else ()
+            scopes = [*menu_checks['webScopes'], *menu_checks['openingScopes']]
+            approaches = expand_approaches(search, archive, scopes, deliveries)
         gaps = targets.gaps(include_inputs=True, scopes=EXAMPLES['visibilityScopes'])
     reverse, outcome_groups = reverse_choices(reverse_model, mapping, trails, vertices, bindings, candidates, search)
+    for row in reverse:
+        for stop in row['stops']:
+            if proof := approaches.get((row['choice'], stop['ref'])):
+                stop['webApproach'] = proof
     menu_replay = check_stop_paths(flow, reverse_model.barriers, reverse) if search else {}
     if search:
         menu_replay['barriers'] = sorted(reverse_model.barriers)
@@ -946,6 +957,11 @@ def report_summary(result):
                      f"其中 {prefixes['reached']} 条可到达目标选项所在菜单。"
                      f"按前缀和菜单合并，逐组比较 {prefixes['fields']:,} 个路线变量中的已知值 "
                      "| menuReplay.webPrefixes、反查停点的 webPrefix |")
+        approaches = result['menuReplay']['webApproaches']
+        table.append(f"| 网页来路范围 | {approaches['operation']:,} 条可执行目标操作，"
+                     f"{approaches['menu']:,} 条可走到目标选择前。需提前在游戏中选择的来路中，"
+                     f"{approaches['structure']} 条受菜单连线限制，{approaches['condition']} 条受剧情条件限制，"
+                     f"待核 {approaches['pending']} 条 | menuReplay.webApproaches、反查停点的 webApproach |")
         off, default, on = (runtime['menus'][mode] for mode in ('off', 'default', 'on'))
         table.append(f"| 已绑定菜单 | {off['bound']:,} 个绑定引用。关闭朗读比较 "
                      f"{off['counts'].get('standard', 0):,} 条标准前缀"
@@ -1146,6 +1162,7 @@ def write_report(result, vertices, captions):
                   '有实际前缀的记录中，operation 表示各步均已绑定，runtime 给出网页重放的图元和操作。'
                   'prefix 表示前序还有未绑定选项，unbound 表示本次选择未绑定。'
                   'webPrefix.choice 是首个游戏专属选项，index 对应 menuReplay.webPrefixes.cases 的序号。'
+                  'webApproach 用 structure 标明网页操作到不了目标菜单，用 condition 标明前史无法满足目标选择或去向。'
                   '未展开的来路不推断为可达或受阻。', '',
                   '出现 `prefixSearch: entry` 时，已核入口的条件排除了该候选。'
                   '`entryEvidence` 列出入口样例数和选择前的共同事实。需要区分不同组合时，'
@@ -1375,6 +1392,9 @@ def main():
     checks['阻断'].extend(check_boundaries(flow, scripts, archive, result, EXAMPLES['menuChecks']))
     checks['阻断'].extend(verify_successors(flow, archive, result, EXAMPLES['menuChecks']['successors'],
                                          bound_options(links)))
+    approaches = verify_approaches(result['reverse'], bound_options(links), EXAMPLES['menuChecks']['webConditions'])
+    result['menuReplay']['webApproaches'] = approaches
+    checks['阻断'].extend(approaches['issues'])
     actual, previews = runtime_sources(result, checks['阻断'])
     prefix_report, prefixes = web_prefixes(flow, links, result['reverse'], data('route-stops')['defaults'])
     result['menuReplay']['webPrefixes'] = prefix_report

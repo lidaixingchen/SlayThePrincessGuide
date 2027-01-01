@@ -129,6 +129,40 @@ class ProjectionTests(unittest.TestCase):
         self.assertEqual({s['slot'] for s in proof['cases']}, {'', 'bird', 'fox'})
         self.assertEqual(proof['matches'], {'slot': 'wolf'})
 
+    def test_slot_family_keeps_individual_outcomes_and_combined_guards(self):
+        flow = script("""
+            default slot = ""
+            label start:
+                menu:
+                    "离开":
+                        $ slot = "free"
+                        jump gate
+                    "留下":
+                        $ slot = "stay"
+                        jump gate
+                    "其他":
+                        $ slot = "other"
+                        jump gate
+            label gate:
+                if slot == "free" or slot == "stay":
+                    jump family
+                jump rest
+            label family:
+                menu:
+                    "回应":
+                        return
+            label rest:
+                menu:
+                    "等待":
+                        return
+        """)
+        family, rest = menu(flow, 'family'), menu(flow, 'rest')
+        matches = {'slot': ['free', 'stay']}
+        proofs = arrival_proofs(flow, 'start', {'slot'}, {family, rest}, matches=matches)
+        self.assertEqual({s['slot'] for s in proofs[family]['cases']}, {'free', 'stay'})
+        self.assertEqual({s['slot'] for s in proofs[rest]['cases']}, {'', 'other'})
+        self.assertEqual(proofs[family]['matches'], matches)
+
     def test_grouping_requires_known_string_assignments_and_independent_updates(self):
         for change in ('slot = other', 'slot += "a"', 'slot = True', 'copied = slot'):
             with self.subTest(change=change):

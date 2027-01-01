@@ -41,11 +41,12 @@ def increasing_limits(flow, guard, upstream):
     return limits
 
 def string_domains(flow, fields, matches):
-    """按一个字符串分组时，所有可能赋值都须可枚举，其他跟踪变量的赋值也须与分组独立。"""
+    """字符串赋值须可枚举，其他跟踪变量的赋值也须与分组独立。"""
     domains = {}
-    for key, literal in matches.items():
+    for key, literals in matches.items():
         initial = flow.defaults.get(key)
-        if key not in fields or not isinstance(literal, str) or not isinstance(initial, str):
+        if (key not in fields or not isinstance(initial, str) or not isinstance(literals, (tuple, list))
+                or not literals or not all(isinstance(value, str) for value in literals)):
             return
         domains[key] = {initial}
     for stmt in flow.statements.values():
@@ -65,10 +66,12 @@ def group_test(expr, matches):
     """只根据组内真值一致的比较剪枝，其余条件保留所有出口。"""
     if not matches or not matches.keys() & read_names(expr):
         return True
+    if isinstance(expr, ast.BoolOp):
+        return all(group_test(term, matches) for term in expr.values)
     return (isinstance(expr, ast.Compare) and len(expr.ops) == 1 and isinstance(expr.ops[0], (ast.Eq, ast.NotEq))
             and isinstance(expr.left, ast.Name) and expr.left.id in matches
             and isinstance(expr.comparators[0], ast.Constant)
-            and expr.comparators[0].value == matches[expr.left.id])
+            and expr.comparators[0].value in matches[expr.left.id])
 
 
 def expanded_cases(state, names, matches, domains):
@@ -79,9 +82,8 @@ def expanded_cases(state, names, matches, domains):
     keys = [key for key in names if key in state]
     options = []
     for key in keys:
-        if key in matches:
-            literal = matches[key]
-            options.append([v for v in domains[key] if (v == literal) == (state[key] == literal)])
+        if key in matches and state[key] not in matches[key]:
+            options.append([v for v in domains[key] if v not in matches[key]])
         else:
             options.append([state[key]])
     for values in product(*options):
@@ -96,7 +98,8 @@ def arrival_proofs(flow, start, fields, menus, *, accepts=None, guard=None, budg
     if source not in upstream:
         return {}
     matches = matches or {}
-    domains = string_domains(flow, fields, matches) if matches else {}
+    groups = {k: (v,) if isinstance(v, str) else v for k, v in matches.items()}
+    domains = string_domains(flow, fields, groups) if groups else {}
     if domains is None:
         return {}
     observe = tuple(sorted(fields))
@@ -112,7 +115,7 @@ def arrival_proofs(flow, start, fields, menus, *, accepts=None, guard=None, budg
         if stmt.kind in ('assign', 'setting') and stmt.payload[0] in fields:
             kept.add(ref)
         elif (stmt.kind in ('if', 'elif', 'option') and fields.intersection(read_names(stmt.payload))
-              and group_test(stmt.payload, matches)):
+              and group_test(stmt.payload, groups)):
             kept.add(ref)
 
     @cache
@@ -142,7 +145,8 @@ def arrival_proofs(flow, start, fields, menus, *, accepts=None, guard=None, budg
         if key is None:
             signature = state
             if matches:
-                signature = {k: v == matches[k] if k in matches else v for k, v in state.items()}
+                # 各指定值分别保留，只有其余取值共用状态。
+                signature = {k: None if k in groups and v not in groups[k] else v for k, v in state.items()}
             key = ids.setdefault(case_key(signature, floors), len(ids))
         if key in visited[ref]:
             continue
@@ -151,7 +155,7 @@ def arrival_proofs(flow, start, fields, menus, *, accepts=None, guard=None, budg
         visited[ref].add(key)
         states += 1
         if ref in menus:
-            for values in expanded_cases(state, names, matches, domains):
+            for values in expanded_cases(state, names, groups, domains):
                 if accepts is not None and not accepts(values if matches else state):
                     return {}
                 cases[ref][state_key(values)] = values
