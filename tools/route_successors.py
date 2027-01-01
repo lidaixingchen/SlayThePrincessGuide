@@ -7,6 +7,7 @@ from route_boundaries import source_gaps
 from route_coverage import choice_tree, web_stop
 from route_history import START, exact_replay, fact
 from route_inputs import MenuInputs
+from route_loops import classify_stops
 from route_scripts import read_names, same_value
 from route_witnesses import VOICING
 
@@ -180,7 +181,7 @@ class SuccessorSearch:
                 floors = {k: v for k, v in self.flow.counter_floors.items() if k in group}
                 return {'entries': entries, 'fields': sorted(group), 'cases': cases, 'counterFloors': floors}
 
-    def refine(self, rows, archive):
+    def refine(self, rows, archive, scopes):
         """从开局独立核对入口结论。未能遍历完成时仍只保留入口范围内的证据。"""
         plans = []
         for row in rows:
@@ -195,13 +196,18 @@ class SuccessorSearch:
                     fields.update(case)
                 plans.append((item, fields, inputs.decision_fields(item['ref']), choice))
         names = {key for _, fields, decisions, _ in plans for key in fields | decisions}
+        histories = [(set(scope['entries']), frozenset(scope['fields'])) for scope in scopes]
+        names.update(key for _, group in histories for key in group)
         gaps = source_gaps(self.flow, archive, names)
         for item, fields, decisions, choice in plans:
             inputs = MenuInputs(self.search, choice, self.search.menu_refs)
             guard = read_names(self.flow.statements[choice].payload)
             tracked = (decisions | fields) - gaps.keys()
             # 先放宽选项条件。如果仍能走到目标，再把条件与前史一起推演。
-            groups = (fields - guard, fields, fields | guard, decisions)
+            groups = [fields - guard, fields, fields | guard, decisions]
+            # 入口只用于选择需要跟踪的变量。赋值仍从开局计算，不沿用样例里的值。
+            groups.extend(group for entries, group in histories
+                          if entries.intersection(item['entryEvidence']['entries']))
             for group in dict.fromkeys(map(frozenset, groups)):
                 if group.isdisjoint(gaps):
                     proof = inputs.successor_conflict(START, item['ref'], group, after_choice=tracked,
@@ -257,7 +263,7 @@ class SuccessorSearch:
                 else:
                     item['alternative'] = 'pending'
         if archive:
-            self.refine(rows, archive)
+            self.refine(rows, archive, scopes)
         counts = Counter(item['alternative'] for row in rows for item in row['stops']
                          if 'alternative' in item and item['alternative'] != 'local')
         return {'补查后继候选': sum(counts.values()), '补查网页实证': counts['web'],
@@ -265,16 +271,26 @@ class SuccessorSearch:
                 '补查脚本条件排除': counts['condition'], '补查后继待核': counts['pending']}
 
 
-def verify_successors(rows, expected):
-    """同一选择在不同前史下的停点各有自己的完整来路。"""
-    actual = {'web': set(), 'game': set()}
-    for row in rows:
+def verify_successors(flow, archive, result, expected):
+    """先在片尾、等待等专门核对的基础上分类，再逐对检查来路与开局条件。"""
+    issues = classify_stops(flow, frozenset(result['menuReplay']['barriers']), archive, result)
+    actual = {'web': set(), 'game': set(), 'condition': set()}
+    for row in result['reverse']:
         for item in row['stops']:
-            if item['status'] == 'matched' and 'prefix' in item:
-                pair = row['choice'], item['ref']
+            pair = row['choice'], item['ref']
+            if item['basis'] == 'replay':
                 actual['game'].add(pair)
                 if web_stop(item):
                     actual['web'].add(pair)
-    return [{'kind': '后继停点', 'case': choice, 'reason': f'缺少到达 {stop} 的完整{label}来路'}
-            for mode, label in (('game', '游戏'), ('web', '网页'))
-            for choice, stops in expected[mode].items() for stop in stops if (choice, stop) not in actual[mode]]
+            elif item['basis'] == 'condition':
+                proof = item['scriptEvidence']
+                if proof.get('start') == START and proof.get('cases'):
+                    actual['condition'].add(pair)
+    issues.extend({'kind': '后继停点', 'case': choice, 'reason': f'缺少到达 {stop} 的完整{label}来路'}
+                  for mode, label in (('game', '游戏'), ('web', '网页'))
+                  for choice, stops in expected[mode].items() for stop in stops
+                  if (choice, stop) not in actual[mode])
+    issues.extend({'kind': '后继停点', 'case': choice, 'reason': f'缺少从开局排除 {stop} 的条件证据'}
+                  for choice, stops in expected['condition'].items() for stop in stops
+                  if (choice, stop) not in actual['condition'])
+    return issues

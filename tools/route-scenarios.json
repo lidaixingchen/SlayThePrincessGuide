@@ -28,12 +28,23 @@
         "fields": ["beast_encounter_count", "beast_encounter_phase", "beast_encounter_can_try_flee"]
       },
       {
+        "entries": ["beast_1_start"],
+        "fields": [
+          "beast_encounter_count", "beast_encounter_phase",
+          "beast_encounter_what_ask", "beast_encounter_why_kill"
+        ]
+      },
+      {
         "entries": ["felina_fight_staging"],
         "fields": ["felina_round", "second_mound", "third_mound", "fourth_mound", "fifth_mound"]
       },
       {
         "entries": ["fury_start"],
         "fields": ["fury_unarmed_sub", "trait_contrarian"]
+      },
+      {
+        "entries": ["fury_start"],
+        "fields": ["blade_held", "fury_blade_taken"]
       },
       {
         "entries": ["happy_start"],
@@ -107,6 +118,19 @@
         "basement_1_knife:1278": ["credits:1", "basement_1_knife:1102"],
         "nightmare_encounter:528": ["nightmare_encounter:1303", "nightmare_encounter:91"],
         "spectre_hostile:199": ["spectre_encounter:1747", "spectre_hostile:126"]
+      },
+      "condition": {
+        "adversary_1_shared:324": ["adversary_1_shared:406"],
+        "basement_1_knife:1670": ["adversary_1_start:1", "witch_1_start:1"],
+        "beast_1_encounter:29": ["beast_1_encounter:1092", "beast_2:1"],
+        "beast_1_encounter:638": ["beast_1_encounter:738"],
+        "fury_start:954": ["fury_pristine:639", "fury_pristine:1219"],
+        "begin_quiet:45": ["felina_start:1"],
+        "begin_quiet:79": ["begin_quiet:108"],
+        "quiet_1:84": ["quiet_2:61"],
+        "quiet_2:183": ["quiet_3:24"],
+        "quiet_3:144": ["quiet_4:36"],
+        "quiet_4:109": ["quiet_1:21"]
       }
     },
     "wait": {

@@ -27,7 +27,6 @@ from route_history import WITNESSES
 from route_display import check_display
 from route_encounters import encounter_histories
 from route_leaves import expand_leaves
-from route_loops import classify_stops
 from route_paths import (MapPaths, append_operation, exclusions, explicit_steps, history_seeds,
                          operation_source, settlement_targets)
 from route_stages import read_runs
@@ -1356,10 +1355,9 @@ def main():
         if row['status'] == 'matched':
             checks['阻断'].append({'kind': '直达进章', 'case': row['choice'], 'reason': '缺少操作绑定'})
     checks['阻断'].extend(result['menuReplay']['issues'])
-    checks['阻断'].extend(verify_successors(result['reverse'], EXAMPLES['menuChecks']['successors']))
     checks['阻断'].extend(check_compiled(Path(game), flow, scripts, result['summary']))
     checks['阻断'].extend(check_boundaries(flow, scripts, archive, result, EXAMPLES['menuChecks']))
-    checks['阻断'].extend(classify_stops(flow, frozenset(result['menuReplay']['barriers']), archive, result))
+    checks['阻断'].extend(verify_successors(flow, archive, result, EXAMPLES['menuChecks']['successors']))
     actual, previews = runtime_sources(result, checks['阻断'])
     checks['阻断'].extend(path_issues(result, settlements, suite['finales']))
     checks['网页重放'] = runtime_comparison(result['bindings'], links, result['paths'], actual, previews,

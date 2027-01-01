@@ -22,6 +22,13 @@ def setup(text, *, stages=(), web=()):
     return search
 
 
+def successor_issues(rows, expected):
+    flow = ScriptFlow({'story': ['label start:', '    return']})
+    result = {'reverse': rows, 'summary': {}, 'menuReplay': {'barriers': []},
+              'boundaryChoices': {}, 'externalChoices': {}}
+    return verify_successors(flow, {}, result, expected)
+
+
 class SuccessorTests(unittest.TestCase):
     def test_decision_fields_follow_the_exit_that_separates_the_target(self):
         search = setup("""
@@ -156,20 +163,37 @@ class SuccessorTests(unittest.TestCase):
 
     def test_each_expected_stop_needs_its_own_replayed_prefix(self):
         rows = [{'choice': 'pick', 'stops': [
-            {'ref': 'first', 'status': 'matched', 'prefix': ()},
-            {'ref': 'later', 'status': 'matched'},
+            {'ref': 'first', 'status': 'matched', 'kind': 'menu', 'prefix': ()},
+            {'ref': 'later', 'status': 'matched', 'kind': 'menu', 'entryEvidence': {'entries': {'door': 1}}},
         ]}]
-        expected = {'game': {'pick': ['first', 'later']}, 'web': {}}
-        self.assertEqual(len(verify_successors(rows, expected)), 1)
+        expected = {'game': {'pick': ['first', 'later']}, 'web': {}, 'condition': {}}
+        self.assertEqual(len(successor_issues(rows, expected)), 1)
         rows[0]['stops'][1]['prefix'] = ('prior',)
-        self.assertEqual(verify_successors(rows, expected), [])
-        self.assertTrue(verify_successors([], expected))
-        expected = {'web': expected['game'], 'game': {}}
-        self.assertEqual(len(verify_successors(rows, expected)), 2)
+        self.assertEqual(successor_issues(rows, expected), [])
+        self.assertTrue(successor_issues([], expected))
+        expected = {'web': expected['game'], 'game': {}, 'condition': {}}
+        self.assertEqual(len(successor_issues(rows, expected)), 2)
         rows[0]['stops'][0]['coverage'] = 'operation'
-        self.assertEqual(len(verify_successors(rows, expected)), 1)
+        self.assertEqual(len(successor_issues(rows, expected)), 1)
         rows[0]['stops'][1]['coverage'] = 'operation'
-        self.assertEqual(verify_successors(rows, expected), [])
+        self.assertEqual(successor_issues(rows, expected), [])
+
+    def test_condition_scenario_requires_a_proof_from_the_opening_for_each_stop(self):
+        expected = {'game': {}, 'web': {}, 'condition': {'pick': ['mirror', 'finale']}}
+        proof = {'start': 'start', 'cases': [{'deliveries': 0}]}
+        stop = {'status': 'blocked', 'ref': 'mirror', 'kind': 'menu', 'scriptEvidence': proof}
+        rows = [{'choice': 'pick', 'stops': [stop]}]
+        self.assertEqual(len(successor_issues(rows, expected)), 1)
+        other = dict(stop, ref='finale')
+        rows[0]['stops'].append(other)
+        self.assertEqual(successor_issues(rows, expected), [])
+        for change in ({'entryEvidence': {'entries': {'chapter': 1}}}, {'scriptEvidence': dict(proof, start='chapter')},
+                       {'scriptEvidence': dict(proof, cases=[])}, {'status': 'matched', 'prefix': ()}):
+            with self.subTest(change=change):
+                rows[0]['stops'][-1] = {'status': 'blocked', 'ref': 'finale', 'kind': 'menu', **change}
+                issue, = successor_issues(rows, expected)
+                self.assertEqual(issue['case'], 'pick')
+                self.assertIn('finale', issue['reason'])
 
     def test_script_projection_excludes_a_stop_only_when_all_arrivals_disagree(self):
         source = """
@@ -214,11 +238,11 @@ class SuccessorTests(unittest.TestCase):
                 ]}
                 archive = {'story.rpy': dedent(text).strip().splitlines()}
                 trial = SuccessorSearch(search)
-                trial.refine([row], archive)
+                trial.refine([row], archive, ())
                 self.assertEqual('scriptEvidence' in row['stops'][0], enabled)
                 row['stops'][0].pop('scriptEvidence', None)
                 archive['screen.rpy'] = ['action SetVariable("asked", False)']
-                trial.refine([row], archive)
+                trial.refine([row], archive, ())
                 self.assertNotIn('scriptEvidence', row['stops'][0])
 
     def test_successor_uses_the_value_written_by_the_selected_choice(self):
@@ -250,15 +274,58 @@ class SuccessorTests(unittest.TestCase):
                 row = {'choice': choice, 'stops': [item]}
                 archive = {'story.rpy': text.splitlines()}
                 trial = SuccessorSearch(search)
-                trial.refine([row], archive)
+                trial.refine([row], archive, ())
                 if value == '"outside"':
                     self.assertIn('scriptEvidence', item)
                     proof = item.pop('scriptEvidence')
                     self.assertEqual(proof['fields'], [])
                     self.assertIn('route', proof['afterChoiceFields'])
                     archive['screen.rpy'] = ['action SetVariable("route", "inside")']
-                    trial.refine([row], archive)
+                    trial.refine([row], archive, ())
                 self.assertNotIn('scriptEvidence', item)
+
+    def test_entry_scope_tracks_correlated_assignments_from_the_opening(self):
+        text = dedent("""
+            default opened = False
+            default ready = False
+            label start:
+                menu:
+                    "开门":
+                        $ opened = True
+                        $ ready = True
+                        jump gate
+                    "经过":
+                        jump gate
+            label gate:
+                if opened:
+                    jump room
+                return
+            label room:
+                menu:
+                    "进入":
+                        if ready:
+                            return
+                        jump outside
+            label outside:
+                return
+        """).strip()
+        search = setup(text, stages=('outside',))
+        flow = search.flow
+        menu, = flow.arcs[flow.labels['room']]
+        choice, = flow.arcs[menu]
+        stop = {'ref': flow.labels['outside'], 'alternative': 'entry',
+                'entryEvidence': {'entries': {'room': 1}, 'facts': {'ready': True}}}
+        rows = [{'choice': choice, 'stops': [stop]}]
+        archive = {'story.rpy': text.splitlines()}
+        scope = {'entries': ['room'], 'fields': ['opened', 'ready']}
+        trial = SuccessorSearch(search)
+        trial.refine(rows, archive, [dict(scope, entries=['other'])])
+        self.assertNotIn('scriptEvidence', stop)
+        trial.refine(rows, {**archive, 'screen.rpy': ['action SetVariable("opened", True)']}, [scope])
+        self.assertNotIn('scriptEvidence', stop)
+        trial.refine(rows, archive, [scope])
+        self.assertEqual(stop['alternative'], 'condition')
+        self.assertEqual(stop['scriptEvidence']['cases'], [{'opened': True, 'ready': True}])
 
     def test_countdown_carries_through_repeated_visits_to_the_same_menu(self):
         search = setup("""
