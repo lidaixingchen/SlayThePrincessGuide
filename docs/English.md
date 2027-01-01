@@ -6,7 +6,7 @@ Find the choice that leads to a chapter, see which memory you missed, or plan th
 
 **Choose how much to reveal when you start.** First playthrough begins with a single step in Chapter I. Find missing memories starts with your uncollected entries and lets you reveal art and answers separately. Complete guide shows the full story. The downloadable chart always includes every chapter.
 
-Open **Spoilers** to change modes, limit the chapter range, or adjust reading size, motion and typefaces.
+Select the reading mode and chapter limit in the top bar to adjust either setting or return to **Welcome**. Under **Reading settings**, you can change text size, motion and typefaces.
 
 ![The interactive map in English](./map-en.webp)
 
@@ -19,13 +19,13 @@ Open **Spoilers** to change modes, limit the chapter range, or adjust reading si
 - **Follow from this step** — After choosing in the game, select the matching line in the guide. Taking the blade keeps you at the table until you go downstairs. In Complete guide, hover over a choice or focus it with the keyboard to preview memories and achievements. On a wide screen, save advice appears below collectibles. On a phone or in the companion window, it appears above the choices. Use **Show this step on the map** to see the location and **Undo last action** to correct a mistake.
 - **Preview and share** — Preview a step, open the step list or check the map without losing your place. Choose **Continue from here** to start at the current step. Earlier choices stay unconfirmed. Use **Choose a saved path** to switch between records for a route. Share a whole route or a single step, including steps in earlier chapters. When you open a route link, choose **Follow this route** to resume your own progress or **Read only** to keep your current goal. A link to one step opens a preview. **View only this content** keeps your spoiler limit in place.
 - **Game companion** — Choose **Open a small window** to pin your current route. Progress syncs between the two views. You can browse other chapters in the main window and close the companion without changing the page. Use **Follow in companion** to switch the pinned goal.
-- **Memories and achievements** — Press `/` and try `Nightmare 2-3`. Rows and columns start at 1, following the in-game gallery. Open a memory or achievement to see its requirements, script references and a direct share link. Choose **Follow in walkthrough** to begin. For Game Night, confirm the win with the Opportunist first. Continue to the end of the scene for the memory.
+- **Memories and achievements** — Press `/` and try `Nightmare 2-3`. Rows and columns start at 1, following the in-game gallery. Open a memory or achievement to see its requirements, route and share link. Choose **Follow guide** to begin. For Game Night, confirm the win with the Opportunist first. Continue to the end of the scene for the memory.
 - **Achievement icons** — With illustrations on, visible uncollected achievements share a crown. Marking or importing an achievement reveals its own icon in both editions. Clearing the mark or resetting achievements restores the crown. The website caches icons as you view them. When offline, a star stands in for any collected icon you haven't loaded yet.
 - **Finale memories** — When you deliver the Eye of the Needle, check memories 4-3 and 4-4 and the associated achievement. Memory 4-5 unlocks when you see her in the finale. If she was your second vessel, she appears in the fourth round after all five deliveries. Mark that memory separately.
 - **Run planner** — Record the order of your vessels, check locked paths and plan the remaining forms. Use **Itinerary → Memories & awards** to group missing items. Mutually exclusive choices may require separate saves.
 - **Local progress** — Your collections, run and walkthrough records live in this browser. In **Progress & saves**, choose `persistent` for collection progress, a `.save` file for one run or a JSON backup from this guide. Review the changes before applying them. Export a backup before changing devices or browsers.
 - **Restore a backup** — The guide accepts `slay-the-princess/progress-v2` JSON. It restores collections by default. Select the run and walkthroughs separately to restore those too. If you have a different backup format, import the game files and resume at your current menu. Earlier actions stay unconfirmed.
-- **Reset collection progress** — Open **Progress & saves → Manage collection**. Select memories, achievements or vessel forms, review the counts and confirm. Your run, walkthroughs and game files stay intact. Undo is available until you change a reset category, reset again, reload or close the page.
+- **Reset collection progress** — Open **Progress & saves → Restore and manage records**. Select memories, achievements or vessel forms, review the counts and confirm. Your run, walkthroughs and game files stay intact. Undo is available until you change a reset category, reset again, reload or close the page.
 
 ## 高清插图 · Local HD artwork
 
@@ -37,7 +37,7 @@ The browser reads the index and uses local file slices as pictures are needed. I
 
 The guide uses subsets of Amatic SC, East Sea Dokdo, Noto Serif SC, Noto Sans SC and DejaVu Sans. IM Fell English is the default for English menus. For the original menu typefaces, open **Art → Original typefaces** and choose `game/gui/fonts/KelmscottRomanNF.ttf` or `game/gui/fonts/tl/chinese/KaiTi.ttf`. Local fonts remain in memory until you close or reload the tab.
 
-Open **Spoilers → Art, type & offline access** to check the offline status and installation options. Once ready, the map and walkthroughs are available offline. Use **Download entire gallery** to save every preview before going offline.
+Select the reading mode in the top bar, then open **Art, type & offline access** to check the offline status and installation options. Once ready, the map and walkthroughs are available offline. Use **Download entire gallery** to save every preview before going offline.
 
 For a portable copy, download the **SlayThePrincessGuide-v…zip** asset from [the latest release](https://github.com/lidaixingchen/SlayThePrincessGuide/releases/latest), extract the entire folder and open `index.html`. Progress is stored separately for the website and the downloaded copy.
 
