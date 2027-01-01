@@ -5,7 +5,15 @@ from collections import deque
 from functools import cache
 
 from route_history import known_facts
-from route_scripts import UNKNOWN, read_names, state_key, truth_of
+from route_scripts import MENU_DEFAULTS, UNKNOWN, read_names, state_key, truth_of
+
+
+def case_key(state, floors):
+    """只合并后续比较等价的计数。报告保留首次到达时的实际值。"""
+    if not floors:
+        return state_key(state)
+    return state_key({k: min(v, floors[k]) if k in floors and type(v) is int else v
+                      for k, v in state.items()})
 
 
 class MenuInputs:
@@ -22,11 +30,17 @@ class MenuInputs:
         self.roots = {ref: entries[ref] for ref in sorted(self.upstream.keys() & entries.keys()) if entries[ref]}
         self.fields = frozenset(self.flow.dependencies(search.before_stop(choice, menus)))
 
+    def defaults(self, fields):
+        if MENU_DEFAULTS.keys() & fields:
+            return {**MENU_DEFAULTS, **self.flow.defaults}
+        return self.flow.defaults
+
     def seeds(self, fields):
         keys = sorted(fields)
+        defaults = self.defaults(fields)
         for ref, paths in self.roots.items():
             for state in paths.values():
-                yield ref, known_facts(self.flow.defaults, state, keys)
+                yield ref, known_facts(defaults, state, keys)
 
     def entry_counts(self):
         return {self.model.labels[ref]: len(paths) for ref, paths in self.roots.items()}
@@ -58,10 +72,12 @@ class MenuInputs:
                         guards.update(read_names(self.flow.statements[before].payload))
         return fields | guards
 
-    def cases(self, *, fields=None, limits=None):
+    def cases(self, *, fields=None, limits=None, budget=None):
         """只合并所需事实完全相同的来路。未跟踪的变量按未知展开两侧，超限时保留待核。"""
         if fields is None:
             fields = self.related_fields()
+        if budget is None:
+            budget = len(self.flow.arcs)
         floors = {k: v for k, v in self.flow.counter_floors.items() if k in fields}
         queue = deque(self.seeds(fields))
         seen = set()
@@ -70,13 +86,10 @@ class MenuInputs:
             ref, state = queue.popleft()
             if limits and any(isinstance(state.get(k), int) and state[k] > bound for k, bound in limits.items()):
                 continue
-            # 只合并后续比较等价的计数。证据保留首次到达时的实际值。
-            signature = state if not floors else {
-                k: min(v, floors[k]) if k in floors and type(v) is int else v for k, v in state.items()}
-            key = ref, state_key(signature)
+            key = ref, case_key(state, floors)
             if key in seen:
                 continue
-            if len(seen) >= len(self.flow.arcs):
+            if len(seen) >= budget:
                 return None
             seen.add(key)
             if ref == self.menu:
@@ -127,22 +140,36 @@ class MenuInputs:
         if cases and all(hidden(state) for state in cases):
             return {**evidence, 'cases': cases, 'limits': limits}
 
-    def script_conflict(self, start, context, *, stop=None):
+    def script_conflict(self, start, context, *, stop=None, budget=None):
         """从开局核对可选性或指定停点。忽略的变量允许任意取值，仍有可能就保留待核。"""
         guard = self.flow.statements[self.choice].payload
+        if guard is None:
+            return
         fields = read_names(guard).union(context)
-        names = sorted(fields if stop else read_names(guard))
+
+        def excluded(state):
+            if stop is not None:
+                return self.excluded(stop, state, project=True)
+            return truth_of(guard, lambda k: state.get(k, UNKNOWN)) is False
+
+        return self.prove_arrivals(start, fields, excluded, guard=guard, budget=budget,
+                                   names=fields if stop is not None else read_names(guard))
+
+    def prove_arrivals(self, start, fields, accepts, *, guard=None, budget=None, names=None):
+        """沿脚本从开局遍历。所有可到达的取值组合都满足条件时才给出证据。"""
         source = self.flow.labels.get(start)
         graph = self.flow.visibility_graph
         upstream = graph.distances((self.menu,), frozenset())
-        if guard is None or source not in upstream:
+        if source not in upstream:
             return
-        limits = self.increasing_limits(guard, upstream)
-        initial = known_facts(self.flow.defaults, {}, sorted(fields))
+        names = sorted(fields if names is None else names)
+        limits = self.increasing_limits(guard, upstream) if guard is not None else {}
+        floors = {k: v for k, v in self.flow.counter_floors.items() if k in fields}
+        initial = known_facts(self.defaults(fields), {}, sorted(fields))
         kept = {source, self.menu}
         for ref in upstream:
             stmt = self.flow.statements[ref]
-            if stmt.kind == 'assign' and stmt.payload[0] in fields:
+            if stmt.kind in ('assign', 'setting') and stmt.payload[0] in fields:
                 kept.add(ref)
             elif stmt.kind in ('if', 'elif', 'option') and fields.intersection(read_names(stmt.payload)):
                 kept.add(ref)
@@ -164,25 +191,23 @@ class MenuInputs:
         seen = set()
         cases = {}
         writes = {}
-        budget = len(self.flow.arcs) * (len(fields) + 1)
+        if budget is None:
+            budget = len(self.flow.arcs) * (len(fields) + 1)
         while pending:
             ref, state = pending.popleft()
-            key = ref, state_key(state)
+            key = ref, case_key(state, floors)
             if key in seen:
                 continue
             if len(seen) >= budget:
                 return
             seen.add(key)
             if ref == self.menu:
-                if stop is not None:
-                    if not self.excluded(stop, state):
-                        return
-                elif truth_of(guard, lambda k: state.get(k, UNKNOWN)) is not False:
+                if not accepts(state):
                     return
                 values = {k: state[k] for k in names if k in state}
                 cases[state_key(values)] = values
             stmt = self.flow.statements[ref]
-            if stmt.kind == 'assign':
+            if stmt.kind in ('assign', 'setting'):
                 writes.setdefault(stmt.payload[0], set()).add(ref)
             # 默认值只在开局读一次。后续赋值的结果未知时不能再退回默认值。
             arcs, after, _ = graph._advance(ref, state)
@@ -194,7 +219,7 @@ class MenuInputs:
                 pending.extend((dest, after) for dest in following(node))
         if cases:
             return {'start': start, 'fields': sorted(fields), 'initial': initial, 'cases': list(cases.values()),
-                    'limits': limits, 'states': len(seen),
+                    'limits': limits, 'counterFloors': floors, 'states': len(seen),
                     'writes': {k: sorted(refs) for k, refs in sorted(writes.items())}}
 
     def decision_fields(self, stop):

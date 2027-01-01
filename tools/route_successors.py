@@ -146,6 +146,15 @@ class SuccessorSearch:
         if trials:
             self.search.explore(trials.values())
 
+    def expand_rounds(self, fight, suite):
+        """补齐首轮跳过菜单的走法，同时纳入新交付顺序经过的入口。"""
+        for ref, arrivals in self.search.entries.items():
+            self.entries[ref].update(arrivals)
+        paths = list(fight.first_round_paths(self.entries, suite))
+        if paths:
+            self.seed((), paths, {VOICING: False})
+            self.search.explore(paths)
+
     def entry_evidence(self, inputs, stop, fields, scopes):
         entries = inputs.entry_counts()
         if not entries:
@@ -171,9 +180,36 @@ class SuccessorSearch:
                 floors = {k: v for k, v in self.flow.counter_floors.items() if k in group}
                 return {'entries': entries, 'fields': sorted(group), 'cases': cases, 'counterFloors': floors}
 
+    def refine(self, rows, archive):
+        """从开局独立核对入口结论。未能遍历完成时仍只保留入口范围内的证据。"""
+        plans = []
+        for row in rows:
+            for item in row['stops']:
+                evidence = item.get('entryEvidence')
+                if not evidence:
+                    continue
+                choice = row['choice']
+                inputs = MenuInputs(self.search, choice, self.search.menu_refs)
+                fields = read_names(self.flow.statements[choice].payload)
+                fields.update(evidence.get('fields', evidence.get('facts', {})))
+                for case in evidence.get('cases', ()):
+                    fields.update(case)
+                plans.append((item, fields, inputs.decision_fields(item['ref']), choice))
+        names = {key for _, fields, decisions, _ in plans for key in fields | decisions}
+        gaps = source_gaps(self.flow, archive, names)
+        for item, fields, decisions, choice in plans:
+            inputs = MenuInputs(self.search, choice, self.search.menu_refs)
+            for group in dict.fromkeys((frozenset(fields), frozenset(decisions))):
+                if group.isdisjoint(gaps):
+                    proof = inputs.script_conflict(START, group, stop=item['ref'], budget=len(self.flow.arcs))
+                    if proof:
+                        item['scriptEvidence'] = proof
+                        if item.get('alternative') == 'entry':
+                            item['alternative'] = 'condition'
+                        break
+
     def assess(self, rows, archive, scopes):
         """来路证据优先。已核入口与从开局遍历的排除证据分别标明适用范围。"""
-        counts = Counter()
         pending = defaultdict(dict)
         for row in rows:
             choice = row['choice']
@@ -193,7 +229,6 @@ class SuccessorSearch:
                     continue
                 if item['status'] == 'matched' and 'prefix' in item:
                     item['alternative'] = 'web' if web_stop(item) else 'game'
-                    counts[item['alternative']] += 1
                 else:
                     pending[choice][ref] = item
         for ref, arrivals in self.search.entries.items():
@@ -217,7 +252,10 @@ class SuccessorSearch:
                     item['scriptEvidence'] = proof
                 else:
                     item['alternative'] = 'pending'
-                counts[item['alternative']] += 1
+        if archive:
+            self.refine(rows, archive)
+        counts = Counter(item['alternative'] for row in rows for item in row['stops']
+                         if 'alternative' in item and item['alternative'] != 'local')
         return {'补查后继候选': sum(counts.values()), '补查网页实证': counts['web'],
                 '补查脚本实证': counts['game'], '补查入口排除': counts['entry'],
                 '补查脚本条件排除': counts['condition'], '补查后继待核': counts['pending']}
@@ -225,7 +263,14 @@ class SuccessorSearch:
 
 def verify_successors(rows, expected):
     """同一选择在不同前史下的停点各有自己的完整来路。"""
-    actual = {row['choice']: {item['ref'] for item in row['stops']
-                              if item['status'] == 'matched' and 'prefix' in item} for row in rows}
-    return [{'kind': '后继停点', 'case': choice, 'reason': f'缺少到达 {stop} 的完整来路'}
-            for choice, stops in expected.items() for stop in stops if stop not in actual.get(choice, ())]
+    actual = {'web': set(), 'game': set()}
+    for row in rows:
+        for item in row['stops']:
+            if item['status'] == 'matched' and 'prefix' in item:
+                pair = row['choice'], item['ref']
+                actual['game'].add(pair)
+                if web_stop(item):
+                    actual['web'].add(pair)
+    return [{'kind': '后继停点', 'case': choice, 'reason': f'缺少到达 {stop} 的完整{label}来路'}
+            for mode, label in (('game', '游戏'), ('web', '网页'))
+            for choice, stops in expected[mode].items() for stop in stops if (choice, stop) not in actual[mode]]

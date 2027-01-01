@@ -31,6 +31,28 @@ const reachBasement = {
   values: { blade: true },
 }
 
+test('离开选项的禁用样例核对实际菜单、操作绑定和可选性', () => {
+  const row = {
+    previousRun: [],
+    prefix: ['script:1628', 'script:1745', 'script:1840', 'script:1862', 'script:1970'],
+    choices: ['stranger_1_start:152'],
+    menu: 'stranger_1_start:42',
+    choice: 'stranger_1_start:152',
+    disabled: true,
+  }
+  for (const mode of ['off', 'default', 'on']) {
+    const { outcomes } = sampleRuns([row], mode)
+    assert.deepEqual(outcomes, [{ disabled: true }])
+  }
+  assert.match(checkRun({ ...row, menu: reachBasement.menu }).reason, /菜单/)
+  assert.match(
+    checkRun({ ...row, choices: [reachBasement.choice], choice: reachBasement.choice }).reason,
+    /绑定/,
+  )
+  assert.match(checkRun({ ...reachBasement, disabled: true }).reason, /可选/)
+  assert.match(checkRun({ ...reachBasement, disabled: true, id: row.menu }).reason, /可选/)
+})
+
 test('溺亡灰公主的计时询问在两次回到菜单后仍可选', () => {
   const options = (context) => availableActions(context).filter((action) => action.visibility === 'visible')
   let context = menuContext('grey_start:1298', {

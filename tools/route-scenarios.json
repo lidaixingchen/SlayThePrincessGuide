@@ -2,6 +2,7 @@
   "menuChecks": {
     "isolated": ["testing_ground"],
     "ending": "credits",
+    "encounterStage": "start_2",
     "scopes": [
       {
         "entries": ["turn_and_leave_join"],
@@ -45,15 +46,68 @@
         "fields": ["current_princess", "spectre_possession_ask"]
       }
     ],
+    "displayScopes": [
+      {
+        "menus": ["adversary_1_shared:484"],
+        "fields": ["adversary_1_cabin_blade_taken", "blade_held", "current_princess"]
+      },
+      {
+        "menus": ["adversary_2_start:963"],
+        "fields": ["adversary_2_blade_taken", "blade_held"]
+      },
+      {
+        "menus": ["basement_1_empty:1863", "basement_1_empty:452", "basement_1_empty:786"],
+        "fields": [
+          "basement_1_empty_save_explore", "basement_1_empty_save_lie_explore", "beast_encountered",
+          "blade_held", "ch1_can_empty", "config.menu_actions", "config.menu_include_disabled",
+          "damsel_encountered", "nightmare_encountered", "witch_encountered"
+        ]
+      },
+      {
+        "menus": ["basement_1_knife:1668", "basement_1_knife:1915", "basement_1_knife:227"],
+        "fields": [
+          "adversary_encountered", "basement_1_nerves_armed", "blade_held", "can_spectre", "ch1_can_knife",
+          "config.menu_actions", "config.menu_include_disabled", "must_spectre", "nightmare_encountered",
+          "prisoner_encountered", "razor_encountered", "spectre_encountered", "tower_encountered"
+        ]
+      },
+      {
+        "menus": ["beast_1_encounter:588"],
+        "fields": [
+          "beast_encounter_count", "beast_encounter_help_offer", "beast_encounter_phase",
+          "beast_encounter_stop_hide", "beast_encounter_threat", "beast_encounter_what_ask",
+          "beast_encounter_why_kill"
+        ]
+      },
+      {
+        "menus": ["script:1498"],
+        "fields": [
+          "ch1_can_cabin", "stranger_encountered", "adversary_encountered", "prisoner_encountered",
+          "tower_encountered", "spectre_encountered", "razor_encountered", "nightmare_encountered",
+          "damsel_encountered", "beast_encountered", "witch_encountered"
+        ]
+      },
+      {
+        "menus": ["script:2122"],
+        "fields": [
+          "blade_held", "ch1_can_empty", "ch1_can_knife", "config.menu_actions",
+          "config.menu_include_disabled"
+        ]
+      }
+    ],
     "successors": {
-      "basement_1_knife:1116": ["credits:1", "basement_1_knife:1102"],
-      "basement_1_knife:1278": ["credits:1", "basement_1_knife:1102"],
-      "mirror:1000": ["mirror:212", "mirror:1103"],
-      "razor_1_basement:115": ["razor_1_basement:111", "razor_2_start:206"],
-      "nightmare_encounter:528": ["nightmare_encounter:1303", "nightmare_encounter:91"],
-      "spectre_hostile:199": ["spectre_encounter:1747", "spectre_hostile:126"],
-      "felina_fight_1:4217": ["felina_fight_1:4225", "felina_fight_0_staging:1"],
-      "felina_fight_1:5811": ["felina_fight_1:5820", "felina_fight_0_staging:1"]
+      "game": {
+        "basement_1_knife:1116": ["credits:1", "basement_1_knife:1102"],
+        "mirror:1000": ["mirror:212", "mirror:1103"],
+        "razor_1_basement:115": ["razor_1_basement:111", "razor_2_start:206"],
+        "felina_fight_1:4217": ["felina_fight_1:4225", "felina_fight_0_staging:1"],
+        "felina_fight_1:5811": ["felina_fight_1:5820", "felina_fight_0_staging:1"]
+      },
+      "web": {
+        "basement_1_knife:1278": ["credits:1", "basement_1_knife:1102"],
+        "nightmare_encounter:528": ["nightmare_encounter:1303", "nightmare_encounter:91"],
+        "spectre_hostile:199": ["spectre_encounter:1747", "spectre_hostile:126"]
+      }
     },
     "wait": {
       "profile": {

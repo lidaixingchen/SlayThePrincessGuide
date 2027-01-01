@@ -24,6 +24,9 @@ from route_regression import regression_counts, regressions
 from route_transitions import STAGES, check_transitions, fact_name, transition_stops
 from route_witnesses import ReachablePaths
 from route_history import WITNESSES
+from route_display import check_display
+from route_encounters import encounter_histories
+from route_leaves import expand_leaves
 from route_loops import classify_stops
 from route_paths import (MapPaths, append_operation, exclusions, explicit_steps, history_seeds,
                          operation_source, settlement_targets)
@@ -589,7 +592,7 @@ def transfer_choices(model, mapping, branches, trails, vertices):
 
 
 def inspect(flow, mapping, report, vertices, entry_menus=(), *, observe=(), histories=(), seeds=None, rules=None,
-            runs=None, stages=(), suite=None, settlements=None, archive=None):
+            runs=None, stages=(), suite=None, settlements=None, archive=None, empty_return=None):
     entry_menus = tuple(entry_menus)
     model = ChapterFlow(flow, mapping, entry_menus, observe, histories)
     trails = report['trails']
@@ -724,6 +727,8 @@ def inspect(flow, mapping, report, vertices, entry_menus=(), *, observe=(), hist
     binding_counts = Counter(item['status'] for item in bindings)
     candidates = siblings + independent
     search = None
+    encounters = {'fields': [], 'cases': [], 'issues': []}
+    leaves = {'cases': [], 'issues': []}
     gaps = {}
     reverse_model = model
     if 'catalog' in mapping:
@@ -734,8 +739,8 @@ def inspect(flow, mapping, report, vertices, entry_menus=(), *, observe=(), hist
         search.complete()
         targets = ChoiceTargets(search)
         targets.alternate_stops()
-        if suite and FIGHT_STAGE in flow.labels:
-            fight = StageChoices(search, FIGHT_STAGE)
+        fight = StageChoices(search, FIGHT_STAGE) if suite and FIGHT_STAGE in flow.labels else None
+        if fight:
             targets.expand(fight.region)
             fight.expand(fight.deliveries(suite))
         expand_chapters(search, targets.gaps())
@@ -749,11 +754,22 @@ def inspect(flow, mapping, report, vertices, entry_menus=(), *, observe=(), hist
         paths = ((*row['previousRun'], *row['prefix'], *row['choices'])
                  for path in (*actual, *settled, *endings) if (row := path['witness'])['status'] in ('exact', 'expanded'))
         successors.expand(paths, prior_runs)
+        if fight and suite.get('meetings'):
+            successors.expand_rounds(fight, suite)
+        if suite and suite.get('leaves'):
+            encounters, arrivals = encounter_histories(flow, suite, EXAMPLES['menuChecks']['encounterStage'])
+            successors.entries[flow.labels[START]].update(arrivals)
+        if empty_return:
+            leaves = expand_leaves(search, empty_return)
         gaps = targets.gaps(include_inputs=True, scopes=EXAMPLES['visibilityScopes'])
     reverse, outcome_groups = reverse_choices(reverse_model, mapping, trails, vertices, bindings, candidates, search)
     menu_replay = check_stop_paths(flow, reverse_model.barriers, reverse) if search else {}
     if search:
         menu_replay['barriers'] = sorted(reverse_model.barriers)
+        menu_replay['encounters'] = encounters
+        menu_replay['issues'].extend(encounters['issues'])
+        menu_replay['leaves'] = leaves
+        menu_replay['issues'].extend(leaves['issues'])
     proof_counts = Counter(item['status'] for proof in proofs for item in proof['checks'])
     anchors = [{'id': site, 'ref': ref, 'kind': kind}
                for kind in ('operations', 'scenes', 'terminals')
@@ -798,6 +814,22 @@ def inspect(flow, mapping, report, vertices, entry_menus=(), *, observe=(), hist
                if ref not in search.results or 'conditional' in reasons} if search else {}
     if search:
         summary.update(successors.assess(reverse, archive, EXAMPLES['menuChecks']['scopes']))
+        display_scopes = {menu: scope['fields'] for scope in EXAMPLES['menuChecks']['displayScopes']
+                          for menu in scope['menus']}
+        display = check_display(search, successors.entries, reverse, menu_replay['continuations'],
+                                display_scopes, archive or {})
+        menu_replay['display'] = display['menus']
+        menu_replay['issues'].extend(display['issues'])
+        modes = Counter(proof['mode'] for proof in display['menus'].values())
+        departures = Counter(row.get('kind', row['status']) for row in leaves['cases'])
+        summary.update({'相遇标记': len(encounters['fields']), '相遇组合': len(encounters['cases']),
+                        '相遇组合待核': len(encounters['issues']),
+                        '离开前史': len(leaves['cases']), '离开前史待核': len(leaves['issues']),
+                        '离开转入阶段': departures['stage'], '离开返回菜单': departures['menu'],
+                        '离开条件受限': departures['disabled'],
+                        '全条件菜单': len(display['menus']), '入口确认显示': modes['visible'],
+                        '开局确认显示': sum('scriptEvidence' in proof for proof in display['menus'].values()),
+                        '可变显示菜单': modes['variable'], '显示条件待核': modes['pending']})
         summary['开局可复现选项'] = len(search.results)
         summary['反查停点复验'] = menu_replay['count']
         summary['空菜单续行'] = len(menu_replay['continuations'])
@@ -874,6 +906,15 @@ def report_summary(result):
             f"外部后续待核 {counts['外部后续待核']} 个 | boundaryChoices、unprovenChoices、externalChoices |",
             f"| 反查停点复验 | 从开局重放 {counts['反查停点复验']:,} 条记录，其中 "
             f"{counts['空菜单续行']} 条越过空菜单 | menuReplay |",
+            f"| 重回第一章 | {counts['相遇标记']} 个相遇标记，复现 {counts['相遇组合']:,} 种组合，"
+            f"待核 {counts['相遇组合待核']} 种 | menuReplay 中的 encounters |",
+            f"| 离开前史 | 按交付数从开局复现 {counts['离开前史']} 种情况，转入阶段 "
+            f"{counts['离开转入阶段']} 种，返回菜单 {counts['离开返回菜单']} 种，"
+            f"不可选 {counts['离开条件受限']} 种，待核 {counts['离开前史待核']} 种 | menuReplay 中的 leaves |",
+            f"| 全条件菜单 | {counts['全条件菜单']} 个菜单，已核入口确认显示 {counts['入口确认显示']} 个，"
+            f"其中 {counts['开局确认显示']} 个经开局条件复核。可显示也可自动越过 {counts['可变显示菜单']} 个，"
+            f"待核 {counts['显示条件待核']} 个 "
+            "| menuReplay 中的 display |",
             f"| 其他后继 | 补查 {counts['补查后继候选']} 个候选，网页复现 {counts['补查网页实证']} 个，"
             f"游戏脚本另复现 {counts['补查脚本实证']} 个，已核入口排除 {counts['补查入口排除']} 个，"
             f"开局条件排除 {counts['补查脚本条件排除']} 个，待核 {counts['补查后继待核']} 个 "
@@ -891,7 +932,7 @@ def report_summary(result):
         table.append(f"| 网页重放 | 共 {runtime['count']:,} 次，含 {runtime['transfers']} 处绑定、"
                      f"{runtime['paths']:,} 条进章来路、{runtime['settlements']:,} 条结算来路、"
                      f"{runtime['finales']} 条终局图线、"
-                     f"{runtime['reverse']:,} 个反查停点和 "
+                     f"{runtime['reverse']:,} 个反查停点、{runtime['leaves']} 条离开前史和 "
                      f"{runtime['external']} 个外部条件预览 | 条件差分.json 的网页重放 |")
         off, default, on = (runtime['menus'][mode] for mode in ('off', 'default', 'on'))
         table.append(f"| 已绑定菜单 | {off['bound']:,} 个绑定引用。关闭朗读比较 "
@@ -1149,13 +1190,17 @@ def path_request(row, case):
     return request
 
 
-def runtime_comparison(records, links, paths=(), reverse=(), external=(), *, settlements=(), finales=(),
+def runtime_comparison(records, links, paths=(), reverse=(), external=(), *, settlements=(), finales=(), leaves=(),
                        flow, scripts, stops):
     """将相同前缀交给发布页的转移函数，核对每次菜单、授予、首个停点和后置状态。"""
     operations = {(position, ref): item['id'] for position, group in links['operations'].items()
                   for item in group for ref in item['options']}
     cases = []
-    for row in [*records, *reverse]:
+    for row in leaves:
+        if row['status'] == 'disabled':
+            request = {key: row[key] for key in ('choice', 'menu', 'choices', 'prefix', 'previousRun', 'stop')}
+            cases.append(({**request, 'disabled': True}, row))
+    for row in [*records, *reverse, *leaves]:
         if row['status'] != 'matched':
             continue
         args = {field: row[field] for field in ('choice', 'menu', 'choices', 'prefix', 'previousRun')}
@@ -1204,7 +1249,8 @@ def runtime_comparison(records, links, paths=(), reverse=(), external=(), *, set
         if mode != 'off':
             issues.extend({**issue, 'voicing': mode} for issue in
                           runtime_issues(zip(inputs, observations['outcomes'], strict=True)))
-    return {'count': len(inputs), 'transfers': count - len(reverse), 'reverse': len(reverse),
+    return {'count': len(inputs), 'transfers': count - len(reverse) - len(leaves), 'reverse': len(reverse),
+            'leaves': len(leaves),
             'external': len(external), **checked, 'menus': menus, 'issues': issues}
 
 
@@ -1288,6 +1334,7 @@ def main():
                      data('map-entry-menus').values(), histories=histories,
                      stages={site['success'] for site in table['emptyReturn']['sites']},
                      runs=checks['阶段核对']['runs'], suite=suite, settlements=settlements,
+                     empty_return=table['emptyReturn'],
                      seeds=history_seeds(histories, suite), rules=data('map-path-rules')['points'], archive=archive)
     result['anchorIssues'].extend(binding_issues(flow, links, {v['id'] for v in vertices}))
     result['summary']['待定位锚点'] = len(result['anchorIssues'])
@@ -1313,6 +1360,7 @@ def main():
     checks['阻断'].extend(path_issues(result, settlements, suite['finales']))
     checks['网页重放'] = runtime_comparison(result['bindings'], links, result['paths'], actual, previews,
                                         settlements=result['settlements'], finales=result['finales'],
+                                        leaves=result['menuReplay']['leaves']['cases'],
                                         flow=flow, scripts=scripts,
                                         stops=transition_stops(links, table['emptyReturn']['sites']))
     checks['阻断'].extend({'kind': '网页重放', **issue} for issue in checks['网页重放']['issues'])

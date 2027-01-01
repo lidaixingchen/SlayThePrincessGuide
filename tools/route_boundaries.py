@@ -54,7 +54,7 @@ def source_gaps(flow, archive, fields):
                 targets.update(fields.intersection(assignment_targets(line)))
             for name in targets:
                 stmt = flow.statements.get(ref)
-                if not (stmt and stmt.kind in ('default', 'assign') and stmt.payload[0] == name
+                if not (stmt and stmt.kind in ('default', 'assign', 'setting') and stmt.payload[0] == name
                         and stmt.payload[2] is not None):
                     missing[name].append(ref)
     return missing

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { menuOperations } from '../src/domain/route-bindings.ts'
 import {
   availableActions,
   chooseAction,
@@ -59,6 +60,15 @@ export function checkRun(row, shared = [], record, { opening, observe } = {}) {
       continue
     }
     shared.length = index
+    if (final && row.disabled) {
+      if (context.menu !== row.menu || ref !== row.choice)
+        return { ...at, reason: '禁用选项的菜单不符', expected: row.menu }
+      if (!menuOperations(context.menu).some((item) => item.options.includes(ref)))
+        return { ...at, reason: '菜单缺少选项绑定' }
+      const offered = availableActions(context).find((item) => item.option === ref)
+      if (offered) return { ...at, reason: '预期禁用的选项仍可选或条件待定', actual: offered.visibility }
+      return
+    }
     const action = availableActions(context, id).find((item) => item.option === ref)
     if (!action || action.visibility !== 'visible') return { ...at, reason: '选项在同一来路不可用' }
     if (id !== undefined && (action.position !== id || action.operationId !== operationId))
@@ -200,7 +210,7 @@ export function sampleRuns(rows, mode, aliases = {}) {
         },
       },
     )
-    outcomes.push(failure ?? match)
+    outcomes.push(failure ?? (row.disabled ? { disabled: true } : match))
   }
   return { outcomes, menus }
 }

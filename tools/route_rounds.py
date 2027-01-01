@@ -140,6 +140,53 @@ class StageChoices:
             else:
                 yield prefix, state
 
+    def last_visits(self, entries, suite):
+        """把实际交付过的容器和结局放到最后一位，核对交锋的首轮反应。"""
+        names = (CURRENT_CHAPTER, *sorted(key for key in self.history if key.endswith('_end')))
+        finishes = {}
+        for label in (MIRROR, MIRROR_SORT):
+            for path, state in entries.get(self.flow.labels[label], {}).items():
+                if fact(self.flow.defaults, state, DELIVERIES) != 0:
+                    continue
+                key = self.values(state, names)
+                if key not in finishes or (len(path), path) < (len(finishes[key]), finishes[key]):
+                    finishes[key] = path
+        before = [(prefix, state) for prefix, state in entries.get(self.flow.labels[START], {}).items()
+                  if fact(self.flow.defaults, state, DELIVERIES) == len(MOUND_SLOTS) - 1]
+        before.sort(key=lambda pair: (len(pair[0]), pair[0]))
+        for (vessel, *_), path in sorted(finishes.items(), key=lambda item: item[1]):
+            final = (*path, *suite['meetings'][-1], *OPEN_FIGHT)
+            for prefix, state in before:
+                if vessel in self.values(state, MOUND_SLOTS[:-1]):
+                    continue
+                step = self.replay(START, final, state, self.entry)
+                if step.status == 'matched' and step.state.get(MOUND_SLOTS[-1]) == vessel:
+                    yield (*prefix, *final), step.state
+                    break
+
+    def first_round_paths(self, entries, suite):
+        """交锋按交付的逆序展开。首轮可能直接越过后续轮次才开放的菜单。"""
+        menus = self.region & self.flow.menu_exits.keys()
+        remaining = {(choice, ref) for choice in self.region & self.flow.choices
+                     for ref, kind in self.model.option_stops(choice) if kind == 'menu' and ref in menus
+                     and not any(ref in record.get('skippedMenus', ()) for record in
+                                 self.search.results.get(choice, {}).values())}
+        if not remaining:
+            return
+        for prefix, state in self.last_visits(entries, suite):
+            for choice, menu in sorted(remaining):
+                path = self.flow.follow(self.entry, [(choice,)], facts=state, excluded=self.model.barriers,
+                                        prefer_known=True, observe=self.model.observed)
+                if path.status != 'matched':
+                    continue
+                step = self.replay(self.entry, path.choices, state)
+                if step.status == 'matched' and any(row['ref'] == menu and row['index'] == len(path.choices)
+                                                    for row in step.skipped_menus):
+                    remaining.remove((choice, menu))
+                    yield (*prefix, *path.choices)
+            if not remaining:
+                return
+
     def expand(self, seeds=(), requested=None):
         targets = (self.region & self.flow.choices) - self.search.results.keys() - self.search.external.keys()
         if requested is not None:
