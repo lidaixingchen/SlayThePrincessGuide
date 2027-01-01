@@ -113,7 +113,7 @@ async function catalogNavigation() {
   await assertMobileWidth(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await button(page, '暗色模式').click()
-  await button(page, 'EN').click()
+  await button(page, 'English').click()
   await chapter(page, '*')
   await page.setViewportSize({ width: 320, height: 650 })
   await button(page, 'Filter').waitFor()
@@ -265,7 +265,7 @@ async function guarded() {
 async function mobile() {
   const page = await open()
   await button(page, '暗色模式').click()
-  await button(page, 'EN').click()
+  await button(page, 'English').click()
   await page.setViewportSize({ width: 390, height: 844 })
   await tab(page, 'gallery')
   const toggle = button(page, 'Filter')
@@ -526,7 +526,7 @@ async function galleryChecklist() {
 
 async function collectionProgress(language) {
   const page = await open()
-  if (language === 'en') await button(page, 'EN').click()
+  if (language === 'en') await button(page, 'English').click()
   await tab(page, 'plan')
   await page.locator('[data-plan-tab=plans]').click()
   await page.locator('[data-collection-plan]').click()

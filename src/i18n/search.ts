@@ -22,7 +22,6 @@ export const searchText = {
   step: ['第 {step} 步', 'Step {step}'],
   origin: ['选择来路', 'Choose an entry'],
   triggers: ['触发章节', 'Triggers in'],
-  progress: ['进度与存档', 'Progress and saves'],
   visible: ['当前可见范围', 'Within the current spoiler range'],
   chapterGuide: ['查看章节攻略', 'View chapter walkthrough'],
   returnPlan: ['返回周目规划', 'Return to playthrough planner'],

@@ -157,7 +157,7 @@ onUnmounted((): void => {
         </button>
         <ToolButton
           :icon="prefs.dark ? 'sun' : 'moon'"
-          :label="t('theme')"
+          :label="t(prefs.dark ? 'light' : 'dark')"
           @click="prefs.dark = !prefs.dark"
         />
       </div>
@@ -247,9 +247,23 @@ onUnmounted((): void => {
               </button>
             </div>
           </div>
-          <div class="languages" v-if="!mobile" :aria-label="t('language')">
-            <button :aria-pressed="prefs.lang === 'zh'" @click="setLanguage('zh')">中</button><i></i>
-            <button :aria-pressed="prefs.lang === 'en'" @click="setLanguage('en')">EN</button>
+          <div v-if="!mobile" class="languages" role="group" :aria-label="t('language')">
+            <button
+              lang="zh-CN"
+              aria-label="中文"
+              :aria-pressed="prefs.lang === 'zh'"
+              @click="setLanguage('zh')"
+            >
+              中
+            </button>
+            <button
+              lang="en"
+              aria-label="English"
+              :aria-pressed="prefs.lang === 'en'"
+              @click="setLanguage('en')"
+            >
+              EN
+            </button>
           </div>
           <ToolButton
             v-if="!mobile"
@@ -266,7 +280,7 @@ onUnmounted((): void => {
           <ToolButton
             v-if="!mobile && ui.collapsed"
             icon="archive"
-            :label="t('manage')"
+            :label="t('progress')"
             @click="openModal('progress')"
           />
         </div>

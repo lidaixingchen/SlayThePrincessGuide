@@ -1080,7 +1080,7 @@ async function verifyProgress() {
   await launch(unavailable)
   await unavailable.locator('[data-temporary-walks]').waitFor()
   await unavailable.evaluate(() => window.allowProgressStorage())
-  await unavailable.getByRole('button', { name: '重新连接存储', exact: true }).click()
+  await unavailable.getByRole('button', { name: '重新读取进度', exact: true }).click()
   await unavailable.locator('[data-discard-temporary]').waitFor()
   const downloaded = unavailable.waitForEvent('download')
   await unavailable.locator('[data-export-temporary]').click()

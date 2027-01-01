@@ -13,6 +13,7 @@ const options: readonly ('illustrated' | 'clearType' | 'still')[] = ['illustrate
       <button
         v-for="scale in scales"
         :key="scale"
+        type="button"
         :data-size="scale"
         :aria-pressed="reading.scale === scale"
         @click="reading.scale = scale"
@@ -27,8 +28,8 @@ const options: readonly ('illustrated' | 'clearType' | 'still')[] = ['illustrate
         ><input type="checkbox" v-model="reading[key]" :data-option="key" />{{ bi(copy[key]) }}</label
       >
     </div>
-    <button class="small-link reading-media" @click="openModal('art')">
-      <Glyph name="gallery" />{{ bi(copy.tools) }}<Glyph name="right" />
+    <button type="button" class="small-link reading-media" @click="openModal('art')">
+      {{ bi(copy.tools) }}<Glyph name="right" />
     </button>
   </section>
 </template>

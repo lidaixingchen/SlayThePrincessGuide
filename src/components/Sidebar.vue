@@ -700,7 +700,7 @@ defineExpose({ focusField, focusChapters })
         <span class="princess" aria-hidden="true"></span>
         <span class="wordmark">{{ t('title') }}</span>
         <span class="wordmark-sub">
-          <span>{{ prefs.lang === 'en' ? t('subtitle') + ' · ' : '' }}{{ bi(readText.edition) }}</span>
+          <span>{{ bi(readText.edition) }}</span>
         </span>
       </button>
       <ToolButton v-if="mobile" :label="t('close')" icon="close" @click="dismiss" />
@@ -967,7 +967,7 @@ defineExpose({ focusField, focusChapters })
     </nav>
     <div class="side-bottom">
       <button class="progress-launch" @click="openModal('progress')">
-        <span><Glyph name="archive" :size="16" />{{ bi(searchText.progress) }}</span>
+        <span><Glyph name="archive" :size="16" />{{ t('progress') }}</span>
         <small v-if="prefs.level < 4">{{ bi(searchText.visible) }}</small>
         <span class="progress-counts">
           <span

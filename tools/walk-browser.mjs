@@ -155,7 +155,7 @@ async function verifyChapterTitles() {
   const narrow = await chapterTitleLayout(page, longTitle)
   assert.ok(narrow.size < wide.size, '手机长标题随横幅收窄')
   await page.setViewportSize(WIDE_VIEWPORT)
-  await button(page, 'EN').click()
+  await button(page, 'English').click()
   const english = await chapterTitleLayout(page, 'Happily Ever After')
   assert.ok(english.size > wide.size, '切换语言后按英文标题的实际宽度排版')
   await loadGuide(page, route('dragon', '', 'en'), { browsing: true })

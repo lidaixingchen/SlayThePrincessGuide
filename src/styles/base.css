@@ -3,7 +3,7 @@
   --paper: #f3efe7;
   --soft: #f9f6ef;
   --ink: #272122;
-  --muted: #72655b;
+  --muted: #675b52;
   --line: #cfc5b6;
   --dim: #e7dfd1;
   --red: #8e2226;
@@ -26,7 +26,16 @@
   --column: clamp(270px, 21.8vw, 334px);
   --bar: 66px;
   --side: var(--column);
+  --brand-height: 0px;
+  --stage: #100e11;
+  --sidebar-paper: #191719;
   --tool: 37px;
+  --compact-target: 28px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --tap: 44px;
   font-family: var(--serif);
   font-size: 16px;
   line-height: 1.65;
@@ -76,6 +85,24 @@ body {
   margin: 0;
   color: var(--muted);
 }
+.progress-loading[data-layout='welcome'] {
+  background: var(--stage);
+  color: var(--white);
+}
+.progress-loading[data-layout='workspace'] {
+  position: relative;
+  border-inline-start: var(--side) solid var(--sidebar-paper);
+  border-block-start: var(--brand-height) solid var(--sidebar-paper);
+  padding-block-start: var(--bar);
+}
+.progress-loading[data-layout='workspace']::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--bar);
+  background: var(--soft);
+  border-block-end: 1px solid var(--line);
+}
 button,
 input,
 select {
@@ -107,9 +134,15 @@ button {
 button:hover:not(:disabled) {
   color: var(--red);
 }
+.selectable-row :is(span, strong, small, p) {
+  user-select: text;
+}
 button:disabled {
-  opacity: 0.4;
+  opacity: 0.55;
   cursor: default;
+}
+button[aria-busy='true'] {
+  cursor: progress;
 }
 button:focus-visible,
 a:focus-visible,
@@ -185,6 +218,11 @@ em {
 input {
   min-width: 0;
 }
+select,
+option {
+  font-family: var(--serif);
+  font-weight: 400;
+}
 input[type='checkbox'] {
   width: 17px;
   height: 17px;
@@ -255,6 +293,7 @@ input[type='checkbox'] {
 }
 .small-link {
   display: inline-flex;
+  min-height: var(--compact-target);
   color: var(--red);
   font-size: 14px;
   text-underline-offset: 4px;
@@ -273,11 +312,10 @@ input[type='checkbox'] {
 .save-box {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-2);
   background: color-mix(in srgb, var(--dim) 60%, transparent);
-  padding: 12px 14px;
+  padding: var(--space-3);
   color: var(--ink);
-  border-left: 2px solid var(--red);
   font-size: 14px;
   line-height: 1.7;
 }
@@ -306,6 +344,7 @@ input[type='checkbox'] {
 @media (max-width: 820px) {
   :root {
     --bar: 60px;
+    --brand-height: 55px;
     --tool: 38px;
     --side: 0px;
     --column: min(330px, 88vw);
@@ -321,7 +360,10 @@ input[type='checkbox'] {
     font-size: 25px;
   }
   .action {
-    min-height: 41px;
+    min-height: var(--tap);
+  }
+  .small-link {
+    min-height: 32px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

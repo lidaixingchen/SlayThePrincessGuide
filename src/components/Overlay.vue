@@ -3,6 +3,7 @@ import { onMounted, ref, computed, watch } from 'vue'
 import type { Ref, ComputedRef } from 'vue'
 import { t, bi, prefs, ui, closeOverlay, preview, level, referenceTabs, levelLabels } from '../state.ts'
 import { saveDrawing } from '../download.ts'
+import { activatesRow } from '../row-action.ts'
 import { takeCollectionProgressCategory } from '../collection-progress.ts'
 import type { Checklist } from '../domain/catalog.ts'
 import { followProtected, followRoute, pendingLink, readRoute } from '../links.ts'
@@ -66,7 +67,7 @@ const title: ComputedRef<Label> = computed(
       : ui.modal === 'art'
         ? 'artTitle'
         : ui.modal === 'progress'
-          ? 'manage'
+          ? 'progress'
           : ui.modal === 'help'
             ? 'help'
             : 'notes',
@@ -174,10 +175,38 @@ onMounted((): void => modal.value?.showModal())
           <button class="small-link" type="button" @click="closeOverlay">{{ t('cancel') }}</button>
         </div>
       </div>
-      <div v-if="ui.modal === 'help'" class="reader-body scrollable">
+      <div v-if="ui.modal === 'help'" class="reader-body scrollable help-panel">
         <p>{{ t('aboutBody') }}</p>
         <p>{{ t('aboutControls') }}</p>
-        <p class="save-box"><Glyph name="bookmark" />{{ t('keyHelp') }}</p>
+        <details class="help-shortcuts">
+          <summary>{{ t('hotkeys') }}</summary>
+          <div class="shortcut-groups">
+            <section aria-labelledby="general-shortcuts">
+              <h3 id="general-shortcuts">{{ t('keyGeneral') }}</h3>
+              <dl>
+                <dt>{{ t('openSearch') }}</dt>
+                <dd><kbd>/</kbd> <kbd>Ctrl + K</kbd> <kbd>⌘ + K</kbd></dd>
+                <dt>{{ t('close') }}</dt>
+                <dd><kbd>Esc</kbd></dd>
+              </dl>
+            </section>
+            <section aria-labelledby="map-shortcuts">
+              <h3 id="map-shortcuts">{{ t('mapShort') }}</h3>
+              <dl>
+                <dt>{{ t('keyPan') }}</dt>
+                <dd>
+                  <kbd>{{ t('keyArrows') }}</kbd>
+                </dd>
+                <dt>{{ t('keyZoom') }}</dt>
+                <dd><kbd>+</kbd> <kbd>−</kbd></dd>
+                <dt>{{ t('fit') }}</dt>
+                <dd><kbd>0</kbd></dd>
+                <dt>{{ t('keyHome') }}</dt>
+                <dd><kbd>Home</kbd></dd>
+              </dl>
+            </section>
+          </div>
+        </details>
         <h3>{{ t('credits') }}</h3>
         <p class="fine">{{ t('attribution') }}</p>
         <div class="help-links">
@@ -211,8 +240,8 @@ onMounted((): void => modal.value?.showModal())
           <button
             v-for="note in refs"
             :key="note.title[1]"
-            class="note-row"
-            @click="preview({ kind: 'fact', id: String(facts.indexOf(note)) })"
+            class="note-row selectable-row"
+            @click="activatesRow($event) && preview({ kind: 'fact', id: String(facts.indexOf(note)) })"
           >
             <strong>{{ bi(note.title) }} <Glyph name="right" :size="14" /></strong>
             <p>{{ bi(note.body) }}</p>

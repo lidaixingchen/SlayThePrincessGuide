@@ -5,7 +5,7 @@
 .book-page {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 18px clamp(28px, 4.5vw, 78px) 70px;
+  padding: var(--space-3) clamp(28px, 4.5vw, 78px) 70px;
 }
 .book-line,
 .page-title,
@@ -19,7 +19,7 @@
   align-items: center;
 }
 .book-line {
-  margin: 0 -9px 21px;
+  margin: 0 -9px var(--space-2);
   gap: 3px;
   color: var(--muted);
 }
@@ -31,17 +31,10 @@
   font-size: 14px;
   padding: 5px 9px;
 }
-.book-line .text-button + .text-button:before {
-  content: '';
-  height: 15px;
-  width: 1px;
-  background: var(--line);
-  margin-right: 10px;
-}
 .page-title {
   justify-content: space-between;
-  gap: 16px;
-  margin: 16px 0 23px;
+  gap: var(--space-4);
+  margin: var(--space-2) 0 var(--space-4);
 }
 .page-title h1 {
   position: relative;
@@ -124,6 +117,11 @@
 .paper-search:focus-within {
   border-color: var(--red);
 }
+.paper-search:has(input:focus-visible),
+.search-field:has(input:focus-visible) {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
 .book-page select {
   padding: 4px 27px 4px 10px;
   max-width: 100%;
@@ -151,6 +149,10 @@
 }
 .segmented button + button {
   border-left: 1px solid var(--line);
+}
+.segmented button:focus-visible {
+  outline-offset: -4px;
+  outline-color: currentColor;
 }
 .segmented button[aria-pressed='true'] {
   background: #382b29;
@@ -716,7 +718,7 @@
     padding: 7px 16px calc(36px + env(safe-area-inset-bottom));
   }
   .book-line {
-    margin: 0 -6px 10px;
+    margin: 0 -6px var(--space-2);
     gap: 0;
   }
   .book-line .text-button {
@@ -725,7 +727,7 @@
     gap: 4px;
   }
   .page-title {
-    margin: 12px 0 16px;
+    margin: var(--space-2) 0 var(--space-3);
     gap: 9px;
   }
   .counter strong {

@@ -50,8 +50,7 @@ function disconnect(): void {
     </div>
     <p v-if="pictures && pictures.size < pictureTotal">{{ t('artMissing') }}</p>
     <p v-if="!pictures">{{ t('artLead') }}</p>
-    <p class="fine">{{ t('artPath') }}</p>
-    <code>Slay the Princess / game / archive.rpa</code>
+    <p class="fine artwork-path">{{ t('artPath') }} <code>game/archive.rpa</code></p>
     <div class="file-actions">
       <label class="action ink file-pick"
         ><Glyph name="archive" />{{ t('artChoose') }}
@@ -76,7 +75,14 @@ function disconnect(): void {
           @change="selectImages"
         />
       </label>
-      <button v-if="pictures" data-unload class="small-link" :disabled="busy" @click="disconnect">
+      <button
+        v-if="pictures"
+        type="button"
+        data-unload
+        class="small-link"
+        :disabled="busy"
+        @click="disconnect"
+      >
         {{ t('artReset') }}
       </button>
     </div>

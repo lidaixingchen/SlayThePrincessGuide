@@ -30,10 +30,6 @@ function enter(mode: ReadingMode): void {
           <h1>{{ bi(copy.heading) }}</h1>
           <div class="opening-kicker">
             <span aria-hidden="true"></span>
-            <template v-if="prefs.lang === 'en'">
-              The Pristine Cut
-              <Glyph name="diamond" :size="11" />
-            </template>
             {{ bi(copy.edition) }}
             <span aria-hidden="true"></span>
           </div>
@@ -43,15 +39,15 @@ function enter(mode: ReadingMode): void {
           <button
             v-for="mode in modes"
             :key="mode"
+            type="button"
             :data-reading-mode="mode"
             :aria-current="reading.chosen && mode === reading.mode ? 'true' : undefined"
             @click="enter(mode)"
           >
-            <span class="opening-point" aria-hidden="true"><Glyph name="star" :size="20" /></span>
-            <span class="opening-copy"
-              ><strong>{{ bi(copy[mode]) }}</strong
-              ><small>{{ bi(copy[`${mode}Detail`]) }}</small></span
-            >
+            <span class="opening-copy">
+              <strong>{{ bi(copy[mode]) }}</strong>
+              <small>{{ bi(copy[`${mode}Detail`]) }}</small>
+            </span>
             <Glyph name="right" :size="17" />
           </button>
         </div>
@@ -64,7 +60,7 @@ function enter(mode: ReadingMode): void {
         >
           <Glyph name="back" :size="15" />{{ bi(copy.returnGuide) }}
         </button>
-        <p v-else class="opening-note"><Glyph name="eye" :size="15" />{{ bi(copy.later) }}</p>
+        <p v-else class="opening-note">{{ bi(copy.later) }}</p>
       </article>
     </div>
   </main>

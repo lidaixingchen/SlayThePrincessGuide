@@ -387,10 +387,6 @@
   :root[data-motion='system'] .mark.checked .box-mark svg {
     animation: ink-appear 0.18s ease-out;
   }
-  :root[data-motion='system'] .main-tabs button::after {
-    animation: ink-underline 0.21s ease-out;
-    transform-origin: left;
-  }
   :root[data-motion='system'] .prologue-page {
     animation: ink-appear 0.38s ease-out;
   }
@@ -401,14 +397,6 @@
   }
   to {
     opacity: 1;
-  }
-}
-@keyframes ink-underline {
-  from {
-    scale: 0 1;
-  }
-  to {
-    scale: 1;
   }
 }
 :root[data-motion='still'] *,
@@ -428,12 +416,6 @@
   }
 }
 @media (max-width: 820px) {
-  .workspace {
-    --brand-height: 55px;
-  }
-  .workspace .mobile-brand {
-    height: var(--brand-height);
-  }
   /* 为悬浮搜索保留底部空间，收起标题时维持滚动范围。 */
   .paper-scroll.fold-brand::after {
     content: '';

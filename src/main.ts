@@ -2,7 +2,7 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { watchArtwork } from './media.ts'
 import { installShareLinks } from './links.ts'
-import { applyReading } from './reading.ts'
+import { applyReading, reading } from './reading.ts'
 import { setupOffline } from './pwa.ts'
 import { initializeProgress } from './progress-store.ts'
 import { t } from './state.ts'
@@ -17,13 +17,17 @@ import './styles/media.css'
 import './styles/reading.css'
 import './styles/chapters.css'
 
-const loading: HTMLParagraphElement = document.createElement('p')
-loading.className = 'progress-loading'
-loading.setAttribute('role', 'status')
-loading.textContent = t('loadingProgress')
-document.getElementById('app')?.append(loading)
+const loadingFrame: number = requestAnimationFrame((): void => {
+  const loading: HTMLParagraphElement = document.createElement('p')
+  loading.className = 'progress-loading'
+  loading.dataset.layout = reading.chosen ? 'workspace' : 'welcome'
+  loading.setAttribute('role', 'status')
+  loading.textContent = t('loadingProgress')
+  document.getElementById('app')?.append(loading)
+})
 
 void initializeProgress().then((): void => {
+  cancelAnimationFrame(loadingFrame)
   watchArtwork()
   applyReading()
   installChapterNavigation()

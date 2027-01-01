@@ -41,8 +41,8 @@ watch([mobile, (): Page => view.page, (): string => view.key], (): void => {
         <button class="text-button" @click="openReference('endingRules')">
           <Glyph name="scroll" :size="16" />{{ t('notes') }}
         </button>
-        <button class="text-button" @click="openModal('progress')">
-          <Glyph name="archive" :size="16" />{{ t(mobile ? 'progress' : 'manage') }}
+        <button v-if="mobile" class="text-button" @click="openModal('progress')">
+          <Glyph name="archive" :size="16" />{{ t('progress') }}
         </button>
       </header>
       <slot />
