@@ -168,9 +168,21 @@ export function deliveryOrder(run: Run, key: string): number | undefined {
 export function firstVessel(run: Run): string | undefined {
   return deliveryLayout(run)?.[0] ?? undefined
 }
+export interface DeliveryPosition {
+  order?: number
+  slot?: Slot
+}
+export function deliveryPositions(run: Run): DeliveryPosition[] {
+  const layout: (string | null)[] | undefined = deliveryLayout(run)
+  return Array.from({ length: deliveryCount(run) }, (_: unknown, index: number): DeliveryPosition => {
+    if (!layout) return { slot: run.slots[index] }
+    return { order: index + 1, slot: run.slots.find((slot: Slot): boolean => slot.key === layout[index]) }
+  })
+}
 export const runStatus = (run: Run): RunStatus => run.source
 export function editSlots(run: Run, slots: Slot[]): Run {
   const next: Run = { ...run, slots }
+  if (run.deliveryLayout) next.deliveryLayout = deliveryLayout(next)
   if (slots[0]?.key !== run.slots[0]?.key && run.slots[0] && deliveryOrder(run, run.slots[0].key) === 1)
     delete next.firstPrincess
   delete next.finalOffer

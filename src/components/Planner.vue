@@ -32,7 +32,9 @@ import {
   canUse,
   record,
   forecast,
-  redRounds,
+  deliveryKnowledge,
+  deliveryPositions,
+  firstVessel,
   suggest,
   used,
   CAPACITY,
@@ -48,6 +50,7 @@ import {
   editSlots,
 } from '../domain/planner.ts'
 import type {
+  DeliveryPosition,
   Ending,
   Run,
   Status,
@@ -57,7 +60,7 @@ import type {
   ActiveRoute,
   EntryAvailability,
 } from '../domain/planner.ts'
-import { plannerLabels, plannerStatus } from '../i18n/planner.ts'
+import { deliveryCountText, plannerLabels, plannerStatus } from '../i18n/planner.ts'
 import { entryHint, entryLabel } from '../game-progress.ts'
 import { commitRun, runRevision, storageStatus } from '../progress-store.ts'
 import {
@@ -154,15 +157,34 @@ const next: ComputedRef<Suggestion[]> = computed((): Suggestion[] =>
 const cruel: ComputedRef<number | null> = computed((): number | null => runCount(run.value, 'cruel'))
 const empty: ComputedRef<number | null> = computed((): number | null => runCount(run.value, 'empty'))
 const delivered: ComputedRef<number> = computed((): number => deliveryCount(run.value))
+const openSlotText: ComputedRef<string> = computed((): string =>
+  deliveryKnowledge(run.value).deliveries === undefined
+    ? bi(plannerLabels.unknownDelivery)
+    : t('placeholder'),
+)
+const positions: ComputedRef<DeliveryPosition[]> = computed((): DeliveryPosition[] => {
+  const cells: DeliveryPosition[] = deliveryPositions(run.value)
+  while (cells.length < CAPACITY) cells.push({ order: cells.length + 1 })
+  return cells
+})
+function deliverySummary(current: Run): string {
+  const total: number | undefined = deliveryKnowledge(current).deliveries
+  return total === undefined ? bi(deliveryCountText(current)) : uiText(total, CAPACITY)
+}
 const mirrors: ComputedRef<number[]> = computed((): number[] => {
   const limit: number = Math.min(CAPACITY - 1, delivered.value)
   const counts: number[] = Array.from({ length: limit + 1 }, (_: unknown, count: number): number => count)
   if (cruel.value !== null && cruel.value > limit) counts.push(cruel.value)
   return counts
 })
-const steps: ComputedRef<Slot[]> = computed((): Slot[] => redRounds(run.value))
+const steps: ComputedRef<DeliveryPosition[]> = computed((): DeliveryPosition[] =>
+  positions.value.slice(completed.value.special ? 1 : 0, delivered.value).reverse(),
+)
+const orderKnown: ComputedRef<boolean> = computed((): boolean =>
+  steps.value.every((step: DeliveryPosition): boolean => step.order !== undefined),
+)
 const redCount: ComputedRef<number> = computed(
-  (): number => steps.value.filter((s: Slot): boolean => s.red).length,
+  (): number => steps.value.filter(({ slot }: DeliveryPosition): boolean => !!slot?.red).length,
 )
 const endOfRun: ComputedRef<boolean> = computed((): boolean => full(run.value) || emptyKey(run.value))
 const stateName = (item: Outcome): string =>
@@ -214,13 +236,14 @@ function recordPicked(): void {
   if (hasGameProgress.value && status.value === 'open' && option.value)
     replace(record(run.value, option.value.id, source.value))
 }
-function remove(i: number): void {
-  const slots: Slot[] = run.value.slots.filter((_: Slot, index: number): boolean => i !== index)
+function remove(slot: Slot): void {
+  const slots: Slot[] = run.value.slots.filter((current: Slot): boolean => current !== slot)
   replace(editSlots(run.value, slots))
 }
-function move(i: number, by: number): void {
+function move(slot: Slot, by: number): void {
   const slots: Slot[] = run.value.slots.slice()
-  const slot: Slot = slots.splice(i, 1)[0]!
+  const i: number = slots.indexOf(slot)
+  slots.splice(i, 1)
   slots.splice(i + by, 0, slot)
   replace(editSlots(run.value, slots))
 }
@@ -375,49 +398,45 @@ watch(
         {{ bi(plannerLabels.unresolvedDeliveries).replace('{count}', String(run.unresolvedSlots)) }}
       </p>
       <div class="slots">
-        <div v-for="i in CAPACITY" :key="i" :class="['plan-slot', { filled: run.slots[i - 1] }]">
-          <small class="slot-index">{{ run.unresolvedSlots && i <= delivered ? '·' : i }}</small>
-          <template v-if="run.slots[i - 1]">
-            <button
-              class="slot-info"
-              :data-goal="outcomes.get(run.slots[i - 1]!.id)?.cell"
-              @click="slotInfo(run.slots[i - 1]!)"
-            >
-              <img :src="logo(run.slots[i - 1]!.key)" alt="" />
-              <strong>{{ localName(run.slots[i - 1]!.key) }}</strong>
-              <span>{{ summary(run.slots[i - 1]!) }}</span>
-              <small>{{ slotOriginLabel(run.slots[i - 1]!) }}</small>
-              <small :class="{ red: run.slots[i - 1]!.red }">{{
-                i === 1 && completed.special ? t('skip') : t(run.slots[i - 1]!.red ? 'red' : 'normal')
+        <div v-for="({ order, slot }, i) in positions" :key="i" :class="['plan-slot', { filled: slot }]">
+          <small class="slot-index">{{ order ?? '·' }}</small>
+          <template v-if="slot">
+            <button class="slot-info" :data-goal="outcomes.get(slot.id)?.cell" @click="slotInfo(slot)">
+              <img :src="logo(slot.key)" alt="" />
+              <strong>{{ localName(slot.key) }}</strong>
+              <span>{{ summary(slot) }}</span>
+              <small>{{ slotOriginLabel(slot) }}</small>
+              <small :class="{ red: slot.red }">{{
+                order === 1 && completed.special ? t('skip') : t(slot.red ? 'red' : 'normal')
               }}</small>
             </button>
             <div class="slot-controls">
               <ToolButton
-                :disabled="i === 1"
+                :disabled="slot === run.slots[0]"
                 icon="left"
                 :label="t('earlier')"
                 :size="14"
-                @click="move(i - 1, -1)"
+                @click="move(slot, -1)"
               />
               <ToolButton
                 :disabled="lockLast"
                 icon="close"
                 :label="t(lockLast ? 'strangerFirst' : 'remove')"
                 :size="14"
-                @click="remove(i - 1)"
+                @click="remove(slot)"
               />
               <ToolButton
-                :disabled="i === run.slots.length"
+                :disabled="slot === run.slots.at(-1)"
                 icon="right"
                 :label="t('later')"
                 :size="14"
-                @click="move(i - 1, 1)"
+                @click="move(slot, 1)"
               />
             </div>
           </template>
           <div v-else class="slot-empty">
             <Glyph name="heart" :size="32" />
-            <span>{{ i <= delivered ? bi(plannerLabels.unresolvedDelivery) : t('placeholder') }}</span>
+            <span>{{ i < delivered ? bi(plannerLabels.unresolvedDelivery) : openSlotText }}</span>
           </div>
         </div>
       </div>
@@ -426,7 +445,7 @@ watch(
           <template v-if="!endOfRun">
             <div class="line-heading">
               <h2 id="deliveries" data-plan-section>{{ t('addVessel') }}</h2>
-              <small>{{ uiText(delivered, CAPACITY) }}</small>
+              <small>{{ deliverySummary(run) }}</small>
             </div>
             <aside v-if="run.active" class="save-box" data-active-route>
               <Glyph name="bookmark" />
@@ -491,12 +510,15 @@ watch(
           </template>
           <div class="line-heading">
             <h2 id="mirror-replies" data-plan-section>{{ t('replies') }}</h2>
-            <span>{{ redCount }} / {{ steps.length }}</span>
+            <span v-if="!run.unresolvedSlots">{{ redCount }} / {{ steps.length }}</span>
           </div>
           <p class="fine">{{ t('reverseOrder') }}</p>
-          <div class="rounds">
-            <span v-for="s in steps" :key="s.id" :class="{ red: s.red }">{{ localName(s.key) }}</span>
+          <div v-if="orderKnown" class="rounds">
+            <span v-for="{ slot, order } in steps" :key="order" :class="{ red: slot?.red }">{{
+              slot ? localName(slot.key) : bi(plannerLabels.unknownCount)
+            }}</span>
           </div>
+          <p v-else class="fine">{{ bi(plannerLabels.unknownOrder) }}</p>
           <p v-if="completed.blocked.length" class="restriction">
             {{ t('blockedBy') }} · {{ blockedNames }}
           </p>
@@ -518,7 +540,7 @@ watch(
             </button>
           </div>
           <div class="forecast">
-            <strong v-if="run.slots.length && !run.unresolvedSlots">
+            <strong v-if="firstVessel(run)">
               {{ t(completed.special ? 'special' : 'regular') }}
             </strong>
             <p class="fine" v-if="!endOfRun">{{ t('requiredFive') }}</p>
@@ -609,7 +631,7 @@ watch(
       <div v-for="(plan, j) in itinerary" :key="j" class="itinerary">
         <div class="line-heading">
           <h2 :id="'itinerary-run-' + (j + 1)" data-plan-section>{{ t('run') }} {{ j + 1 }}</h2>
-          <small>{{ uiText(plan.slots.length, CAPACITY) }}</small>
+          <small>{{ deliverySummary(plan) }}</small>
           <button v-if="plan.slots.length" class="small-link" @click="inspectPlan(plan)">
             {{ bi(plannerLabels.lookupDelivery) }}
           </button>

@@ -9,6 +9,10 @@ import {
   cruelReplyCondition,
   deliveryCount,
   deliveryKnowledge,
+  deliveryPositions,
+  editSlots,
+  FIELDS,
+  firstVessel,
   encountered,
   entryAvailability,
   entryOptions,
@@ -23,6 +27,7 @@ import {
   runMapConditions,
 } from '../src/domain/planner.ts'
 import { deliveriesAtLeast } from '../src/domain/leave.ts'
+import { deliveryCountText } from '../src/i18n/planner.ts'
 const runOf = (...ids) => ids.reduce((run, id) => record(run, id), startRun())
 
 test('章节经历在入章后成立，读档阶段无法反推入章前的经历', () => {
@@ -84,6 +89,66 @@ test('交付总数与可证下界分别投影，空手返回不改变第一次�
       assert.equal(deliveriesAtLeast(facts, 1), deliveries > 0)
       assert.equal(facts.emptyReturns, empty)
       assert.equal(facts.cruelMirrorReplies, 2)
+    }
+  }
+})
+
+test('周目规划与存档预览按实际位置展示容器，保留顺序与数量的不确定性', () => {
+  const partial = projectState({ first_mound: 'stranger', third_mound: 'needle' })
+  const positions = (run) => deliveryPositions(run).map(({ order, slot }) => [order, slot?.key])
+  assert.deepEqual(positions(partial), [
+    [1, 'stranger'],
+    [2, undefined],
+    [3, 'needle'],
+  ])
+  assert.equal(firstVessel(partial), 'stranger')
+  assert.deepEqual(deliveryCountText(partial), ['至少 3', 'At least 3'])
+  const complete = projectState({ loops_finished: 4, third_mound: 'needle' })
+  assert.equal(firstVessel(complete), undefined)
+  assert.deepEqual(positions(complete), [
+    [1, undefined],
+    [2, undefined],
+    [3, 'needle'],
+    [4, undefined],
+  ])
+  assert.deepEqual(deliveryCountText(complete), ['4', '4'])
+  assert.deepEqual(deliveryCountText(projectState({})), ['未知', 'Unknown'])
+  assert.deepEqual(deliveryCountText(projectState({ loops_finished: 0 })), ['0', '0'])
+  const unordered = { ...partial }
+  delete unordered.deliveryLayout
+  assert.equal(firstVessel(unordered), undefined)
+  assert.ok(positions(unordered).every(([order]) => order === undefined))
+  assert.equal(positions(unordered).length, deliveryCount(unordered))
+})
+
+test('每一种交付缺口在换序后继续移除容器，都以最近一次顺序为准', () => {
+  const { slots } = runOf('stranger-merge', 'den-slay', 'razor-peace', 'grey-burn', 'cage-drop')
+  for (let mask = 0; mask < 2 ** FIELDS.length; mask++) {
+    const flags = { loops_finished: FIELDS.length }
+    const layout = FIELDS.map((field, index) => {
+      if (!(mask & (1 << index))) return undefined
+      flags[field] = slots[index].state
+      return slots[index].key
+    })
+    const run = projectState(flags)
+    const reversed = editSlots(run, run.slots.toReversed())
+    const known = layout.filter(Boolean)
+    const expected = layout.map((key) => (key ? known.pop() : undefined))
+    assert.deepEqual(
+      deliveryPositions(reversed).map((p) => p.slot?.key),
+      expected,
+    )
+    for (const removed of reversed.slots) {
+      const next = editSlots(
+        reversed,
+        reversed.slots.filter((slot) => slot !== removed),
+      )
+      const remaining = expected.filter((key) => key !== removed.key)
+      assert.deepEqual(
+        deliveryPositions(next).map((p) => p.slot?.key),
+        remaining,
+      )
+      assert.equal(firstVessel(next), remaining[0])
     }
   }
 })

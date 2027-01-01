@@ -18,9 +18,17 @@ import {
   routeExits,
 } from '../src/domain/navigation.ts'
 import { eventPoint, eventTarget, eventsFor, replayPoint } from '../src/domain/map-events.ts'
-import { blankRun, CAPACITY, record, setCruelReplies, startRun } from '../src/domain/planner.ts'
+import {
+  blankRun,
+  CAPACITY,
+  projectState,
+  record,
+  setCruelReplies,
+  startRun,
+} from '../src/domain/planner.ts'
 import { replayChoices } from '../src/domain/map-replay.ts'
-import { entryExample } from '../src/domain/catalog.ts'
+import { blankProgress, entryExample } from '../src/domain/catalog.ts'
+import { exportNotes } from '../src/domain/import.ts'
 import { actionLabels } from '../src/domain/map-actions.ts'
 import strokes from '../src/data/strokes.json' with { type: 'json' }
 
@@ -1422,6 +1430,92 @@ async function partialGameProgress() {
   console.log('✓ 弑神保留前提，存档缺少的章节与次数有明确说明，手动记录的零次单独显示')
 }
 
+async function deliveryEvidence() {
+  const page = await open()
+  const imported = projectState({ first_mound: 'stranger', third_mound: 'needle' })
+  await withRun(page, imported)
+  await tab(page, 'plan')
+  await page.locator('[data-run-status=imported]').waitFor()
+  const slots = page.locator('.plan-slot')
+  const first = slots.first()
+  const gap = slots.nth(1)
+  const third = slots.nth(2)
+  const count = page.locator('#deliveries + small')
+  const undo = page.locator('.plan-top').getByRole('button', { name: '撤销' })
+  assert.equal(await slots.count(), CAPACITY)
+  assert.match(await first.innerText(), /陌生人/)
+  assert.match(await gap.innerText(), /存档未注明容器形态/)
+  assert.match(await third.innerText(), /针眼/)
+  assert.equal(await third.locator('.slot-index').innerText(), '3')
+  assert.match(await count.innerText(), /至少 3/)
+  assert.match(await slots.last().innerText(), /交付情况未知/)
+  assert.match(await page.locator('.forecast').innerText(), /陌生人小屋/)
+  assert.deepEqual(await page.locator('.rounds span').allInnerTexts(), ['针眼', '未知'])
+  await shot(page, '周目规划-已知首位与第三位')
+  await page.locator('.progress-launch').click()
+  await page.locator('dialog[open] input[type=file]').setInputFiles({
+    name: '交付记录.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(exportNotes(blankProgress(), imported, {})),
+  })
+  const preview = page.locator('[data-import-preview]')
+  assert.match(await preview.locator('[data-save-deliveries]').innerText(), /至少 3/)
+  assert.match(await preview.innerText(), /陌生人 → 未知 → 针眼/)
+  await escape(page)
+
+  await third.getByRole('button', { name: '提前' }).click()
+  await first.getByText('针眼', { exact: true }).waitFor()
+  assert.match(await gap.innerText(), /存档未注明容器形态/)
+  assert.match(await third.innerText(), /陌生人/)
+  assert.match(await page.locator('.forecast').innerText(), /通常小屋/)
+  await first.getByRole('button', { name: '移除' }).click()
+  await gap.getByText('陌生人', { exact: true }).first().waitFor()
+  assert.match(await first.innerText(), /存档未注明容器形态/)
+  assert.doesNotMatch(await page.locator('.forecast').innerText(), /陌生人小屋|通常小屋/)
+  await undo.click()
+  await first.getByText('针眼', { exact: true }).waitFor()
+  await first.getByRole('button', { name: '推后' }).click()
+  await third.getByText('针眼', { exact: true }).waitFor()
+  await third.getByRole('button', { name: '移除' }).click()
+  await third.getByText('交付情况未知').waitFor()
+  assert.match(await gap.innerText(), /存档未注明容器形态/)
+  assert.match(await first.innerText(), /陌生人/)
+  await undo.click()
+  await third.getByText('针眼', { exact: true }).waitFor()
+  assert.deepEqual((await stored(page)).run, imported)
+
+  await tab(page, 'achievements')
+  await chooseChapter(page, 'needle')
+  await button(page, '[data-award=ACH_NEEDLE]')
+  const dialog = page.locator('dialog[open]')
+  await dialog.locator('[data-event-relation=later] [data-related-item=needle_20]').click()
+  const detail = dialog.locator('[data-action-mode=replay]')
+  assert.match(await detail.locator('[data-replay-order=round]').innerText(), /第 3 个交付，终局第 3 回合/)
+  assert.match(await detail.innerText(), /至少 3 个容器/)
+  assert.doesNotMatch(await detail.innerText(), /还需交付/)
+  await escape(page)
+  await withRun(page, projectState({ loops_destroyed: 0 }))
+  await tab(page, 'plan')
+  assert.equal(await count.innerText(), '未知')
+  await withRun(page, projectState({ loops_finished: 0 }))
+  await tab(page, 'plan')
+  assert.equal(await count.innerText(), '0 / ' + CAPACITY)
+  assert.match(await first.innerText(), /等待交付/)
+  await withRun(page, imported)
+  await page.goto(address + '#lang=en')
+  await tab(page, 'plan')
+  assert.equal(await count.innerText(), 'At least 3')
+  assert.match(await gap.innerText(), /Vessel form missing/)
+  assert.match(await third.innerText(), /Eye of the Needle/)
+  assert.match(await slots.last().innerText(), /Delivery status unknown/)
+  await page.setViewportSize(PHONE)
+  await settled(page)
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await shot(page, '周目规划-英文窄屏交付位置')
+  await page.close()
+  console.log('✓ 存档交付位置、调整顺序、移除和撤销与终局记忆一致，已知下限和明确零次分开显示')
+}
+
 async function collectionGuidance() {
   const page = await open()
   await tab(page, 'plan')
@@ -2148,6 +2242,7 @@ try {
     achievementEntrance,
     gameProgressEntry,
     partialGameProgress,
+    deliveryEvidence,
     collectionGuidance,
     entries,
     listEnd,

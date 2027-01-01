@@ -1,6 +1,7 @@
 import type { Pair } from '../domain/catalog.ts'
 import type { GoalRunCondition } from '../domain/collection.ts'
-import type { EntryReason, RunStatus } from '../domain/planner.ts'
+import { deliveryKnowledge } from '../domain/planner.ts'
+import type { DeliveryKnowledge, EntryReason, Run, RunStatus } from '../domain/planner.ts'
 import { messages } from './messages.ts'
 
 export const plannerStatus: Record<RunStatus, Pair> = {
@@ -50,6 +51,8 @@ type PlannerLabel =
   | 'verifyEntries'
   | 'byChapter'
   | 'unknownCount'
+  | 'unknownOrder'
+  | 'unknownDelivery'
   | 'possibleEndings'
   | 'pickOrigin'
   | 'track'
@@ -83,6 +86,8 @@ export const plannerLabels: Record<PlannerLabel, Pair> = {
   verifyEntries: ['存档中无法确认的章节', 'Chapters the save cannot confirm'],
   byChapter: ['按章节查找', 'By chapter'],
   unknownCount: ['未知', 'Unknown'],
+  unknownOrder: ['存档未注明容器的交付顺序。', 'The save does not specify the delivery order.'],
+  unknownDelivery: ['交付情况未知', 'Delivery status unknown'],
   possibleEndings: ['可能达成的其他结局', 'Other possible endings'],
   pickOrigin: ['选择来源', 'Choose entrance'],
   track: ['在地图追踪', 'Track on map'],
@@ -96,10 +101,17 @@ export const plannerLabels: Record<PlannerLabel, Pair> = {
   scopeDone: ['可见范围内的记忆与成就已经收集。', 'All visible memories and achievements are collected.'],
   nextEmptyThreshold: ['下一个空手返回门槛为 {count} 次。', 'The next empty-return milestone is {count}.'],
   unresolvedDeliveries: [
-    '存档还记录了 {count} 个带回的容器，但没有说明它们的形态和顺序。',
-    'Your save records {count} more vessels but does not specify their forms or order.',
+    '已带回的容器中，有 {count} 个在存档里未注明形态。',
+    'Delivered vessels with no form specified in the save: {count}.',
   ],
   unresolvedDelivery: ['存档未注明容器形态', 'Vessel form missing from save'],
+}
+
+export function deliveryCountText(run: Run): Pair {
+  const { deliveries, deliveryMinimum }: DeliveryKnowledge = deliveryKnowledge(run)
+  if (deliveries !== undefined) return [String(deliveries), String(deliveries)]
+  if (deliveryMinimum !== undefined) return ['至少 ' + deliveryMinimum, 'At least ' + deliveryMinimum]
+  return plannerLabels.unknownCount
 }
 
 const countRules: Record<GoalRunCondition['kind'], Pair> = {

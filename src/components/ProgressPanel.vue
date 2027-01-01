@@ -16,8 +16,9 @@ import { galleryVerified, visibleCollection } from '../domain/collection.ts'
 import type { CollectionRow, GallerySummary } from '../domain/collection.ts'
 import { exportNotes, readFileData } from '../domain/import.ts'
 import type { Loaded } from '../domain/import.ts'
-import { blankRun, deliveryCount } from '../domain/planner.ts'
-import type { Run, Slot } from '../domain/planner.ts'
+import { blankRun, deliveryPositions } from '../domain/planner.ts'
+import type { DeliveryPosition, Run } from '../domain/planner.ts'
+import { deliveryCountText, plannerLabels } from '../i18n/planner.ts'
 import { reconcileReturnSave, returnPhase, returnTally } from '../domain/return-progress.ts'
 import type { WalkNotes } from '../domain/walk-progress.ts'
 import { scriptWalkKey } from '../domain/route-session.ts'
@@ -192,7 +193,17 @@ const collectionsOnly: ComputedRef<boolean> = computed(
   (): boolean =>
     pending.value?.kind === 'backup' && kinds.value.length > 0 && !replaceRun.value && !paths.value.length,
 )
-const showRun = (slot: Slot): string => localName(slot.key)
+function showRun(run: Run): string {
+  const positions: DeliveryPosition[] = deliveryPositions(run)
+  const ordered: boolean = positions.every(
+    (position: DeliveryPosition): boolean => position.order !== undefined,
+  )
+  return positions
+    .map(({ slot }: DeliveryPosition): string =>
+      slot ? localName(slot.key) : bi(plannerLabels.unknownCount),
+    )
+    .join(ordered ? ' → ' : ' · ')
+}
 const delta = (key: Checklist): number =>
   pending.value?.progress[key].filter(
     (id: string): boolean => !preview.value?.collections[key].ids.includes(id),
@@ -693,12 +704,12 @@ async function retry(): Promise<void> {
         </label>
       </fieldset>
       <template v-if="pending.run">
-        <p>{{ t('delivered') }} · {{ deliveryCount(pending.run) }}</p>
+        <p data-save-deliveries>{{ t('delivered') }} · {{ bi(deliveryCountText(pending.run)) }}</p>
         <p data-save-returns>{{ t('returnCount') }} · {{ returnReadout(pending.run) }}</p>
         <p v-if="phaseText[returnPhase(pending.run)]" class="fine" data-save-return-phase>
           {{ t(phaseText[returnPhase(pending.run)]!) }}
         </p>
-        <p class="fine" v-if="prefs.level === 4">{{ pending.run.slots.map(showRun).join(' → ') }}</p>
+        <p class="fine" v-if="prefs.level === 4">{{ showRun(pending.run) }}</p>
         <p v-if="prefs.level === 4 && pending.run.active">
           {{ t('activeRoute') }} · {{ localName(pending.run.active.key) }}
         </p>
@@ -709,7 +720,7 @@ async function retry(): Promise<void> {
           <p v-else class="fine restriction" data-save-conflict>{{ t(alignText[saveAlignment.status]) }}</p>
           <div v-if="compareSave && preview" class="progress-impact" data-save-current>
             <strong>{{ t('currentRun') }}</strong>
-            <p>{{ t('delivered') }} · {{ deliveryCount(preview.run.value) }}</p>
+            <p>{{ t('delivered') }} · {{ bi(deliveryCountText(preview.run.value)) }}</p>
             <p>{{ t('returnCount') }} · {{ returnReadout(preview.run.value) }}</p>
             <p v-if="prefs.level === 4 && preview.run.value.active">
               {{ t('activeRoute') }} · {{ localName(preview.run.value.active.key) }}
