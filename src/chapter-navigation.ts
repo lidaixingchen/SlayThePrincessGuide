@@ -3,6 +3,7 @@ import type { ShallowRef } from 'vue'
 import { ALL, START, atTier } from './domain/catalog.ts'
 import type { Step, Tier } from './domain/catalog.ts'
 import { fromGroup, originAt, vertices, visible } from './domain/navigation.ts'
+import type { WalkAction } from './domain/walk-actions.ts'
 import { walkContextKey, walkSource } from './domain/walk-progress.ts'
 import type { WalkContext, WalkProgress } from './domain/walk-progress.ts'
 import type { IndexedOption } from './domain/option-search.ts'
@@ -321,6 +322,13 @@ export function installChapterNavigation(): void {
   chapterNavigation.following = returnPosition
   chapterNavigation.resume = resume
   installReadingVisibility()
+  watch(
+    (): boolean => view.page === 'plan',
+    (planning: boolean): void => {
+      if (planning) takePlannerReturn()
+    },
+    { immediate: true, flush: 'sync' },
+  )
   watchEffect((onCleanup: (callback: () => void) => void): void => {
     pendingOptions.value = new Set()
     const session: FollowingSession | null = followingSession.value
@@ -337,8 +345,8 @@ export function installChapterNavigation(): void {
       .then((turn: WalkTurn): void => {
         if (!active || turn.expected?.revision !== revision) return
         pendingOptions.value = new Set(
-          turn.actions.map((action): string =>
-            optionKey({ option: action.option, key: action.scene, origin: session.context.origin }),
+          turn.actions.map((action: WalkAction): string =>
+            optionKey({ option: action.option, key: action.scene, origin: action.origin }),
           ),
         )
       })

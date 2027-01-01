@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { blankProgress, chapterKey, memories } from '../src/domain/catalog.ts'
 import { blankRun } from '../src/domain/planner.ts'
 import { exportNotes } from '../src/domain/import.ts'
-import { chooseChapter, stored } from './browser-actions.mjs'
+import { chooseChapter, stored, trackBrowserPageErrors } from './browser-actions.mjs'
 import { chromium } from 'playwright-core'
 
 const entry = process.argv[2] ?? 'http://127.0.0.1:4177/'
@@ -24,20 +24,52 @@ const compact = { width: 390, height: 560 }
 const narrow = { ...compact, width: 320 }
 const timeout = 30000
 const browser = await chromium.launch({ executablePath })
-const context = await browser.newContext({ viewport: desktop, locale: 'zh-CN' })
+const browserPages = trackBrowserPageErrors(browser)
+const context = await browserPages.newContext({ viewport: desktop, locale: 'zh-CN' })
 context.setDefaultTimeout(timeout)
+const errors = browserPages.errors
+
+function trackRequests(context, failures) {
+  context.on('requestfailed', (request) => {
+    const error = request.failure()?.errorText
+    if (error === 'net::ERR_ABORTED') return
+    failures.push(`${error} ${request.url()}`)
+  })
+  context.on('response', (response) => {
+    if (response.status() >= 500) failures.push(`${response.status()} ${response.url()}`)
+  })
+}
+
+trackRequests(context, errors)
 const page = await context.newPage()
-const errors = []
-page.on('pageerror', (error) => errors.push(error.message))
-page.on('requestfailed', (request) => errors.push(`${request.failure()?.errorText} ${request.url()}`))
-page.on('response', (response) => {
-  if (response.status() >= 500) errors.push(`${response.status()} ${response.url()}`)
-})
 const tab = (name) => page.locator(`[data-page="${name}"]`).click()
 const search = page.locator('.sidebar input')
 const directory = page.locator('.sidebar .catalog')
 const chapter = (key) => directory.locator(`[data-chapter="${key}"]`)
 const backFollow = page.locator('[data-sidebar-return-following]')
+
+async function checkRequestFailures() {
+  const isolated = await browserPages.newContext()
+  const failures = []
+  trackRequests(isolated, failures)
+  const reader = await isolated.newPage()
+  try {
+    const origin = 'https://chapter-navigation.test'
+    for (const [reason, expected] of [
+      ['aborted', []],
+      ['failed', [`net::ERR_FAILED ${origin}/failed`]],
+    ]) {
+      const url = `${origin}/${reason}`
+      await isolated.route(url, (route) => route.abort(reason))
+      const requestFailed = reader.waitForEvent('requestfailed', (request) => request.url() === url)
+      await assert.rejects(reader.goto(url), /net::ERR_/)
+      await requestFailed
+      assert.deepEqual(failures, expected)
+    }
+  } finally {
+    await isolated.close()
+  }
+}
 
 async function setLevel(value) {
   const option = page.locator(`[data-level="${value}"]`)
@@ -61,9 +93,9 @@ async function searchChoice(query) {
 }
 
 async function chapterNotices() {
-  const reader = await browser.newPage({ viewport: desktop, locale: 'zh-CN', reducedMotion: 'reduce' })
+  const reader = await browserPages.newPage({ viewport: desktop, locale: 'zh-CN', reducedMotion: 'reduce' })
   reader.setDefaultTimeout(timeout)
-  reader.on('pageerror', (error) => errors.push(error.message))
+  trackRequests(reader.context(), errors)
   const card = reader.locator('[data-sidebar-return-following]')
   try {
     await reader.goto(entry)
@@ -237,9 +269,14 @@ async function chapterNotices() {
 
 async function crossChapterMemories() {
   const rows = [...memories.values()].filter(({ id, target }) => chapterKey(id) !== target)
-  const isolated = await browser.newPage({ viewport: desktop, locale: 'zh-CN', reducedMotion: 'reduce' })
+  assert.ok(rows.length > 0, '跨章记忆检查需要至少一个触发章节与归属章节不同的格位')
+  const isolated = await browserPages.newPage({
+    viewport: desktop,
+    locale: 'zh-CN',
+    reducedMotion: 'reduce',
+  })
   isolated.setDefaultTimeout(timeout)
-  isolated.on('pageerror', (error) => errors.push(error.message))
+  trackRequests(isolated.context(), errors)
   const gallery = () => isolated.locator('[data-page="gallery"]').first().click()
   const total = isolated.locator('.progress-counts span').first()
   const count = async (key, expected) => {
@@ -337,6 +374,7 @@ async function reopenSavedPaths() {
 }
 
 try {
+  await checkRequestFailures()
   await chapterNotices()
   await page.goto(entry, { waitUntil: 'commit' })
   await page.locator('[data-welcome], .shell').first().waitFor()
@@ -377,6 +415,14 @@ try {
   await page.getByRole('button', { name: '返回周目规划', exact: true }).click()
   assert.equal(await page.locator('[data-plan-tab="collection"]').getAttribute('aria-pressed'), 'true')
   assert.equal(await scrollBody.evaluate((element) => element.scrollTop), planScroll)
+  const plannerReturn = page.getByRole('button', { name: '返回周目规划', exact: true })
+  await search.fill('对手')
+  await directory.locator('[data-search-kind="chapter"]').filter({ hasText: '对手' }).click()
+  await plannerReturn.waitFor()
+  await tab('plan')
+  await tab('achievements')
+  await tab('gallery')
+  assert.equal(await plannerReturn.count(), 0)
 
   await tab('achievements')
   await page.locator('[data-award=ACH_HAPPY_GAMES]').click()
@@ -419,7 +465,7 @@ try {
   console.log('章节目录、双语原文、跟随恢复、已保存走法、规划返回和窄屏抽屉验收通过。')
 } catch (error) {
   console.error(await page.title())
-  if (errors.length) console.error(errors.join('\n'))
+  if (errors.length) console.error(errors)
   throw error
 } finally {
   await browser.close()

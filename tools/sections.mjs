@@ -7,6 +7,7 @@ import {
   awards,
   BETWEEN,
   chapter,
+  chapters as catalog,
   chapterTier,
   FINALE,
   memories,
@@ -14,10 +15,14 @@ import {
 } from '../src/domain/catalog.ts'
 import { actionLabels, mapActions } from '../src/domain/map-actions.ts'
 import { captions, fromGroup, mapRoute, originAt, vertices, visible } from '../src/domain/navigation.ts'
-import { operationsAt } from '../src/domain/route-bindings.ts'
+import { operationsAt, optionOperations } from '../src/domain/route-bindings.ts'
 import { positionIndex } from '../src/domain/map-positions.ts'
 import { sharedRoute, sharedSteps, routeStepPoint } from '../src/domain/sharing.ts'
-import { walkMenu } from '../src/domain/walk-menu.ts'
+import { indexChoices } from '../src/domain/choices.ts'
+import { returnRewards } from '../src/domain/return-rewards.ts'
+import { createWalkRoute, menuForWalkStep } from '../src/domain/walk-actions.ts'
+import { walkSource } from '../src/domain/walk-progress.ts'
+import { walkLabels } from '../src/i18n/walk.ts'
 import routes from '../src/data/routes.json' with { type: 'json' }
 import entryMenus from '../src/data/map-entry-menus.json' with { type: 'json' }
 import mapEvents from '../src/data/map-events.json' with { type: 'json' }
@@ -26,9 +31,8 @@ import conditionalMenus from '../src/data/conditional-menus.json' with { type: '
 const chapters = Object.keys(routes)
 const { gameNight, emptyReturn, menus } = conditionalMenus
 const menuByOption = new Map(Object.entries(menus).flatMap(([menu, ids]) => ids.map((id) => [id, menu])))
-const finalReturnAchievement = achievements.get('ACH_END_VOID')
-const firstReturnGoal = 'ACH_VOID1'
-const returnGoalIds = [firstReturnGoal, finalReturnAchievement.id, finalReturnAchievement.cell]
+const [firstReturnGoal] = returnRewards[0]
+const [finalReturnMemory, finalReturnGoal] = returnRewards.at(-1)
 export const sectionFiles = [
   INK_FILE,
   OPTIONS_FILE,
@@ -43,10 +47,9 @@ export async function writeSection(file, data) {
   await writeFile(join('public', file), script)
 }
 
-export function chapterChoices(data, key, index = []) {
+export function chapterChoices(data, key) {
   const rows = data.routes.filter((row) => row.chapter === key)
   const ids = new Set(rows.flatMap((row) => [...row.picks, ...row.others.map((item) => item.option)]))
-  for (const row of index) if (row.key === key || row.destination.id === key) ids.add(row.option)
   for (const vertex of vertices) {
     if (vertex.key !== key) continue
     for (const action of operationsAt(vertex.id)) for (const option of action.options) ids.add(option)
@@ -65,16 +68,48 @@ export function chapterChoices(data, key, index = []) {
     if (site.explore) ids.add(site.explore)
     for (const id of site.prepare ?? []) ids.add(id)
   }
-  const options = Object.fromEntries(
-    [...ids].map((id) => [id, { label: data.options[id]?.label ?? actionLabels[id] }]),
-  )
+  const options = Object.fromEntries([...ids].map((id) => [id, { label: optionLabel(data, id, key) }]))
   return { routes: rows, options }
+}
+
+function optionLabel(data, id, location) {
+  const label = data.options[id]?.label ?? actionLabels[id]
+  if (
+    !Array.isArray(label) ||
+    label.length !== 2 ||
+    !label.every((text) => typeof text === 'string' && text.trim())
+  )
+    throw new Error(`缺少选项双语标签 ${id}（${location}）`)
+  return label
+}
+
+export function validateChapterEntries(entries = variants) {
+  for (const [key, paths] of Object.entries(entries)) {
+    const origins = paths.map(({ origin }) => origin)
+    if (
+      !catalog.has(key) ||
+      !origins.length ||
+      new Set(origins).size !== origins.length ||
+      origins.some((origin) => origin && (!catalog.has(origin) || origin === key)) ||
+      (origins.includes('') && origins.length > 1)
+    )
+      throw new Error(`章节 ${key} 的来路不明确（${JSON.stringify(origins)}）`)
+  }
 }
 
 const goalId = (step) => (step.startsWith('goal-') ? step.slice('goal-'.length) : '')
 const targetKind = (id) => (memories.has(id) ? 'memory' : 'achievement')
 
 export function indexOptions(data) {
+  validateChapterEntries()
+  const finalReturnAchievement = achievements.get(finalReturnGoal)
+  if (finalReturnAchievement?.cell !== finalReturnMemory || !memories.has(finalReturnMemory))
+    throw new Error(
+      `缺少第六次空手返回目标 ${finalReturnGoal} 或关联记忆 ${finalReturnAchievement?.cell ?? ''}`,
+    )
+  const returnGoalIds = [firstReturnGoal, finalReturnGoal, finalReturnMemory]
+  const lookups = new Map(chapters.map((key) => [key, indexChoices(chapterChoices(data, key))]))
+  const choicesAt = ({ key }) => lookups.get(key)
   const contexts = new Map()
   function routeFor(key, origin, id, action) {
     const kind = id ? targetKind(id) : 'route'
@@ -82,7 +117,16 @@ export function indexOptions(data) {
     const identity = JSON.stringify(destination)
     if (!contexts.has(identity)) {
       const route = sharedRoute(destination)
-      contexts.set(identity, route && { destination, route, steps: sharedSteps(route) })
+      if (!route || route.key !== key || route.origin !== origin) return
+      const track = id ? { kind, id } : null
+      const steps = sharedSteps(route)
+      contexts.set(identity, {
+        destination,
+        route,
+        steps,
+        points: new Map(),
+        walk: createWalkRoute({ key, origin, track }, steps, choicesAt),
+      })
     }
     return contexts.get(identity)
   }
@@ -91,37 +135,46 @@ export function indexOptions(data) {
   )
   const goals = [...memories.values(), ...awards].flatMap((item) => {
     const key = item.target ?? item.key
-    return variants[key].flatMap(({ origin }) =>
-      !item.origin || item.origin === origin ? [routeFor(key, origin, item.id)] : [],
-    )
+    const paths = variants[key]?.filter(({ origin }) => !item.origin || item.origin === origin)
+    if (!paths?.length)
+      throw new Error(`找不到搜索目标 ${item.id}（章节 ${key}，来路 ${JSON.stringify(item.origin)}）`)
+    return paths.map(({ origin }) => routeFor(key, origin, item.id))
   })
   const allRoutes = [...routes, ...goals].filter(Boolean)
   const result = new Map()
-  const labels = new Map(Object.entries(data.options).map(([id, item]) => [id, item.label]))
-  const labelFor = (id) => data.options[id]?.label ?? actionLabels[id]
+  const indexedSteps = new Set()
 
   function add(context, stepIndex, option, menu, sub, condition, destinationKey, tier, placement) {
-    const label = labelFor(option)
-    if (!label) return
     const { route, destination, steps } = context
     const step = steps[stepIndex]
-    const point =
-      placement?.point ??
-      routeStepPoint(route.key, route.origin, route.targetId, step, stepIndex, route.action)
-    const key = placement?.key ?? step.scene ?? vertices[point].key
+    const source = walkSource(context.walk.context, stepIndex)
+    const key = placement?.key ?? step.scene ?? source.key
+    const origin = placement?.origin ?? (key === route.key ? route.origin : source.origin)
+    let point = placement?.point ?? context.points.get(stepIndex)
+    if (point === undefined) {
+      point = routeStepPoint(route.key, route.origin, route.targetId, step, stepIndex, route.action)
+      context.points.set(stepIndex, point)
+    }
+    if (vertices[point]?.key !== key) {
+      const actionPoint = optionOperations(option)
+        .map((operation) => positionIndex(operation.from))
+        .find((point) => vertices[point]?.key === key && originAt(point, origin) === origin)
+      point = actionPoint ?? fromGroup(key, origin)
+    }
+    const label = optionLabel(data, option, `${route.key}/${route.origin}/${step.id}`)
     const level = Math.max(
       chapterTier(key),
       chapterTier(route.key),
-      route.origin ? chapterTier(route.origin) : 1,
-      destinationKey ? chapterTier(destinationKey) : 1,
-      tier ?? 1,
+      ...(route.origin ? [chapterTier(route.origin)] : []),
+      ...(destinationKey ? [chapterTier(destinationKey)] : []),
+      tier ?? chapterTier(key),
     )
     const id = JSON.stringify([option, step.id, menu, destination])
     result.set(id, {
       option,
       label,
       key,
-      origin: route.origin,
+      origin,
       menu,
       sub: sub ?? step.title ?? captions[step.anchor] ?? chapter(key).title,
       ...(condition && { condition }),
@@ -131,8 +184,90 @@ export function indexOptions(data) {
     })
   }
 
+  function requireStep(key, origin, id, stepId = 'goal-' + id) {
+    const context = routeFor(key, origin, id)
+    const index = context?.steps.findIndex(({ id }) => id === stepId) ?? -1
+    if (index < 0)
+      throw new Error(
+        `找不到搜索目标 ${id || key}（章节 ${key}，来路 ${JSON.stringify(origin)}，步骤 ${stepId}）`,
+      )
+    return { context, index }
+  }
+
+  for (const id of gameNight.goals) {
+    const { context, index } = requireStep(gameNight.chapter, gameNight.origin, id)
+    const plan = menuForWalkStep(context.walk, index)
+    const options = new Set(plan?.groups.flatMap((group) => group.options.map(({ id }) => id)))
+    const parlor = [
+      ...gameNight.dinner,
+      ...gameNight.afterDinner,
+      ...gameNight.torches,
+      ...gameNight.shadowPreparation,
+    ]
+    const expected = [...menus[gameNight.hospitality], ...menus[gameNight.parlor]]
+    const missing =
+      parlor.find((ref) => !menus[gameNight.parlor].includes(ref)) ??
+      expected.find((ref) => !options.has(ref))
+    if (missing)
+      throw new Error(
+        `目标 ${id}（章节 ${gameNight.chapter}，来路 ${gameNight.origin}，步骤 ${context.steps[index].id}）缺少菜单选项 ${missing}`,
+      )
+  }
+
+  function indexStep(context, index, covered) {
+    const step = context.steps[index]
+    const plan = menuForWalkStep(context.walk, index)
+    if (!plan) return
+    const stepKey = JSON.stringify([context.destination, step.id])
+    if (indexedSteps.has(stepKey)) return
+    indexedSteps.add(stepKey)
+    const source = walkSource(context.walk.context, index)
+    const key = step.scene ?? source.key
+    const origin = key === context.route.key ? context.route.origin : source.origin
+    const options = new Map()
+    for (const [groupIndex, group] of plan.groups.entries()) {
+      for (const [itemIndex, item] of group.options.entries()) {
+        if (item.id.startsWith('verify:') || item.id.startsWith('event:')) continue
+        const ordinal = group.kind === 'sequence' ? [groupIndex, itemIndex] : [groupIndex]
+        const menu = item.menu ?? menuByOption.get(item.id) ?? JSON.stringify([step.id, ...ordinal])
+        const id = JSON.stringify([item.id, menu])
+        // 同一场景的存档入口可以重复引用同一句原文。
+        if (options.has(id) && item.resumeOnly) continue
+        options.set(id, {
+          option: item.id,
+          menu,
+          sub: group.title,
+          condition: item.when,
+          result: item.outcome,
+        })
+      }
+    }
+    for (const item of plan.others) {
+      const menu = menuByOption.get(item.option) ?? step.id
+      options.set(JSON.stringify([item.option, menu]), { option: item.option, menu, result: item })
+    }
+    const game =
+      gameNight.goals.includes(context.destination.id) && step.id === 'goal-' + context.destination.id
+    for (const { option, menu, sub, condition, result } of options.values()) {
+      const identity = JSON.stringify([option, key, origin, step.id])
+      if (covered?.has(identity)) continue
+      const title =
+        game && (menu === gameNight.hospitality ? walkLabels.hospitalityQuestion : walkLabels.gameNightStep)
+      add(context, index, option, menu, title || sub, condition, result?.key, result?.tier)
+    }
+  }
+
   for (const row of data.routes) {
-    const direct = routeFor(row.chapter, row.origin, goalId(row.step))
+    const target = goalId(row.step)
+    if (target && !memories.has(target) && !achievements.has(target))
+      throw new Error(
+        `找不到搜索目标 ${target}（章节 ${row.chapter}，来路 ${JSON.stringify(row.origin)}，步骤 ${row.step}）`,
+      )
+    if (!variants[row.chapter]?.some(({ origin }) => origin === row.origin))
+      throw new Error(
+        `找不到选项来路（章节 ${row.chapter}，来路 ${JSON.stringify(row.origin)}，步骤 ${row.step}）`,
+      )
+    const direct = routeFor(row.chapter, row.origin, target)
     const directIndex = direct?.steps.findIndex(({ id }) => id === row.step) ?? -1
     const candidates =
       directIndex >= 0
@@ -143,56 +278,25 @@ export function indexOptions(data) {
               route.origin === row.origin &&
               steps.some(({ id }) => id === row.step),
           )
-    for (const context of candidates) {
-      const stepIndex = context.steps.findIndex(({ id }) => id === row.step)
-      const choices = {
-        labels,
-        pickIds: row.picks,
-        picks: row.picks.map(labelFor),
-        others: row.others.map((item) => ({ ...item, label: labelFor(item.option) })),
-      }
-      const track = context.route.targetId
-        ? { id: context.route.targetId, kind: targetKind(context.route.targetId) }
-        : null
-      const plan = walkMenu(choices, { key: row.chapter, origin: row.origin, track })
-      const menuOptions = new Map()
-      for (const [groupIndex, group] of plan.groups.entries()) {
-        for (const [index, item] of group.options.entries()) {
-          const ordinal = group.kind === 'sequence' ? [groupIndex, index] : [groupIndex]
-          const menu = menuByOption.get(item.id) ?? item.menu ?? JSON.stringify([row.step, ...ordinal])
-          menuOptions.set(item.id, { menu, title: group.title, when: item.when })
-        }
-      }
-      const alternatives = new Map(row.others.map((item) => [item.option, item]))
-      for (const option of new Set([...row.picks, ...alternatives.keys(), ...menuOptions.keys()])) {
-        const info = menuOptions.get(option)
-        const alternative = alternatives.get(option)
-        add(
-          context,
-          stepIndex,
-          option,
-          info?.menu ?? menuByOption.get(option) ?? row.step,
-          info?.title,
-          info?.when,
-          alternative?.key,
-          alternative?.tier,
-        )
-      }
-    }
+    for (const context of candidates)
+      indexStep(
+        context,
+        context.steps.findIndex(({ id }) => id === row.step),
+      )
   }
   for (const action of mapActions) {
     for (const id of action.items) {
       const item = memories.get(id) ?? achievements.get(id)
-      if (!item) continue
+      if (!item) throw new Error(`地图行动 ${action.id} 引用了不存在的目标 ${id}`)
       const key = item.target ?? item.key
       for (const { origin } of variants[key]) {
         if ((action.origin && origin !== action.origin) || (item.origin && origin !== item.origin)) continue
         const context = routeFor(key, origin, id, action.id)
-        if (!context) continue
-        const stepIndex = context.steps.findIndex((step) => step.id === 'goal-' + id)
+        const stepIndex = context?.steps.findIndex((step) => step.id === 'goal-' + id) ?? -1
         if (stepIndex < 0) continue
+        indexStep(context, stepIndex)
         const delivery = action.deliverySteps?.[origin || key]?.map((option) => [option]) ?? []
-        const groups = [...action.steps, ...delivery]
+        const groups = [...(action.mode === 'replay' ? action.steps : []), ...delivery]
         for (const [index, options] of groups.entries()) {
           for (const option of options) {
             add(
@@ -207,6 +311,14 @@ export function indexOptions(data) {
       }
     }
   }
+  const covered = new Set(
+    [...result.values()].map(({ option, key, origin, destination }) =>
+      JSON.stringify([option, key, origin, destination.stepId]),
+    ),
+  )
+  for (const context of allRoutes) {
+    for (const [index] of context.steps.entries()) indexStep(context, index, covered)
+  }
   const indexedEntrySteps = new Set()
   for (const context of allRoutes) {
     for (const [index, step] of context.steps.entries()) {
@@ -218,23 +330,12 @@ export function indexOptions(data) {
       for (const option of options) add(context, index, option, menuByOption.get(option) ?? step.id)
     }
   }
-  for (const id of gameNight.goals) {
-    const context = routeFor(gameNight.chapter, gameNight.origin, id)
-    const index = context.steps.findIndex((step) => step.id === 'goal-' + id)
-    for (const menu of [gameNight.parlor, gameNight.hospitality]) {
-      const title =
-        menu === gameNight.hospitality
-          ? ['是否接受款待？', 'Accept her hospitality?']
-          : ['一起玩游戏', 'Play a game together']
-      for (const option of menus[menu]) add(context, index, option, menu, title)
-    }
-  }
   for (const site of emptyReturn.sites) {
     for (const origin of site.origins) {
       const context = routeFor(site.chapter, origin, '')
       const inChapter = context.steps.findIndex((step) => step.scene === site.chapter)
       const index = inChapter < 0 ? context.steps.length - 1 : inChapter
-      const placement = { key: site.chapter, point: fromGroup(site.chapter, origin) }
+      const placement = { key: site.chapter, origin, point: fromGroup(site.chapter, origin) }
       const title = ['沿路离开', 'Leave along the path']
       for (const option of [
         ...site.leave,
@@ -256,8 +357,7 @@ export function indexOptions(data) {
     }
   }
   for (const id of returnGoalIds) {
-    const context = routeFor(BETWEEN, '', id)
-    const index = context.steps.findIndex((step) => step.id === 'goal-' + id)
+    const { context, index } = requireStep(BETWEEN, '', id)
     const menu = id === firstReturnGoal ? emptyReturn.first : emptyReturn.sixth
     const title =
       id === firstReturnGoal
@@ -300,11 +400,11 @@ export function indexOptions(data) {
 
 export async function writeReadingSections() {
   const read = async (file) => JSON.parse(await readFile(join('src', 'data', file), 'utf8'))
-  await writeSection(INK_FILE, await read('strokes.json'))
   const data = await read('choices.json')
   const index = indexOptions(data)
   await Promise.all([
+    writeSection(INK_FILE, await read('strokes.json')),
     writeSection(OPTIONS_FILE, index),
-    ...chapters.map((key) => writeSection(choiceFile(key), chapterChoices(data, key, index))),
+    ...chapters.map((key) => writeSection(choiceFile(key), chapterChoices(data, key))),
   ])
 }

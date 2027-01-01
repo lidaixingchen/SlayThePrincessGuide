@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { gzipSync } from 'node:zlib'
 import { fromGroup } from '../src/domain/navigation.ts'
 import { variants } from '../src/domain/catalog.ts'
 import { findChapters } from '../src/domain/chapter-search.ts'
 import { walkContextKey } from '../src/domain/walk-progress.ts'
+import { DATA_READY, choiceFile } from '../src/domain/sections.ts'
+import { searchGuide } from '../src/domain/search.ts'
+import choices from '../src/data/choices.json' with { type: 'json' }
+import { chapterChoices, indexOptions } from '../tools/sections.mjs'
 
 const session = new Map()
 globalThis.window = Object.assign(new EventTarget(), {
@@ -31,9 +36,9 @@ const { storageStatus } = await import('../src/progress-store.ts')
 const { chapterNavigation, installChapterNavigation } = await import('../src/chapter-navigation.ts')
 const { nextTick } = await import('vue')
 storageStatus.value = 'unavailable'
+installChapterNavigation()
 
 test('切章只查阅，回到跟随位置恢复地图、目标和来路', async () => {
-  installChapterNavigation()
   state.prefs.reading.mode = 'full'
   state.level(4)
   const goal = { kind: 'achievement', id: 'ACH_HAPPY_GAMES' }
@@ -316,4 +321,62 @@ test('从规划查阅章节后，标签页刷新保留返回提示、收起状�
   assert.equal(state.view.planTab, 'plans')
   assert.equal(state.view.scroll, 468)
   assert.equal(notices.plannerReturn.value, undefined)
+})
+
+test('直接回到规划后，离开规划再切章不会显示旧返回位置', async () => {
+  const notices = await import('../src/chapter-notices.ts')
+  state.page('plan')
+  state.view.scroll = 468
+  chapterNavigation.openChapter('adversary')
+  assert.equal(notices.plannerReminder.value, true)
+  state.page('plan')
+  state.page('achievements')
+  chapterNavigation.openChapter('adversary')
+  assert.equal(notices.plannerReminder.value, false)
+  assert.equal(notices.plannerReturn.value, undefined)
+})
+
+test('初次阅读真实跟随驱魔人时，仅搜索得到当前幽灵动作', async () => {
+  const from = 'spectre'
+  const chapter = gzipSync(JSON.stringify(chapterChoices(choices, from))).toString('base64')
+  document.createElement = () => Object.assign(new EventTarget(), { remove() {} })
+  document.head = {
+    append(script) {
+      assert.equal(script.src, './' + choiceFile(from))
+      script.dispatchEvent(new CustomEvent(DATA_READY, { detail: chapter }))
+      script.onload()
+    },
+  }
+  const { getChoices } = await import('../src/sections.ts')
+  await getChoices(from)
+  walk.endFollowing()
+  state.level(3)
+  state.prefs.reading.mode = 'first'
+  const track = { kind: 'achievement', id: 'ACH_SPECTRE_EXORCIST' }
+  state.trace(track, 'guide')
+  const context = walk.captureWalkContext()
+  assert.equal(context.key, from)
+  const steps = state.stepsFor(context)
+  const at = steps.findIndex((step) => step.id === 'goal-' + track.id)
+  assert.ok(at >= 0)
+  assert.equal(await walk.startFollowingAt(context, steps, at), true)
+  await nextTick()
+  const turn = await walk.loadWalkTurn(context, steps, at)
+  const current = 'spectre_encounter:431'
+  assert.ok(turn.actions.some(({ option, scene }) => option === current && scene === from))
+  const scope = {
+    ...context,
+    mode: 'first',
+    level: state.prefs.level,
+    readableOption: chapterNavigation.readableOption,
+    options: indexOptions(choices),
+  }
+  const matches = searchGuide(choices.options[current].label[0], scope)
+  assert.ok(
+    matches.some(
+      (item) => item.kind === 'option' && item.option === current && item.destination.id === track.id,
+    ),
+  )
+  const upcoming = 'spectre_encounter:1533'
+  assert.ok(searchGuide(choices.options[upcoming].label[0], scope).every((item) => item.kind !== 'option'))
 })

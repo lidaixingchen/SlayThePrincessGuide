@@ -20,6 +20,7 @@ import {
 } from '../src/domain/catalog.ts'
 import { facts, vertices } from '../src/domain/navigation.ts'
 import { indexChoices } from '../src/domain/choices.ts'
+import { leaveDisposition } from '../src/domain/leave.ts'
 import { chapterChoices } from '../tools/sections.mjs'
 import { pointOperations } from '../src/domain/walk-map.ts'
 import { walkSource } from '../src/domain/walk-progress.ts'
@@ -32,7 +33,15 @@ test('条件攻略保留独立菜单、真实来路与游戏原有的操作顺�
   assert.deepEqual(menus[gameNight.hospitality], ['happily_ever_after:854', 'happily_ever_after:880'])
   assert.deepEqual(gameNight.afterDinner, ['happily_ever_after:1038', 'happily_ever_after:1225'])
   assert.deepEqual(gameNight.torches, ['happily_ever_after:615', 'happily_ever_after:664'])
-  assert.deepEqual(emptyReturn.secondChapter, ['script:1745', 'script:1840'])
+  const secondChapter = [
+    ['script:1636', 'script:1745'],
+    ['script:1789', 'script:1840'],
+  ]
+  assert.deepEqual(
+    emptyReturn.secondChapter,
+    secondChapter.map(([, option]) => option),
+  )
+  for (const [menu, option] of secondChapter) assert.ok(menus[menu]?.includes(option), option)
   assert.deepEqual(menus[emptyReturn.first], ['caught:154', 'caught:163'])
   assert.deepEqual(menus[emptyReturn.sixth], ['caught:257', 'caught:261'])
   assert.equal(emptyReturn.sites.flatMap((site) => site.leave).length, 19)
@@ -48,6 +57,32 @@ test('条件攻略保留独立菜单、真实来路与游戏原有的操作顺�
     }
   }
   for (const ref of conditionalOptions) assert.ok(data.options[ref], ref)
+})
+
+test('空返准备与受阻菜单匹配，交付门槛与实际离开操作一致', () => {
+  const { emptyReturn, menus } = conditionalMenus
+  const { sites, vesselLimit } = emptyReturn
+  const clarity = sites.find(({ chapter }) => chapter === 'clarity')
+  assert.equal(clarity.blockedMenu, 'nightmare_2_start:120')
+  assert.deepEqual(clarity.prepare, ['nightmare_2_start:246'])
+  for (const site of sites) {
+    const blockedMenu = site.blockedMenu ?? site.menu
+    assert.ok(Object.hasOwn(menus, blockedMenu), blockedMenu)
+    for (const ref of site.prepare ?? []) assert.ok(menus[blockedMenu].includes(ref), ref)
+    const minimum = site.minimumVessels ?? 0
+    assert.ok(Number.isInteger(minimum) && minimum >= 0 && minimum < vesselLimit, site.chapter)
+    for (const [index, ref] of site.leave.entries()) {
+      const disposition = (deliveries) =>
+        leaveDisposition(ref, { deliveries, canAttemptFlee: true, wraithExplored: index === 0 })
+      assert.equal(disposition(0).visibility, minimum > 0 ? 'hidden' : 'visible', ref)
+      if (minimum > 0) assert.equal(disposition(minimum - 1).visibility, 'hidden', ref)
+      assert.equal(disposition(minimum).result, 'emptyReturn', ref)
+      assert.equal(disposition(vesselLimit - 1).result, 'emptyReturn', ref)
+      const blocked = disposition(vesselLimit)
+      assert.equal(blocked.result, 'blocked', ref)
+      assert.equal(blocked.menu, blockedMenu, ref)
+    }
+  }
 })
 
 test('剃刀的拿刀选择在第三章上限才揭示两条后果', () => {

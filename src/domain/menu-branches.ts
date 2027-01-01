@@ -64,16 +64,22 @@ function gameNightMenu({ choices, context, labels, resolve }: MenuQuery): MenuPl
   const shadowPreparation: MenuOption[] = gameNight.shadowPreparation
     .filter((id: string): boolean => labels.has(id))
     .map((id: string): MenuOption => ({ id, menu: gameNight.parlor }))
+  const shadowDinner: MenuOption | undefined = dinner.find(
+    (item: MenuOption): boolean => item.id === gameNight.dinner.at(-1),
+  )
   const groups: MenuGroupSpec[] = [
     { kind: 'sequence', options: choices.pickIds.slice(0, firstDinner) },
     { kind: 'choose', alternative: true, options: dinner },
     { kind: 'choose', alternative: true, options: beforeDinnerTorches },
-    {
+  ]
+  if (shadowDinner && shadowPreparation.length === gameNight.shadowPreparation.length)
+    groups.push({
       kind: 'sequence',
       alternative: true,
       title: ['先探究影子的存在，再主动提起晚餐', 'Investigate the shadow, then ask about dinner'],
-      options: [...shadowPreparation, dinner.at(-1)!],
-    },
+      options: [...shadowPreparation, shadowDinner],
+    })
+  groups.push(
     { kind: 'choose', options: hospitality },
     { kind: 'choose', options: [...torches, ...afterDinner] },
     {
@@ -103,7 +109,7 @@ function gameNightMenu({ choices, context, labels, resolve }: MenuQuery): MenuPl
         },
       ],
     },
-  ]
+  )
   if (goal === gameNightMemory)
     groups.push({
       kind: 'single',

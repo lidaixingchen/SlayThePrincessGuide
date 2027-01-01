@@ -1,14 +1,226 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { caption, mapRoute } from '../src/domain/navigation.ts'
+import { caption, fold, mapRoute, vertices } from '../src/domain/navigation.ts'
 import { searchGuide } from '../src/domain/search.ts'
 import choices from '../src/data/choices.json' with { type: 'json' }
 import conditionalMenus from '../src/data/conditional-menus.json' with { type: 'json' }
-import { chapterChoices, indexOptions, sectionFiles } from '../tools/sections.mjs'
+import { chapterChoices, indexOptions, sectionFiles, validateChapterEntries } from '../tools/sections.mjs'
 import { OPTIONS_FILE } from '../src/domain/sections.ts'
+import { createWalkRoute, currentWalkActions, menuForWalkStep } from '../src/domain/walk-actions.ts'
+import { startWalkAt } from '../src/domain/walk-progress.ts'
+import { indexChoices } from '../src/domain/choices.ts'
+import { readShare, sharedRoute, sharedSteps, shareURL } from '../src/domain/sharing.ts'
+import { achievements, awards, memories, variants } from '../src/domain/catalog.ts'
+import { walkLabels } from '../src/i18n/walk.ts'
 
 const scope = (mode = 'full', level = 4) => ({ mode, level, key: 'zch1', origin: '' })
 const options = indexOptions(choices)
+
+test('跨类型检索先列出完整匹配和前缀匹配，再列出只包含关键词的原文', () => {
+  const hits = searchGuide('离开', { ...scope(), options })
+  const node = hits.findIndex((hit) => hit.kind === 'node' && hit.label[0].startsWith('离开小屋'))
+  const partial = hits.findIndex((hit) => hit.kind === 'option' && !fold(hit.label[0]).startsWith('离开'))
+  assert.ok(node >= 0 && partial >= 0)
+  assert.ok(node < partial, JSON.stringify({ node, partial }))
+})
+
+test('搜索使用发布章节包生成的荒野与女巫菜单', () => {
+  const fixtures = [
+    [{ kind: 'route', id: 'wild', origin: 'witch', stepId: 'wild-choose-connection-witch' }, 'wild'],
+    ...['witch_8', 'witch_9'].map((id) => [
+      { kind: 'memory', id, origin: '', stepId: `goal-${id}` },
+      'witch',
+    ]),
+  ]
+  for (const [destination, key] of fixtures) {
+    const route = sharedRoute(destination)
+    const steps = sharedSteps(route)
+    const context = { key, origin: route.origin, track: route.target ? destination : null }
+    const chapter = indexChoices(chapterChoices(choices, key))
+    const number = steps.findIndex((step) => step.id === destination.stepId)
+    const plan = menuForWalkStep(
+      createWalkRoute(context, steps, () => chapter),
+      number,
+    )
+    const expected = new Set([
+      ...plan.groups.flatMap((group) => group.options.map(({ id }) => id)),
+      ...plan.others.map(({ option }) => option),
+    ])
+    const indexed = options.filter((entry) => assertDestination(entry.destination, destination))
+    assert.deepEqual(new Set(indexed.map(({ option }) => option)), expected, destination.stepId)
+    for (const id of expected) {
+      for (const label of choices.options[id].label) {
+        assert.ok(
+          searchGuide(label, { ...scope(), options }).some(
+            (hit) =>
+              hit.kind === 'option' && hit.option === id && assertDestination(hit.destination, destination),
+          ),
+        )
+      }
+    }
+  }
+})
+
+function assertDestination(actual, expected) {
+  return Object.entries(expected).every(([key, value]) => actual[key] === value)
+}
+
+test('初次阅读可从幽灵的当前动作找到驱魔人的攻略目标', () => {
+  const destination = {
+    kind: 'achievement',
+    id: 'ACH_SPECTRE_EXORCIST',
+    origin: '',
+    stepId: 'goal-ACH_SPECTRE_EXORCIST',
+  }
+  for (const ref of ['spectre_encounter:431', 'spectre_encounter:1284', 'spectre_encounter:1533']) {
+    for (const label of choices.options[ref].label) {
+      const hits = searchGuide(label, {
+        ...scope('first', 3),
+        options,
+        readableOption: ({ option, key, origin }) => option === ref && key === 'spectre' && origin === '',
+      })
+      const hit = hits.find(
+        (entry) => entry.kind === 'option' && assertDestination(entry.destination, destination),
+      )
+      assert.ok(hit, ref)
+      assert.equal(vertices[hit.point].key, 'spectre')
+    }
+  }
+})
+
+test('分章生成报告缺失原文标识', () => {
+  const damaged = { ...choices, options: { ...choices.options } }
+  const id = 'adversary_1_shared:367'
+  delete damaged.options[id]
+  assert.throws(() => chapterChoices(damaged, 'adversary'), new RegExp(id))
+})
+
+test('索引覆盖每条走法的当前原文，分享地址保留各自的目标与来路', () => {
+  const compiled = new Map(
+    Object.keys(variants).map((key) => [key, indexChoices(chapterChoices(choices, key))]),
+  )
+  const catalog = [
+    ...Object.entries(variants).flatMap(([id, paths]) =>
+      paths.map(({ origin }) => ({ kind: 'route', id, origin })),
+    ),
+    ...[...memories.values(), ...awards].flatMap((item) =>
+      variants[item.target ?? item.key]
+        .filter(({ origin }) => !item.origin || item.origin === origin)
+        .map(({ origin }) => ({ kind: item.target ? 'memory' : 'achievement', id: item.id, origin })),
+    ),
+  ]
+  const match = ({ option, key, origin }) => JSON.stringify([option, key, origin])
+  const indexed = new Set(options.map(match))
+  for (const destination of catalog) {
+    const base = sharedRoute(destination)
+    const steps = sharedSteps(base)
+    const track = destination.kind === 'route' ? null : destination
+    const context = { key: base.key, origin: base.origin, track }
+    const route = createWalkRoute(context, steps, ({ key }) => compiled.get(key))
+    for (const [number, step] of steps.entries()) {
+      const current = currentWalkActions(route, startWalkAt(undefined, steps, number))
+      for (const { option, scene: key, origin } of current) {
+        if (!choices.options[option]) continue
+        assert.ok(indexed.has(match({ option, key, origin })), `${destination.id}/${step.id}/${option}`)
+      }
+    }
+  }
+  for (const destination of new Map(
+    options.map(({ destination }) => [JSON.stringify(destination), destination]),
+  ).values()) {
+    const url = shareURL({ ...destination, page: 'guide', lang: 'zh' })
+    const share = readShare(new URL(url).hash)
+    assert.ok(share && assertDestination(share, destination), JSON.stringify(destination))
+  }
+})
+
+test('生成期检查第六次空手返回、游戏之夜目标和多入口默认来路', () => {
+  const final = achievements.get('ACH_END_VOID')
+  achievements.delete(final.id)
+  try {
+    assert.throws(() => indexOptions(choices), /ACH_END_VOID/)
+  } finally {
+    achievements.set(final.id, final)
+  }
+  const { gameNight } = conditionalMenus
+  const invalid = 'ACH_UNKNOWN_GAME_NIGHT'
+  gameNight.goals.push(invalid)
+  try {
+    assert.throws(
+      () => indexOptions(choices),
+      /ACH_UNKNOWN_GAME_NIGHT.*happy.*damsel.*goal-ACH_UNKNOWN_GAME_NIGHT/,
+    )
+  } finally {
+    gameNight.goals.pop()
+  }
+  assert.throws(
+    () => validateChapterEntries({ wraith: [{ origin: '' }, ...variants.wraith] }),
+    /wraith.*spectre.*nightmare|wraith.*nightmare.*spectre/,
+  )
+})
+
+test('游戏之夜按实际条件菜单索引晚餐、火炬与影子原文', () => {
+  const { gameNight } = conditionalMenus
+  for (const id of gameNight.goals) {
+    for (const ref of [...gameNight.dinner, ...gameNight.torches, ...gameNight.shadowPreparation]) {
+      const hits = options.filter((item) => item.destination.id === id && item.option === ref)
+      assert.equal(hits.length, 1, `${id}/${ref}`)
+      assert.equal(hits[0].menu, gameNight.parlor)
+      assert.deepEqual(hits[0].sub, walkLabels.gameNightStep)
+    }
+  }
+  const invalid = 'happily_ever_after:missing'
+  for (const list of [gameNight.dinner, gameNight.torches, gameNight.shadowPreparation]) {
+    list.push(invalid)
+    try {
+      assert.throws(
+        () => indexOptions(choices),
+        /happy.*damsel.*goal-ACH_HAPPY_GAMES.*happily_ever_after:missing/,
+      )
+    } finally {
+      list.pop()
+    }
+  }
+})
+
+test('探究影子后只接脚本规定的晚餐选项，条件步骤应完整', () => {
+  const { gameNight } = conditionalMenus
+  const [, shadow] = gameNight.dinner
+  assert.equal(shadow, 'happily_ever_after:793')
+  for (const id of gameNight.goals) {
+    const { chapter: key, origin } = gameNight
+    const track = { kind: memories.has(id) ? 'memory' : 'achievement', id }
+    const steps = sharedSteps(sharedRoute({ ...track, origin }))
+    const number = steps.findIndex((step) => step.id === 'goal-' + id)
+    assert.ok(number >= 0)
+    for (const missing of [undefined, shadow, ...gameNight.shadowPreparation]) {
+      const lookup = indexChoices(chapterChoices(choices, key))
+      const labels = lookup(steps[number], key, origin).labels
+      if (missing) assert.equal(labels.delete(missing), true, missing)
+      const plan = menuForWalkStep(
+        createWalkRoute({ key, origin, track }, steps, () => lookup),
+        number,
+      )
+      const paths = (plan?.groups ?? [])
+        .filter((group) => group.kind === 'sequence' && group.alternative)
+        .map((group) => group.options.map((item) => item.id))
+      assert.deepEqual(
+        paths,
+        missing ? [] : [[...gameNight.shadowPreparation, shadow]],
+        `${id}/${missing ?? '完整'}`,
+      )
+    }
+  }
+})
+
+test('目录中已失效的目标不会出现在运行时检索结果', () => {
+  const option = options.find(({ destination }) => destination.id === 'ACH_HAPPY_GAMES')
+  const unlisted = { ...option, destination: { ...option.destination, id: 'ACH_INVALID' } }
+  assert.equal(
+    searchGuide(option.label[0], { ...scope(), options: [unlisted] }).some(({ kind }) => kind === 'option'),
+    false,
+  )
+})
 
 test('从起点按两种游戏原文查找款待菜单及其攻略位置', () => {
   const [zh, en] = choices.options['happily_ever_after:854'].label

@@ -1089,12 +1089,36 @@ interface SearchOptions {
   context?: SearchRoute
   location?: (point: number) => SearchLocation | undefined
 }
-interface RankedHit {
-  item: Hit
+export interface RankedHit<T = Hit> {
+  item: T
   textRank: number
   routeRank: number
 }
+
+const rank: Readonly<Record<'exact' | 'prefix' | 'contains' | 'detail', number>> = {
+  exact: 0,
+  prefix: 1,
+  contains: 2,
+  detail: 3,
+}
+
+export function textMatchRank(
+  tokens: readonly string[],
+  query: string,
+  id: string = '',
+  deep: string = '',
+): number | undefined {
+  if (id === query || tokens.includes(query)) return rank.exact
+  if (tokens.some((token: string): boolean => token.startsWith(query))) return rank.prefix
+  if (tokens.some((token: string): boolean => token.includes(query))) return rank.contains
+  if (deep.includes(query)) return rank.detail
+}
+
 export function search(query: string, level: Tier, options: SearchOptions = { mode: 'full' }): Hit[] {
+  return rankedSearch(query, level, options).map(({ item }: RankedHit): Hit => item)
+}
+
+export function rankedSearch(query: string, level: Tier, options: SearchOptions): RankedHit[] {
   const q: string = fold(query)
   if (!q) return []
   const matches: RankedHit[] = []
@@ -1110,17 +1134,8 @@ export function search(query: string, level: Tier, options: SearchOptions = { mo
     id: string = '',
     readable: boolean = full,
   ): void {
-    const textRank: number =
-      id === q || tokens.includes(q)
-        ? 0
-        : tokens.some((s: string): boolean => s.startsWith(q))
-          ? 1
-          : tokens.some((s: string): boolean => s.includes(q))
-            ? 2
-            : deep.includes(q)
-              ? 3
-              : -1
-    if (textRank < 0) return
+    const textRank: number | undefined = textMatchRank(tokens, q, id, deep)
+    if (textRank === undefined) return
     if (item.point !== undefined) {
       item.origin = originAt(item.point, context?.key === item.key ? context.origin : undefined)
     }
@@ -1154,10 +1169,8 @@ export function search(query: string, level: Tier, options: SearchOptions = { mo
       )
     })
   }
-  return matches
-    .sort(
-      (a: RankedHit, b: RankedHit): number =>
-        a.textRank - b.textRank || WEIGHT[a.item.kind] - WEIGHT[b.item.kind] || a.routeRank - b.routeRank,
-    )
-    .map(({ item }: RankedHit): Hit => item)
+  return matches.sort(
+    (a: RankedHit, b: RankedHit): number =>
+      a.textRank - b.textRank || WEIGHT[a.item.kind] - WEIGHT[b.item.kind] || a.routeRank - b.routeRank,
+  )
 }

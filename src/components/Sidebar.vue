@@ -9,7 +9,7 @@ import type { AlbumCount, CollectionCount } from '../domain/album.ts'
 import { searchGuide } from '../domain/search.ts'
 import type { SearchHit } from '../domain/search.ts'
 import type { IndexedOption } from '../domain/option-search.ts'
-import { captions, fold, fromGroup, mapLinksFrom, vertices, visible } from '../domain/navigation.ts'
+import { captions, fold, mapLinksFrom, vertices, visible } from '../domain/navigation.ts'
 import type { MapLink } from '../domain/navigation.ts'
 import { searchText } from '../i18n/search.ts'
 import { guideStartText } from '../i18n/guide-start.ts'
@@ -39,12 +39,9 @@ import {
   localName,
   mobile,
   openModal,
-  openSharedView,
-  page,
   partLabels,
   prefs,
   progress,
-  showGroup,
   stepsFor,
   t,
   tiers,
@@ -158,11 +155,7 @@ const active: ComputedRef<string> = computed((): string => {
   if (view.page === 'achievements') return view.badges
   if (view.page === 'guide' && view.guideStart) return ALL
   if (view.page === 'plan') return ALL
-  return (
-    chapterNavigation.chapter?.() ??
-    (view.page === 'map' && view.inspect ? vertices[view.focus]?.key : undefined) ??
-    view.key
-  )
+  return chapterNavigation.chapter?.() ?? view.key
 })
 const sections = (part: Tier): Chapter[] =>
   visibleGroups.value.filter((group: Chapter): boolean => chapterTier(group.key) === part)
@@ -263,19 +256,9 @@ function finishDrawer(focus: () => void = focusHeading): void {
   ui.menu = false
   void nextTick(focus)
 }
-function applyChapter(key: string): void {
-  if (chapterNavigation.openChapter) chapterNavigation.openChapter(key)
-  else if (showAll.value) {
-    if (view.page === 'gallery') view.gallery = key
-    else view.badges = key
-    view.scroll = 0
-    document.querySelector<HTMLElement>('.album-page')?.scrollIntoView({ block: 'start' })
-  } else if (view.page === 'map') inspect(fromGroup(key, key === view.key ? view.origin : ''))
-  else showGroup(key)
-}
 function openChapter(key: string): void {
   drawerNavigation = true
-  applyChapter(key)
+  chapterNavigation.openChapter?.(key)
   leaveSearch(false)
   if (mobile.value) finishDrawer()
   else void nextTick(focusHeading)
@@ -295,11 +278,9 @@ function openHit(hit: SearchHit): void {
     expanded: [...expandedResults.value],
     historyId: (history.state as { guide?: number } | null)?.guide,
   }
-  if (hit.kind === 'chapter') applyChapter(hit.key)
-  else if (hit.kind === 'option') {
-    if (chapterNavigation.viewOption) chapterNavigation.viewOption(hit)
-    else openSharedView({ ...hit.destination, page: 'guide', lang: prefs.lang })
-  } else if (hit.point !== undefined) inspect(hit.point, { origin: hit.origin })
+  if (hit.kind === 'chapter') chapterNavigation.openChapter?.(hit.key)
+  else if (hit.kind === 'option') chapterNavigation.viewOption?.(hit)
+  else if (hit.point !== undefined) inspect(hit.point, { origin: hit.origin })
   else fromHit(hit)
   const targetPage: Page = view.page
   const position: DirectoryPosition = directoryPosition(targetPage)
@@ -455,8 +436,7 @@ function openPlanSection(id: string): void {
 }
 function backToPlan(): void {
   drawerNavigation = true
-  if (chapterNavigation.returnPlan) chapterNavigation.returnPlan()
-  else page('plan')
+  chapterNavigation.returnPlan?.()
 }
 function backToFollowing(): void {
   drawerNavigation = true
