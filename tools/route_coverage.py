@@ -18,6 +18,11 @@ def web_stop(record):
     return record.get('status') == 'matched' and record.get('coverage') == 'operation' and 'prefix' in record
 
 
+def approach_choices(record):
+    """按实际顺序保留目标选择之前的全部操作，包括同一组内的前几步。"""
+    return (*record['previousRun'], *record['prefix'], *record['choices'][:-1])
+
+
 def partial_stops(stops):
     kinds = {kind for _, kind in stops}
     return 'chapter' in kinds and len(kinds) > 1

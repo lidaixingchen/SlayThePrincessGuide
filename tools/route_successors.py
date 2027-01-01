@@ -4,7 +4,7 @@ import ast
 from collections import Counter, defaultdict, deque
 
 from route_boundaries import source_gaps
-from route_coverage import choice_tree, web_stop
+from route_coverage import approach_choices, choice_tree, web_stop
 from route_history import START, exact_replay, fact
 from route_inputs import MenuInputs
 from route_loops import classify_stops
@@ -314,7 +314,7 @@ def verify_successors(flow, archive, result, expected, bound):
             pair = row['choice'], item['ref']
             if item['basis'] == 'replay':
                 actual['game'].add(pair)
-                if bound.issuperset(item.get('previousRun', ())) and bound.issuperset(item['prefix']):
+                if bound.issuperset(approach_choices(item)):
                     actual['menu'].add(pair)
                 if web_stop(item):
                     actual['web'].add(pair)

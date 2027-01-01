@@ -163,8 +163,9 @@ class SuccessorTests(unittest.TestCase):
 
     def test_each_expected_stop_needs_its_own_replayed_prefix(self):
         rows = [{'choice': 'pick', 'stops': [
-            {'ref': 'first', 'status': 'matched', 'kind': 'menu', 'prefix': ()},
-            {'ref': 'later', 'status': 'matched', 'kind': 'menu', 'entryEvidence': {'entries': {'door': 1}}},
+            {'ref': 'first', 'status': 'matched', 'kind': 'menu', 'prefix': (), 'previousRun': (), 'choices': ('pick',)},
+            {'ref': 'later', 'status': 'matched', 'kind': 'menu', 'previousRun': (), 'choices': ('pick',),
+             'entryEvidence': {'entries': {'door': 1}}},
         ]}]
         expected = {'game': {'pick': ['first', 'later']}, 'web': {}, 'condition': {}}
         self.assertEqual(len(successor_issues(rows, expected)), 1)
@@ -181,10 +182,10 @@ class SuccessorTests(unittest.TestCase):
     def test_menu_scenario_requires_the_entire_approach_including_earlier_runs(self):
         expected = {'menu': {'pick': ['next']}, 'game': {}, 'web': {}, 'condition': {}}
         stop = {'ref': 'next', 'status': 'matched', 'kind': 'menu', 'previousRun': ['prior'],
-                'prefix': ['arrive'], 'coverage': 'unbound'}
+                'prefix': ['arrive'], 'choices': ['ask', 'pick'], 'coverage': 'unbound'}
         rows = [{'choice': 'pick', 'stops': [stop]}]
-        self.assertEqual(successor_issues(rows, expected, ['prior', 'arrive']), [])
-        for bound in (['prior'], ['arrive']):
+        self.assertEqual(successor_issues(rows, expected, ['prior', 'arrive', 'ask']), [])
+        for bound in (['prior', 'arrive'], ['prior', 'ask'], ['arrive', 'ask']):
             with self.subTest(bound=bound):
                 issue, = successor_issues(rows, expected, bound)
                 self.assertEqual(issue['case'], 'pick')
@@ -210,7 +211,8 @@ class SuccessorTests(unittest.TestCase):
         rows[0]['stops'].append(other)
         self.assertEqual(successor_issues(rows, expected), [])
         for change in ({'entryEvidence': {'entries': {'chapter': 1}}}, {'scriptEvidence': dict(proof, start='chapter')},
-                       {'scriptEvidence': dict(proof, cases=[])}, {'status': 'matched', 'prefix': ()}):
+                       {'scriptEvidence': dict(proof, cases=[])},
+                       {'status': 'matched', 'prefix': (), 'previousRun': (), 'choices': ('pick',)}):
             with self.subTest(change=change):
                 rows[0]['stops'][-1] = {'status': 'blocked', 'ref': 'finale', 'kind': 'menu', **change}
                 issue, = successor_issues(rows, expected)
