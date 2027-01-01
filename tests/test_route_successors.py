@@ -178,6 +178,16 @@ class SuccessorTests(unittest.TestCase):
         rows[0]['stops'][1]['coverage'] = 'operation'
         self.assertEqual(successor_issues(rows, expected), [])
 
+    def test_each_entry_only_stop_requires_an_opening_check_even_outside_named_cases(self):
+        item = {'ref': 'out', 'kind': 'menu', 'status': 'blocked', 'entryEvidence': {'entries': {'room': 1}}}
+        rows = [{'choice': 'pick', 'stops': [item]}]
+        issue, = successor_issues(rows, {'game': {}, 'web': {}, 'condition': {}})
+        self.assertEqual(issue['case'], 'pick')
+        self.assertIn('out', issue['reason'])
+        for proof in ({'start': 'room', 'cases': [{}]}, {'start': 'start', 'cases': []}):
+            item['scriptEvidence'] = proof
+            self.assertEqual(len(successor_issues(rows, {'game': {}, 'web': {}, 'condition': {}})), 1)
+
     def test_condition_scenario_requires_a_proof_from_the_opening_for_each_stop(self):
         expected = {'game': {}, 'web': {}, 'condition': {'pick': ['mirror', 'finale']}}
         proof = {'start': 'start', 'cases': [{'deliveries': 0}]}
@@ -323,6 +333,13 @@ class SuccessorTests(unittest.TestCase):
         self.assertNotIn('scriptEvidence', stop)
         trial.refine(rows, {**archive, 'screen.rpy': ['action SetVariable("opened", True)']}, [scope])
         self.assertNotIn('scriptEvidence', stop)
+        trial.refine(rows, {**archive, 'screen.rpy': ['action SetVariable("opened", True)']}, (),
+                     opening_scopes=[scope])
+        self.assertNotIn('scriptEvidence', stop)
+        other = dict(stop)
+        trial.refine([{'choice': choice, 'stops': [other]}], archive, (), opening_scopes=[scope])
+        self.assertEqual(other['alternative'], 'condition')
+        self.assertEqual(other['scriptEvidence']['cases'], [{'opened': True, 'ready': True}])
         trial.refine(rows, archive, [scope])
         self.assertEqual(stop['alternative'], 'condition')
         self.assertEqual(stop['scriptEvidence']['cases'], [{'opened': True, 'ready': True}])

@@ -57,6 +57,106 @@
         "fields": ["current_princess", "spectre_possession_ask"]
       }
     ],
+    "openingScopes": [
+      {
+        "entries": ["adversary_1_start"],
+        "fields": [
+          "adversary_1_wounded", "adversary_encountered", "blade_held", "current_princess"
+        ]
+      },
+      {
+        "entries": ["adversary_1_start"],
+        "fields": [
+          "adversary_1_chains_broken", "adversary_1_narrator_accepts_origin", "adversary_can_fury",
+          "adversary_encountered", "current_loop", "current_princess", "fury_encountered"
+        ]
+      },
+      {
+        "entries": ["beast_1_start"],
+        "fields": [
+          "basement_1_empty_knife_hesitate", "beast_devoured_count", "beast_devoured_hp",
+          "beast_devoured_just_incremented", "beast_devoured_minor_count", "beast_encountered",
+          "current_princess"
+        ]
+      },
+      {
+        "entries": ["beast_1_start"],
+        "fields": [
+          "basement_1_empty_knife_hesitate", "beast_encounter_count", "beast_encounter_phase",
+          "beast_encounter_stairs_guarded", "beast_encountered", "beast_player_wounded", "current_princess"
+        ]
+      },
+      {
+        "entries": ["beast_1_start"],
+        "fields": [
+          "basement_1_empty_knife_hesitate", "beast_encounter_count", "beast_encounter_stall_count",
+          "beast_encountered", "beast_fled", "beast_player_wounded", "current_princess"
+        ]
+      },
+      {
+        "entries": ["cage_start"],
+        "fields": [
+          "blade_held", "cage_blade_thrown", "cage_cut_2", "cage_cut_3", "cage_cut_route",
+          "cage_no_blade_mentioned", "current_loop", "current_princess", "prisoner_encountered",
+          "trait_broken", "trait_cheated", "trait_paranoid"
+        ]
+      },
+      {
+        "entries": ["felina_fight_staging"],
+        "fields": [
+          "current_loop", "current_princess", "felina_round", "felina_violence_counter", "first_mound",
+          "second_mound", "stranger_encountered"
+        ],
+        "matches": {"first_mound": "stranger", "second_mound": "stranger"}
+      },
+      {
+        "entries": ["fury_start"],
+        "fields": [
+          "blade_held", "current_loop", "current_princess", "fury_blade_taken", "fury_encountered",
+          "fury_source", "fury_unarmed_sub", "trait_broken", "trait_cold", "trait_contrarian"
+        ]
+      },
+      {
+        "entries": ["grey_start"],
+        "fields": [
+          "current_loop", "current_princess", "damsel_encountered", "grey_death_timer", "grey_encountered",
+          "prisoner_encountered", "prisoner_slain_by_player"
+        ]
+      },
+      {
+        "entries": ["happy_start"],
+        "fields": [
+          "current_loop", "current_princess", "damsel_encountered", "happy_eaten", "happy_happy_asked",
+          "happy_played", "happy_post_eat_explore", "happy_refused_food", "happy_torches"
+        ]
+      },
+      {
+        "entries": ["prisoner_1_start"],
+        "fields": [
+          "current_loop", "current_princess", "prisoner_encountered", "prisoner_locked", "prisoner_position"
+        ]
+      },
+      {
+        "entries": ["razor_1_start"],
+        "fields": [
+          "basement_1_nerves_armed", "current_loop", "current_princess", "razor_blade", "razor_encountered",
+          "razor_general_follow_count", "razor_general_follow_flag"
+        ]
+      },
+      {
+        "entries": ["spectre_1_start"],
+        "fields": [
+          "config.menu_actions", "config.menu_include_disabled", "current_princess", "spectre_encountered",
+          "spectre_hostile", "spectre_possession_ask"
+        ]
+      },
+      {
+        "entries": ["wraith_start"],
+        "fields": [
+          "wraith_consent", "wraith_convo_count", "wraith_encountered"
+        ]
+      }
+    ],
     "displayScopes": [
       {
         "menus": ["adversary_1_shared:484"],
@@ -143,6 +243,7 @@
         "beast_1_encounter:29": ["beast_1_encounter:1092", "beast_2:1"],
         "beast_1_encounter:638": ["beast_1_encounter:738"],
         "fury_start:954": ["fury_pristine:639", "fury_pristine:1219"],
+        "felina_fight_1:2981": ["felina_violence:111"],
         "begin_quiet:45": ["felina_start:1"],
         "begin_quiet:79": ["begin_quiet:108"],
         "quiet_1:84": ["quiet_2:61"],

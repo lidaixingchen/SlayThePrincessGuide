@@ -813,7 +813,7 @@ def inspect(flow, mapping, report, vertices, entry_menus=(), *, observe=(), hist
     pending = {ref: sorted(reasons) for ref, reasons in search.pending.items()
                if ref not in search.results or 'conditional' in reasons} if search else {}
     if search:
-        summary.update(successors.assess(reverse, archive, EXAMPLES['menuChecks']['scopes']))
+        summary.update(successors.assess(reverse, archive, EXAMPLES['menuChecks']))
         display_scopes = {menu: scope['fields'] for scope in EXAMPLES['menuChecks']['displayScopes']
                           for menu in scope['menus']}
         display = check_display(search, successors.entries, reverse, menu_replay['continuations'],

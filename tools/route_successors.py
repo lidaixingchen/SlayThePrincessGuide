@@ -8,6 +8,7 @@ from route_coverage import choice_tree, web_stop
 from route_history import START, exact_replay, fact
 from route_inputs import MenuInputs
 from route_loops import classify_stops
+from route_projection import arrival_proofs
 from route_scripts import read_names, same_value
 from route_witnesses import VOICING
 
@@ -182,7 +183,13 @@ class SuccessorSearch:
                 floors = {k: v for k, v in self.flow.counter_floors.items() if k in group}
                 return {'entries': entries, 'fields': sorted(group), 'cases': cases, 'counterFloors': floors}
 
-    def refine(self, rows, archive, scopes):
+    @staticmethod
+    def record_proof(item, proof):
+        item['scriptEvidence'] = proof
+        if item.get('alternative') == 'entry':
+            item['alternative'] = 'condition'
+
+    def refine(self, rows, archive, scopes, *, opening_scopes=()):
         """从开局独立核对入口结论。未能遍历完成时仍只保留入口范围内的证据。"""
         plans = []
         for row in rows:
@@ -195,14 +202,15 @@ class SuccessorSearch:
                 fields = set(evidence.get('fields', evidence.get('facts', {})))
                 for case in evidence.get('cases', ()):
                     fields.update(case)
-                plans.append((item, fields, inputs.decision_fields(item['ref']), choice))
+                plans.append((item, fields, inputs.decision_fields(item['ref']), inputs))
         names = {key for _, fields, decisions, _ in plans for key in fields | decisions}
         histories = [(set(scope['entries']), frozenset(scope['fields'])) for scope in scopes]
         names.update(key for _, group in histories for key in group)
+        names.update(key for scope in opening_scopes for key in scope['fields'])
         gaps = source_gaps(self.flow, archive, names)
-        for item, fields, decisions, choice in plans:
-            inputs = MenuInputs(self.search, choice, self.search.menu_refs)
-            guard = read_names(self.flow.statements[choice].payload)
+        pending = []
+        for item, fields, decisions, inputs in plans:
+            guard = read_names(self.flow.statements[inputs.choice].payload)
             tracked = (decisions | fields) - gaps.keys()
             # 先放宽选项条件。如果仍能走到目标，再把条件与前史一起推演。
             groups = [fields - guard, fields, fields | guard, decisions]
@@ -214,13 +222,36 @@ class SuccessorSearch:
                     proof = inputs.successor_conflict(START, item['ref'], group, after_choice=tracked,
                                                       budget=len(self.flow.arcs))
                     if proof:
-                        item['scriptEvidence'] = proof
-                        if item.get('alternative') == 'entry':
-                            item['alternative'] = 'condition'
+                        self.record_proof(item, proof)
                         break
+            else:
+                pending.append((item, inputs, tracked))
+        for scope in opening_scopes:
+            fields = frozenset(scope['fields'])
+            if fields.isdisjoint(gaps):
+                self.check_scope(pending, fields, set(scope['entries']), scope.get('matches', {}))
 
-    def assess(self, rows, archive, scopes):
+    def check_scope(self, pending, fields, entries, matches):
+        """同一组前史只遍历一次，每个停点单独核对所有可能的菜单输入。"""
+        targets = [(item, inputs, tracked) for item, inputs, tracked in pending
+                   if 'scriptEvidence' not in item and entries.intersection(item['entryEvidence']['entries'])]
+        if not targets:
+            return
+        menus = {inputs.menu for _, inputs, _ in targets}
+        # 还原交付顺位的字符串组合时，只保留选择之后会读取的变量，其余按未知处理。
+        names = fields
+        if matches:
+            names = fields.intersection(set().union(*(inputs.fields for _, inputs, _ in targets)))
+        proofs = arrival_proofs(self.flow, START, fields, menus, names=names, matches=matches)
+        for item, inputs, tracked in targets:
+            proof = proofs.get(inputs.menu)
+            if proof and all(inputs.excluded(item['ref'], case, fields=fields | tracked) for case in proof['cases']):
+                extra = tracked - fields
+                self.record_proof(item, dict(proof, afterChoiceFields=sorted(extra)) if extra else proof)
+
+    def assess(self, rows, archive, checks):
         """来路证据优先。已核入口与从开局遍历的排除证据分别标明适用范围。"""
+        scopes = checks['scopes']
         pending = defaultdict(dict)
         for row in rows:
             choice = row['choice']
@@ -264,7 +295,7 @@ class SuccessorSearch:
                 else:
                     item['alternative'] = 'pending'
         if archive:
-            self.refine(rows, archive, scopes)
+            self.refine(rows, archive, scopes, opening_scopes=checks['openingScopes'])
         counts = Counter(item['alternative'] for row in rows for item in row['stops']
                          if 'alternative' in item and item['alternative'] != 'local')
         return {'补查后继候选': sum(counts.values()), '补查网页实证': counts['web'],
@@ -276,6 +307,7 @@ def verify_successors(flow, archive, result, expected):
     """先在片尾、等待等专门核对的基础上分类，再逐对检查来路与开局条件。"""
     issues = classify_stops(flow, frozenset(result['menuReplay']['barriers']), archive, result)
     actual = {'web': set(), 'game': set(), 'condition': set()}
+    required = {(choice, stop) for choice, stops in expected['condition'].items() for stop in stops}
     for row in result['reverse']:
         for item in row['stops']:
             pair = row['choice'], item['ref']
@@ -283,8 +315,10 @@ def verify_successors(flow, archive, result, expected):
                 actual['game'].add(pair)
                 if web_stop(item):
                     actual['web'].add(pair)
-            elif item['basis'] == 'condition':
-                proof = item['scriptEvidence']
+            elif item['basis'] in ('entry', 'condition'):
+                if not any(pair[1] in expected[mode].get(pair[0], ()) for mode in ('game', 'web')):
+                    required.add(pair)
+                proof = item.get('scriptEvidence', {})
                 if proof.get('start') == START and proof.get('cases'):
                     actual['condition'].add(pair)
     issues.extend({'kind': '后继停点', 'case': choice, 'reason': f'缺少到达 {stop} 的完整{label}来路'}
@@ -292,6 +326,5 @@ def verify_successors(flow, archive, result, expected):
                   for choice, stops in expected[mode].items() for stop in stops
                   if (choice, stop) not in actual[mode])
     issues.extend({'kind': '后继停点', 'case': choice, 'reason': f'缺少从开局排除 {stop} 的条件证据'}
-                  for choice, stops in expected['condition'].items() for stop in stops
-                  if (choice, stop) not in actual['condition'])
+                  for choice, stop in sorted(required - actual['condition']))
     return issues
