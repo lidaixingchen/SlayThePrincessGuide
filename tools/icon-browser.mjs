@@ -36,7 +36,7 @@ assert.ok(executablePath, '请使用 GUIDE_BROWSER 指定 Edge 或 Chrome 的可
 
 const badgeId = 'ACH_HAPPY_GAMES'
 const timeout = 8000
-const [title, original] = achievements.get(badgeId).title
+const [title, englishTitle] = achievements.get(badgeId).title
 const lockedPath = './achievements/fixture-locked.webp'
 const unlockedPath = './achievements/fixture-unlocked.webp'
 const fixture = encodeAchievementIndex({ crown: lockedPath, icons: { [badgeId]: unlockedPath } })
@@ -196,7 +196,8 @@ async function packageView(browser) {
     await row(page).locator(`[data-award=${badgeId}]`).click()
     await detail(page).waitFor()
     assert.equal(await page.locator('dialog #dialog-title').innerText(), title)
-    assert.match(await page.locator('dialog .preview-title').innerText(), new RegExp(original))
+    const previewTitle = await page.locator('dialog .preview-title').innerText()
+    assert.ok(previewTitle.includes(englishTitle), `成就详情应包含英文标题 ${englishTitle}`)
     await detail(page).locator('.achievement-crown').waitFor()
     assert.equal(await detail(page).getByRole('button').count(), 0)
     if (index.crown) await visibleImage(detail(page), index.crown)

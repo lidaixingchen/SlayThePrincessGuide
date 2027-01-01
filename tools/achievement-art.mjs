@@ -1,5 +1,5 @@
 import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import sharp from 'sharp'
 import { achievementIndexFile } from '../src/domain/achievement-art.ts'
@@ -12,6 +12,9 @@ export const achievementPreviewWidth = 96
 const assets = join('artifacts', '成就素材')
 const localOriginals = join(assets, '原图')
 const localDefinition = join(assets, '定义.json')
+const webPreviews = join('web-art', achievementFolder)
+const previewQuality = 82
+const webpEffort = 5
 const states = ['icon', 'icon_gray']
 const sourceName = /^[a-zA-Z0-9_-]+\.(?:jpe?g|png)$/
 const previewName = (source) => source.slice(0, source.lastIndexOf('.')) + '.webp'
@@ -61,16 +64,18 @@ async function readableImage(path, preview) {
   }
 }
 
-export async function planAchievementArt({
-  mode,
-  catalog = catalogData,
-  definition = undefined,
-  crown = artwork.crown,
-  publication = artwork.publication,
-  originals = localOriginals,
-  previews = join('web-art', achievementFolder),
+async function planArtwork(
+  {
+    mode,
+    catalog = catalogData,
+    definition = undefined,
+    crown = artwork.crown,
+    publication = artwork.publication,
+    originals = localOriginals,
+    previews = webPreviews,
+  },
   prepare = false,
-}) {
+) {
   const local = definition === undefined ? await readDefinition() : definition
   const web = mode === 'web'
   const ids = new Set(catalog.map(({ id }) => id))
@@ -94,11 +99,15 @@ export async function planAchievementArt({
         (state === 'icon_gray' && source !== crown) ||
         typeof source !== 'string' ||
         !sourceName.test(source) ||
-        preview !== previewName(source) ||
         typeof permission !== 'string' ||
         !permission.trim()
       ) {
         errors.push(`${key} 发布条目格式或发布依据有误`)
+        continue
+      }
+      const expectedPreview = previewName(source)
+      if (preview !== expectedPreview) {
+        errors.push(`${key} 预览文件名应为 ${expectedPreview}`)
         continue
       }
       if (approvals.has(key)) {
@@ -186,6 +195,31 @@ export async function planAchievementArt({
     rows,
   }
   return { files, index, report }
+}
+
+export function planAchievementArt(options) {
+  return planArtwork(options)
+}
+
+export async function prepareAchievementPreviews({ previews = webPreviews, ...options } = {}, report) {
+  const plan = await planArtwork({ ...options, previews, mode: 'web' }, true)
+  if (plan.report.errors.length) await writeAchievementReport(plan.report, report)
+  let size = 0
+  for (const [name, source] of plan.files) {
+    const target = join(previews, basename(name))
+    await mkdir(dirname(target), { recursive: true })
+    const output = await sharp(source)
+      .resize({
+        width: achievementPreviewWidth,
+        height: achievementPreviewWidth,
+        fit: 'inside',
+        withoutEnlargement: true,
+      })
+      .webp({ quality: previewQuality, effort: webpEffort })
+      .toFile(target)
+    size += output.size
+  }
+  return { count: plan.files.size, size }
 }
 
 export async function writeAchievementReport(report, path = achievementReportPath(report.mode)) {

@@ -20,8 +20,8 @@ const packageInfo = JSON.parse(await readFile('package.json', 'utf8'))
 const scope = new URL(site.homepage).pathname
 const workerPath = scope + workerFile
 const workerSource = await readFile(join(root, workerFile), 'utf8')
-const workerDataJson = workerSource.match(/\)\((\{[^\n]*\})\)\n$/)?.[1]
-assert.ok(workerDataJson)
+const workerDataJson = workerSource.match(/\)\(\s*(\{[^\r\n]*\})\s*\)\s*;?\s*$/)?.[1]
+assert.ok(workerDataJson, `${workerFile} 的末尾应包含工作线程配置 JSON`)
 const workerData = JSON.parse(workerDataJson)
 const [viewedAchievement, otherAchievement] = workerData.achievementFiles
 assert.ok(viewedAchievement && otherAchievement, '断网检查需要可分别访问的成就预览图')
@@ -70,7 +70,10 @@ let brokenPreview = false
 let serveUpdate = false
 const publishedBuild = workerData.buildId
 assert.ok(publishedBuild)
-const updateBuild = publishedBuild + '-test'
+const updateBuild = publishedBuild + '-test-$&'
+const namespace = 'princess-guide-' + encodeURIComponent(scope) + ':'
+const publishedAchievementsCache = `${namespace}${publishedBuild}:achievements`
+const updatedAchievementsCache = `${namespace}${updateBuild}:achievements`
 const server = createServer(async (request, response) => {
   const path = new URL(request.url, 'http://' + address).pathname
   response.setHeader('Cache-Control', 'no-store')
@@ -90,7 +93,7 @@ const server = createServer(async (request, response) => {
     }
     response
       .writeHead(200, { 'Content-Type': contentTypes['.js'] })
-      .end(workerSource.replace(workerDataJson, JSON.stringify(data)))
+      .end(workerSource.replace(workerDataJson, () => JSON.stringify(data)))
     return
   }
   const file = resolve(root, name)
@@ -165,11 +168,11 @@ try {
     await panel.waitFor()
     return panel
   }
-  const cacheContains = async (tab, path) =>
-    tab.evaluate(async (name) => {
-      const inScope = new URL(name, document.baseURI)
-      return !!(await caches.match(inScope))
-    }, path)
+  const cacheContains = (tab, path, cacheName) =>
+    tab.evaluate(
+      async ({ path, cacheName }) => !!(await caches.match(new URL(path, document.baseURI), { cacheName })),
+      { path, cacheName },
+    )
   const loadAchievement = (tab, name) =>
     tab.evaluate(async (path) => {
       const image = new Image()
@@ -236,14 +239,12 @@ try {
     const other = await caches.open(name)
     await other.put('/AnotherProject/preview.webp', new Response('another project cache'))
   }, unrelatedCache)
-  const ownCacheKeys = await page.evaluate(async (path) => {
+  const ownCacheKeys = await page.evaluate(async (prefix) => {
     const cacheNames = await caches.keys()
-    const owned = cacheNames.filter((name) =>
-      name.startsWith('princess-guide-' + encodeURIComponent(path) + ':'),
-    )
+    const owned = cacheNames.filter((name) => name.startsWith(prefix))
     const requests = await Promise.all(owned.map(async (name) => (await caches.open(name)).keys()))
     return requests.flat().map(({ url }) => url)
-  }, scope)
+  }, namespace)
   assert.ok(ownCacheKeys.includes(entry + viewPath))
   assert.ok(ownCacheKeys.every((url) => url.startsWith(entry)))
 
@@ -261,7 +262,7 @@ try {
   assert.equal(await cacheContains(page, retryPath), true)
   for (const name of workerData.achievementFiles) assert.equal(await cacheContains(page, name), false, name)
   assert.equal(await loadAchievement(page, viewedAchievement), true)
-  assert.equal(await cacheContains(page, viewedAchievement), true)
+  assert.equal(await cacheContains(page, viewedAchievement, publishedAchievementsCache), true)
   console.log('✓ 按需缓存、整集保存、失败后续下、缓存范围')
 
   serverOffline = true
@@ -329,6 +330,21 @@ try {
   serveUpdate = true
   await reopenedPanel.locator('[data-offline-check]').click()
   await reopenedPanel.locator('[data-offline-update]').waitFor()
+  // 模拟新版成就图标缓存已存在，激活时应保留该缓存。
+  await reopened.evaluate(
+    async ({ name, path, bytes }) => {
+      const cache = await caches.open(name)
+      await cache.put(
+        path,
+        new Response(Uint8Array.from(bytes), { headers: { 'Content-Type': 'image/webp' } }),
+      )
+    },
+    {
+      name: updatedAchievementsCache,
+      path: entry + otherAchievement,
+      bytes: [...(await readFile(join(root, otherAchievement)))],
+    },
+  )
   await Promise.all([
     reopened.waitForEvent('framenavigated'),
     reopenedPanel.locator('[data-offline-update]').click(),
@@ -336,12 +352,16 @@ try {
   const updatedPanel = await openPanel(reopened)
   await updatedPanel.getByText('版本 ' + packageInfo.version, { exact: true }).waitFor()
   const cacheNames = await reopened.evaluate(() => caches.keys())
-  assert.ok(cacheNames.some((name) => name.endsWith(':' + updateBuild + ':core')))
+  assert.ok(cacheNames.includes(`${namespace}${updateBuild}:core`))
   assert.ok(cacheNames.includes(unrelatedCache))
   assert.equal(await cacheContains(reopened, viewPath), true)
-  assert.ok(
-    !cacheNames.includes('princess-guide-' + encodeURIComponent(scope) + ':' + publishedBuild + ':core'),
-  )
+  assert.ok(!cacheNames.includes(`${namespace}${publishedBuild}:core`))
+  assert.ok(!cacheNames.includes(publishedAchievementsCache), '激活新版后应清理旧版成就缓存')
+  assert.equal(await cacheContains(reopened, otherAchievement, updatedAchievementsCache), true)
+  await context.setOffline(true)
+  assert.equal(await loadAchievement(reopened, otherAchievement), true)
+  assert.equal(await loadAchievement(reopened, viewedAchievement), false)
+  await context.setOffline(false)
   console.log('✓ 同版本重新部署、激活后重新打开、旧缓存清理及图集保留')
 
   for (const directory of fileRoots) {

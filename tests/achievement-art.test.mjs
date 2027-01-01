@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, rename, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -8,6 +8,7 @@ import { achievementArtState, achievementIndexFile } from '../src/domain/achieve
 import {
   encodeAchievementIndex,
   planAchievementArt,
+  prepareAchievementPreviews,
   writeAchievementArt,
 } from '../tools/achievement-art.mjs'
 
@@ -116,7 +117,6 @@ test('重复、错配、未授权、缺图、损坏或发布目录多余文件�
   const cases = [
     [entry, entry],
     [{ ...entry, state: 'icon_gray' }],
-    [{ ...entry, preview: 'other.webp' }],
     [{ ...entry, id: 'ACH_UNKNOWN' }],
     [{ ...entry, permission: '' }],
     [{ ...entry, id: 'ACH_B', source: 'b.jpg', preview: 'b.webp' }],
@@ -137,6 +137,35 @@ test('重复、错配、未授权、缺图、损坏或发布目录多余文件�
   })
   assert.equal(broken.report.missing, 1)
   assert.equal(broken.report.errors.length, 1)
+})
+
+test('有效的 WebP 预览文件名必须与获准来源相对应', async () => {
+  const paths = await fixture()
+  const preview = 'other.webp'
+  await rename(join(paths.previews, entry.preview), join(paths.previews, preview))
+  const plan = await planAchievementArt({ ...paths, mode: 'web', publication: [{ ...entry, preview }] })
+  assert.ok(plan.report.errors.includes(`ACH_A/icon 预览文件名应为 ${entry.preview}`))
+  assert.equal(plan.files.size, 0)
+})
+
+test('预览制作将授权 JPEG 转为 WebP，发布只接受有效 WebP', async () => {
+  const paths = await fixture()
+  const options = { ...paths, publication: [entry] }
+  const preview = join(paths.previews, entry.preview)
+  const report = join(paths.root, 'report.json')
+  const destination = join(paths.root, 'package')
+  await copyFile(join(paths.originals, entry.source), preview)
+  const rejected = await planAchievementArt({ ...options, mode: 'web' })
+  assert.deepEqual(rejected.report.errors, ['ACH_A/icon 文件格式与扩展名不一致'])
+  await assert.rejects(writeAchievementArt(rejected, destination, report), /文件格式与扩展名不一致/)
+
+  const prepared = await prepareAchievementPreviews(options, report)
+  assert.equal(prepared.count, 1)
+  const plan = await planAchievementArt({ ...options, mode: 'web' })
+  assert.deepEqual([...plan.files.values()], [preview])
+  await writeAchievementArt(plan, destination, report)
+  const packaged = join(destination, 'achievements', entry.preview)
+  assert.equal((await sharp(packaged).metadata()).format, 'webp')
 })
 
 test('可见成就只根据收集记录切换皇冠与专属图，关闭插图和受保护条目保持星标', () => {
