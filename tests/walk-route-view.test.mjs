@@ -29,6 +29,15 @@ const context = { key: START, origin: '', track: null }
 const steps = detailSteps(START)
 const lookup = indexChoices(choices)
 const following = createWalkRoute(context, steps, () => lookup)
+test('周目里未知的相遇条件在跨窗读写前后保留同一接续菜单', () => {
+  const route = createWalkRoute(context, steps, () => lookup, { strangerEncountered: undefined })
+  const next = confirmWalkAction(route, undefined, currentWalkActions(route)[0])
+  const menus = (note) => walkMenus(route, note, currentWalkActions(route, note), 4)
+  const opened = menus(next)
+  assert.equal(opened[0].menu, 'script:2071')
+  assert.deepEqual(opened, menus(JSON.parse(JSON.stringify(next))))
+})
+
 const plan = mapRoute(START)
 const table = steps[1]
 const point = routeStepPoint(START, '', '', table, 1)
@@ -108,7 +117,9 @@ test('陌生人观察到继续远离小屋，接续预览保留来路，重载�
     )
   }
   const before = note
-  const choices = currentWalkActions(route, before).find(({ option }) => option === 'script:1840').outcomes
+  const turnBack = currentWalkActions(route, before).find(({ option }) => option === 'script:1840')
+  const direct = confirmWalkAction(route, before, turnBack)
+  const choices = turnBack.outcomes
   const observed = choices.find(({ observed }) => observed === 'script:1845')
   assert.ok(choices.some(({ observed }) => observed === 'caught_start'))
   note = confirmWalkAction(route, before, observed)
@@ -119,7 +130,7 @@ test('陌生人观察到继续远离小屋，接续预览保留来路，重载�
     parseWalkNotes(JSON.parse(JSON.stringify({ [key]: note })))[key],
     async () => lookup,
   )
-  for (const entry of [note, restored]) {
+  for (const entry of [note, restored, direct, structuredClone(direct)]) {
     const [menu] = walkMenus(route, entry, currentWalkActions(route, entry), 4)
     assert.equal(menu.menu, 'script:1845')
     const turns = scriptTurns({ context: menu }).filter(({ action }) => action?.option === 'script:1862')

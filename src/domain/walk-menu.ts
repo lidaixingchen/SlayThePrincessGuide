@@ -1,4 +1,5 @@
 import sequences from '../data/walk-menu.json' with { type: 'json' }
+import type { MapConditions } from './map-path.ts'
 import type { Pair } from './catalog.ts'
 import type { Alternative, ChoiceSet } from './choices.ts'
 import type { WalkContext } from './walk-progress.ts'
@@ -21,6 +22,7 @@ import {
 import { openingRules, razorMenu } from './menu-opening.ts'
 import { spectreMenu, spectreRules } from './menu-spectre.ts'
 import { prisonerMenu, prisonerRules } from './menu-prisoner.ts'
+import { meetingMenu } from './menu-meeting.ts'
 import { branchMenu } from './menu-branches.ts'
 export type { BladeState, MenuGroup, MenuItem, MenuPlan } from './menu-spec.ts'
 
@@ -302,7 +304,7 @@ const rulesByAlternatives: Map<string, readonly MenuGroupSpec[]> = new Map(
 )
 const referencePicksTitle: Pair = ['可对照的原文', 'Game dialogue for reference']
 
-export function walkMenu(choices: ChoiceSet, context: WalkContext): MenuPlan {
+export function walkMenu(choices: ChoiceSet, context: WalkContext, facts: MapConditions = {}): MenuPlan {
   const alternatives: Map<string, Alternative> = new Map(
     choices.others.map((item: Alternative): [string, Alternative] => [item.option, item]),
   )
@@ -342,7 +344,6 @@ export function walkMenu(choices: ChoiceSet, context: WalkContext): MenuPlan {
             voiceBefore: item.voiceBefore,
             voiceUnknown: item.voiceUnknown,
             requiresOption: item.requiresOption,
-            resumeOnly: item.resumeOnly,
             once: item.once,
             stayInMenu: item.stayInMenu,
             checkpoint: item.checkpoint,
@@ -398,7 +399,11 @@ export function walkMenu(choices: ChoiceSet, context: WalkContext): MenuPlan {
     )
   }
   const path: MenuPlan | undefined =
-    razorMenu(query) ?? prisonerMenu(query) ?? spectreMenu(query) ?? branchMenu(query)
+    razorMenu(query) ??
+    prisonerMenu(query, facts) ??
+    spectreMenu(query) ??
+    meetingMenu(query, facts) ??
+    branchMenu(query)
   if (path) return path
 
   if (alternatives.has(furyBlade)) {

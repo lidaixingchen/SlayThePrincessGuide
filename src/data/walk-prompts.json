@@ -1,0 +1,16 @@
+{
+  "cage": {
+    "entry": "cage-enter-cage",
+    "cutSequence": ["cage:709", "cage:802", "cage:1023", "cage:1136"]
+  },
+  "cabin": {
+    "refuse": "basement_1_knife:1121",
+    "stay": "basement_1_knife:1125"
+  },
+  "game": {
+    "stay": "damsel_1_encounter:1389",
+    "leave": "damsel_1_encounter:1392",
+    "choice": "happy-stand-by-staying",
+    "playing": "event:ACH_HAPPY_GAMES"
+  }
+}

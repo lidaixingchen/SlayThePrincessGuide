@@ -11,12 +11,11 @@ export interface MenuItem {
   repeat?: number
   bladeAfter?: BladeState
   bladeBefore?: BladeState
-  hospitalityBefore?: 'ate' | 'refused' | 'pending' | 'decided'
+  hospitalityBefore?: 'ate' | 'refused' | 'decided'
   voiceAfter?: 'opportunist' | 'skeptic'
   voiceBefore?: 'opportunist' | 'skeptic'
   voiceUnknown?: boolean
   requiresOption?: string
-  resumeOnly?: boolean
   once?: boolean
   stayInMenu?: boolean
   checkpoint?: string
@@ -53,7 +52,6 @@ export interface MenuOption {
   voiceBefore?: MenuItem['voiceBefore']
   voiceUnknown?: boolean
   requiresOption?: string
-  resumeOnly?: boolean
   once?: boolean
   stayInMenu?: boolean
   checkpoint?: string

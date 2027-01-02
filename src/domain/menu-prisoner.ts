@@ -1,3 +1,4 @@
+import type { MapConditions } from './map-path.ts'
 import type { Pair } from './catalog.ts'
 import {
   menuKey,
@@ -9,6 +10,11 @@ import {
 } from './menu-spec.ts'
 
 const prisonerBlade: readonly string[] = ['prisoner_1_start:451', 'prisoner_1_start:464']
+// 空手下楼会停在取刀菜单。两句回应都能回到囚徒身边，其中一条还要再下楼。
+export const prisonerDescent: { downstairs: string; menus: readonly (readonly string[])[] } = {
+  downstairs: prisonerBlade[1]!,
+  menus: [['prisoner_1_start:494', 'prisoner_1_start:514'], ['prisoner_1_start:529']],
+}
 const prisonerSit: string = 'prisoner_1_encounter:71'
 const prisonerSeats: readonly string[] = ['prisoner_1_encounter:92', 'prisoner_1_encounter:106']
 const prisonerAttack: string = 'prisoner_1_encounter:113'
@@ -48,7 +54,7 @@ const cageUnarmedTargets: ReadonlySet<string> = new Set([
   'ACH_CAGE_DROP',
 ])
 
-const cageCutTargets: ReadonlySet<string> = new Set(['cage_16', 'cage_17', 'ACH_CAGE_RIDDLE'])
+export const cageCutTargets: ReadonlySet<string> = new Set(['cage_16', 'cage_17', 'ACH_CAGE_RIDDLE'])
 const cageArmedTargets: ReadonlySet<string> = new Set([
   'cage_1',
   'cage_2',
@@ -198,13 +204,10 @@ const sitBack: ReadonlySet<string> = new Set([
 ])
 const sitClose: ReadonlySet<string> = new Set(['prisoner_9', 'prisoner_10', 'ACH_PRISONER_RESTLESS'])
 const downstairs: ReadonlySet<string> = new Set(['prisoner_1', 'prisoner_2'])
-export function prisonerMenu({
-  context,
-  choices,
-  labels,
-  picksKey,
-  resolve,
-}: MenuQuery): MenuPlan | undefined {
+export function prisonerMenu(
+  { context, choices, labels, picksKey, resolve }: MenuQuery,
+  facts: MapConditions,
+): MenuPlan | undefined {
   const target: string = context.track?.id ?? ''
   if (
     picksKey === menuKey([...prisonerBlade, prisonerSit]) &&
@@ -299,6 +302,18 @@ export function prisonerMenu({
       options: cageDisarm.map((id: string): MenuOption => ({ id, showOutcome: false })),
     }
     if (cageArmedTargets.has(cageTarget)) return resolve([depart], undefined, [...cageToss, ...cageDisarm])
-    return resolve([tossBlade, depart, talkUnarmed], cageForestSave)
+    if (wantsCageEscape) return resolve([tossBlade, depart, talkUnarmed], cageForestSave)
+    if (facts.traitParanoid) return resolve([depart], undefined, [...cageToss, ...cageDisarm])
+    return resolve(
+      [
+        {
+          ...tossBlade,
+          alternative: true,
+          options: [...tossBlade.options, ...depart.options, ...talkUnarmed.options],
+        },
+        { ...depart, alternative: true, title: ['带着利刃前往小屋', 'Take the blade to the cabin'] },
+      ],
+      cageForestSave,
+    )
   }
 }

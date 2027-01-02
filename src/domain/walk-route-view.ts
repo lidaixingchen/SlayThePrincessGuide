@@ -5,12 +5,12 @@ import type { EventEntry, EventQuery } from './map-events.ts'
 import { originAt, routeExits, visible, vertices } from './navigation.ts'
 import type { MapExit, MapRouteResult, MapStepLocation } from './navigation.ts'
 import type { ReadingMode } from './reading.ts'
-import { resolvedWalkActions } from './walk-actions.ts'
 import type { WalkAction, WalkActionIdentity, WalkActionRecord, WalkRoute } from './walk-actions.ts'
-import { walkState, guideAnchor } from './walk-transitions.ts'
+import { walkState, walkMenuContext } from './walk-transitions.ts'
 import type { WalkState } from './walk-transitions.ts'
 import { menuOperations } from './route-bindings.ts'
 import type { LocatedOperation } from './route-bindings.ts'
+import { knownFacts } from './route-session.ts'
 import { phaseFor } from './route-operations.ts'
 import type { RouteContext } from './route-operations.ts'
 import { readableActions } from './route-reading.ts'
@@ -40,22 +40,21 @@ export function walkMenus(
         menu: state.menu,
         position: state.position,
         origin: current.origin,
-        facts: state.facts,
+        facts: knownFacts(state.facts),
         constraints: state.constraints,
         phase: phaseFor(current.origin),
-        occurrence: 1,
+        occurrence:
+          (note?.history.filter(
+            (record: WalkActionRecord): boolean => record.transition?.menu === state.menu,
+          ).length ?? 0) + 1,
       }
       if (readableActions(context, level).length) menus.set(state.menu, context)
     }
   }
-  for (const action of resolvedWalkActions(actions)) {
+  for (const action of actions) {
     const move: WalkActionIdentity['transition'] = action.transition
     if (!move || menus.has(move.menu)) continue
-    const context: RouteContext = {
-      ...guideAnchor(move, state.facts, action.before),
-      constraints: state.constraints,
-      occurrence: 1,
-    }
+    const context: RouteContext = walkMenuContext(move, state, action.before)
     if (readableActions(context, level).length) menus.set(move.menu, context)
   }
   return [...menus.values()]

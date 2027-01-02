@@ -2,13 +2,17 @@ import type { Pair, Step } from './catalog.ts'
 import type { ChoiceLookup, ChoiceSet } from './choices.ts'
 import type { BladeState, MenuGroup, MenuItem, MenuPlan } from './menu-spec.ts'
 import { walkMenu } from './walk-menu.ts'
+import { repeatedFarewell, farewellOptions } from './menu-meeting.ts'
+import { prisonerDescent } from './menu-prisoner.ts'
+import { optionLabel } from './route-reading.ts'
 import { walkSource, startWalkAt } from './walk-progress.ts'
 import type { WalkContext, WalkNote, WalkSource } from './walk-progress.ts'
 import type { RecordedTransition } from './route-session.ts'
-import { applyTransition, knownFacts, sameTransition } from './route-session.ts'
+import { applyTransition, knownFacts, sameTransition, beginOpening } from './route-session.ts'
 import conditionalMenus from '../data/conditional-menus.json' with { type: 'json' }
-import { guideAnchor, walkState, walkOutcomes } from './walk-transitions.ts'
-import type { WalkState } from './walk-transitions.ts'
+import { guideAnchor, walkState, walkOutcomes, sharedTransition } from './walk-transitions.ts'
+import { sharedFacts } from './walk-links.ts'
+import type { WalkState, WalkArrival } from './walk-transitions.ts'
 import { optionOperations } from './route-bindings.ts'
 import { positionBinding, positionIndex } from './map-positions.ts'
 import type { MapConditions, MapValue } from './map-path.ts'
@@ -52,6 +56,7 @@ export interface WalkMenuStart {
 }
 
 interface MenuSlot {
+  arrival?: string
   items: readonly MenuItem[]
   after?: string
 }
@@ -64,6 +69,12 @@ export interface WalkRoute {
   choices: (source: WalkSource) => ChoiceLookup | undefined
 }
 
+export function beginForestWalk(steps: readonly Step[]): WalkNote {
+  const start: WalkNote = beginOpening()
+  const stepId: string = steps[0]!.id!
+  return { revision: 0, start: { kind: 'route', stepId, at: start.start.at }, cursor: stepId, history: [] }
+}
+
 export function createWalkRoute(
   context: WalkContext,
   steps: readonly Step[],
@@ -73,12 +84,16 @@ export function createWalkRoute(
   return { context, steps, choices, facts }
 }
 
-export function menuForWalkStep(route: WalkRoute, index: number): MenuPlan | undefined {
+export function menuForWalkStep(
+  route: WalkRoute,
+  index: number,
+  facts: MapConditions = route.facts,
+): MenuPlan | undefined {
   const step: Step | undefined = route.steps[index]
   if (!step) return
   const source: WalkSource = walkSource(route.context, index)
   const choices: ChoiceSet | undefined = route.choices(source)?.(step, source.key, source.origin)
-  return choices && walkMenu(choices, route.context)
+  return choices && walkMenu(choices, route.context, facts)
 }
 
 function slots(group: MenuGroup, before: WalkConditions): MenuSlot[] {
@@ -134,7 +149,28 @@ function actionPaths(plan: MenuPlan | undefined, conditions: WalkConditions): Wa
       variants.map((suffix: WalkPath): WalkPath => [...path, ...suffix]),
     )
   }
-  return paths
+  return paths.map(
+    (path: WalkPath): WalkPath =>
+      path.flatMap((slot: MenuSlot, index: number): MenuSlot[] => {
+        if (
+          index === path.length - 1 ||
+          !slot.items.some((item: MenuItem): boolean => item.id === prisonerDescent.downstairs)
+        )
+          return [slot]
+        return [
+          slot,
+          ...prisonerDescent.menus.map((options: readonly string[]): MenuSlot => {
+            const menu: string = optionOperations(options[0]!)[0]!.menu
+            return {
+              arrival: menu,
+              items: options.map(
+                (id: string): MenuItem => ({ id, label: optionLabel(id), menu, optional: true }),
+              ),
+            }
+          }),
+        ]
+      }),
+  )
 }
 
 function continueItem(menu: string): MenuItem {
@@ -149,7 +185,6 @@ function allowsItem(
 ): boolean {
   const meal: MenuItem['hospitalityBefore'] = item.hospitalityBefore
   if (
-    (meal === 'pending' && before.hospitality) ||
     (meal === 'decided' && !before.hospitality) ||
     ((meal === 'ate' || meal === 'refused') && meal !== before.hospitality)
   )
@@ -158,7 +193,6 @@ function allowsItem(
     return false
   const resumed: boolean = item.id === anchor?.option && (item.menu ?? item.id) === anchor.menu
   return (
-    (!item.resumeOnly || resumed) &&
     (!item.once || !previous.some((action: WalkActionRecord): boolean => action.option === item.id)) &&
     (!item.requiresOption ||
       resumed ||
@@ -286,8 +320,21 @@ export function currentWalkActions(route: WalkRoute, note?: WalkNote): WalkActio
 }
 
 export interface WalkStepState {
+  plan?: MenuPlan
   actions: WalkAction[]
   blocked: string[]
+}
+
+// 同一句可能通往多个章节。只有当前章的来路参与推荐，点击前不据此确认进章。
+function sceneFacts(state: WalkState, scene: string): MapConditions {
+  if (!state.paths || state.paths.length === 1) return state.facts
+  const paths: WalkArrival[] = state.paths.filter(
+    (path: WalkArrival): boolean =>
+      !!path.position && positionBinding(positionIndex(path.position)!)?.key === scene,
+  )
+  return paths.length && paths.length < state.paths.length
+    ? sharedFacts(paths.map((path: WalkArrival): MapConditions => path.facts))
+    : state.facts
 }
 
 export function walkStepState(route: WalkRoute, note?: WalkNote): WalkStepState {
@@ -306,7 +353,15 @@ export function walkStepState(route: WalkRoute, note?: WalkNote): WalkStepState 
   const previous: WalkActionRecord[] = history.filter(
     (action: WalkActionRecord): boolean => action.stepId === cursor,
   )
-  const anchor: WalkMenuStart | undefined = note?.start.stepId === cursor ? note.start.anchor : undefined
+  const manual: boolean =
+    note?.start.kind === 'manual' && note.start.stepId === cursor && !note.start.anchor
+  const first: WalkActionRecord | undefined = previous[0]
+  const resumedMeal: WalkMenuStart | undefined =
+    manual && first?.before.hospitality
+      ? { menu: first.menu, option: first.option, conditions: first.before }
+      : undefined
+  const anchor: WalkMenuStart | undefined =
+    note?.start.stepId === cursor ? (note.start.anchor ?? resumedMeal) : undefined
   const before: WalkConditions =
     !last && anchor
       ? anchor.conditions
@@ -315,16 +370,26 @@ export function walkStepState(route: WalkRoute, note?: WalkNote): WalkStepState 
         : { ...(last?.after.voice && { voice: last.after.voice }) }
   const initial: WalkConditions = previous[0]?.before ?? before
   const event: string = step.action ?? cursor
-  const paths: WalkPath[] = actionPaths(menuForWalkStep(route, index), initial)
+  const plan: MenuPlan | undefined = menuForWalkStep(route, index, sceneFacts(state, scene))
+  const paths: WalkPath[] = actionPaths(plan, initial)
   const actions: Map<string, WalkAction> = new Map()
   const blocked: Set<string> = new Set()
   for (const full of paths) {
     const path: WalkPath | undefined = startInMenu(full, anchor)
     const active: MenuSlot[] | undefined = path && activePath(path, previous, event, anchor)
     if (!active) continue
-    for (const [slot, { items }] of active.entries()) {
+    for (const [slot, { items, arrival }] of active.entries()) {
+      if (arrival && !state.paths?.some((path: WalkArrival): boolean => path.stop?.ref === arrival))
+        continue
       for (const item of items) {
         if (!allowsItem(item, before, previous, anchor)) continue
+        if (
+          item.id === repeatedFarewell &&
+          !farewellOptions.some(
+            (id: string): boolean => walkOutcomes({ id }, origin, before, state, history).length > 0,
+          )
+        )
+          continue
         const moves: RecordedTransition[] = walkOutcomes(item, origin, before, state, history)
         if (!moves.length && optionOperations(item.id).length) {
           blocked.add(item.id)
@@ -375,7 +440,7 @@ export function walkStepState(route: WalkRoute, note?: WalkNote): WalkStepState 
                 ))
           return {
             ...(transition && { transition }),
-            ...(moves.length > 1 && transition && { observed: transition.stop!.ref }),
+            ...(moves.length > 1 && transition?.stop && { observed: transition.stop.ref }),
             stepId: cursor,
             scene,
             origin,
@@ -390,20 +455,40 @@ export function walkStepState(route: WalkRoute, note?: WalkNote): WalkStepState 
         }
         const action: WalkAction =
           moves.length > 1
-            ? { ...choice(), outcomes: moves.map((move: RecordedTransition): WalkAction => choice(move)) }
+            ? {
+                ...choice(sharedTransition(moves, facts)),
+                outcomes: moves.map((move: RecordedTransition): WalkAction => choice(move)),
+              }
             : choice(moves[0])
         const key: string = JSON.stringify([menu, item.id])
         const prior: WalkAction | undefined = actions.get(key)
         if (!prior || !action.completesStep) actions.set(key, action)
       }
-      if (items[0]?.optional !== true) break
+      if (items[0]?.optional !== true || (arrival && state.menu === arrival)) break
     }
   }
-  return { actions: [...actions.values()], blocked: actions.size ? [] : [...blocked] }
+  // 从本步中途接续时，画面上的问法本身可以说明玩家是否接受了款待。
+  if (manual && !history.length && note) {
+    for (const group of plan?.groups ?? []) {
+      for (const item of group.options) {
+        if (item.hospitalityBefore !== 'ate' && item.hospitalityBefore !== 'refused') continue
+        const start: WalkNote = { ...note, start: { ...note.start, anchor: walkMenuStart(group, item) } }
+        const choice: WalkAction | undefined = currentWalkActions(route, start).find(
+          (op: WalkAction): boolean => op.option === item.id,
+        )
+        if (choice) actions.set(item.id, choice)
+      }
+    }
+  }
+  return { plan, actions: [...actions.values()], blocked: actions.size ? [] : [...blocked] }
 }
 
 export function resolvedWalkActions(actions: readonly WalkAction[]): WalkAction[] {
   return actions.flatMap((action: WalkAction): readonly WalkAction[] => action.outcomes ?? [action])
+}
+
+function actualActions(actions: WalkAction[], expected: WalkActionIdentity): WalkAction[] {
+  return expected.observed ? resolvedWalkActions(actions) : actions
 }
 
 export function confirmWalkAction(
@@ -411,7 +496,8 @@ export function confirmWalkAction(
   note: WalkNote | undefined,
   expected: WalkActionIdentity,
 ): WalkNote | undefined {
-  const action: WalkAction | undefined = resolvedWalkActions(currentWalkActions(route, note)).find(
+  const actions: WalkAction[] = currentWalkActions(route, note)
+  const action: WalkAction | undefined = actualActions(actions, expected).find(
     (candidate: WalkAction): boolean =>
       candidate.stepId === expected.stepId && sameActualAction(candidate, expected),
   )
@@ -489,7 +575,7 @@ export function copyWalkPrefix(source: WalkRoute, note: WalkNote, target: WalkRo
         history: [],
       }
       if (
-        resolvedWalkActions(currentWalkActions(target, start)).some(
+        actualActions(currentWalkActions(target, start), first).some(
           (action: WalkAction): boolean =>
             sameActualAction(first, action) && equalConditions(first.after, action.after),
         )
@@ -500,7 +586,7 @@ export function copyWalkPrefix(source: WalkRoute, note: WalkNote, target: WalkRo
     copy = starts[0]
   }
   for (const entry of note.history) {
-    const compatible: WalkAction | undefined = resolvedWalkActions(currentWalkActions(target, copy)).find(
+    const compatible: WalkAction | undefined = actualActions(currentWalkActions(target, copy), entry).find(
       (action: WalkAction): boolean =>
         sameActualAction(entry, action) && equalConditions(entry.after, action.after),
     )

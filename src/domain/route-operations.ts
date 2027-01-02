@@ -10,7 +10,7 @@ import type {
   OrderedEffect,
   RouteGuard,
 } from './route-conditions.ts'
-import type { MapConditions, MapValue, ConditionResult } from './map-path.ts'
+import type { MapConditions, ConditionResult } from './map-path.ts'
 import { BETWEEN, FINALE, START } from './catalog.ts'
 import { restartChapter } from './route-stage.ts'
 
@@ -49,17 +49,17 @@ export interface ActionOutcome {
   stop: RouteStop
   preview: boolean
 }
-interface Transition {
+export interface Transition {
   when: RouteGuard
   variants?: Readonly<Record<string, RouteGuard>>
   next: string
   to: string
 }
-type TransitionNode =
+export type TransitionNode =
   | { stop: RouteStop }
   | { when: RouteGuard; yes: string; no: string }
   | { next: string; effects?: readonly OrderedEffect[]; events?: readonly string[]; loop?: boolean }
-interface Program {
+export interface Program {
   nodes: Readonly<Record<string, TransitionNode>>
   entries: Readonly<Record<string, string>>
   bounds: Readonly<Record<string, FactTest>>
@@ -76,66 +76,6 @@ const transitions: Readonly<Record<string, Transition>> = pathRules.transitions 
   Record<string, Transition>
 >
 const firstPosition: string = program.destinations.start![0]!
-
-// 攻略会省略对话。只在确认下一项可用时检查中间菜单，不把推测的选择记入进度。
-// 同一个脚本位置只保留每条来路共有的事实，循环重入时条件只会放宽，搜索会自然结束。
-export function canFollowMenu(stop: RouteStop, menu: string, facts: MapConditions): boolean {
-  if (stop.ref === menu) return true
-  const states: Map<string, MapConditions> = new Map()
-  const pending: Set<string> = new Set()
-  function enqueue(ref: string, values: MapConditions): void {
-    const prior: MapConditions | undefined = states.get(ref)
-    if (prior) {
-      const changed: string[] = Object.keys(prior).filter(
-        (key: string): boolean => prior[key] !== values[key],
-      )
-      if (!changed.length) return
-      const shared: Partial<Record<string, MapValue>> = { ...prior }
-      for (const key of changed) delete shared[key]
-      values = shared
-    }
-    states.set(ref, values)
-    pending.add(ref)
-  }
-  function follow(next: RouteStop, values: MapConditions): boolean {
-    if (next.kind === 'menu') {
-      if (next.ref === menu) return true
-      for (const action of menuOperations(next.ref)) {
-        const step: Transition = transitions[action.id]!
-        const visible: boolean = action.options.some(
-          (ref: string): boolean =>
-            checkGuard({ facts: values }, step.variants?.[ref] ?? step.when) !== 'conflict',
-        )
-        if (visible) enqueue(step.next, values)
-      }
-    } else if (next.kind !== 'ending' && next.ref !== 'start') {
-      const entry: string | undefined = program.entries[next.ref]
-      if (entry) enqueue(entry, values)
-    }
-    return false
-  }
-  if (follow(stop, facts)) return true
-  for (const ref of pending) {
-    pending.delete(ref)
-    const node: TransitionNode = program.nodes[ref]!
-    const current: MapConditions = states.get(ref)!
-    if ('stop' in node) {
-      if (follow(node.stop, current)) return true
-    } else if ('when' in node) {
-      const status: ConditionResult = checkGuard({ facts: current }, node.when)
-      if (status !== 'conflict') enqueue(node.yes, current)
-      if (status !== 'satisfied') enqueue(node.no, current)
-    } else {
-      let state: ActionFacts = { facts: current }
-      for (const effect of node.effects ?? []) {
-        // 中途接续时，缺失的值也可能来自两条分支的合流，不能用 default 覆盖。
-        if (effect.initial === undefined) state = applyEffect(state, effect, ref)
-      }
-      enqueue(node.next, state.facts)
-    }
-  }
-  return false
-}
 
 const encounterFields: Map<string, readonly string[]> = new Map()
 

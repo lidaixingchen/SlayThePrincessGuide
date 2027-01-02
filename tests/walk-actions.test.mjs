@@ -75,13 +75,20 @@ test('陌生人从树林转身后按实际章节停下，空返不能接续第�
   )
 })
 
-test('陌生人中途跟随须先核对实际停点，预览、伪造结果和刷新都不能跨过核对', async () => {
+test('陌生人中途接续记录共同操作，后续原文或实际结果再区分来路', async () => {
   const context = { key: 'stranger', origin: '', track: null }
   const route = createWalkRoute(context, detailSteps(context.key), () => lookup)
   let note = choose(route, undefined, 'script:1628')
   note = choose(route, note, 'script:1745')
   const waiting = action(route, note, 'script:1840')
-  assert.equal(confirmWalkAction(route, note, waiting), note)
+  const direct = confirmWalkAction(route, note, waiting)
+  assert.equal(direct.history.length, note.history.length + 1)
+  const chosen = direct.history.at(-1)
+  assert.equal(chosen.observed, undefined)
+  assert.equal(chosen.transition.stop, undefined)
+  assert.deepEqual(chosen.transition.events, [])
+  const restored = await validateBackupWalk(walkContextKey(context), structuredClone(direct), () => lookup)
+  assert.equal(choose(route, restored, 'script:1862').history.at(-1).transition.stop.ref, 'script:1928')
   const options = waiting.outcomes
   assert.deepEqual(new Set(options.map((item) => item.observed)), new Set(['script:1845', 'caught_start']))
   const selected = options.find((item) => item.observed === 'caught_start')
@@ -367,12 +374,13 @@ test('进入荒野后按实际停点结束女巫章，只有仍在战斗菜单�
   for (const ref of ['witch_1_start:459', 'witch_1_start:474', 'witch_1_start:527'])
     note = choose(route, note, ref)
   const attack = 'witch_1_encounter:625'
-  const arrived = choose(route, note, attack, 'wild_start')
-  assert.equal(arrived.cursor, steps[index + 1].id)
-  assert.equal(arrived.history.at(-1).transition.set.wildVoice, 'cheated')
-  const fight = choose(route, note, attack, 'witch_1_encounter:859')
+  const fight = choose(route, note, attack)
   assert.equal(fight.cursor, steps[index].id)
-  assert.equal(choose(route, fight, 'witch_1_encounter:1032').cursor, arrived.cursor)
+  assert.equal(fight.history.at(-1).transition.stop.ref, 'witch_1_encounter:859')
+  const arrived = choose(route, fight, 'witch_1_encounter:1032')
+  assert.equal(arrived.cursor, steps[index + 1].id)
+  assert.equal(arrived.history.at(-1).transition.stop.ref, 'wild_start')
+  assert.equal(arrived.history.at(-1).transition.set.wildVoice, 'stubborn')
 })
 
 test('从四支火炬的正常开场跟随时须先选择款待，第二种火炬问法需要认识影子', () => {
@@ -418,7 +426,7 @@ test('从四支火炬的正常开场跟随时须先选择款待，第二种火�
   assert.equal(choose(route, started, 'event:ACH_HAPPY_GAMES').cursor, null)
 })
 
-test('从实际出现的未款待火炬选项进入晚餐，同一句在款待后直接开始棋局', () => {
+test('火炬在款待后才能熄灭，从对应原文接续可直接开始棋局', () => {
   const context = { key: 'happy', origin: 'damsel', track: { kind: 'achievement', id: 'ACH_HAPPY_GAMES' } }
   const steps = sharedSteps({
     ...context,
@@ -429,13 +437,7 @@ test('从实际出现的未款待火炬选项进入晚餐，同一句在款待�
   const torch = 'happily_ever_after:615'
   const anchor = { menu: 'happily_ever_after:498', option: torch, conditions: { voice: 'opportunist' } }
   const atTorch = startWalkAt(undefined, steps, steps.length - 1, anchor)
-  const atDinner = choose(route, atTorch, torch)
-  assert.deepEqual(
-    currentWalkActions(route, atDinner).map(({ option }) => option),
-    ['happily_ever_after:854', 'happily_ever_after:880'],
-  )
-  const refused = choose(route, atDinner, 'happily_ever_after:854', 'happily_ever_after:498')
-  assert.ok(!currentWalkActions(route, refused).some(({ option }) => option === torch))
+  assert.ok(!currentWalkActions(route, atTorch).some(({ option }) => option === torch))
   const afterDinner = startWalkAt(undefined, steps, steps.length - 1, {
     ...anchor,
     conditions: { ...anchor.conditions, hospitality: 'refused' },
@@ -468,7 +470,7 @@ test('从款待或已开局接续时先核对声音，重载后仍按已知声�
     option: 'happily_ever_after:1225',
     conditions: { hospitality: 'refused' },
   })
-  const joined = choose(route, afterDinner, 'happily_ever_after:1225', 'happily_ever_after:498')
+  const joined = choose(route, afterDinner, 'happily_ever_after:1225')
   const started = startWalkAt(undefined, steps, steps.length - 1, {
     menu: award,
     option: award,

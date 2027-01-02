@@ -49,15 +49,6 @@ function gameNightMenu({ choices, context, labels, resolve }: MenuQuery): MenuPl
   const torches: MenuOption[] = gameNight.torches
     .filter((id: string): boolean => labels.has(id))
     .map(talkTorch)
-  // 正常开场的第一支火炬在款待后熄灭，接入存档时按眼前的菜单与款待状态分流。
-  const beforeDinnerTorches: MenuOption[] = torches.map(
-    (item: MenuOption): MenuOption => ({
-      ...item,
-      hospitalityBefore: 'pending',
-      resumeOnly: true,
-      when: item.requiresOption ? walkLabels.torchBeforeDinnerWithShadow : walkLabels.torchBeforeDinner,
-    }),
-  )
   const dinner: MenuOption[] = gameNight.dinner
     .filter((id: string): boolean => labels.has(id))
     .map((id: string): MenuOption => ({ id, menu: gameNight.parlor }))
@@ -70,7 +61,6 @@ function gameNightMenu({ choices, context, labels, resolve }: MenuQuery): MenuPl
   const groups: MenuGroupSpec[] = [
     { kind: 'sequence', options: choices.pickIds.slice(0, firstDinner) },
     { kind: 'choose', alternative: true, options: dinner },
-    { kind: 'choose', alternative: true, options: beforeDinnerTorches },
   ]
   if (shadowDinner && shadowPreparation.length === gameNight.shadowPreparation.length)
     groups.push({
@@ -239,7 +229,7 @@ export function branchMenu(query: MenuQuery): MenuPlan | undefined {
     }
     if (joined.has(goal)) return resolve([memory, together], undefined, [pain])
     if (separated.has(goal)) return resolve([memory, apart])
-    return resolve([memory, together, apart])
+    return resolve([memory, { ...together, alternative: true }, { ...apart, alternative: true }])
   }
   if (
     picksKey === menuKey([firstQuestion, ...accept]) &&
@@ -258,7 +248,7 @@ export function branchMenu(query: MenuQuery): MenuPlan | undefined {
     }
     if (acceptImmediately.has(goal)) return resolve([ask], undefined, confront)
     if (debate.has(goal)) return resolve([ask, enterDebate])
-    return resolve([ask, acceptInvitation, enterDebate])
+    return resolve([ask, { ...acceptInvitation, alternative: true }, { ...enterDebate, alternative: true }])
   }
   const possession: readonly string[] = [struggle, ...exits]
   if (picksKey === menuKey(mirror) && possession.every((id: string): boolean => labels.has(id))) {

@@ -69,7 +69,6 @@ test('游戏之夜和对应记忆共用开场、款待与入局菜单，到达�
       [
         ['sequence', [181, 251, 387].map(happy)],
         ['choose', [787, 793].map(happy)],
-        ['choose', [615, 664].map(happy)],
         ['sequence', [1306, 1280, 736, 553, 793].map(happy)],
         ['choose', [854, 880].map(happy)],
         ['choose', [615, 664, 1038, 1225].map(happy)],
@@ -79,11 +78,8 @@ test('游戏之夜和对应记忆共用开场、款待与入局菜单，到达�
     )
     const torch = plan.groups.flatMap(({ options }) => options).filter(({ id }) => id === happy(615))
     assert.deepEqual(
-      torch.map(({ resumeOnly, hospitalityBefore }) => [!!resumeOnly, hospitalityBefore]),
-      [
-        [true, 'pending'],
-        [false, 'decided'],
-      ],
+      torch.map(({ hospitalityBefore }) => hospitalityBefore),
+      ['decided'],
     )
   }
 })

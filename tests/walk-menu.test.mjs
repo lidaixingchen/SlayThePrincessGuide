@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import data from '../src/data/choices.json' with { type: 'json' }
+import { farewellOptions, repeatedFarewell } from '../src/domain/menu-meeting.ts'
 import { walkMenu } from '../src/domain/walk-menu.ts'
 
 const forest = 'script:1625'
@@ -241,10 +242,14 @@ test('当前攻略全部菜单保留双语原文，提升的结果保留原剧�
     for (const group of menu.groups) {
       assert.ok(group.options.length > 0, row.step)
       for (const item of group.options) {
-        assert.ok(
-          choices.picks.includes(item.label) || choices.others.some(({ label }) => label === item.label),
-          row.step,
-        )
+        const originals = item.id === repeatedFarewell ? farewellOptions : [item.id]
+        for (const option of originals) {
+          assert.deepEqual(item.label, label(option), row.step)
+          assert.ok(
+            item.label.every((text) => text.trim()),
+            row.step,
+          )
+        }
         if (item.outcome) {
           assert.ok(choices.others.includes(item.outcome), row.step)
           assert.ok(!menu.others.includes(item.outcome), row.step)
