@@ -3,6 +3,9 @@ import { computed, nextTick, onWatcherCleanup, ref, watchPostEffect } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import { atTier, chapterTier, variants } from '../domain/catalog.ts'
 import type { Step, Variant } from '../domain/catalog.ts'
+import { directionFor } from '../domain/chapter-directions.ts'
+import type { ChapterDirection } from '../domain/chapter-directions.ts'
+import { directionLabels } from '../i18n/directions.ts'
 import { guideCover } from '../domain/guide-cover.ts'
 import type { GuideCover } from '../domain/guide-cover.ts'
 import { galleryImage } from '../media.ts'
@@ -10,6 +13,7 @@ import {
   followingGoal,
   guideChapter as chapter,
   guideContext as context,
+  guideDirections as directions,
   guideRoute as route,
   restrictedGoal as restricted,
   returnGoal,
@@ -46,6 +50,7 @@ import {
   endFollowing,
   followedSection,
   followingSession,
+  getWalkProgress,
   locateWalkStep,
   openCompanion,
 } from '../walk.ts'
@@ -63,6 +68,7 @@ import AlbumChecklist from './AlbumChecklist.vue'
 import Glyph from './Glyph.vue'
 import ToolButton from './ToolButton.vue'
 import WalkEntry from './WalkEntry.vue'
+import WalkDestinations from './WalkDestinations.vue'
 import WalkChapterNotes from './WalkChapterNotes.vue'
 import WalkBranchSelect from './WalkBranchSelect.vue'
 import WalkSequence from './WalkSequence.vue'
@@ -83,17 +89,27 @@ const followingElsewhere: ComputedRef<string> = computed((): string => {
     walkContextKey(active) === walkContextKey(context.value)
   )
     return ''
+  const path: ChapterDirection | undefined = directionFor(active, prefs.level)
+  if (path && getWalkProgress(active, path.steps).finished) return ''
   return bi(labels.followingElsewhere).replace(
     '{target}',
-    active.track ? goalLabel(active.track) : localName(active.key),
+    active.track ? goalLabel(active.track) : path ? bi(path.title) : localName(active.key),
   )
 })
 const selectedSection: ComputedRef<WalkSection | undefined> = computed((): WalkSection | undefined =>
-  view.walkReading?.previewId ? view.walkReading.section : followedSection(context.value, steps.value),
+  view.direction
+    ? 'chapter'
+    : view.walkReading?.previewId
+      ? view.walkReading.section
+      : followedSection(context.value, steps.value),
+)
+const choosing: ComputedRef<boolean> = computed((): boolean => directions.value.length > 0)
+const direction: ComputedRef<ChapterDirection | undefined> = computed((): ChapterDirection | undefined =>
+  directionFor(context.value, prefs.level),
 )
 const needsOrigin: ComputedRef<boolean> = computed((): boolean => {
   if (!view.walkReading?.pickOrigin) return false
-  if (selectedSection.value === 'entry') return true
+  if (selectedSection.value === 'entry' || choosing.value) return true
   const first: Step | undefined = steps.value.find((step: Step): boolean => step.scene === view.key)
   return variants[view.key]!.some(
     (route: Variant): boolean =>
@@ -120,7 +136,10 @@ const hero: ComputedRef<GuideCover> = computed(
 )
 const firstInChapter: ComputedRef<number> = computed((): number => {
   if (view.checklist || returnGoal.value || restricted.value) return -1
-  const ordinary: Step[] = view.track ? stepsFor({ ...chapter.value, track: null }) : steps.value
+  const ordinary: Step[] =
+    view.track || view.direction
+      ? stepsFor({ key: chapter.value.key, origin: chapter.value.origin, track: null })
+      : steps.value
   return chapterStart(chapter.value.key, ordinary)
 })
 const hasEntry: ComputedRef<boolean> = computed((): boolean => firstInChapter.value > 0)
@@ -139,6 +158,10 @@ function readRoute(): void {
   trace(route.value.track, 'guide', saved.reading)
 }
 function chooseSection(section: WalkSection): void {
+  if (view.direction) {
+    if (section === 'entry') showGroup(view.key, 'guide', view.origin, section)
+    return
+  }
   if (view.track) {
     showGroup(chapter.value.key, 'guide', chapter.value.origin, section, {
       context: context.value,
@@ -248,7 +271,7 @@ function stepOnMap(step: Step, index: number): void {
     </div>
   </div>
   <header v-if="!view.checklist" class="walk-guide-heading">
-    <h2 :class="{ 'walk-screen-reader': hasEntry || hasRoute }">{{ t('routeSteps') }}</h2>
+    <h2 :class="{ 'walk-screen-reader': hasEntry || hasRoute || choosing }">{{ t('routeSteps') }}</h2>
     <div
       v-if="hasEntry || hasRoute"
       class="segmented walk-section-switch"
@@ -284,6 +307,24 @@ function stepOnMap(step: Step, index: number): void {
     </div>
     <p v-if="followingElsewhere" class="fine" data-following-elsewhere>{{ followingElsewhere }}</p>
     <div class="walk-guide-actions">
+      <button
+        v-if="choosing && !needsOrigin"
+        type="button"
+        data-chapter-map
+        class="walk-toolbar-action"
+        @click="showGroup(view.key, 'map', view.origin)"
+      >
+        <Glyph name="map" :size="17" />{{ bi(directionLabels.map) }}
+      </button>
+      <button
+        v-if="direction"
+        type="button"
+        data-change-direction
+        class="walk-toolbar-action"
+        @click="showGroup(view.key, 'guide', view.origin, 'chapter')"
+      >
+        <Glyph name="back" :size="17" />{{ bi(directionLabels.chooseAgain) }}
+      </button>
       <template v-if="view.track && !followingGoal && guideTrackingCompact">
         <ToolButton
           data-show-guide-tracking
@@ -296,7 +337,7 @@ function stepOnMap(step: Step, index: number): void {
         </button>
       </template>
       <button
-        v-if="steps.length && !returnGoal && !view.walkReading?.pickOrigin"
+        v-if="steps.length && !choosing && !returnGoal && !view.walkReading?.pickOrigin"
         class="walk-toolbar-action walk-companion-entry"
         type="button"
         :title="companionLabel"
@@ -372,7 +413,11 @@ function stepOnMap(step: Step, index: number): void {
     <WalkEntry v-if="!returnGoal && context.origin" :key="walkContextKey(context)" />
     <WalkBranchSelect
       v-if="
-        !returnGoal && !restricted && !view.walkReading?.pickOrigin && view.walkReading?.section !== 'entry'
+        !choosing &&
+        !returnGoal &&
+        !restricted &&
+        !view.walkReading?.pickOrigin &&
+        view.walkReading?.section !== 'entry'
       "
       :context="context"
       :steps="steps"
@@ -384,6 +429,12 @@ function stepOnMap(step: Step, index: number): void {
         <AlbumChecklist v-if="creditsParent && voidCredits(run)" credits />
       </template>
       <p v-else-if="needsOrigin" class="save-box" data-choose-origin>{{ bi(labels.selectOrigin) }}</p>
+      <WalkDestinations
+        v-else-if="choosing"
+        :key="walkContextKey(context)"
+        :context="context"
+        :directions="directions"
+      />
       <WalkSequence
         v-else
         :key="walkContextKey(context)"

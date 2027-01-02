@@ -106,13 +106,6 @@ export const routeStageNames: Readonly<Record<string, Pair>> = {
   felina_cabin_staging: ['最后的小屋', 'The final cabin'],
 }
 
-export const observedMenuNames: Readonly<Record<string, Pair>> = {
-  'felina_cabin_hostile:37': ['小屋里的公主语气强硬', 'The Princess is harsh in the cabin'],
-  'felina_cabin_gentle:43': ['小屋里的公主语气温柔', 'The Princess is gentle in the cabin'],
-  'mirror_intro_join:78': ['来到镜前，此前还没有交付过容器', 'At the mirror with no previous deliveries'],
-  'mirror_intro_join:268': ['来到镜前，此前已经交付过容器', 'At the mirror after an earlier delivery'],
-}
-
 export const routeFactNames: Readonly<Record<string, Pair>> = {
   deliveries: ['本轮交付数', 'Vessels delivered'],
   deliveryMinimum: ['本轮至少交付', 'Minimum vessels delivered'],

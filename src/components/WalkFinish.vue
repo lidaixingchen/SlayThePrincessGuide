@@ -5,12 +5,26 @@ import { atTier, memories, roots, START, variants, ordered } from '../domain/cat
 import type { Chapter, Checklist, Variant } from '../domain/catalog.ts'
 import { solutionInScope } from '../domain/navigation.ts'
 import type { WalkContext } from '../domain/walk-progress.ts'
-import { bi, goalLabel, hasProgress, mark, prefs, preview, showGroup, targetVisible } from '../state.ts'
+import {
+  bi,
+  goalLabel,
+  hasProgress,
+  localName,
+  mark,
+  openGameProgress,
+  prefs,
+  preview,
+  showGroup,
+  targetVisible,
+} from '../state.ts'
 import type { Target } from '../state.ts'
 import { storageStatus, walkNotes } from '../progress-store.ts'
 import { walkContextKey } from '../domain/walk-progress.ts'
 import type { WalkActionRecord } from '../domain/walk-actions.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
+import { directionFor } from '../domain/chapter-directions.ts'
+import type { ChapterDirection } from '../domain/chapter-directions.ts'
+import { directionLabels } from '../i18n/directions.ts'
 import AchievementIcon from './AchievementIcon.vue'
 import { creditsParent } from '../checklist.ts'
 import AlbumChecklist from './AlbumChecklist.vue'
@@ -21,6 +35,12 @@ const props: Readonly<{ context: WalkContext; compact: boolean }> = defineProps<
   compact: boolean
 }>()
 const emit: (event: 'follow', target: Target) => void = defineEmits<{ follow: [target: Target] }>()
+const direction: ComputedRef<ChapterDirection | undefined> = computed((): ChapterDirection | undefined =>
+  directionFor(props.context, prefs.level),
+)
+function visitChapter(key: string): void {
+  showGroup(key, 'guide', props.context.key === START ? '' : props.context.key, 'chapter')
+}
 const target: ComputedRef<Target | null> = computed((): Target | null => {
   const item: Target | null = props.context.track
   return item &&
@@ -75,8 +95,32 @@ const destinations: ComputedRef<Chapter[]> = computed((): Chapter[] => {
 </script>
 <template>
   <section class="walk-finished">
-    <h4 role="status"><Glyph name="check" :size="17" />{{ bi(labels.complete) }}</h4>
-    <template v-if="target && collection">
+    <h4 v-if="!direction" role="status"><Glyph name="check" :size="17" />{{ bi(labels.complete) }}</h4>
+    <template v-if="direction">
+      <p role="status">
+        {{
+          direction.next
+            ? bi(directionLabels.arrive).replace('{chapter}', localName(direction.next))
+            : bi(directionLabels.mirror)
+        }}
+      </p>
+      <div v-if="!compact" class="walk-task-actions">
+        <button
+          v-if="direction.next"
+          class="walk-primary"
+          type="button"
+          data-path-next
+          @click="visitChapter(direction.next)"
+        >
+          {{ bi(directionLabels.open).replace('{chapter}', localName(direction.next)) }}
+          <Glyph name="right" :size="16" />
+        </button>
+        <button v-else type="button" class="walk-primary" data-path-plan @click="openGameProgress">
+          {{ bi(directionLabels.plan) }} <Glyph name="right" :size="16" />
+        </button>
+      </div>
+    </template>
+    <template v-else-if="target && collection">
       <div class="walk-finished-target">
         <AchievementIcon v-if="target.kind === 'achievement'" :id="target.id" size="small" />
         <Glyph v-else name="gallery" :size="18" />

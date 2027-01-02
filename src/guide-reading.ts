@@ -1,16 +1,39 @@
 import { computed } from 'vue'
 import type { ComputedRef } from 'vue'
 import { atTier } from './domain/catalog.ts'
+import { chapterDirections } from './domain/chapter-directions.ts'
+import type { ChapterDirection } from './domain/chapter-directions.ts'
 import { solutionInScope } from './domain/navigation.ts'
 import { isReturnGoal } from './domain/return-guide.ts'
 import { walkContextKey } from './domain/walk-progress.ts'
 import type { WalkContext, WalkSource } from './domain/walk-progress.ts'
-import { stepChapter, walkPosition } from './domain/walk-section.ts'
+import { chapterStart, stepChapter, walkPosition } from './domain/walk-section.ts'
 import type { WalkPosition } from './domain/walk-section.ts'
 import { prefs, steps, view } from './state.ts'
+import type { WalkReading } from './state.ts'
 import { canSeeWalk, captureWalkContext, followingSession, getWalkProgress } from './walk.ts'
 
 export const guideContext: ComputedRef<WalkContext> = computed(captureWalkContext)
+export const guideDirections: ComputedRef<ChapterDirection[]> = computed((): ChapterDirection[] => {
+  const current: WalkReading | undefined = view.walkReading
+  if (
+    view.page !== 'guide' ||
+    view.guideStart ||
+    view.track ||
+    view.direction ||
+    view.checklist ||
+    current?.section !== 'chapter' ||
+    current.menu ||
+    current.option ||
+    current.back ||
+    current.forest ||
+    current.fromRoute ||
+    !current.previewId ||
+    current.previewId !== steps.value[chapterStart(view.key, steps.value)]?.id
+  )
+    return []
+  return chapterDirections(view.key, view.origin, prefs.level)
+})
 export const guideRoute: ComputedRef<WalkContext | undefined> = computed((): WalkContext | undefined => {
   if (view.track) return guideContext.value
   const saved: WalkContext | undefined = view.walkReading?.fromRoute?.context

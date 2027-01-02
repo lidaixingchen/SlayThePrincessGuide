@@ -3,6 +3,9 @@ import { computed, nextTick, onUnmounted, ref, shallowRef, useId, watch } from '
 import type { ComputedRef, Ref, ShallowRef } from 'vue'
 import { atTier, saveText, STRANGER, TURN_AWAY, variant } from '../domain/catalog.ts'
 import type { Pair, Step } from '../domain/catalog.ts'
+import { directionFor } from '../domain/chapter-directions.ts'
+import type { ChapterDirection } from '../domain/chapter-directions.ts'
+import { directionLabels } from '../i18n/directions.ts'
 import { previousWalkNote, startWalkAt, walkContextKey, walkSource } from '../domain/walk-progress.ts'
 import { advanceComparison, switchSection, sectionWindow, walkPosition } from '../domain/walk-section.ts'
 import type { SectionPosition, WalkPosition, WalkSection } from '../domain/walk-section.ts'
@@ -16,7 +19,17 @@ import { chapterOneBlade } from '../domain/menu-opening.ts'
 import conditionalMenus from '../data/conditional-menus.json' with { type: 'json' }
 import { walkLabels as labels } from '../i18n/walk.ts'
 import { reading } from '../reading.ts'
-import { bi, chapterTitle, goalLabel, localName, mobile, openGameProgress, prefs, view } from '../state.ts'
+import {
+  bi,
+  chapterTitle,
+  goalLabel,
+  localName,
+  mobile,
+  openGameProgress,
+  prefs,
+  showGroup,
+  view,
+} from '../state.ts'
 import type { Target, WalkReading } from '../state.ts'
 import { sharedWalkStep } from '../links.ts'
 import { chapterNavigation, directoryVisible } from '../chapter-navigation.ts'
@@ -51,6 +64,7 @@ import { storageStatus, runRevision } from '../progress-store.ts'
 import Glyph from './Glyph.vue'
 import ShareButton from './ShareButton.vue'
 import WalkStep from './WalkStep.vue'
+import { walkGuidance } from '../domain/walk-guidance.ts'
 import WalkSaveAdvice from './WalkSaveAdvice.vue'
 import WalkIndex from './WalkIndex.vue'
 import WalkFinish from './WalkFinish.vue'
@@ -101,6 +115,9 @@ function browse(next: WalkReading = {}): void {
   else view.walkReading = next.section ? { ...next, fromRoute: position.value.fromRoute } : next
 }
 const routeKey: ComputedRef<string> = computed((): string => walkContextKey(props.context))
+const direction: ComputedRef<ChapterDirection | undefined> = computed((): ChapterDirection | undefined =>
+  directionFor(props.context, prefs.level),
+)
 const note: ComputedRef<WalkNote | undefined> = computed(
   (): WalkNote | undefined => walkNotes.value[routeKey.value],
 )
@@ -127,9 +144,16 @@ const turn: ComputedRef<WalkTurn | null> = computed((): WalkTurn | null => {
   const current: WalkTurn | null = loadedTurn.value
   if (!current || !comparing.value) return current
   const expected: WalkNote | undefined = position.value.comparison
-  if (arrived.value) return { ...current, expected, actions: [], blocked: false }
-  const { actions, blocked }: WalkStepState = walkStepState(current.route, expected)
-  return { ...current, expected, actions, blocked: !!blocked.length }
+  if (arrived.value)
+    return { ...current, expected, actions: [], blocked: false, guidance: { others: [], blocked: [] } }
+  const step: WalkStepState = walkStepState(current.route, expected)
+  return {
+    ...current,
+    expected,
+    actions: step.actions,
+    blocked: !!step.blocked.length,
+    guidance: walkGuidance(current.route, expected, index.value, step),
+  }
 })
 const cursor: ComputedRef<WalkPosition> = computed(
   (): WalkPosition => walkPosition(props.steps, progress.value, position.value.previewId),
@@ -185,7 +209,7 @@ const source: ComputedRef<WalkSource> = computed(
 )
 const sceneLabel: ComputedRef<string> = computed((): string => {
   const scene: string = departure.value ? STRANGER : (active.value?.scene ?? props.context.key)
-  if (scene === props.bannerChapter || !atTier(scene, prefs.level)) return ''
+  if (direction.value || scene === props.bannerChapter || !atTier(scene, prefs.level)) return ''
   return props.compact ? chapterTitle(scene) : localName(scene)
 })
 const stepCount: ComputedRef<string> = computed((): string =>
@@ -195,11 +219,16 @@ const stepCount: ComputedRef<string> = computed((): string =>
 )
 const status: ComputedRef<string> = computed((): string => {
   if (comparing.value) return bi(labels.readTogether)
-  if (!followingRoute.value || (props.context.track && !props.compact)) return ''
+  if (
+    !followingRoute.value ||
+    (props.context.track && !props.compact) ||
+    (direction.value && finished.value)
+  )
+    return ''
   return bi(previewing.value ? labels.browsing : labels.follow)
 })
 const targetName: ComputedRef<string> = computed((): string =>
-  props.context.track ? goalLabel(props.context.track) : bi(labels.route),
+  props.context.track ? goalLabel(props.context.track) : bi(direction.value?.title ?? labels.route),
 )
 const returnLabel: ComputedRef<string> = computed((): string => {
   if (originalStep.value) return bi(labels.startFirst)
@@ -237,15 +266,18 @@ const sharedMenuMissing: ComputedRef<boolean> = computed(
 )
 const shareLocation: ComputedRef<StepLocation | undefined> = computed((): StepLocation | undefined => {
   if (departure.value) return
+  if (direction.value) return { section: 'chapter' }
   const menu: string | undefined = actions.value[0]?.menu
   const current: WalkMenuStart | undefined =
     menu && turn.value ? locateWalkMenu(turn.value.route, index.value, menu) : sharedMenu.value
   return { section: section.value, menu: current?.menu }
 })
-const atBladeTable: ComputedRef<boolean> = computed((): boolean =>
-  actions.value.some(
-    (item: WalkAction): boolean => item.menu === chapterOneBlade && item.before.blade !== 'armed',
-  ),
+const atBladeTable: ComputedRef<boolean> = computed(
+  (): boolean =>
+    !props.context.direction &&
+    actions.value.some(
+      (item: WalkAction): boolean => item.menu === chapterOneBlade && item.before.blade !== 'armed',
+    ),
 )
 const inlineAdvice: ComputedRef<boolean> = computed((): boolean => mobile.value || !!props.compact)
 const gameNight: ComputedRef<boolean> = computed(
@@ -255,6 +287,7 @@ const gameNight: ComputedRef<boolean> = computed(
     active.value?.id?.startsWith('goal-') === true,
 )
 const stepTitle: ComputedRef<string> = computed((): string => {
+  if (finished.value && direction.value) return bi(directionLabels.completed)
   if (atBladeTable.value) return bi(labels.bladeQuestion)
   if (gameNight.value) return bi(labels.gameNightStep)
   return bi(active.value?.title ?? labels.goalCheck)
@@ -262,7 +295,8 @@ const stepTitle: ComputedRef<string> = computed((): string => {
 const savePoint: ComputedRef<Pair | undefined> = computed((): Pair | undefined =>
   finished.value
     ? undefined
-    : (active.value?.saveBefore ?? (atBladeTable.value ? labels.beforeBlade : undefined)),
+    : (active.value?.saveBefore ??
+      (atBladeTable.value ? labels.beforeBlade : direction.value && !index.value ? save.value : undefined)),
 )
 const checkPoint: ComputedRef<string | undefined> = computed(
   (): string | undefined => turn.value?.actions[0]?.item.checkpoint,
@@ -310,6 +344,35 @@ function toggleList(): void {
 }
 function scrollArea(): HTMLElement | null {
   return currentAction.value?.closest<HTMLElement>('.walk-companion,.paper-scroll') ?? null
+}
+const advanceFocus: Ref<boolean> = ref(false)
+function onChoiceKey(): boolean {
+  return !!currentAction.value?.querySelector('.walk-action-card:focus-visible')
+}
+watch(
+  [advanceFocus, loading, pending, turn],
+  (): void => {
+    if (!advanceFocus.value || loading.value || pending.value) return
+    advanceFocus.value = false
+    const block: HTMLElement | null = currentAction.value
+    if (!block || disposed) return
+    const doc: Document = block.ownerDocument
+    if (doc.activeElement !== doc.body && !block.contains(doc.activeElement)) return
+    const next: HTMLElement | undefined =
+      block.querySelector<HTMLElement>(
+        '.walk-action-card:enabled, [data-walk-recovery] button, [data-walk-blocked] button, .walk-primary:enabled',
+      ) ??
+      heading.value?.querySelector<HTMLElement>('h3') ??
+      undefined
+    next?.focus({ preventScroll: true })
+    next?.scrollIntoView({ block: 'nearest' })
+  },
+  { flush: 'post' },
+)
+
+function advanceView(previous: string | undefined, keyboard: boolean): void {
+  if (keyboard) advanceFocus.value = true
+  else if (previous !== active.value?.id || finished.value || arrived.value) void showStart()
 }
 async function showStart(top?: number): Promise<void> {
   await nextTick()
@@ -365,8 +428,9 @@ function compare(choice: WalkAction): void {
     { section: 'entry', previewId, comparison },
     choice,
   )
+  const keyboard: boolean = onChoiceKey()
   browse({ ...next, positions })
-  void showStart()
+  advanceView(previewId, keyboard)
 }
 function undoComparison(): void {
   const prior: WalkNote | undefined = position.value.comparison
@@ -395,6 +459,10 @@ function resume(): void {
 }
 function stopFollowing(): void {
   endCurrentFollowing()
+  if (direction.value) {
+    showGroup(props.context.key, 'guide', props.context.origin, 'chapter')
+    return
+  }
   view.source = undefined
   browse({ section: section.value, previewId: active.value?.id })
   void showStart()
@@ -446,13 +514,6 @@ async function follow(keep?: 'keep-target' | 'use-source', anchor?: WalkMenuStar
     pending.value = false
   }
 }
-function reviewDamselChoice(): void {
-  const at: number = props.steps.findLastIndex(
-    (step: Step, index: number): boolean =>
-      index < progress.value.index && step.scene === props.context.origin,
-  )
-  if (at >= 0) review(at)
-}
 async function followRelated(target: Target): Promise<void> {
   if (pending.value) return
   pending.value = true
@@ -475,6 +536,8 @@ function checkDelivery(): void {
 }
 async function updateWalk(operation: () => Promise<boolean>): Promise<void> {
   const readingPosition: WalkReading = position.value
+  const priorStep: string | undefined = active.value?.id
+  const keyboard: boolean = onChoiceKey()
   const route: string = routeKey.value
   const ownsPosition: () => boolean = (): boolean => {
     if (disposed || position.value !== readingPosition) return false
@@ -491,7 +554,7 @@ async function updateWalk(operation: () => Promise<boolean>): Promise<void> {
     if (!ownsPosition()) return
     if (changed) {
       browse()
-      void showStart()
+      advanceView(priorStep, keyboard)
     } else stale.value = true
   } catch {
     if (ownsPosition()) stale.value = true
@@ -512,6 +575,13 @@ function divert(choice: WalkDiversion): void {
 function undo(): void {
   if (!pending.value) void updateWalk((): Promise<boolean> => undoWalk(props.context))
 }
+function startDownstairs(): void {
+  const start: number | undefined = direction.value?.downstairs?.index
+  if (start === undefined || pending.value) return
+  void updateWalk(
+    (): Promise<boolean> => startFollowingAt(props.context, props.steps, start, !!props.compact),
+  )
+}
 function locate(n: number): void {
   const step: Step | undefined = props.steps[n]
   if (step) {
@@ -526,6 +596,7 @@ function switchStep(event: KeyboardEvent): void {
   review(index.value + (event.key === 'ArrowLeft' ? -1 : 1))
 }
 watch(routeKey, (): void => {
+  advanceFocus.value = false
   compactReading.value = props.initialReading ?? {}
   compactDisplay.value = 'step'
 })
@@ -567,7 +638,11 @@ watch(
   >
     <div class="walk-step-layout">
       <header ref="heading" class="walk-current-heading" @keydown="switchStep">
-        <h3 :id="titleId" tabindex="-1">{{ stepTitle }}</h3>
+        <div v-if="direction" class="walk-direction-title">
+          <p>{{ localName(context.key) }} · {{ bi(direction.title) }}</p>
+          <h3 :id="titleId" tabindex="-1">{{ stepTitle }}</h3>
+        </div>
+        <h3 v-else :id="titleId" tabindex="-1">{{ stepTitle }}</h3>
         <div class="walk-toolbar">
           <span v-if="sceneLabel" class="walk-scene">{{ sceneLabel }}</span>
           <span v-if="status" class="walk-status" :data-preview="previewing">{{ status }}</span>
@@ -633,7 +708,7 @@ watch(
           @retry="load"
           @highlight="highlight"
           @start-menu="follow(undefined, $event)"
-          @review-voice="reviewDamselChoice"
+          @review-fork="review($event)"
           @check-delivery="checkDelivery"
         >
           <template v-if="inlineAdvice && savePoint" #advice>
@@ -691,6 +766,19 @@ watch(
             </button>
           </div>
           <template v-else>
+            <button
+              v-if="direction?.downstairs && !finished && index < direction.downstairs.index"
+              type="button"
+              class="small-link walk-downstairs"
+              data-start-downstairs
+              :disabled="pending"
+              @click="startDownstairs"
+            >
+              {{
+                bi(direction.downstairs.armed ? directionLabels.armedStart : directionLabels.unarmedStart)
+              }}
+              <Glyph name="right" :size="15" />
+            </button>
             <WalkFinish
               v-if="progress.finished"
               :context="context"
@@ -717,6 +805,7 @@ watch(
         :note="comparing ? position.comparison : note"
         :preview="previewing"
         :checkpoint="checkPoint"
+        :delivery="finished ? direction?.delivery : undefined"
         :compact="compact"
       />
     </div>
@@ -773,7 +862,7 @@ watch(
         </div>
       </details>
       <RouteChoices
-        v-if="routeDetails && !compact && reading.mode === 'full' && !position.pickOrigin"
+        v-if="routeDetails && !compact && reading.mode === 'full' && !position.pickOrigin && !direction"
         :guide-menus="guideMenus"
       />
       <slot name="notes" />

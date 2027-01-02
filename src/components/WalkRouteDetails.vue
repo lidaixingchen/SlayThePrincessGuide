@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
-import type { Pair, Step } from '../domain/catalog.ts'
+import { memories, achievements } from '../domain/catalog.ts'
+import type { Achievement, Memory, Pair, Step } from '../domain/catalog.ts'
 import { albumEventCopy } from '../domain/album.ts'
 import { mapRoute, visible } from '../domain/navigation.ts'
 import type { MapExit, MapRouteResult, MapStepLocation } from '../domain/navigation.ts'
@@ -15,15 +16,25 @@ import {
   walkArrival,
   walkChoiceExits,
 } from '../domain/walk-route-view.ts'
-import type { WalkArrival, WalkEventRow } from '../domain/walk-route-view.ts'
+import type { WalkArrival, WalkEventRow, WalkEventTiming } from '../domain/walk-route-view.ts'
 import type { WalkAction } from '../domain/walk-actions.ts'
 import type { WalkContext, WalkNote } from '../domain/walk-progress.ts'
 import { readableRoutePoint } from '../map/access.ts'
 import { branchQuery } from '../map/collection.ts'
 import { reading } from '../reading.ts'
-import { bi, chapterConditions, currentGoalEvent, goalLabel, prefs, preview } from '../state.ts'
+import {
+  bi,
+  chapterConditions,
+  currentGoalEvent,
+  goalLabel,
+  hasProgress,
+  prefs,
+  preview,
+  targetVisible,
+} from '../state.ts'
 import type { Target } from '../state.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
+import { collectionTips, directionLabels } from '../i18n/directions.ts'
 import CollectionIcon from './CollectionIcon.vue'
 import CheckMark from './CheckMark.vue'
 import Glyph from './Glyph.vue'
@@ -37,6 +48,7 @@ interface Props {
   note?: WalkNote
   preview: boolean
   checkpoint?: string
+  delivery?: readonly string[]
   compact?: boolean
 }
 interface StepLocation {
@@ -85,7 +97,32 @@ const location: ComputedRef<StepLocation | undefined> = computed((): StepLocatio
   return { point, exits, arrival }
 })
 
-function itemsAt(point: number, exit?: MapExit): WalkEventRow[] {
+interface Collectible {
+  target: Target & { kind: 'memory' | 'achievement' }
+  timing: WalkEventTiming
+  collected: boolean
+  detail?: Pair
+}
+
+function grantedItems(ids: readonly string[], timing: WalkEventTiming): Collectible[] {
+  const cards: Collectible[] = []
+  for (const id of ids) {
+    const memory: Memory | undefined = memories.get(id)
+    const target: Collectible['target'] = {
+      id,
+      kind: memory ? 'memory' : 'achievement',
+      origin: props.context.origin,
+    }
+    const collected: boolean = hasProgress(memory ? 'images' : 'badges', id)
+    if (!targetVisible(target) || id === props.checkpoint || (reading.mode !== 'full' && !collected))
+      continue
+    const item: Memory | Achievement = memory ?? achievements.get(id)!
+    cards.push({ target, timing, collected, detail: collectionTips[id] ?? item.hint })
+  }
+  return cards
+}
+
+function itemsAt(point: number, exit?: MapExit): Collectible[] {
   return routeStepEvents({
     ...branchQuery(exit?.outcome ?? chapterConditions(props.context.key)),
     context: props.context,
@@ -95,42 +132,62 @@ function itemsAt(point: number, exit?: MapExit): WalkEventRow[] {
     exit,
     arrival: location.value?.arrival,
     events: verifiedWalkEvents(props.note?.history ?? []),
-  }).filter(
-    (row: WalkEventRow): boolean =>
-      row.entry.item.id !== props.context.track?.id && row.entry.item.id !== props.checkpoint,
-  )
+  })
+    .filter(
+      (row: WalkEventRow): boolean =>
+        row.entry.item.id !== props.context.track?.id && row.entry.item.id !== props.checkpoint,
+    )
+    .map((row: WalkEventRow): Collectible => {
+      const { item, event, collected }: WalkEventRow['entry'] = row.entry
+      return {
+        target: {
+          kind: item.kind,
+          id: item.id,
+          origin: event.origins.includes(props.context.origin) ? props.context.origin : undefined,
+          action: event.action?.id,
+        },
+        collected,
+        timing: row.timing,
+        detail: detail(row),
+      }
+    })
 }
-const here: ComputedRef<WalkEventRow[]> = computed((): WalkEventRow[] =>
-  location.value ? itemsAt(location.value.point) : [],
-)
-const upcoming: ComputedRef<WalkEventRow[]> = computed((): WalkEventRow[] => {
-  if (!location.value || !props.highlight) return []
+const here: ComputedRef<Collectible[]> = computed((): Collectible[] => {
+  if (props.step.items) {
+    const done: boolean = !props.preview && props.note?.cursor === null
+    const items: readonly string[] = done ? (props.step.resultItems ?? []) : props.step.items
+    return grantedItems(items, props.preview ? 'here' : 'check')
+  }
+  return location.value ? itemsAt(location.value.point) : []
+})
+const upcoming: ComputedRef<Collectible[]> = computed((): Collectible[] => {
+  if (props.delivery)
+    return grantedItems(props.delivery, 'next').filter((row: Collectible): boolean => !row.collected)
+  if (!props.highlight) return []
+  if (props.step.resultItems) {
+    if (props.highlight.option !== props.step.choice || reading.mode !== 'full') return []
+    return grantedItems(props.step.resultItems, 'next').filter(
+      (row: Collectible): boolean => !row.collected,
+    )
+  }
+  if (!location.value) return []
   const { point, exits }: StepLocation = location.value
   const exit: MapExit | undefined = exits.get(props.highlight)
   if (!exit) return []
   return itemsAt(point, exit).filter(
-    ({ entry, timing }: WalkEventRow): boolean => timing === 'next' && !entry.collected,
+    ({ collected, timing }: Collectible): boolean => timing === 'next' && !collected,
   )
 })
-const collected: ComputedRef<WalkEventRow[]> = computed((): WalkEventRow[] =>
-  here.value.filter((row: WalkEventRow): boolean => row.entry.collected),
+const collected: ComputedRef<Collectible[]> = computed((): Collectible[] =>
+  here.value.filter((row: Collectible): boolean => row.collected),
 )
-const entries: ComputedRef<WalkEventRow[]> = computed((): WalkEventRow[] => {
-  const missing: WalkEventRow[] = here.value.filter((row: WalkEventRow): boolean => !row.entry.collected)
+const entries: ComputedRef<Collectible[]> = computed((): Collectible[] => {
+  const missing: Collectible[] = here.value.filter((row: Collectible): boolean => !row.collected)
   return collectedOpen.value ? [...missing, ...collected.value] : missing
 })
 
-function target({ entry }: WalkEventRow): Target {
-  return {
-    kind: entry.item.kind,
-    id: entry.item.id,
-    origin: entry.event.origins.includes(props.context.origin) ? props.context.origin : undefined,
-    action: entry.event.action?.id,
-  }
-}
-
-function openEntry(row: WalkEventRow): Record<string, () => void> {
-  return props.compact ? {} : { click: (): void => preview(target(row)) }
+function openEntry(row: Collectible): Record<string, () => void> {
+  return props.compact ? {} : { click: (): void => preview(row.target) }
 }
 
 function detail({ entry }: WalkEventRow): Pair | undefined {
@@ -166,8 +223,8 @@ function detail({ entry }: WalkEventRow): Pair | undefined {
       <ul v-if="entries.length" class="walk-event-list">
         <li
           v-for="row in entries"
-          :key="row.entry.item.id"
-          :data-walk-event="row.entry.item.id"
+          :key="row.target.id"
+          :data-walk-event="row.target.id"
           :data-walk-timing="row.timing"
         >
           <component
@@ -176,10 +233,10 @@ function detail({ entry }: WalkEventRow): Pair | undefined {
             class="walk-event-open"
             v-on="openEntry(row)"
           >
-            <CollectionIcon :kind="row.entry.item.kind" :id="row.entry.item.id" />
+            <CollectionIcon :kind="row.target.kind" :id="row.target.id" />
             <span class="walk-event-copy">
-              <strong>{{ goalLabel(target(row)) }}</strong>
-              <small v-if="reading.mode === 'full' && detail(row)">{{ bi(detail(row)!) }}</small>
+              <strong>{{ goalLabel(row.target) }}</strong>
+              <small v-if="reading.mode === 'full' && row.detail">{{ bi(row.detail!) }}</small>
               <small v-else-if="reading.mode !== 'full'">{{
                 bi(row.timing === 'check' ? labels.checkNow : labels.atThisSpot)
               }}</small>
@@ -188,30 +245,51 @@ function detail({ entry }: WalkEventRow): Pair | undefined {
           </component>
           <CheckMark
             v-if="row.timing === 'check'"
-            :kind="row.entry.item.kind === 'achievement' ? 'badges' : 'images'"
-            :id="row.entry.item.id"
-            :label="goalLabel(target(row))"
+            :kind="row.target.kind === 'achievement' ? 'badges' : 'images'"
+            :id="row.target.id"
+            :label="goalLabel(row.target)"
           />
         </li>
       </ul>
       <p v-else class="fine">{{ bi(labels.localCollected) }}</p>
     </section>
-    <section v-if="upcoming.length" class="walk-route-section walk-event-preview" aria-live="polite">
+    <section
+      v-if="upcoming.length"
+      class="walk-route-section"
+      :class="delivery ? 'walk-route-collect' : 'walk-event-preview'"
+      :data-delivery-rewards="delivery ? '' : undefined"
+      aria-live="polite"
+    >
       <div class="walk-route-heading">
-        <h4>{{ bi(labels.onThisBranch) }}</h4>
+        <h4>{{ bi(delivery ? directionLabels.delivered : labels.onThisBranch) }}</h4>
       </div>
       <ul class="walk-event-list">
         <li
-          v-for="{ entry } in upcoming"
-          :key="entry.item.id"
-          :data-walk-event="entry.item.id"
+          v-for="row in upcoming"
+          :key="row.target.id"
+          :data-walk-event="row.target.id"
           data-walk-timing="next"
         >
-          <CollectionIcon :kind="entry.item.kind" :id="entry.item.id" />
-          <div class="walk-event-copy">
-            <strong>{{ goalLabel(entry.item) }}</strong>
-            <small>{{ bi(entry.event.action?.detail ?? entry.item.goal) }}</small>
-          </div>
+          <button
+            v-if="delivery && !compact"
+            type="button"
+            class="walk-event-open"
+            @click="preview(row.target)"
+          >
+            <CollectionIcon :kind="row.target.kind" :id="row.target.id" />
+            <span class="walk-event-copy">
+              <strong>{{ goalLabel(row.target) }}</strong>
+              <small v-if="row.detail">{{ bi(row.detail) }}</small>
+            </span>
+            <Glyph name="right" :size="16" />
+          </button>
+          <template v-else>
+            <CollectionIcon :kind="row.target.kind" :id="row.target.id" />
+            <div class="walk-event-copy">
+              <strong>{{ goalLabel(row.target) }}</strong>
+              <small v-if="row.detail">{{ bi(row.detail) }}</small>
+            </div>
+          </template>
         </li>
       </ul>
     </section>

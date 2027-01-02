@@ -38,6 +38,63 @@ const { nextTick } = await import('vue')
 storageStatus.value = 'unavailable'
 installChapterNavigation()
 
+test('从空手路线打开持刀路线的分享时，两条走法分别接续', async () => {
+  state.prefs.reading.mode = 'full'
+  state.level(4)
+  await loadChoices('adversary')
+  state.showGroup('adversary', 'guide', '', 'chapter')
+  assert.equal(await walk.followDirection('fury', { start: 0, index: 0 }), true)
+  const unarmed = walk.captureWalkContext()
+  const shared = { kind: 'route', id: 'adversary', origin: '', lang: 'zh', page: 'guide' }
+  state.openSharedView({ ...shared, direction: 'needle' })
+  assert.equal(await walk.followOpenedRoute('guide'), 'followed')
+  const armed = walk.captureWalkContext()
+  assert.equal(armed.direction, 'needle')
+  assert.equal(walk.getWalkProgress(armed, state.steps.value).index, 0)
+  assert.equal(walk.followingSession.value.stepId, state.steps.value[0].id)
+  state.openSharedView({ ...shared, direction: 'fury' })
+  assert.equal(await walk.followOpenedRoute('guide'), 'followed')
+  assert.deepEqual(walk.getWalkProgress(unarmed, state.steps.value).complete, [0])
+  assert.equal(await walk.undoWalk(unarmed), true)
+  walk.endFollowing()
+})
+
+test('选路后按章节内的原文跟随，换路和查阅前章保留进度', async () => {
+  state.prefs.reading.mode = 'full'
+  state.level(4)
+  state.showGroup('adversary', 'guide', '', 'chapter')
+  assert.equal(await walk.followDirection('needle'), true)
+  const selected = walk.captureWalkContext()
+  assert.equal(selected.direction, 'needle')
+  assert.equal(state.steps.value[0].choice, 'adversary_1_start:458')
+  assert.equal(state.view.walkReading?.previewId, undefined)
+  const note = state.steps.value[2]
+  assert.equal(await walk.startFollowingAt(selected, state.steps.value, 2), true)
+  state.showGroup('adversary', 'guide', '', 'entry')
+  assert.equal(state.view.direction, undefined)
+  assert.equal(state.view.walkReading.section, 'entry')
+  assert.equal(walk.followingSession.value.context.direction, 'needle')
+  state.showGroup('adversary', 'guide', '', 'chapter')
+  assert.equal(await walk.followDirection('fury'), true)
+  assert.equal(state.steps.value[0].choice, 'adversary_1_start:469')
+  state.showGroup('adversary', 'guide', '', 'chapter')
+  assert.equal(await walk.followDirection('needle'), true)
+  assert.equal(walk.followingSession.value.stepId, note.id)
+  chapterNavigation.openChapter('tower')
+  assert.equal(state.view.direction, undefined)
+  walk.resumeWalkSession('guide')
+  assert.equal(state.view.direction, 'needle')
+  assert.equal(state.steps.value[2].id, note.id)
+  state.level(2)
+  await nextTick()
+  assert.equal(state.view.direction, undefined)
+  assert.equal(walk.canSeeWalk(selected), false)
+  assert.equal(await walk.followDirection('needle'), false)
+  walk.endFollowing()
+  state.level(4)
+  state.showGroup('zch1', 'guide')
+})
+
 test('切章只查阅，回到跟随位置恢复地图、目标和来路', async () => {
   state.prefs.reading.mode = 'full'
   state.level(4)
@@ -177,7 +234,6 @@ test('顶栏、攻略起点、林间小路和指定菜单分别保持各自的�
   assert.equal(state.view.guideStart, true)
   assert.equal(chapterNavigation.chapter(), undefined)
 
-  const originalNotes = walk.walkNotes.value
   await chapterNavigation.startForest()
   assert.equal(state.view.key, 'zch1')
   assert.equal(Boolean(state.view.guideStart), false)
@@ -186,6 +242,11 @@ test('顶栏、攻略起点、林间小路和指定菜单分别保持各自的�
 
   const originalRun = state.run.value
   const originalContext = walk.followingSession.value.context
+  const originalNotes = walk.walkNotes.value
+  const first = originalNotes[walkContextKey(originalContext)]
+  assert.equal(first.start.at.opening, true)
+  assert.deepEqual(first.history, [])
+  assert.equal(first.cursor, state.steps.value[0].id)
   chapterNavigation.openGuideStart()
   assert.equal(state.view.guideStart, true)
   assert.equal(chapterNavigation.following().key, 'zch1')
@@ -370,8 +431,7 @@ test('直接回到规划后，离开规划再切章不会显示旧返回位置',
   assert.equal(notices.plannerReturn.value, undefined)
 })
 
-test('初次阅读真实跟随驱魔人时，仅搜索得到当前幽灵动作', async () => {
-  const from = 'spectre'
+async function loadChoices(from) {
   const chapter = gzipSync(JSON.stringify(chapterChoices(choices, from))).toString('base64')
   document.createElement = () => Object.assign(new EventTarget(), { remove() {} })
   document.head = {
@@ -383,6 +443,31 @@ test('初次阅读真实跟随驱魔人时，仅搜索得到当前幽灵动作',
   }
   const { getChoices } = await import('../src/sections.ts')
   await getChoices(from)
+}
+
+test('按当前原文接续只确认实际点过的选项，支持逐步撤销', async () => {
+  await loadChoices('adversary')
+  state.prefs.reading.mode = 'full'
+  state.level(4)
+  walk.endFollowing()
+  state.showGroup('adversary', 'guide', '', 'chapter')
+  assert.equal(await walk.followDirection('adversary-fight', { start: 0, index: 2 }), true)
+  const context = walk.captureWalkContext()
+  const steps = state.stepsFor(context)
+  assert.equal(walk.getWalkProgress(context, steps).index, 3)
+  assert.equal(await walk.undoWalk(context), true)
+  assert.equal(walk.getWalkProgress(context, steps).index, 2)
+  state.showGroup('adversary', 'guide', '', 'chapter')
+  assert.equal(await walk.followDirection('fury', { start: 1, index: 1 }), true)
+  const resumed = walk.captureWalkContext()
+  assert.deepEqual(walk.getWalkProgress(resumed, state.steps.value).complete, [1])
+  assert.equal(walk.getWalkProgress(context, steps).index, 2)
+  walk.endFollowing()
+})
+
+test('初次阅读真实跟随驱魔人时，仅搜索得到当前幽灵动作', async () => {
+  const from = 'spectre'
+  await loadChoices(from)
   walk.endFollowing()
   state.level(3)
   state.prefs.reading.mode = 'first'

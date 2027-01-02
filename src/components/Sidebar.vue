@@ -17,7 +17,7 @@ import { guideStartText } from '../i18n/guide-start.ts'
 import { readablePoint } from '../map/access.ts'
 import { chapterNavigation, directoryVisible } from '../chapter-navigation.ts'
 import type { FollowingPosition } from '../chapter-navigation.ts'
-import { followingGoal, guideContext } from '../guide-reading.ts'
+import { followingGoal, guideContext, guideDirections } from '../guide-reading.ts'
 import { hidePlannerReturn, plannerReminder } from '../chapter-notices.ts'
 import { getSearchOptions } from '../sections.ts'
 import { collapseFollowing, followingSession, followedStepNumber, walkNotes } from '../walk.ts'
@@ -989,6 +989,7 @@ defineExpose({ focusField, focusChapters })
               <small v-if="showAll"
                 >{{ chapterCount(g.key)?.confirmed }} / {{ chapterCount(g.key)?.total }}</small
               >
+              <Glyph v-else-if="active === g.key && guideDirections.length" name="right" :size="14" />
               <small v-else-if="view.page === 'guide' && active === g.key && view.walkReading?.previewId">{{
                 bi(guideStartText.previewing)
               }}</small>

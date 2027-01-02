@@ -3,13 +3,11 @@ import { atTier, chapters, START } from './catalog.ts'
 import type { Pair, Tier } from './catalog.ts'
 import { positionBinding, positionIndex } from './map-positions.ts'
 import { departingOperations, menuOperations, operationsAt } from './route-bindings.ts'
-import type { LocatedOperation, RouteOperation } from './route-bindings.ts'
+import type { RouteOperation } from './route-bindings.ts'
 import { availableActions, encounterInputs, phaseFor } from './route-operations.ts'
 import type { AvailableAction, RouteContext } from './route-operations.ts'
 import type { MapConditions, MapValue } from './map-path.ts'
-import type { RecordedTransition, RouteFrame } from './route-session.ts'
-import { observedMenuNames, routeChoiceText, routeStageNames } from '../i18n/route-choices.ts'
-import { walkLabels } from '../i18n/walk.ts'
+import type { RouteFrame } from './route-session.ts'
 import { visible } from './navigation.ts'
 
 const vocabulary: Readonly<Record<string, { label: string[] }>> = text.options
@@ -21,32 +19,6 @@ export function optionLabel(id: string): Pair {
 export function readableOperation(position: string, tier: Tier): boolean {
   const point: number | undefined = positionIndex(position)
   return point !== undefined && visible(point, tier) && atTier(positionBinding(point)!.key, tier)
-}
-
-export function walkOutcomeLabel(move: RecordedTransition, tier: Tier): Pair | undefined {
-  const stop: RecordedTransition['stop'] = move.stop
-  if (!stop) return
-  if (stop.kind === 'menu') {
-    const first: LocatedOperation | undefined = menuOperations(stop.ref).find(
-      (item: LocatedOperation): boolean => readableOperation(item.position, tier),
-    )
-    if (!first) return
-    const specific: Pair | undefined = observedMenuNames[stop.ref]
-    if (specific) return specific
-    const option: Pair = optionLabel(first.options[0]!)
-    return [
-      walkLabels.nextMenu[0].replace('{option}', option[0]),
-      walkLabels.nextMenu[1].replace('{option}', option[1]),
-    ]
-  }
-  if (stop.kind === 'ending') return routeChoiceText.end
-  if (!readableOperation(move.destination, tier)) return
-  const label: Pair | undefined = routeStageNames[stop.ref]
-  if (label) return label
-  const key: string = positionBinding(positionIndex(move.destination)!)!.key
-  const title: Pair | undefined = chapters.get(key)?.title
-  if (title)
-    return [routeChoiceText.chapter[0] + ' · ' + title[0], routeChoiceText.chapter[1] + ' · ' + title[1]]
 }
 
 export function readableActions(context: RouteContext, tier: Tier): AvailableAction[] {

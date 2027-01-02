@@ -361,6 +361,17 @@
   margin-bottom: 10px;
   font: 0.93rem/1.6 var(--voice);
 }
+.walk-help ol {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: 1.8em;
+  margin-block: 0 var(--space-3);
+  color: var(--ink);
+  line-height: 1.6;
+}
+.walk-help li::marker {
+  color: var(--red);
+}
 .walk-reveal-results {
   padding-inline: 0;
 }
@@ -840,9 +851,7 @@
 }
 .walk-action-cards .walk-action-card {
   padding-block: var(--space-3);
-}
-.walk-action-card[aria-expanded] {
-  padding-inline-end: calc(2 * var(--space-4) + var(--space-2));
+  padding-inline-end: var(--choice-gutter);
 }
 .walk-action-card > .icon {
   position: absolute;
@@ -856,21 +865,6 @@
 .walk-action-card :is(.walk-condition, .walk-outcome) {
   color: var(--muted);
   font-size: 0.94rem;
-  margin: 0;
-}
-.walk-observation,
-.walk-observation-list {
-  display: grid;
-  min-width: 0;
-  gap: 0.55rem;
-}
-.walk-observation-list {
-  text-align: start;
-}
-.game-options .walk-observation-list {
-  padding: var(--space-2) var(--space-3);
-}
-.walk-observation-list p {
   margin: 0;
 }
 .walk-checkpoint {

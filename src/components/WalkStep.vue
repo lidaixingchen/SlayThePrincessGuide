@@ -2,14 +2,15 @@
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { ComputedRef, Ref, ShallowRef } from 'vue'
 import { achievements, atTier, chapters, visibleAward } from '../domain/catalog.ts'
-import type { Step } from '../domain/catalog.ts'
-import { menuForWalkStep, walkContinueLabel, walkMenuStart } from '../domain/walk-actions.ts'
+import type { Pair, Step } from '../domain/catalog.ts'
+import { walkContinueLabel, walkMenuStart } from '../domain/walk-actions.ts'
 import type { WalkAction, WalkMenuStart } from '../domain/walk-actions.ts'
 import type { Alternative } from '../domain/choices.ts'
 import { actionFor } from '../domain/map-actions.ts'
 import type { MapAction } from '../domain/map-actions.ts'
 import MapActionDetail from './MapActionDetail.vue'
-import WalkOutcomes from './WalkOutcomes.vue'
+import type { WalkGuidance } from '../domain/walk-guidance.ts'
+import prompts from '../data/walk-prompts.json' with { type: 'json' }
 import type { MenuGroup, MenuItem, MenuPlan } from '../domain/walk-menu.ts'
 import { replayText } from '../i18n/album.ts'
 import { readText } from '../i18n/reading.ts'
@@ -17,6 +18,7 @@ import type { WalkContext, WalkSource } from '../domain/walk-progress.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
 import { bi, goalLabel, prefs, t } from '../state.ts'
 import { reading } from '../reading.ts'
+import { modeTier } from '../domain/reading.ts'
 import { chapterOneBlade, chapterOneBasement } from '../domain/menu-opening.ts'
 import { walkDiversions } from '../walk.ts'
 import type { WalkDiversion, WalkTurn } from '../walk.ts'
@@ -53,7 +55,7 @@ const emit: {
   (event: 'retry'): void
   (event: 'highlight', action: WalkAction | undefined): void
   (event: 'start-menu', anchor: WalkMenuStart): void
-  (event: 'review-voice'): void
+  (event: 'review-fork', index: number): void
   (event: 'check-delivery'): void
 } = defineEmits<{
   confirm: [action: WalkAction]
@@ -62,7 +64,7 @@ const emit: {
   retry: []
   highlight: [action: WalkAction | undefined]
   'start-menu': [anchor: WalkMenuStart]
-  'review-voice': []
+  'review-fork': [index: number]
   'check-delivery': []
 }>()
 const action: ComputedRef<MapAction | undefined> = computed((): MapAction | undefined =>
@@ -70,16 +72,40 @@ const action: ComputedRef<MapAction | undefined> = computed((): MapAction | unde
     ? actionFor(props.context.track.id, props.context.origin, props.step.action)
     : undefined,
 )
-const menu: ComputedRef<MenuPlan | undefined> = computed((): MenuPlan | undefined =>
-  props.turn ? menuForWalkStep(props.turn.route, props.index) : undefined,
+const guidance: ComputedRef<WalkGuidance | undefined> = computed((): WalkGuidance | undefined =>
+  props.loading || props.finished || (props.preview && !props.comparing) ? undefined : props.turn?.guidance,
+)
+const menu: ComputedRef<MenuPlan | undefined> = computed(
+  (): MenuPlan | undefined => props.turn?.guidance.plan,
+)
+const alternatives: ComputedRef<Alternative[]> = computed((): Alternative[] =>
+  props.preview && !props.comparing
+    ? (menu.value?.others ?? [])
+    : guidance.value?.recovery
+      ? []
+      : (guidance.value?.others ?? []),
+)
+const menuKey: ComputedRef<string> = computed((): string =>
+  [
+    props.step.id,
+    reading.mode,
+    prefs.level,
+    props.turn?.expected?.revision,
+    props.turn?.expected?.history.length,
+    props.turn?.actions.map((choice: WalkAction): string => choice.option).join('/'),
+  ].join(':'),
 )
 const revealResults: Ref<boolean> = ref(false)
 const showResults: ComputedRef<boolean> = computed(
   (): boolean => reading.mode === 'full' || revealResults.value,
 )
-const actions: ComputedRef<WalkAction[]> = computed((): WalkAction[] =>
-  (props.preview && !props.comparing) || props.finished || props.loading ? [] : (props.turn?.actions ?? []),
-)
+const actions: ComputedRef<WalkAction[]> = computed((): WalkAction[] => {
+  if (!guidance.value || guidance.value.recovery) return []
+  const options: WalkAction[] = props.turn?.actions ?? []
+  return hospitalityStarts.value.length
+    ? options.filter((choice: WalkAction): boolean => !!choice.before.hospitality)
+    : options
+})
 const reviewResult: ComputedRef<boolean> = computed((): boolean => {
   const choice: WalkAction | undefined = actions.value[0]
   return (
@@ -98,20 +124,15 @@ const choicePrompt: ComputedRef<string> = computed((): string => {
   if (choice?.item.voiceUnknown) return bi(labels.confirmGameVoice)
   return choice?.option === 'continue' ? bi(labels.nextAction) : ''
 })
-const knownVoice: ComputedRef<WalkAction['before']['voice']> = computed(
-  (): WalkAction['before']['voice'] =>
-    actions.value[0]?.before.voice ??
-    props.turn?.expected?.history.at(-1)?.after.voice ??
-    props.turn?.expected?.start.anchor?.conditions.voice,
-)
 interface HospitalityStart {
-  label: 'joinedMeal' | 'declinedMeal' | 'pendingMeal' | 'alreadyPlaying'
+  label: 'earlierMenu' | 'pendingMeal' | 'alreadyPlaying'
   anchor: WalkMenuStart
 }
 const hospitalityStarts: ComputedRef<HospitalityStart[]> = computed((): HospitalityStart[] => {
   const note: WalkTurn['expected'] = props.turn?.expected
   if (
     !props.gameNight ||
+    !!guidance.value?.recovery ||
     props.preview ||
     props.loading ||
     props.finished ||
@@ -123,13 +144,9 @@ const hospitalityStarts: ComputedRef<HospitalityStart[]> = computed((): Hospital
   const possible: HospitalityStart[] = []
   for (const group of menu.value?.groups ?? []) {
     for (const item of group.options) {
-      if (item.hospitalityBefore === 'ate' || item.hospitalityBefore === 'refused') {
-        possible.push({
-          label: item.hospitalityBefore === 'ate' ? 'joinedMeal' : 'declinedMeal',
-          anchor: walkMenuStart(group, item),
-        })
-      }
-      if (item.id === 'event:ACH_HAPPY_GAMES') {
+      if (group === menu.value?.groups[0] && item === group.options[0])
+        possible.push({ label: 'earlierMenu', anchor: walkMenuStart(group, item) })
+      if (item.id === prompts.game.playing) {
         possible.push({
           label: 'alreadyPlaying',
           anchor: walkMenuStart(group, item),
@@ -142,7 +159,9 @@ const hospitalityStarts: ComputedRef<HospitalityStart[]> = computed((): Hospital
   )
   if (meal?.options[0])
     possible.push({ label: 'pendingMeal', anchor: walkMenuStart(meal, meal.options[0]) })
-  return possible
+  return props.turn?.actions.some((choice: WalkAction): boolean => !!choice.before.hospitality)
+    ? possible
+    : []
 })
 const alternativesOpen: Ref<boolean> = ref(false)
 const alternate: Ref<string> = ref('')
@@ -150,9 +169,13 @@ const diversions: ShallowRef<Map<string, WalkDiversion>> = shallowRef(new Map())
 const loadingAlternatives: Ref<boolean> = ref(false)
 const failedAlternatives: Ref<boolean> = ref(false)
 function toggleAlternatives(event: Event): void {
-  alternativesOpen.value = (event.currentTarget as HTMLDetailsElement).open
+  const panel: HTMLDetailsElement = event.currentTarget as HTMLDetailsElement
+  if (panel.isConnected) alternativesOpen.value = panel.open
 }
+let choiceRequest: number = 0
 async function loadAlternatives(): Promise<void> {
+  const request: number = ++choiceRequest
+  loadingAlternatives.value = false
   alternate.value = ''
   failedAlternatives.value = false
   diversions.value = new Map()
@@ -162,13 +185,14 @@ async function loadAlternatives(): Promise<void> {
   try {
     const choices: Map<string, WalkDiversion> = await walkDiversions(
       turn,
-      menu.value?.others.filter(resultAllowed) ?? [],
+      alternatives.value.filter(resultAllowed),
     )
-    if (turn === props.turn && alternativesOpen.value) diversions.value = choices
+    if (request === choiceRequest && turn === props.turn && alternativesOpen.value)
+      diversions.value = choices
   } catch {
-    if (turn === props.turn) failedAlternatives.value = true
+    if (request === choiceRequest && turn === props.turn) failedAlternatives.value = true
   } finally {
-    if (turn === props.turn) loadingAlternatives.value = false
+    if (request === choiceRequest && turn === props.turn) loadingAlternatives.value = false
   }
 }
 function changePath(): void {
@@ -259,17 +283,29 @@ const menuPrompt: ComputedRef<boolean> = computed((): boolean =>
     group.options.some((item: MenuItem): boolean => canResumeMenu(group, item)),
   ),
 )
-const blade: ComputedRef<string> = computed((): string => {
-  const state: WalkAction['before']['blade'] = actions.value[0]?.before.blade
-  return state ? bi(labels[state]) : ''
-})
-const hospitality: ComputedRef<string> = computed((): string => {
-  const state: WalkAction['before']['hospitality'] = actions.value[0]?.before.hospitality
-  return state ? bi(labels[state]) : ''
-})
-const voice: ComputedRef<string> = computed((): string => {
-  const state: WalkAction['before']['voice'] = props.preview ? undefined : knownVoice.value
-  return state ? bi(labels[state]) : ''
+const example: ComputedRef<readonly Pair[] | undefined> = computed((): readonly Pair[] | undefined =>
+  reading.mode === 'full' &&
+  prefs.level === modeTier('full') &&
+  !props.comparing &&
+  !guidance.value?.recovery &&
+  !props.turn?.needsDelivery
+    ? guidance.value?.intermediate
+    : undefined,
+)
+const help: ComputedRef<string> = computed((): string => {
+  if (
+    props.loading ||
+    props.finished ||
+    props.comparing ||
+    guidance.value?.recovery ||
+    props.turn?.needsDelivery
+  )
+    return ''
+  if (guidance.value?.prerequisite)
+    return bi(labels.precedingChoice).replace('{option}', bi(guidance.value.prerequisite.label))
+  if (props.turn?.blocked && !props.preview) return bi(labels.recoverChoice)
+  if (example.value) return bi(labels.intermediateChoices)
+  return menu.value?.help && reading.mode !== 'first' ? bi(menu.value.help) : ''
 })
 const checkpoint: ComputedRef<string | undefined> = computed((): string | undefined => {
   if (props.preview) return
@@ -283,10 +319,10 @@ const hasResults: ComputedRef<boolean> = computed((): boolean =>
       references.value.some((group: MenuGroup): boolean =>
         group.options.some((item: MenuItem): boolean => !!itemResult(item)),
       ) ||
-      menu.value?.others.some(resultAllowed),
+      alternatives.value.some(resultAllowed),
   ),
 )
-watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => reading.mode], (): void => {
+watch([menuKey, (): WalkTurn | null => props.turn], (): void => {
   revealResults.value = false
   loadingAlternatives.value = false
   alternativesOpen.value = false
@@ -301,22 +337,25 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
   <article ref="article" class="walk-current" :data-step="step.id" :data-preview="preview">
     <slot name="advice" />
     <slot v-if="preview" />
-    <div v-if="blade || hospitality || voice" class="walk-choice-heading">
-      <span v-if="blade">{{ blade }}</span>
-      <span v-if="hospitality">{{ hospitality }}</span>
-      <span v-if="voice">{{ voice }}</span>
+    <div v-if="guidance?.recovery" class="walk-task-actions" data-walk-recovery>
+      <p role="status">{{ bi(labels[guidance.recovery.message]) }}</p>
+      <button type="button" @click="emit('review-fork', guidance.recovery.index)">
+        {{ bi(guidance.recovery.message === 'needBlade' ? labels.reviewWoods : labels.reviewDamsel) }}
+      </button>
+    </div>
+    <div v-else-if="turn?.blocked && guidance" class="walk-instruction" data-walk-blocked>
+      <p v-if="!guidance.blocked.length">{{ bi(step.text) }}</p>
+      <p v-for="item in guidance.blocked" :key="item.id">{{ bi(item.label) }}</p>
+      <button v-if="!comparing" type="button" class="walk-secondary" @click="emit('review-fork', index)">
+        {{ bi(labels.reviewStep) }}
+      </button>
     </div>
     <p
-      v-if="turn?.blocked && (!preview || comparing) && !finished"
-      class="walk-instruction"
-      role="status"
-      data-walk-blocked
-    >
-      {{ bi(labels.changedPath) }}
-    </p>
-    <p
       v-else-if="
-        !finished && ((!comparing && (preview || !actions.length)) || actions[0]?.option === 'continue')
+        !finished &&
+        (context.direction
+          ? step.text !== step.title && reading.mode === 'full'
+          : (!comparing && (preview || !actions.length)) || actions[0]?.option === 'continue')
       "
       class="walk-instruction"
     >
@@ -351,24 +390,7 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
       <span>{{ goalLabel({ kind: 'achievement', id: checkpoint }) }}</span>
     </div>
 
-    <div v-if="gameNight && !preview && knownVoice === 'skeptic'" class="walk-task-actions">
-      <p role="status">{{ bi(labels.gameNightNeedsVoice) }}</p>
-      <button type="button" @click="emit('review-voice')">{{ bi(labels.reviewDamsel) }}</button>
-    </div>
-    <div v-else-if="hospitalityStarts.length" class="walk-task-actions walk-hospitality">
-      <p>{{ bi(labels.hospitalityQuestion) }}</p>
-      <button
-        v-for="item in hospitalityStarts"
-        :key="item.label"
-        type="button"
-        :disabled="pending"
-        :data-hospitality-start="item.label"
-        @click="emit('start-menu', item.anchor)"
-      >
-        {{ bi(labels[item.label]) }}
-      </button>
-    </div>
-    <template v-else-if="actions.length">
+    <template v-if="actions.length">
       <div v-if="choicePrompt" class="walk-choice-heading">
         <b>{{ choicePrompt }}</b>
       </div>
@@ -378,15 +400,7 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
         :aria-busy="pending"
       >
         <li v-for="choice in actions" :key="choice.menu + ':' + choice.option">
-          <WalkOutcomes
-            v-if="choice.outcomes"
-            :choice="choice"
-            :pending="pending"
-            :comparing="comparing"
-            @select="comparing ? emit('compare', $event) : emit('confirm', $event)"
-          />
           <button
-            v-else
             type="button"
             class="game-choice walk-action-card"
             :data-walk-option="comparing ? undefined : choice.option"
@@ -414,9 +428,22 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
             <small v-if="(showResults || atBladeTable) && actionResult(choice)" class="walk-outcome">{{
               actionResult(choice)
             }}</small>
+            <Glyph name="right" :size="16" />
           </button>
         </li>
       </ul>
+      <div v-if="hospitalityStarts.length" class="walk-task-actions walk-hospitality">
+        <button
+          v-for="item in hospitalityStarts"
+          :key="item.label"
+          type="button"
+          :disabled="pending"
+          :data-hospitality-start="item.label"
+          @click="emit('start-menu', item.anchor)"
+        >
+          {{ bi(labels[item.label]) }}
+        </button>
+      </div>
     </template>
 
     <p v-if="menuPrompt" class="walk-menu-prompt">{{ bi(labels.menuPrompt) }}</p>
@@ -469,21 +496,24 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
       </ol>
     </section>
     <details
-      v-if="menu?.others.length && !finished && !loading && !comparing"
-      :key="step.id + '-' + reading.mode"
+      v-if="alternatives.length && !finished && !loading && !comparing"
+      :key="menuKey"
       class="walk-alternatives"
       @toggle="toggleAlternatives"
     >
-      <summary>{{ bi(labels.alternatives) }} ({{ menu.others.length }})</summary>
+      <summary>{{ bi(labels.alternatives) }} ({{ alternatives.length }})</summary>
       <p v-if="loadingAlternatives" role="status">{{ t('reading') }}</p>
       <p v-else-if="failedAlternatives" role="alert">
         {{ bi(readText.choicesError) }}
         <button type="button" @click="loadAlternatives">{{ bi(readText.retry) }}</button>
       </p>
       <ul>
-        <li v-for="item in menu.others" :key="item.option">
+        <li v-for="item in alternatives" :key="item.option">
           <button
-            v-if="diversions.has(item.option) && resultAllowed(item)"
+            v-if="
+              (diversions.has(item.option) || guidance?.warning?.option === item.option) &&
+              resultAllowed(item)
+            "
             type="button"
             class="game-choice walk-divert"
             :data-other-choice="item.option"
@@ -495,6 +525,14 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
             ><Glyph :name="alternate === item.option ? 'down' : 'right'" :size="16" />
           </button>
           <strong v-else>{{ bi(item.label) }}</strong>
+          <p
+            v-if="
+              alternate === item.option && guidance?.warning?.option === item.option && resultAllowed(item)
+            "
+            role="status"
+          >
+            {{ bi(labels[guidance.warning.message]) }}
+          </p>
           <p v-if="showResults" class="walk-outcome">
             {{ bi(resultAllowed(item) ? item.result : labels.protectedResult) }}
           </p>
@@ -507,7 +545,7 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
             "
             class="walk-task-actions walk-change-path"
           >
-            <p role="status">
+            <p :role="guidance?.warning?.option === item.option ? undefined : 'status'">
               {{ bi(labels.pauseGoal).replace('{goal}', goalLabel(context.track)) }}
             </p>
             <p class="walk-diversion-save">
@@ -533,13 +571,12 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
       <Glyph :name="revealResults ? 'eyeOff' : 'eye'" :size="16" />
       {{ bi(revealResults ? labels.hideResults : labels.revealResults) }}
     </button>
-    <details
-      v-if="menu?.help && !finished && !comparing"
-      :key="'help-' + step.id"
-      class="walk-alternatives walk-help"
-    >
+    <details v-if="help" :key="'help-' + menuKey" class="walk-alternatives walk-help">
       <summary>{{ bi(labels.help) }}</summary>
-      <p>{{ bi(menu.help) }}</p>
+      <p>{{ help }}</p>
+      <ol v-if="example">
+        <li v-for="(option, ordinal) in example" :key="ordinal">{{ bi(option) }}</li>
+      </ol>
     </details>
     <slot v-if="!preview" />
   </article>

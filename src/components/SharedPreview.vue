@@ -3,6 +3,8 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import type { ComputedRef, Ref, ShallowRef } from 'vue'
 import { asPair, chapter, chapterKey } from '../domain/catalog.ts'
 import type { Pair, Step, Tier } from '../domain/catalog.ts'
+import { directionFor } from '../domain/chapter-directions.ts'
+import type { ChapterDirection } from '../domain/chapter-directions.ts'
 import type { ChoiceLookup, ChoiceSet } from '../domain/choices.ts'
 import { eventTarget, replayPoint } from '../domain/map-events.ts'
 import type { MapEvent } from '../domain/map-events.ts'
@@ -36,9 +38,9 @@ const stepIndex: ComputedRef<number> = computed((): number => {
   return id === undefined ? -1 : steps.value.findIndex((step: Step): boolean => step.id === id)
 })
 const context: ComputedRef<WalkContext> = computed((): WalkContext => {
-  const { key, origin }: SharedRoute = route.value
+  const { key, origin, direction }: SharedRoute = route.value
   const { kind, id, action }: Destination = props.link
-  return { key, origin, track: kind === 'route' ? null : { kind, id, origin, action } }
+  return { key, origin, direction, track: kind === 'route' ? null : { kind, id, origin, action } }
 })
 const source: ComputedRef<WalkSource | undefined> = computed((): WalkSource | undefined =>
   stepIndex.value < 0 ? undefined : walkSource(context.value, stepIndex.value),
@@ -86,6 +88,8 @@ function local(pair: Pair): string {
 const heading: ComputedRef<string> = computed((): string => {
   const { target, key }: SharedRoute = route.value
   if (props.link.point !== undefined) return local(chapter(vertices[props.link.point]!.key).title)
+  const path: ChapterDirection | undefined = directionFor(context.value, tier.value)
+  if (path) return `${local(chapter(key).title)} · ${local(path.title)}`
   if (!target || props.link.stepId !== undefined) return local(chapter(key).title)
   if ('title' in target) return local(target.title)
   return `${local(chapter(chapterKey(target.id)).title)} ${target.pos}`

@@ -311,12 +311,41 @@ async function resources() {
           if (await p.locator('[data-choose-origin]').count())
             await p.locator('.origin-row button').first().click()
           const current = p.locator('.walk-current')
+          const directions = p.locator('[data-chapter-directions]')
+          await current.or(directions).first().waitFor()
+          if (await directions.isVisible()) {
+            const first = directions.locator('[data-direction]').first()
+            assert.ok(await first.getAttribute('data-direction'), key)
+            await first.click()
+            await p.locator('[data-change-direction]').waitFor()
+          }
           await current.waitFor()
-          const steps = await p.locator('.walk-route li').count()
-          if (!steps) {
-            assert.ok(await p.locator('.walk-current-heading h3').isVisible())
+          const toggle = p.locator('.walk-toggle')
+          const rows = p.locator('.walk-route li')
+          assert.ok(await p.locator('.walk-current-heading h3').isVisible(), key)
+          if (await toggle.count()) {
+            const collapsed = (await toggle.getAttribute('aria-expanded')) === 'false'
+            if (collapsed) await toggle.click()
+            await rows.first().waitFor()
+            const count = await rows.count()
+            assert.ok(count > 1, key)
+            const active = p.locator('.walk-route [aria-current="step"] .walk-stage-number')
+            const index = Number(await active.innerText())
+            assert.ok(index >= 1 && index <= count, key)
+            assert.equal(await rows.nth(index - 1).getAttribute('aria-current'), 'step', key)
+            assert.equal(
+              await p.locator('.walk-nav .walk-counter [aria-hidden]').innerText(),
+              `${index} / ${count}`,
+              key,
+            )
+            if (collapsed) {
+              await toggle.click()
+              await rows.first().waitFor({ state: 'detached' })
+            }
+          } else {
+            assert.equal(await rows.count(), 0, key)
             assert.equal(await p.locator('.walk-toggle, .walk-nav, .walk-counter').count(), 0)
-          } else assert.ok(steps > 1, key)
+          }
         } else if (key !== 'zch1') {
           await p.locator('.inspector-head').waitFor()
           await checkSize(p)

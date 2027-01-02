@@ -1,14 +1,6 @@
 import type { Pair } from '../domain/catalog.ts'
 
 export const walkLabels = {
-  checkOutcome: ['核对选择后的场景', 'Check what followed'],
-  nextMenu: ['下个菜单中有「{option}」', 'The next menu includes “{option}”'],
-  observedOutcome: [
-    '选择后，你在游戏里看到了什么？选中实际结果后才会记下这一步。',
-    'What appeared in your game? Select the result you saw to save this step.',
-  ],
-  compareOutcome: ['选择想查看的后续情节。', 'Choose which outcome to read.'],
-  moreOutcomes: ['其他结果超出了当前剧透范围。', 'Other results are outside your spoiler level.'],
   changedPath: [
     '这条走法已离开当前攻略。请回到上一步，或从游戏里看到的菜单重新跟随。',
     'Your path has left this guide. Go back one step or resume at the menu you see in the game.',
@@ -86,22 +78,35 @@ export const walkLabels = {
     'The Skeptic is with you. To win the game, reload after going upstairs with the Damsel and insist on staying.',
   ],
   reviewDamsel: ['回看少女的分岔', 'Review the Damsel’s fork'],
-  hospitalityQuestion: ['你接受了她的款待吗？', 'Did you accept her hospitality?'],
-  joinedMeal: ['吃过了', 'I ate'],
-  declinedMeal: ['拒绝了', 'I refused'],
-  pendingMeal: ['还没选', 'I haven’t chosen'],
+  needBlade: [
+    '要割断束缚，必须带着利刃。若已在林中扔掉利刃，请读回扔刀前的存档。',
+    'You need the blade to cut yourself free. If you threw it away in the woods, load a save from before that choice.',
+  ],
+  reviewWoods: ['回看林中的分岔', 'Review the choice in the woods'],
+  stayForGame: ['要赢下棋局，请在这里坚持留下。', 'To win the game, insist on staying here.'],
+  leaveCabin: [
+    '要沿当前路线继续，请拒绝留在小屋。',
+    'To continue on this path, refuse to stay in the cabin.',
+  ],
+  intermediateChoices: [
+    '如果还没到这句，可以在游戏里按这个顺序选。',
+    'If you haven’t reached this line yet, try these choices in order in the game.',
+  ],
+  precedingChoice: [
+    '如果还在前一个菜单，先选「{option}」。',
+    'If you are still at the previous menu, choose “{option}” first.',
+  ],
+  reviewStep: ['对照本步原文', 'Review this step’s choices'],
+  recoverChoice: [
+    '如果游戏里没有这句，请对照本步的原文，从眼前的菜单接续。',
+    'If this line is missing, check the choices for this step and resume at the menu in your game.',
+  ],
+  earlierMenu: ['从靠近镜子开始', 'Start by approaching the mirror'],
+  pendingMeal: ['还没选是否吃饭', 'I haven’t decided about dinner'],
   alreadyPlaying: ['棋局已经开始', 'The game has started'],
   confirmGameVoice: ['哪一位声音在陪你下棋？', 'Which Voice is with you during the game?'],
   confirmOpportunist: ['我听到了投机者', 'I heard the Opportunist'],
   confirmSkeptic: ['我听到了怀疑之声', 'I heard the Skeptic'],
-  torchBeforeDinner: [
-    '尚未决定是否接受款待，且存档中的游戏菜单已经出现这句话时',
-    'Resume here if you have not decided about dinner and this line is already visible in your save',
-  ],
-  torchBeforeDinnerWithShadow: [
-    '尚未决定是否接受款待、已知道影子，且存档中的游戏菜单已经出现这句话时',
-    'Resume here if you know about the shadow, have not decided about dinner, and this line is already visible in your save',
-  ],
   browsing: ['正在预览', 'Preview'],
   previewOnly: ['预览不会更改跟随进度。', 'Previewing keeps your place.'],
   followingElsewhere: ['仍在跟随「{target}」', 'Still following “{target}”'],

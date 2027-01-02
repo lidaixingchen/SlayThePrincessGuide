@@ -68,6 +68,7 @@ export function currentRouteDestination(item?: Target, stepId?: string): Destina
     page: item ? 'preview' : 'guide',
   }
   if (stepId !== undefined) destination.stepId = stepId
+  if (!subject && view.direction) destination.direction = view.direction
   return destination
 }
 

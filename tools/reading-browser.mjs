@@ -122,6 +122,25 @@ async function checkSideAdvice(p) {
     assert.equal(advice.y, card.y, '只有存档建议时从右栏顶部开始')
   }
 }
+async function checkPrisonerAdvice() {
+  const p = await visit(
+    1440,
+    900,
+    '#achievement=ACH_PRISONER_STUCK&view=guide&lang=zh&step=prisoner-choose-seat',
+  )
+  await choose(p, 'full')
+  await btn(p, '[data-walk-here]')
+  const choices = p.locator('.walk-current[data-step=prisoner-choose-seat] .walk-action-cards')
+  await choices.getByRole('button', { name: /拿起利刃/ }).click()
+  await choices.getByRole('button', { name: /走进地下室/ }).waitFor()
+  await p.mouse.move(0, 0)
+  await p.locator('.walk-route-collect').waitFor()
+  await p.locator('.walk-event-preview').waitFor({ state: 'hidden' })
+  await checkSideAdvice(p)
+  await p.locator('.walk-step-layout').evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  await capture(p, 'prisoner-save')
+  await p.close()
+}
 async function checkStackedAdvice(sequence) {
   const heading = await sequence.locator('.walk-current-heading').boundingBox()
   const choices = await sequence.locator('.walk-action-cards').boundingBox()
@@ -156,9 +175,11 @@ async function checkStepColumns(p) {
   await mark.click()
   await collected.click()
   await mark.waitFor()
+  await checkSideAdvice(p)
   assert.deepEqual(await stepColumn(p), forest, '展开已收集项时当前步骤保持栏宽')
   await collected.click()
   await mark.waitFor({ state: 'hidden' })
+  await checkSideAdvice(p)
   assert.deepEqual(await stepColumn(p), forest, '收起已收集项时当前步骤保持栏宽')
   const collectionBox = await collection.boundingBox()
   assert.ok(collectionBox.x >= forest.x + forest.width, '桌面保留右侧收集栏')
@@ -410,6 +431,7 @@ async function checkWelcomeLanguagePreference() {
 
 try {
   await checkChapterColumns()
+  await checkPrisonerAdvice()
   await checkIncomingShareLanguage()
   await checkWelcomeLanguagePreference()
   const settings = await visit(390, 844, '')

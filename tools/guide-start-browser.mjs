@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
-import { START, variant } from '../src/domain/catalog.ts'
-import { shareURL } from '../src/domain/sharing.ts'
+import { START, asPair, chapter, outcomes, variant } from '../src/domain/catalog.ts'
+import directions from '../src/data/chapter-directions.json' with { type: 'json' }
+import { sharedRoute, sharedSteps, shareURL } from '../src/domain/sharing.ts'
 import { chooseChapter, stored } from './browser-actions.mjs'
 
-const entry = process.argv[2] ?? 'http://127.0.0.1:4177/'
+const address = process.argv[2] ?? 'http://127.0.0.1:4177/'
+const entry = existsSync(address) ? pathToFileURL(address).href : address
 const executablePath = [
   process.env.GUIDE_BROWSER,
   ...[process.env.LOCALAPPDATA, process.env.ProgramFiles, process.env['ProgramFiles(x86)']]
@@ -121,7 +124,7 @@ async function desktopStart() {
     await search.fill('The Adversary')
     assert.equal(await page.locator('[data-chapter-result]').count(), 1)
     await search.press('Enter')
-    await walk.waitFor()
+    await page.locator('[data-chapter-directions]').waitFor()
     assert.equal(await selected.count(), 1)
     assert.equal(await selected.getAttribute('data-chapter'), 'adversary')
     await page.goBack({ waitUntil: 'commit' })
@@ -463,7 +466,8 @@ async function trackedChapters(viewport, stopFrom) {
     await page.locator('[data-stop-guide-tracking]').click()
     assert.equal(await route.count(), 0)
     assert.equal(await hero.locator('h1').innerText(), chapters[1].title, '结束追踪后保留正在读的章')
-    assert.equal(await page.locator('.walk-current-heading h3').innerText(), chapters[1].heading)
+    await page.locator('[data-chapter-directions]').waitFor()
+    assert.ok(await page.locator('[data-direction=dragon]').isVisible())
     assert.equal(await page.locator('[data-return-source]').count(), 0)
     assert.equal(await page.locator('[data-walk-target],[data-sidebar-return-following]').count(), 0)
     assert.deepEqual(await snapshot(page), initial)
@@ -515,6 +519,266 @@ async function trackedOrigins() {
   }
 }
 
+async function verifyChapterPaths(lang) {
+  const page = await open(desktop)
+  const { default: evidence } = await import('../src/data/map-events-evidence.json', {
+    with: { type: 'json' },
+  })
+  const { default: choices } = await import('../src/data/choices.json', { with: { type: 'json' } })
+  const chapters = Map.groupBy(directions, (path) => path.key)
+  const view = page.locator('[data-chapter-directions]')
+  const items = (selector) =>
+    page.locator(selector).evaluateAll((cards) => cards.map((card) => card.dataset.walkEvent).sort())
+  const check = async (path, index) => {
+    const expected = path.items[index] ?? []
+    assert.deepEqual(await items('[data-walk-timing=check]'), expected.toSorted(), path.id + ' · ' + index)
+  }
+  const line = (text) => text.replace(/\s+/g, '')
+  let count = 0
+  try {
+    await guideStart(page)
+    if (lang === 'en') await page.locator('.languages').getByText('EN', { exact: true }).click()
+    const before = await stored(page)
+    for (const [key, paths] of chapters) {
+      await chooseChapter(page, key)
+      const origins = Map.groupBy(paths, (path) => path.origin)
+      for (const [origin, group] of origins) {
+        if (origins.size > 1)
+          await page
+            .locator('.origin-row')
+            .getByText(asPair(chapter(origin).title, lang), { exact: true })
+            .click()
+        await view.waitFor()
+        const titles = await view.locator('.direction-copy strong').allInnerTexts()
+        assert.equal(titles.length, group.length, key)
+        assert.equal(new Set(titles).size, group.length, key)
+        for (const path of group) {
+          await view.locator('[data-direction="' + path.id + '"]').click()
+          for (const [index, id] of path.options.entries()) {
+            const option = page.locator('[data-walk-option="' + id + '"]:visible')
+            await option.waitFor()
+            assert.equal(await page.locator('[data-walk-option]:visible').count(), 1, id)
+            assert.ok(
+              line(await option.innerText()).includes(line(asPair(choices.options[id].label, lang))),
+              id,
+            )
+            await check(path, index)
+            await option.click()
+            count++
+          }
+          const end = outcomes.get(path.id)
+          await page.locator(end ? '[data-path-plan]' : '[data-path-next]').waitFor()
+          await check(path, path.options.length)
+          const rewards = end
+            ? evidence.together
+                .find((block) =>
+                  block.some(([item, script]) => script === 'mirror' && item === end.achievement),
+                )
+                .map(([item]) => item)
+            : []
+          assert.deepEqual(
+            await items('[data-delivery-rewards] [data-walk-event]'),
+            rewards.sort(),
+            path.id,
+          )
+          await page.locator('[data-change-direction]').click()
+          await view.waitFor()
+          assert.equal(await page.locator('[data-following-elsewhere]').count(), 0, path.id)
+        }
+      }
+    }
+    assert.deepEqual((await stored(page)).progress, before.progress)
+    console.log(
+      `${lang} 已逐项核对 ${chapters.size} 个章节、${directions.length} 条走法、${count} 次选择的原文和收集时机。`,
+    )
+  } finally {
+    await page.close()
+  }
+}
+
+async function sharedDirections() {
+  const page = await open(desktop)
+  const step = page.locator('.walk-current[data-preview=false] [data-walk-option]')
+  const share = { kind: 'route', id: 'adversary', direction: 'needle' }
+  const follow = async () => {
+    await openShare(page, share)
+    assert.equal(await page.locator('[data-shared-preview] h3').innerText(), '对手 · 前往针眼')
+    await page.locator('[data-shared-follow]').click()
+    await page.locator('.modal-shared').waitFor({ state: 'hidden' })
+    await step.waitFor()
+  }
+  try {
+    await chooseChapter(page, 'adversary')
+    await page.locator('[data-direction=fury]').click()
+    await step.click()
+    await page.locator('[data-walk-option="adversary_1_shared:334"]').waitFor()
+    await follow()
+    assert.equal(await step.getAttribute('data-walk-option'), 'adversary_1_start:458')
+    await step.click()
+    await page.locator('[data-walk-option="adversary_1_start:469"]').waitFor()
+    await page.locator('[data-change-direction]').click()
+    await page.locator('[data-direction=fury]').click()
+    await page.locator('[data-walk-option="adversary_1_shared:334"]').waitFor()
+    await follow()
+    assert.equal(await step.getAttribute('data-walk-option'), 'adversary_1_start:469')
+    await page.locator('[data-change-direction]').click()
+    for (const path of ['needle', 'fury'])
+      assert.match(await page.locator('[data-direction="' + path + '"]').innerText(), /继续第 2 步/)
+    await openShare(page, { kind: 'achievement', id: 'ACH_HAPPY_GAMES' })
+    await page.locator('[data-shared-read]').click()
+    await page.locator('[data-guide-route]').waitFor()
+    const victory = {
+      kind: 'route',
+      id: 'needle',
+      origin: 'adversary',
+      direction: 'needle-fight_succeed',
+      page: 'guide',
+    }
+    await openShare(page, {
+      ...victory,
+      stepId: sharedSteps(sharedRoute(victory))[0].id,
+      section: 'chapter',
+    })
+    const preview = page.locator('[data-shared-preview]')
+    assert.equal(await preview.locator('h3').innerText(), '针眼 · 屋外取胜')
+    assert.match(await preview.locator('[data-shared-menu]').innerText(), /我们想要的答案/)
+  } finally {
+    await page.close()
+  }
+}
+
+async function directionWalks() {
+  const page = await open(desktop)
+  const view = page.locator('[data-chapter-directions]')
+  const change = page.locator('[data-change-direction]')
+  const needle = page.locator('[data-direction=needle]')
+  const action = (id) => page.locator(`[data-walk-option="${id}"]`)
+  const menu = (id) => page.locator(`[data-current-option="${id}"]`)
+  const choice = page.locator('.walk-current[data-preview=false] [data-walk-option]')
+  const stats = page.locator('[data-chapter-collection]')
+  const counter = page.locator('.walk-counter [aria-hidden]')
+  const setLanguage = (lang) => page.locator('.languages').getByText(lang, { exact: true }).click()
+  const lookup = page.locator('[data-find-choice]')
+  const before = await snapshot(page)
+  try {
+    await chooseChapter(page, 'adversary')
+    await view.waitFor()
+    assert.deepEqual(await view.locator('.direction-copy strong').allInnerTexts(), [
+      '前往针眼',
+      '前往愤怒',
+      '交付对手',
+    ])
+    assert.doesNotMatch(
+      await page.locator('[data-chapter=adversary]:visible').first().innerText(),
+      /正在预览/,
+    )
+    assert.match(await stats.innerText(), /20 格/)
+    assert.match(await stats.innerText(), /5 项/)
+    assert.ok(
+      (await stats.boundingBox()).x > (await needle.boundingBox()).x + (await needle.boundingBox()).width,
+    )
+    assert.ok((await view.locator('.save-box').boundingBox()).y > (await stats.boundingBox()).y)
+    for (const [kind, tab] of [
+      ['memories', 'gallery'],
+      ['badges', 'achievements'],
+    ]) {
+      await stats.locator('[data-' + kind + ']').click()
+      await page.locator('[data-page=' + tab + '][aria-current=page]').waitFor()
+      assert.equal(await page.locator('[data-album-chapter]').inputValue(), 'adversary')
+      await page.goBack()
+      await view.waitFor()
+    }
+    await setLanguage('EN')
+    assert.match(await needle.innerText(), /Eye of the Needle/i)
+    await setLanguage('中')
+    await lookup.click()
+    const blade = menu('adversary_1_start:458')
+    await blade.waitFor()
+    assert.equal(await blade.count(), 1)
+    await blade.click()
+    await menu('adversary_1_start:469').click()
+    await page.locator('[data-choice-back]').click()
+    await menu('adversary_1_start:469').click()
+    assert.deepEqual(await snapshot(page), before)
+    await menu('adversary_1_shared:128').click()
+    await action('adversary_1_shared:208').waitFor()
+    assert.equal(await counter.innerText(), '4 / 7')
+    const outline = page.locator('.walk-toggle')
+    assert.equal(await outline.getAttribute('aria-expanded'), 'false')
+    await outline.click()
+    assert.equal(await outline.getAttribute('aria-expanded'), 'true')
+    await outline.click()
+    await page.locator('[data-walk-undo]').click()
+    await action('adversary_1_shared:128').waitFor()
+    const current = await snapshot(page)
+    await change.click()
+    assert.match(await needle.innerText(), /继续第 3 步/)
+    await page.locator('[data-direction=fury]').click()
+    await action('adversary_1_start:469').waitFor()
+    assert.equal(await page.locator('[data-walk-event=adversary_1]').count(), 1)
+    assert.equal(await page.locator('[data-walk-event=zch1_13]').count(), 0)
+    await page.locator('[data-start-downstairs]').click()
+    await action('adversary_1_shared:334').waitFor()
+    assert.match(await page.locator('.walk-tally').innerText(), /0 步/)
+    await change.click()
+    await needle.click()
+    await action('adversary_1_shared:128').waitFor()
+    await page.reload({ waitUntil: 'commit' })
+    await action('adversary_1_shared:128').waitFor()
+    assert.deepEqual((await snapshot(page)).progress, current.progress)
+    await page.locator('.walk-locate').click()
+    await page.locator('[data-page=map][aria-current=page]').waitFor()
+    await page.locator('[data-page=guide]').click()
+    await action('adversary_1_shared:128').waitFor()
+    await page.locator('.walk-companion-entry').click()
+    const companion = page.locator('.walk-companion[open]')
+    await companion.locator('[data-walk-option="adversary_1_shared:128"]').click()
+    await companion.locator('[data-walk-option="adversary_1_shared:208"]').waitFor()
+    await companion.locator('.walk-return').click()
+    await action('adversary_1_shared:208').waitFor()
+    await change.click()
+    await lookup.click()
+    const search = page.locator('[data-choice-finder] input')
+    await search.fill('ATTACK HER UNARMED')
+    await menu('adversary_1_shared:334').click()
+    await action('adversary_1_shared:2207').waitFor()
+    for (const id of ['2207', '2334', '2386']) await action('adversary_1_shared:' + id).click()
+    const next = page.locator('[data-path-next]')
+    await next.waitFor()
+    assert.match(await next.innerText(), /愤怒/)
+    await page.locator('[data-walk-event=ACH_ADV_UNARMED]').waitFor()
+    assert.deepEqual((await snapshot(page)).progress, before.progress)
+    await next.click()
+    await view.waitFor()
+    assert.equal(await page.locator('.chapter-hero h1').innerText(), '愤怒')
+    assert.equal(await page.locator('.origin-row button[aria-pressed=true]').innerText(), '对手')
+    await chooseChapter(page, 'adversary')
+    await page.locator('[data-direction=adversary-fight]').click()
+    for (const step of directions.find((path) => path.id === 'adversary-fight').options) {
+      await action(step).click()
+    }
+    await page.locator('[data-path-plan]').waitFor()
+    assert.equal(await choice.count(), 0)
+    const rewards = page.locator('[data-delivery-rewards]')
+    await rewards.waitFor()
+    assert.match(await rewards.innerText(), /一颗勇敢的心/)
+    assert.equal(await rewards.locator('[data-walk-event]').count(), 3)
+    assert.equal(await rewards.locator('input[type=checkbox]').count(), 0)
+    await rewards.locator('[data-walk-event=adversary_19] button').click()
+    await page.locator('dialog[open] #dialog-title').waitFor()
+    await page.keyboard.press('Escape')
+    await rewards.waitFor()
+    assert.deepEqual((await snapshot(page)).progress, before.progress)
+    await change.click()
+    await page.setViewportSize(compact)
+    await view.waitFor()
+    assert.ok((await stats.boundingBox()).y > (await needle.boundingBox()).y)
+    assert.equal(await view.evaluate((el) => el.scrollWidth > el.clientWidth), false)
+  } finally {
+    await page.close()
+  }
+}
+
 async function chapterSections() {
   const page = await open({ width: 1570, height: 834 })
   const heading = page.locator('.walk-current-heading h3')
@@ -541,29 +805,25 @@ async function chapterSections() {
     const original = await snapshot(page)
     const following = await heading.innerText()
     let sectionLayout
-    for (const [key, title] of [
-      ['adversary', '再见对手'],
-      ['tower', '塔楼里的命令'],
-      ['wraith', '走向镜子'],
-    ]) {
+    for (const key of ['adversary', 'tower', 'wraith']) {
       await chooseChapter(page, key)
-      assert.equal(await heading.innerText(), title)
-      assert.equal(await counter.count(), 0, '单步章节省去翻步和计数')
+      if (key === 'wraith') await page.locator('[data-choose-origin]').waitFor()
+      else {
+        await page.locator('[data-chapter-directions]').waitFor()
+        assert.ok(await page.locator('[data-chapter-map]').isVisible())
+        assert.ok((await page.locator('[data-direction]').count()) > 1)
+      }
+      assert.equal(await counter.count(), 0, '选路阶段只展示本章的可达去向')
+      assert.equal(await page.locator('.walk-current, .walk-companion-entry').count(), 0)
       assert.equal(await button('本章攻略').getAttribute('aria-pressed'), 'true')
       assert.ok(await sections.isVisible())
       const position = await sectionPosition()
       sectionLayout ??= position
       assert.deepEqual(position, sectionLayout, '切换章节时攻略范围相对章图的位置保持稳定')
-      assert.ok(await page.locator('.walk-current-heading .walk-locate').isVisible())
-      const companion = page.locator('.walk-guide-actions .walk-companion-entry')
-      if (await companion.isVisible()) {
-        const group = await sections.boundingBox()
-        const action = await companion.boundingBox()
-        assert.equal(group.y + group.height / 2, action.y + action.height / 2)
-      }
+      assert.deepEqual(await snapshot(page), original)
     }
     assert.equal(await page.locator('.origin-row button[aria-pressed=true]').count(), 0)
-    const shape = await checkWidth()
+    let shape
     await button('怎么进入').click()
     await page.locator('[data-choose-origin]').waitFor()
     assert.deepEqual(await sectionPosition(), sectionLayout)
@@ -575,9 +835,11 @@ async function chapterSections() {
       ['幽灵', '直接动手', 6],
     ]) {
       await page.locator('.origin-row').getByText(origin, { exact: true }).click()
-      assert.match(await page.locator('[data-walk-here]').innerText(), /改为跟随「亡灵」/)
+      await page.locator('[data-chapter-directions]').waitFor()
+      assert.ok((await page.locator('[data-direction]').count()) > 0)
       assert.deepEqual(await sectionPosition(), sectionLayout, '选择来路后攻略范围保持原位')
       await button('怎么进入').click()
+      shape ??= await checkWidth()
       assert.equal(await heading.innerText(), title)
       assert.equal(await counter.locator('[aria-hidden=true]').innerText(), `1 / ${count}`)
       assert.equal(await counter.locator('.walk-screen-reader').textContent(), `第 1 步，共 ${count} 步`)
@@ -619,13 +881,7 @@ async function chapterSections() {
       await origins.getByText(origin, { exact: true }).click()
       assert.equal(await advance.getAttribute('data-entry-option'), option)
       const arrived = button('查看本章攻略')
-      const observations = new Map([
-        ['nightmare_encounter:528', 'nightmare_encounter:1303'],
-        ['basement_1_knife:1121', 'basement_1_knife:1203'],
-        ['spectre_hostile:199', 'spectre_encounter:1747'],
-      ])
       const selected = new Set()
-      const observed = (menu) => page.locator('[data-walk-outcome="' + menu + '"]')
       while (!(await arrived.isVisible())) {
         const ref = await advance.getAttribute('data-entry-option')
         const step = await page.locator('.walk-current').getAttribute('data-step')
@@ -633,25 +889,19 @@ async function chapterSections() {
         assert.ok(!selected.has(key), origin + ' 的进入步骤停在 ' + key)
         selected.add(key)
         await advance.click()
-        if (observations.has(ref)) {
-          const target = observations.get(ref)
-          await observed(target).waitFor()
-          if (ref === 'spectre_hostile:199') {
-            await observed('spectre_hostile:126').click()
-            await page.locator('[data-walk-blocked]').waitFor()
-            assert.equal(await arrived.isVisible(), false)
-            assert.deepEqual(await snapshot(page), original)
-            await page.locator('[data-entry-undo]').click()
-            assert.equal(await advance.getAttribute('data-entry-option'), ref)
-            await advance.click()
-          }
-          await observed(target).click()
-        }
         await advance.or(arrived).first().waitFor()
+        assert.equal(await page.locator('.walk-observation').count(), 0)
+        if (ref === 'spectre_hostile:199') {
+          await page.locator('[data-entry-undo]').click()
+          assert.equal(await advance.getAttribute('data-entry-option'), ref)
+          assert.deepEqual(await snapshot(page), original)
+          await advance.click()
+          await advance.or(arrived).first().waitFor()
+        }
       }
       await arrived.click()
-      assert.equal(await heading.innerText(), '走向镜子')
-      assert.deepEqual(await checkWidth(), shape)
+      await page.locator('[data-chapter-directions]').waitFor()
+      assert.equal(await page.locator('.walk-current').count(), 0)
       assert.deepEqual(await snapshot(page), original)
     }
     await page.locator('[data-page="guide"]').click()
@@ -671,7 +921,8 @@ async function denMenus(armed) {
   const option = (id) => page.locator('[data-walk-option="' + id + '"]')
   try {
     await chooseChapter(page, 'den')
-    await page.locator('[data-walk-here]').click()
+    await page.locator('[data-find-choice]').click()
+    await page.locator('[data-follow-menus]').click()
     await option('beast_2:189').click()
     await option('beast_2:281').waitFor()
     assert.equal(await page.locator('[data-walk-outcome]').count(), 0)
@@ -876,6 +1127,11 @@ async function companionResults() {
     try {
       const pinned = popup.locator(`.walk-current[data-step="${stepId}"]`)
       const results = pinned.locator('.walk-reveal-results')
+      assert.equal(await results.count(), 0, '小屋菜单不会提前露出地下室的其他选择')
+      for (const option of ['script:2125', 'script:2139', 'basement_1_knife:55']) {
+        await pinned.locator('[data-walk-option="' + option + '"]').click()
+      }
+      await page.locator('.book-guide [data-walk-option="basement_1_knife:147"]').waitFor()
       await results.click()
       assert.equal(await results.getAttribute('aria-pressed'), 'true')
       const before = await snapshot(page)
@@ -903,7 +1159,10 @@ async function companionResults() {
   }
 }
 
-try {
+async function verifyGuideStart() {
+  await directionWalks()
+  await sharedDirections()
+  console.log('章节去向、选项接续、换路、分享、跟随、收集与交付验收通过。')
   await trackedChapters(desktop, 'route')
   await trackedChapters(compact, 'chapter')
   await trackedOrigins()
@@ -920,8 +1179,14 @@ try {
   await chapterSections()
   await desktopStart()
   await mobileStart()
-  assert.deepEqual(errors, [])
   console.log('攻略起点、四个入口、目录焦点、历史、刷新以及跟随与查阅验收通过。')
+}
+
+try {
+  if (process.argv.includes('--all-directions')) {
+    for (const lang of ['zh', 'en']) await verifyChapterPaths(lang)
+  } else await verifyGuideStart()
+  assert.deepEqual(errors, [])
 } finally {
   await browser.close()
 }
