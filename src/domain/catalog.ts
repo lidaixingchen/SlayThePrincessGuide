@@ -9,6 +9,7 @@ import pathRules from '../data/map-path-rules.json' with { type: 'json' }
 import { walkLabels } from '../i18n/walk.ts'
 import { actionFor } from './map-actions.ts'
 import type { MapAction } from './map-actions.ts'
+import type { PositionId } from './map-positions.ts'
 
 export type Language = 'zh' | 'en'
 export type Pair = readonly [string, string]
@@ -22,6 +23,10 @@ export interface Progress {
 export interface Step {
   id?: string
   action?: string
+  choice?: string
+  mapPosition?: PositionId
+  items?: readonly string[]
+  resultItems?: readonly string[]
   title?: Pair
   scene?: string
   saveBefore?: Pair

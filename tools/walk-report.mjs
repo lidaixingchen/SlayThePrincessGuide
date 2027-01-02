@@ -3,12 +3,15 @@ import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { searchGuide } from '../src/domain/search.ts'
 import { indexOptions } from './sections.mjs'
-import { ALL, START, achievements, chapters, memories, variants } from '../src/domain/catalog.ts'
+import { ALL, START, BETWEEN, achievements, chapters, memories, variants } from '../src/domain/catalog.ts'
 import { eventTarget, eventsFor } from '../src/domain/map-events.ts'
 import { mapRoute } from '../src/domain/navigation.ts'
 import { sharedRoute, sharedSteps } from '../src/domain/sharing.ts'
 import { indexChoices } from '../src/domain/choices.ts'
-import { walkOutcomeLabel } from '../src/domain/route-reading.ts'
+import { repeatedFarewell } from '../src/domain/menu-meeting.ts'
+import { possibleStop } from '../src/domain/walk-links.ts'
+import { startWalkAt } from '../src/domain/walk-progress.ts'
+import { chapterStart } from '../src/domain/walk-section.ts'
 import { walkState } from '../src/domain/walk-transitions.ts'
 import { startRun } from '../src/domain/planner.ts'
 import { creditOptions, galleryAudit } from '../src/domain/checklist.ts'
@@ -37,11 +40,12 @@ import {
   resolvedWalkActions,
   walkStepState,
 } from '../src/domain/walk-actions.ts'
+import runs from './route-runs.json' with { type: 'json' }
 import choices from '../src/data/choices.json' with { type: 'json' }
 import conditional from '../src/data/conditional-menus.json' with { type: 'json' }
 
 const STATE_LIMIT = 10_000
-const DEFAULT_REPORT = 'artifacts/分步攻略验收/操作核对.json'
+export const walkReportPath = 'artifacts/分步攻略验收/操作核对.json'
 const FULL_STORY = 4
 const lookup = indexChoices(choices)
 
@@ -66,8 +70,19 @@ function signature(route, note) {
   ])
 }
 
-function details({ stepId, menu, option, observed }) {
-  return { stepId, menu, option, ...(observed && { observed }) }
+function details({ stepId, menu, option, observed, transition }) {
+  return {
+    stepId,
+    menu,
+    option,
+    ...(observed && { observed }),
+    ...(transition && {
+      scriptMenu: transition.menu,
+      operation: transition.operationId,
+      stop: transition.stop,
+      events: transition.events,
+    }),
+  }
 }
 
 function issuesInAction(action, catalog) {
@@ -85,7 +100,7 @@ function declaredActions(route) {
       .filter(({ kind }) => kind !== 'reference')
       .flatMap(({ options }) =>
         options
-          .filter(({ resumeOnly, voiceUnknown }) => !resumeOnly && !voiceUnknown)
+          .filter(({ voiceUnknown }) => !voiceUnknown)
           .map(({ id }) => ({ stepId: step.id, option: id })),
       ),
   )
@@ -113,12 +128,85 @@ function separateChoices(route) {
   return peers
 }
 
+function evidence(note, goal, mode) {
+  const moves = note.history.map((entry) => entry.transition).filter(Boolean)
+  const events = moves.flatMap((move) => move.events)
+  const gaps = []
+  for (const [index, move] of moves.entries()) {
+    const previous = moves[index - 1]
+    if (previous?.stop && previous.stop.ref !== move.menu)
+      gaps.push({ from: previous.stop.ref, menu: move.menu, kind: previous.stop.kind })
+  }
+  const external = note.history
+    .filter((entry) => entry.option.startsWith('event:'))
+    .map((entry) => entry.option)
+  const conditional = moves.some((move) => !move.stop)
+  return {
+    execution: conditional
+      ? 'conditional'
+      : gaps.some((gap) => gap.kind === 'menu')
+        ? 'intermediate-menu'
+        : moves.length
+          ? 'menu'
+          : 'instructions',
+    trigger: !goal
+      ? 'chapter'
+      : events.includes(goal)
+        ? 'script-event'
+        : mode === 'replay'
+          ? 'replay'
+          : external.length
+            ? 'external'
+            : 'verify-in-game',
+    gaps,
+    external,
+    events,
+  }
+}
+
+function auditChapters() {
+  const results = []
+  for (const [key, entries] of Object.entries(variants)) {
+    for (const { origin } of entries) {
+      const steps = sharedSteps(sharedRoute({ kind: 'route', id: key, origin }))
+      const route = createWalkRoute({ key, origin, track: null }, steps, () => lookup)
+      const first = chapterStart(key, steps)
+      const chapter = startWalkAt(undefined, steps, first)
+      const full = auditWalkRoute(route, { direct: true })
+      const resumed = auditWalkRoute(route, { direct: true, start: chapter })
+      results.push({ key, origin, first, full, resumed })
+    }
+  }
+  return results
+}
+
+function auditMeetings() {
+  const steps = sharedSteps(sharedRoute({ kind: 'route', id: BETWEEN, origin: '' }))
+  return runs.meetings.map((expected, deliveries) => {
+    const context = { key: BETWEEN, origin: '', track: null }
+    const route = createWalkRoute(context, steps, () => lookup, { deliveries })
+    const full = auditWalkRoute(route, { direct: true })
+    const options = full.example
+      ?.filter((operation) => operation.scriptMenu)
+      .map((operation) => operation.option)
+    if (JSON.stringify(options) !== JSON.stringify(expected))
+      full.issues.push({ code: 'meeting-order', deliveries, options, expected })
+    return { ...context, deliveries, full }
+  })
+}
+
+function counts(records, group) {
+  return Object.fromEntries(
+    Object.entries(Object.groupBy(records, group)).map(([key, items]) => [key, items.length]),
+  )
+}
+
 export function auditWalkRoute(
   route,
-  { catalog = choices.options, stateLimit = STATE_LIMIT, goalAction } = {},
+  { catalog = choices.options, stateLimit = STATE_LIMIT, goalAction, direct = false, start, mode } = {},
 ) {
-  const opening = signature(route, undefined)
-  const queue = [{ note: undefined, key: opening }]
+  const opening = signature(route, start)
+  const queue = [{ note: start, key: opening }]
   const pending = new Set([opening])
   const result = {
     states: 0,
@@ -151,7 +239,17 @@ export function auditWalkRoute(
     if (note?.cursor === null) {
       result.terminals++
       hasReachableTerminal.add(key)
-      result.example ??= note.history.map(details)
+      const proof = evidence(note, route.context.track?.id, mode)
+      if (
+        !result.example ||
+        (result.evidence.trigger !== 'script-event' && proof.trigger === 'script-event') ||
+        (proof.trigger === result.evidence.trigger &&
+          result.example.some(({ option }) => option === repeatedFarewell) &&
+          !note.history.some(({ option }) => option === repeatedFarewell))
+      ) {
+        result.example = note.history.map(details)
+        result.evidence = proof
+      }
       if (actions.length) issue('actions-after-terminal', {})
       continue
     }
@@ -166,16 +264,18 @@ export function auditWalkRoute(
       })
       continue
     }
-    for (const pending of actions.filter((item) => item.outcomes)) {
-      result.checks++
-      if (confirmWalkAction(route, note, pending) !== note) issue('unconfirmed-advance', details(pending))
-      const labels = pending.outcomes.map((item) => walkOutcomeLabel(item.transition, FULL_STORY))
-      if (labels.some((pair) => !pair?.every((part) => part.trim())))
-        issue('missing-outcome-label', details(pending))
-      else if ([0, 1].some((index) => new Set(labels.map((pair) => pair[index])).size !== labels.length))
-        issue('ambiguous-outcome-label', details(pending))
+    for (const candidate of actions) {
+      if (candidate.outcomes) {
+        result.checks++
+        if (candidate.observed || candidate.transition?.stop || !candidate.transition)
+          issue('assumed-outcome', details(candidate))
+      }
+      for (const { transition } of candidate.outcomes ?? [candidate]) {
+        if (transition?.stop && !possibleStop(candidate.option, transition.stop))
+          issue('excluded-stop', { ...details(candidate), stop: transition.stop })
+      }
     }
-    for (const action of resolvedWalkActions(actions)) {
+    for (const action of direct ? actions : resolvedWalkActions(actions)) {
       const info = details(action)
       const operation = JSON.stringify([action.stepId, action.option])
       explored.add(operation)
@@ -275,6 +375,12 @@ export function auditWalkRoute(
   if (!result.terminals) issue('missing-target', {})
   if (result.nonCompletingStates) issue('cannot-reach-terminal', { states: result.nonCompletingStates })
   for (const { stepId, option } of declaredActions(route)) {
+    if (
+      start &&
+      route.steps.findIndex((step) => step.id === stepId) <
+        route.steps.findIndex((step) => step.id === start.start.stepId)
+    )
+      continue
     if (!explored.has(JSON.stringify([stepId, option]))) issue('option-unreachable', { stepId, option })
   }
   result.operations = [...operations.values()]
@@ -509,10 +615,22 @@ export function buildWalkReport() {
     const track = { kind, id, action }
     const route = createWalkRoute({ key, origin, track }, steps, () => lookup)
     const goalAction = site.action
+    const follow = auditWalkRoute(route, { direct: true, mode: goalAction?.mode })
+    const observed = auditWalkRoute(route, {
+      goalAction: goalAction?.mode === 'replay' ? undefined : goalAction,
+    })
     routes.push({
       ...row,
       steps: steps.map(({ id }) => id),
-      ...auditWalkRoute(route, { goalAction: goalAction?.mode === 'replay' ? undefined : goalAction }),
+      ...observed,
+      follow: {
+        operations: follow.operations,
+        example: follow.example,
+        evidence: follow.evidence,
+        terminals: follow.terminals,
+        transitions: follow.transitions,
+      },
+      issues: [...observed.issues, ...follow.issues.map((issue) => ({ ...issue, mode: 'direct' }))],
     })
   }
   const origins = routes.filter(({ action }) => !action)
@@ -521,6 +639,13 @@ export function buildWalkReport() {
   const special = auditSpecialTargets()
   const search = auditMenuSearch()
   const locations = Object.groupBy(origins, (row) => row.status)
+  const chapters = auditChapters()
+  const meetings = auditMeetings()
+  const details = [
+    ...chapters.flatMap((entry) => [entry.full, entry.resumed]),
+    ...meetings.map((entry) => entry.full),
+  ]
+  const follows = routes.filter((row) => row.follow?.terminals)
   const missingEvents = routes.filter((row) => !row.verified || !row.triggers.length)
   const totalTargets = memories.size + achievements.size
   for (const row of missingEvents) (row.issues ??= []).push({ code: 'missing-event-source' })
@@ -540,6 +665,19 @@ export function buildWalkReport() {
       ordinaryOrigins: groups.ordinary?.length ?? 0,
       specialOrigins: (groups.collection?.length ?? 0) + (groups['empty-return']?.length ?? 0),
       alternateActions: routes.length - origins.length,
+      directRoutes: follows.length,
+      executionEvidence: counts(follows, (row) => row.follow.evidence.execution),
+      triggerEvidence: counts(follows, (row) => row.follow.evidence.trigger),
+      chapters: {
+        entries: chapters.length,
+        meetings: meetings.length,
+        completed: chapters.filter((entry) => entry.full.terminals).length,
+        resumed: chapters.filter((entry) => entry.resumed.terminals).length,
+        issues: details.filter((report) => report.issues.length).length,
+      },
+      excludedStops: [...routes, ...details]
+        .flatMap((entry) => entry.issues ?? [])
+        .filter((issue) => issue.code === 'excluded-stop').length,
       checkedRoutes: routes.filter(({ states }) => states > 0).length,
       completedRoutes: routes.filter(({ terminals }) => terminals > 0).length,
       routesWithIssues: routes.filter(({ issues }) => issues?.length).length,
@@ -552,6 +690,8 @@ export function buildWalkReport() {
       truncated: routes.filter(({ truncated }) => truncated).length,
     },
     routes,
+    chapters,
+    meetings,
     special,
     searchIssues: search.issues,
   }
@@ -559,11 +699,16 @@ export function buildWalkReport() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const report = buildWalkReport()
-  const output = resolve(process.argv[2] ?? DEFAULT_REPORT)
+  const output = resolve(process.argv[2] ?? walkReportPath)
   await mkdir(dirname(output), { recursive: true })
   await writeFile(output, JSON.stringify(report, null, 2) + '\n')
   console.log(JSON.stringify(report.summary, null, 2))
   console.log(output)
-  if (report.summary.routesWithIssues || report.summary.specialIssues || report.summary.search.issues)
+  if (
+    report.summary.chapters.issues ||
+    report.summary.routesWithIssues ||
+    report.summary.specialIssues ||
+    report.summary.search.issues
+  )
     process.exitCode = 1
 }

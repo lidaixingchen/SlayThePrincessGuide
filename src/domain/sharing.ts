@@ -15,6 +15,7 @@ import {
 } from './catalog.ts'
 import type { Achievement, Language, Memory, Pair, Step, Tier, Variant } from './catalog.ts'
 import { chapterStart } from './walk-section.ts'
+import { directionFor } from './chapter-directions.ts'
 import type { WalkSection } from './walk-section.ts'
 import {
   facts,
@@ -45,6 +46,7 @@ export interface StepLocation {
 }
 export interface Destination extends StepLocation {
   kind: ShareKind
+  direction?: string
   id: string
   origin: string
   page: ReadingPage
@@ -58,6 +60,7 @@ export interface MapPositionDestination extends Destination {
 }
 export interface SharedRoute {
   key: string
+  direction?: string
   action?: string
   origin: string
   target: Memory | Achievement | Fact | null
@@ -86,6 +89,7 @@ export function shareURL(share: Destination, level: Tier = FULL_SPOILER_TIER): s
   const params: URLSearchParams = new URLSearchParams()
   params.set(share.kind, share.id)
   if (share.origin) params.set('via', share.origin)
+  if (share.direction) params.set('direction', share.direction)
   if (share.point !== undefined) {
     const position: PositionId | undefined = stablePosition(share.point)
     if (position === undefined) return ''
@@ -102,7 +106,14 @@ export function shareURL(share: Destination, level: Tier = FULL_SPOILER_TIER): s
   return target.href
 }
 
-export function sharedRoute({ kind, id, origin, action }: Destination): SharedRoute | null {
+export function sharedRoute({
+  kind,
+  id,
+  origin,
+  action,
+  direction,
+  page,
+}: Destination): SharedRoute | null {
   const target: Memory | Achievement | Fact | undefined =
     kind === 'memory'
       ? memories.get(id)
@@ -121,10 +132,18 @@ export function sharedRoute({ kind, id, origin, action }: Destination): SharedRo
   )
     return null
   const entry: string = variant(key, fixed || origin).origin
+  if (
+    direction !== undefined &&
+    (kind !== 'route' ||
+      page !== 'guide' ||
+      !directionFor({ key, origin: entry, direction, track: null }, FULL_SPOILER_TIER))
+  )
+    return null
   if (action !== undefined && (kind !== 'memory' || !action || !actionFor(id, entry, action))) return null
   return {
     key,
     origin: entry,
+    ...(direction && { direction }),
     ...(action && { action }),
     target: target ?? null,
     targetId: target ? id : '',
@@ -132,10 +151,11 @@ export function sharedRoute({ kind, id, origin, action }: Destination): SharedRo
 }
 
 export function sharedSteps(
-  { key, origin, target, targetId, action: selected }: SharedRoute,
+  { key, origin, target, targetId, action: selected, direction }: SharedRoute,
   level: Tier = FULL_SPOILER_TIER,
   site?: MapEvent,
 ): Step[] {
+  if (direction) return directionFor({ key, origin, direction, track: null }, level)?.steps ?? []
   if (target && 'body' in target && !visibleFact(target, level)) return []
   const part: Step[] = detailSteps(key, origin, targetId, selected)
   if (!target || !solutionInScope(targetId, level, origin, selected)) return part
@@ -163,6 +183,7 @@ export function routeStepPoint(
   index: number,
   action: string | undefined = step.action,
 ): number {
+  if (step.mapPosition) return positionIndex(step.mapPosition)!
   const path: MapRouteResult = mapRoute(key, origin, undefined, targetId, { action })
   const located: MapStepLocation | undefined = path.steps.find(
     (location: MapStepLocation): boolean => location.id === step.id,
@@ -219,7 +240,7 @@ function validPosition(link: Destination): boolean {
     }
   }
   if (link.stepId === TURN_AWAY)
-    return link.page === 'guide' && link.kind === 'route' && route.key === START
+    return link.page === 'guide' && link.kind === 'route' && route.key === START && !link.direction
   return (
     link.stepId === undefined ||
     (link.page === 'guide' && sharedSteps(route).some((step: Step): boolean => step.id === link.stepId))
@@ -239,6 +260,8 @@ export function readShare(hash: string, preferred: Language = 'zh'): Destination
   const page: ReadingPage =
     view === 'map' || view === 'guide' ? view : kind === 'route' ? 'guide' : 'preview'
   const result: Destination = { kind, id, origin, page, lang }
+  if (params.getAll('direction').length > 1) return null
+  if (params.has('direction')) result.direction = params.get('direction')!
   if (params.getAll('action').length > 1) return null
   if (params.has('action')) result.action = params.get('action')!
   const point: string | null = params.get('point')
@@ -272,6 +295,7 @@ export function unlockTier(link: Destination): Tier {
       : routeStepPoint(key, origin, targetId, steps[position]!, position, route.action)
   for (const tier of LEVELS) {
     if (!atTier(key, tier) || (point !== undefined && !visible(point, tier))) continue
+    if (route.direction && !sharedSteps(route, tier).length) continue
     if (route.action && !solutionInScope(targetId, tier, origin, route.action)) continue
     if (
       !target ||

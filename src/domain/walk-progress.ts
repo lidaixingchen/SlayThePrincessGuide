@@ -13,6 +13,7 @@ export interface WalkSource {
 }
 export interface WalkContext extends WalkSource {
   track: Target | null
+  direction?: string
   branch?: string
 }
 export interface WalkProgress {
@@ -35,10 +36,13 @@ export interface WalkNote {
 }
 export type WalkNotes = Record<string, WalkNote>
 
-export function walkContextKey({ key, origin, track, branch }: WalkContext): string {
+export function walkContextKey({ key, origin, track, direction, branch }: WalkContext): string {
   const fields: (string | undefined)[] = [key, origin, track?.kind, track?.id]
-  const action: string | undefined =
-    track?.action && actionFor(track.id, origin)?.id !== track.action ? track.action : undefined
+  const action: string | undefined = track
+    ? track.action && actionFor(track.id, origin)?.id !== track.action
+      ? track.action
+      : undefined
+    : direction
   if (action || branch) fields.push(action)
   if (branch) fields.push(branch)
   return JSON.stringify(fields)
@@ -46,7 +50,7 @@ export function walkContextKey({ key, origin, track, branch }: WalkContext): str
 
 export function walkSource(context: WalkContext, index: number): WalkSource {
   const { key, origin }: WalkSource = context
-  if (origin) {
+  if (origin && !context.direction) {
     const parent: Variant = variant(origin)
     if (index < parent.steps.length) return { key: origin, origin: parent.origin }
   }

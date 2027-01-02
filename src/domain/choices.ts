@@ -66,6 +66,11 @@ export function indexChoices(catalog: ChoiceCatalog): ChoiceLookup {
   )
 
   return function choiceFor(step: Step, key: string, origin: string): ChoiceSet | undefined {
+    if (step.choice) {
+      const line: Pair | undefined = catalog.options[step.choice]?.label
+      if (line) return { picks: [line], pickIds: [step.choice], others: [], groups: [[step.choice]] }
+      return
+    }
     const id: string | undefined = step.id
     if (!id) return undefined
     if (id.startsWith('goal-')) {

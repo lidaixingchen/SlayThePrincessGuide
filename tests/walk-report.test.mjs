@@ -2,8 +2,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { auditWalkRoute, buildWalkReport } from '../tools/walk-report.mjs'
 import { createWalkRoute } from '../src/domain/walk-actions.ts'
+import { repeatedFarewell } from '../src/domain/menu-meeting.ts'
+import { BETWEEN } from '../src/domain/catalog.ts'
 import { indexChoices } from '../src/domain/choices.ts'
 import { sharedRoute, sharedSteps } from '../src/domain/sharing.ts'
+import runs from '../tools/route-runs.json' with { type: 'json' }
 import choices from '../src/data/choices.json' with { type: 'json' }
 
 test('镜前来路相同，表明目标与继续倾听的事实分别走到末步', () => {
@@ -41,6 +44,16 @@ test('验收报告记录丢失的原文与不存在的操作路径', () => {
   assert.ok(unavailable.issues.some(({ code }) => code === 'no-action'))
 })
 
+test('交付次数未知时保留告别操作，脚本重放示例采用具体的游戏菜单', () => {
+  const context = { key: BETWEEN, origin: '', track: null }
+  const reader = sharedRoute({ kind: 'route', id: BETWEEN, origin: '' })
+  const lookup = indexChoices(choices)
+  const route = createWalkRoute(context, sharedSteps(reader), () => lookup)
+  const report = auditWalkRoute(route, { direct: true })
+  assert.ok(report.operations.some(({ option }) => option === repeatedFarewell))
+  assert.ok(report.example.every(({ option, scriptMenu }) => scriptMenu || option === 'continue'))
+})
+
 test('全量报告包含目录目标、正式地图来路与实际操作记录', () => {
   const { summary, routes, special } = buildWalkReport()
   assert.equal(summary.targets, 570)
@@ -50,6 +63,22 @@ test('全量报告包含目录目标、正式地图来路与实际操作记录',
   assert.equal(summary.ordinaryOrigins, 600)
   assert.equal(summary.checkedRoutes, summary.ordinaryOrigins + summary.alternateActions)
   assert.equal(summary.completedRoutes, summary.checkedRoutes)
+  assert.equal(summary.directRoutes, summary.checkedRoutes)
+  assert.equal(summary.chapters.entries, 29)
+  assert.equal(summary.chapters.meetings, runs.meetings.length)
+  assert.equal(summary.chapters.completed, summary.chapters.entries)
+  assert.equal(summary.chapters.resumed, summary.chapters.entries)
+  assert.equal(summary.chapters.issues, 0)
+  assert.equal(summary.excludedStops, 0)
+  assert.equal(
+    Object.values(summary.triggerEvidence).reduce((a, b) => a + b, 0),
+    summary.checkedRoutes,
+  )
+  for (const row of routes.filter((row) => row.category === 'ordinary')) {
+    assert.ok(row.follow.example.length)
+    assert.ok(row.follow.example.every((entry) => !entry.observed))
+    assert.ok(row.follow.evidence)
+  }
   assert.equal(summary.nonCompletingStates, 0)
   assert.ok(summary.checks > 0)
   assert.ok(summary.diversions > 0)

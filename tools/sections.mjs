@@ -13,6 +13,7 @@ import {
   memories,
   variants,
 } from '../src/domain/catalog.ts'
+import { repeatedFarewell } from '../src/domain/menu-meeting.ts'
 import { actionLabels, mapActions } from '../src/domain/map-actions.ts'
 import { captions, fromGroup, mapRoute, originAt, vertices, visible } from '../src/domain/navigation.ts'
 import { operationsAt, optionOperations } from '../src/domain/route-bindings.ts'
@@ -24,6 +25,7 @@ import { createWalkRoute, menuForWalkStep } from '../src/domain/walk-actions.ts'
 import { walkSource } from '../src/domain/walk-progress.ts'
 import { walkLabels } from '../src/i18n/walk.ts'
 import routes from '../src/data/routes.json' with { type: 'json' }
+import directions from '../src/data/chapter-directions.json' with { type: 'json' }
 import entryMenus from '../src/data/map-entry-menus.json' with { type: 'json' }
 import mapEvents from '../src/data/map-events.json' with { type: 'json' }
 import conditionalMenus from '../src/data/conditional-menus.json' with { type: 'json' }
@@ -50,6 +52,9 @@ export async function writeSection(file, data) {
 export function chapterChoices(data, key) {
   const rows = data.routes.filter((row) => row.chapter === key)
   const ids = new Set(rows.flatMap((row) => [...row.picks, ...row.others.map((item) => item.option)]))
+  for (const path of directions) {
+    if (path.key === key) for (const option of path.options) ids.add(option)
+  }
   for (const vertex of vertices) {
     if (vertex.key !== key) continue
     for (const action of operationsAt(vertex.id)) for (const option of action.options) ids.add(option)
@@ -227,12 +232,11 @@ export function indexOptions(data) {
     const options = new Map()
     for (const [groupIndex, group] of plan.groups.entries()) {
       for (const [itemIndex, item] of group.options.entries()) {
-        if (item.id.startsWith('verify:') || item.id.startsWith('event:')) continue
+        if (item.id === repeatedFarewell || item.id.startsWith('verify:') || item.id.startsWith('event:'))
+          continue
         const ordinal = group.kind === 'sequence' ? [groupIndex, itemIndex] : [groupIndex]
         const menu = item.menu ?? menuByOption.get(item.id) ?? JSON.stringify([step.id, ...ordinal])
         const id = JSON.stringify([item.id, menu])
-        // 同一场景的存档入口可以重复引用同一句原文。
-        if (options.has(id) && item.resumeOnly) continue
         options.set(id, {
           option: item.id,
           menu,

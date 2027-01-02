@@ -3,7 +3,10 @@ import test from 'node:test'
 import data from '../src/data/choices.json' with { type: 'json' }
 import { achievements, memories, variants, detailSteps, START } from '../src/domain/catalog.ts'
 import { eventsFor, eventTarget } from '../src/domain/map-events.ts'
-import { mapRoute, routeExits } from '../src/domain/navigation.ts'
+import { arcPath, mapRoute, originAt, routeExits, vertices } from '../src/domain/navigation.ts'
+import { positionIndex } from '../src/domain/map-positions.ts'
+import { optionOperations } from '../src/domain/route-bindings.ts'
+import { chapterDirections } from '../src/domain/chapter-directions.ts'
 import { indexChoices } from '../src/domain/choices.ts'
 import {
   branchAtMenu,
@@ -11,7 +14,7 @@ import {
   currentWalkActions,
   confirmWalkAction,
 } from '../src/domain/walk-actions.ts'
-import { sharedRoute, sharedSteps } from '../src/domain/sharing.ts'
+import { routeStepPoint, sharedRoute, sharedSteps } from '../src/domain/sharing.ts'
 import {
   actionForExit,
   exitForAction,
@@ -37,6 +40,52 @@ const armExit = exits.find((exit) => pointOperations(exit.option).includes(chapt
 const bareExit = exits.find((exit) => pointOperations(exit.option).includes(chapterOneBasement))
 assert.ok(armExit, '桌边路线图应包含拿刀分岔')
 assert.ok(bareExit, '桌边路线图应包含空手下楼分岔')
+
+test('第一章的下楼原文按已经确认的拿刀操作定位，保留空手入口', () => {
+  const visited = new Set()
+  for (const path of chapterDirections(START, '', 4)) {
+    const index = path.steps.findIndex((step) => step.choice === chapterOneBasement)
+    if (index < 0) continue
+    const armed = path.steps[index - 1]?.choice === chapterOneBlade
+    const step = path.steps[index]
+    assert.equal(routeStepPoint(START, '', '', step, index), armed ? armExit.option : table.point, path.id)
+    visited.add(armed)
+  }
+  assert.deepEqual(visited, new Set([false, true]))
+})
+
+test('同文操作有多处标注时，前一步唯一能到达的位置优先', () => {
+  const checked = new Set()
+  for (const [key, entries] of Object.entries(variants)) {
+    for (const { origin } of entries) {
+      for (const { id, steps } of chapterDirections(key, origin, 4)) {
+        for (const [index, step] of steps.entries()) {
+          if (!index) continue
+          const prior = new Set(optionOperations(steps[index - 1].choice).map((op) => op.position))
+          if (prior.size !== 1) continue
+          const start = positionIndex([...prior][0])
+          if (vertices[start]?.key !== key) continue
+          const points = new Set(
+            optionOperations(step.choice)
+              .map((op) => positionIndex(op.from))
+              .filter((point) => vertices[point]?.key === key && originAt(point, origin) === origin),
+          )
+          if (points.size < 2) continue
+          const available = [...points].filter((point) => {
+            const trail = arcPath(start, point).nodes
+            return trail.length && trail.every((item) => vertices[item].key === key)
+          })
+          if (available.length !== 1) continue
+          const label = [key, origin, id, step.choice].join(' / ')
+          assert.equal(routeStepPoint(key, origin, '', step, index), available[0], label)
+          checked.add(key)
+        }
+      }
+    }
+  }
+  assert.ok(checked.has('tower'))
+  assert.ok(checked.has('cage'))
+})
 
 test('地图上的拿刀只确认桌边的第一次操作，第二次下楼仍沿持刀路线', () => {
   const take = actionForExit(armExit, choices)

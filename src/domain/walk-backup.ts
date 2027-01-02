@@ -1,11 +1,13 @@
-import { atTier, visibleAward, visibleMemory } from './catalog.ts'
+import { atTier, visibleAward, visibleMemory, START, STRANGER } from './catalog.ts'
 import type { Step, Tier } from './catalog.ts'
 import type { ChoiceLookup } from './choices.ts'
 import type { MenuGroup } from './menu-spec.ts'
 import { visibleFact } from './navigation.ts'
+import { directionFor } from './chapter-directions.ts'
 import { sharedRoute, sharedSteps } from './sharing.ts'
 import type { Destination, SharedRoute } from './sharing.ts'
 import {
+  beginForestWalk,
   confirmWalkAction,
   createWalkRoute,
   currentWalkActions,
@@ -56,7 +58,24 @@ function replay(route: WalkRoute, incoming: WalkNote): WalkNote | number | undef
   if (index < 0 || (incoming.start.kind === 'route' && index !== 0)) return
   const revision: number = incoming.revision
   const at: WalkNote['start']['at'] = incoming.start.at
-  if (at && (!validAnchor(at) || at.opening || incoming.start.facts)) return
+  if (at && (!validAnchor(at) || incoming.start.facts)) return
+  if (at?.opening) {
+    if (
+      incoming.start.kind !== 'route' ||
+      route.context.track ||
+      ![START, STRANGER].includes(route.context.key)
+    )
+      return
+    const opening: WalkNote['start']['at'] = beginForestWalk(route.steps).start.at!
+    if (
+      Object.keys(at.facts).length ||
+      at.position !== opening.position ||
+      at.menu !== opening.menu ||
+      at.origin !== opening.origin ||
+      at.phase !== opening.phase
+    )
+      return
+  }
   const first: WalkActionRecord | undefined = incoming.history.find(
     (row: WalkActionRecord): boolean => !!row.transition,
   )
@@ -122,7 +141,7 @@ export async function validateBackupWalk(
     kind: kind ?? 'route',
     id: id ?? key,
     origin,
-    action: action ?? undefined,
+    action: kind ? (action ?? undefined) : undefined,
     page: 'guide',
     lang: 'zh',
   }
@@ -131,6 +150,7 @@ export async function validateBackupWalk(
     key,
     origin,
     track: kind && id ? { kind, id, ...(action && { action }) } : null,
+    direction: !kind && action ? action : undefined,
     branch,
   }
   if (!route || route.key !== key || route.origin !== origin || walkContextKey(context) !== identifier)
@@ -139,7 +159,9 @@ export async function validateBackupWalk(
   let matched: number | undefined
   for (const tier of tiers) {
     if (!visibleAt(route, tier)) continue
-    const steps: Step[] = sharedSteps(route, tier)
+    const steps: Step[] = context.direction
+      ? (directionFor(context, tier)?.steps ?? [])
+      : sharedSteps(route, tier)
     const signature: string = JSON.stringify(steps.map((step: Step): string | undefined => step.id))
     if (seen.has(signature)) continue
     seen.add(signature)

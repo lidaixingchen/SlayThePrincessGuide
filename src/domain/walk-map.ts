@@ -1,13 +1,65 @@
-import { operationsAt, pointOperations } from './route-bindings.ts'
+import { operationsAt, optionOperations, pointOperations } from './route-bindings.ts'
 import type { RouteOperation } from './route-bindings.ts'
 import type { Tier } from './catalog.ts'
-import { mapLinksFrom, routeThroughChoice, routeExits, vertices } from './navigation.ts'
+import { arcPath, fromGroup, mapLinksFrom, routeThroughChoice, routeExits, vertices } from './navigation.ts'
+import { positionIndex } from './map-positions.ts'
 import type { MapExit, MapRouteResult, MapStepLocation, MapLink } from './navigation.ts'
 import type { PathEdge } from './map-path.ts'
 import type { WalkNote } from './walk-progress.ts'
 import type { WalkAction, WalkActionIdentity } from './walk-actions.ts'
 
 export { pointOperations } from './route-bindings.ts'
+
+interface OperationPoint {
+  from: number
+  position: number
+  origin: string
+}
+
+// 同一句原文可能标在几条不同的图线上。图线只用来定位，不能据此替玩家确认操作结果。
+export function directionPoints(key: string, origin: string, options: readonly string[]): number[] {
+  const entry: number = fromGroup(key, origin)
+  function reaches(from: number, to: number): boolean {
+    const path: number[] = arcPath(from, to).nodes
+    return path.length > 0 && path.every((point: number): boolean => vertices[point]!.key === key)
+  }
+  function local(point: number | undefined): point is number {
+    return point !== undefined && vertices[point]?.key === key && (!origin || reaches(entry, point))
+  }
+  const groups: OperationPoint[][] = options.map((choice: string): OperationPoint[] => {
+    const points: OperationPoint[] = []
+    for (const operation of optionOperations(choice)) {
+      const start: number | undefined = positionIndex(operation.from)
+      const position: number | undefined = positionIndex(operation.position)
+      const from: number | undefined = local(start) ? start : local(position) ? position : undefined
+      if (from !== undefined && position !== undefined)
+        points.push({ from, position, origin: operation.origin })
+    }
+    const exact: OperationPoint[] = points.filter(
+      (op: OperationPoint): boolean => op.origin === (origin || key),
+    )
+    return exact.length ? exact : points
+  })
+  return groups.map((points: OperationPoint[], index: number): number => {
+    // 操作只在前一章或另一入口有标注时，停留在本章的正确入口。
+    if (points.length < 2) return points[0]?.from ?? entry
+    const previous: OperationPoint[] = groups[index - 1] ?? []
+    const start: number | undefined = previous[0]?.position
+    let candidates: OperationPoint[] = points
+    if (start !== undefined && previous.every((op: OperationPoint): boolean => op.position === start)) {
+      if (points.some((op: OperationPoint): boolean => op.from === start)) return start
+      const reachable: OperationPoint[] = points.filter((op: OperationPoint): boolean =>
+        reaches(start, op.from),
+      )
+      if (reachable.length) candidates = reachable
+    }
+    const next: OperationPoint[] = groups[index + 1] ?? []
+    const onward: OperationPoint | undefined = candidates.find((op: OperationPoint): boolean =>
+      next.some((target: OperationPoint): boolean => reaches(op.position, target.from)),
+    )
+    return (onward ?? candidates[0]!).from
+  })
+}
 
 function matchesChoice(points: readonly number[], action: WalkActionIdentity): boolean {
   const move: WalkActionIdentity['transition'] = action.transition
