@@ -67,6 +67,9 @@ import { readWalkProgress, walkContextKey, walkSource } from './domain/walk-prog
 import { switchSection } from './domain/walk-section.ts'
 import type { SectionReading, WalkSection } from './domain/walk-section.ts'
 import { selectedWalkContext } from './walk-context.ts'
+import { directionFor } from './domain/chapter-directions.ts'
+import { locateMapVisit } from './map/visits.ts'
+import type { MapLocation, VisitHint } from './map/visits.ts'
 import { alignWalkMenu, confirmedMapRoute } from './domain/walk-map.ts'
 import { createWalkRoute, currentWalkActions } from './domain/walk-actions.ts'
 import type { WalkAction } from './domain/walk-actions.ts'
@@ -107,6 +110,7 @@ export interface Camera {
   scale: number
 }
 export interface WalkReading extends SectionReading {
+  forest?: boolean
   option?: IndexedOption
   leaving?: boolean
   back?: { id: string; top: number; leaving: boolean }
@@ -120,17 +124,14 @@ export interface MapActionTarget {
   origin: string
   action: string
 }
-export interface MapReading {
+export interface MapReading extends VisitHint {
   resumed?: { kind: 'leave' | 'menu' | 'stage'; stops: readonly string[]; facts: MapConditions }
   browsing?: boolean
   scene?: MapActionTarget
   endpoint?: string
   origin?: string
-  stepId?: string
-  visit?: number
   from?: { visit: number; origin: string }
-  trail?: string[]
-  back?: { stepId: string; camera: Camera }
+  back?: { stepId: string; point: number; camera: Camera; key: string; revision?: number }
   manual?: boolean
 }
 export interface FollowingSession {
@@ -147,6 +148,7 @@ export interface FollowingSession {
 }
 export interface View {
   mapReading: MapReading
+  direction?: string
   guideStart?: boolean
   source?: ListSource
   checklist?: 'gallery' | 'endings'
@@ -337,9 +339,17 @@ export function currentGoalEvent(target: Target, origin: string): MapEvent | und
   )
 }
 
-export function stepsFor({ key, origin, track }: WalkContext): Step[] {
+export function stepsFor(context: WalkContext): Step[] {
+  const { key, origin, track }: WalkContext = context
   return sharedSteps(
-    { key, origin, target: track ? goal(track) : null, targetId: track?.id ?? '', action: track?.action },
+    {
+      key,
+      origin,
+      direction: track ? undefined : context.direction,
+      target: track ? goal(track) : null,
+      targetId: track?.id ?? '',
+      action: track?.action,
+    },
     prefs.level,
     track ? currentGoalEvent(track, origin) : undefined,
   )
@@ -413,16 +423,22 @@ export const previewingAction: ComputedRef<boolean> = computed((): boolean => {
     scene.action.id !== actionFor(view.track.id, view.origin, view.track.action)?.id
   )
 })
+export const routeContext: ComputedRef<WalkContext> = computed(
+  (): WalkContext =>
+    selectedWalkContext({
+      key: view.key,
+      origin: view.origin,
+      track: view.track,
+      ...(view.direction && { direction: view.direction }),
+    }),
+)
+
 function followedPlan(plan: MapRouteResult): MapRouteResult {
-  const context: WalkContext = selectedWalkContext({
-    key: view.key,
-    origin: view.origin,
-    track: view.track,
-  })
+  const context: WalkContext = routeContext.value
   const note: WalkNote | undefined = walkNotes.value[walkContextKey(context)]
   const route: MapRouteResult = confirmedMapRoute(plan, note)
   if (note?.cursor === null || !route.steps.length) return route
-  const available: Step[] = stepsFor(context)
+  const available: Step[] = steps.value
   const { index }: { index: number } = readWalkProgress(note, available)
   const choices: ChoiceLookup | undefined = loadedChoices(walkSource(context, index).key)
   if (!choices) return route
@@ -433,31 +449,19 @@ function followedPlan(plan: MapRouteResult): MapRouteResult {
   return alignWalkMenu(route, actions, prefs.level)
 }
 
-export const routePlan: ComputedRef<MapRouteResult> = computed((): MapRouteResult => {
-  const scene: FocusedAction | undefined = view.track ? undefined : sceneAction.value
-  const endpoint: number | undefined = view.mapReading.endpoint
-    ? positionIndex(view.mapReading.endpoint)
-    : view.focus
-  if (scene && endpoint === scene.point) {
-    return mapRoute(scene.site.key, scene.target.origin, scene.point, scene.target.id, {
-      action: scene.action.id,
-      conditions: chapterConditions(scene.site.key),
-    })
-  }
+// 跟随位置与地图上的目标路线，共用可见范围、已确认选择和本步原文。
+const followedRoute: ComputedRef<MapRouteResult> = computed((): MapRouteResult => {
   const target: number | undefined = view.track
     ? targetPoint(view.track)
-    : view.focus < 0 || view.mapReading.stepId
-      ? undefined
-      : endpoint
-  const plan: MapRouteResult = mapRoute(view.key, view.origin, target, view.track?.id, {
+    : view.direction && view.mapReading.stepId && view.focus >= 0
+      ? view.focus
+      : undefined
+  const goalId: string | undefined = view.track?.id
+  const plan: MapRouteResult = mapRoute(view.key, view.origin, target, goalId, {
     conditions: chapterConditions(view.key),
     action: view.track?.action,
   })
-  const goalId: string | undefined = view.track?.id
-  if (!goalId)
-    return target === undefined && view.mapReading.stepId
-      ? followedPlan(plan)
-      : walkMapRoute(plan, view.mapReading.trail)
+  if (!goalId) return followedPlan(plan)
   if (!solutionInScope(goalId, prefs.level, view.origin, view.track?.action)) {
     const finishId: string = 'goal-' + goalId
     return {
@@ -475,6 +479,24 @@ export const routePlan: ComputedRef<MapRouteResult> = computed((): MapRouteResul
   }
   return followedPlan(plan)
 })
+export const routePlan: ComputedRef<MapRouteResult> = computed((): MapRouteResult => {
+  if (view.track || view.mapReading.stepId) return followedRoute.value
+  const scene: FocusedAction | undefined = sceneAction.value
+  const endpoint: number | undefined = view.mapReading.endpoint
+    ? positionIndex(view.mapReading.endpoint)
+    : view.focus
+  if (scene && endpoint === scene.point) {
+    return mapRoute(scene.site.key, scene.target.origin, scene.point, scene.target.id, {
+      action: scene.action.id,
+      conditions: chapterConditions(scene.site.key),
+    })
+  }
+  const target: number | undefined = view.focus < 0 ? undefined : endpoint
+  return walkMapRoute(
+    mapRoute(view.key, view.origin, target, '', { conditions: chapterConditions(view.key) }),
+    view.mapReading.trail,
+  )
+})
 export const hasMapSelection: ComputedRef<boolean> = computed(
   (): boolean => view.page === 'map' && (view.focus >= 0 || !!view.track),
 )
@@ -483,13 +505,16 @@ export const currentTrail: ComputedRef<Route> = computed((): Route => {
   const { nodes, arrows }: MapRouteResult = routePlan.value
   return { nodes, arrows }
 })
-export const mapStepId: ComputedRef<string | undefined> = computed((): string | undefined => {
-  if (previewingAction.value) return
-  if (view.mapReading.stepId) return view.mapReading.stepId
-  const matching: MapStepLocation[] = routePlan.value.steps.filter(
-    (location: MapStepLocation): boolean => location.point === view.focus,
-  )
-  return matching.length === 1 ? matching[0]!.id : undefined
+export const mapLocation: ComputedRef<MapLocation> = computed((): MapLocation => {
+  const location: MapLocation = locateMapVisit(routePlan.value, view.focus, view.mapReading)
+  return previewingAction.value ? { ...location, stepId: undefined } : location
+})
+export const mapStepId: ComputedRef<string | undefined> = computed(
+  (): string | undefined => mapLocation.value.stepId,
+)
+export const followingMapStep: ComputedRef<string | undefined> = computed((): string | undefined => {
+  if (view.page !== 'map' || !view.inspect || view.mapReading.browsing || view.mapReading.back) return
+  return view.mapReading.stepId
 })
 export const selected: ComputedRef<Vertex | undefined> = computed(
   (): Vertex | undefined => vertices[view.focus],
@@ -886,8 +911,17 @@ function centerAt(id: number): void {
   ui.revision++
 }
 function saveCamera(): MapReading['back'] {
+  if (view.mapReading.back || view.mapReading.browsing) return view.mapReading.back
   const id: string | undefined = mapStepId.value
-  return view.mapReading.back ?? (id ? { stepId: id, camera: { ...view.camera } } : undefined)
+  if (!id) return
+  const key: string = walkContextKey(routeContext.value)
+  return {
+    stepId: id,
+    point: view.focus,
+    camera: { ...view.camera },
+    key,
+    revision: walkNotes.value[key]?.revision,
+  }
 }
 function resetCamera(): void {
   ui.pendingFocus = false
@@ -950,6 +984,20 @@ export function page(p: Page, previewStep?: string): void {
       centerAt(fromGroup(view.key, view.origin))
   })
 }
+export function openDirection(context: WalkContext): void {
+  travel((): void => {
+    view.page = 'guide'
+    view.checklist = undefined
+    view.key = context.key
+    view.origin = context.origin
+    view.direction = context.direction
+    view.track = null
+    view.source = undefined
+    view.mapReading = {}
+    resetCamera()
+  })
+}
+
 export function showGroup(
   key: string,
   scope: Page = view.page,
@@ -967,6 +1015,7 @@ export function showGroup(
     !!view.track
   if (finishTracking) navigationLifecycle.endFollowing?.()
   const previousOrigin: string = view.origin
+  const chapterCollection: boolean = view.page === 'guide'
   const reading: WalkReading | undefined =
     view.page === 'guide' && view.key === key && !view.track ? view.walkReading : undefined
   travel((): void => {
@@ -974,16 +1023,25 @@ export function showGroup(
     view.checklist = undefined
     if (scope === 'achievements') {
       view.badges = key
+      if (chapterCollection) {
+        view.awardFilter = 'displayAll'
+        view.awardQuery = ''
+      }
       return
     }
     if (scope === 'gallery') {
       view.gallery = key
+      if (chapterCollection) {
+        view.memoryFilter = 'displayAll'
+        view.galleryQuery = ''
+      }
       return
     }
     view.mapReading = {}
     if (!section) view.source = undefined
     view.key = key
     view.origin = variant(key, origin).origin
+    view.direction = undefined
     view.track = null
     view.inspect = scope === 'map'
     if ((section || finishTracking) && view.page === 'guide') {
@@ -1038,6 +1096,7 @@ export function trace(request: Target, scope: Page = 'map', reading?: WalkReadin
   travel((): void => {
     view.page = scope
     view.key = key
+    view.direction = undefined
     view.track = { ...target, origin }
     view.walkReading = reading
     view.source = source
@@ -1095,6 +1154,7 @@ export function inspect(id: number, reading: MapReading = {}): void {
     const back: MapReading['back'] = keep ? saveCamera() : undefined
     if (!keep) {
       const nextKey: string = vertices[id]!.key
+      view.direction = undefined
       const via: string = nextKey === view.key ? view.origin : view.key
       view.origin = originAt(id, reading.origin ?? via)
       view.key = nextKey
@@ -1111,15 +1171,7 @@ export function inspect(id: number, reading: MapReading = {}): void {
   })
 }
 export function focusedStepPoint(step: Step, index: number): number {
-  const target: number | undefined = view.track
-    ? eventPoint(currentGoalEvent(view.track, view.origin))
-    : undefined
-  const plan: MapRouteResult = followedPlan(
-    mapRoute(view.key, view.origin, target, view.track?.id, {
-      action: view.track?.action,
-      conditions: chapterConditions(view.key),
-    }),
-  )
+  const plan: MapRouteResult = followedRoute.value
   return (
     plan.steps.find((entry: MapStepLocation): boolean => entry.id === step.id)?.point ??
     routeStepPoint(view.key, view.origin, view.track?.id ?? '', step, index, view.track?.action)
@@ -1137,6 +1189,7 @@ export function restoreFollowingPosition(
     view.page = destination
     view.key = key
     view.origin = origin
+    view.direction = session.context.direction
     view.track = track ? { ...track, origin } : null
     view.source = session.source
     view.checklist = undefined
@@ -1152,10 +1205,12 @@ export function restoreFollowingPosition(
       return
     }
     // 刷新后章节原文可能仍在加载。相同操作沿用保存时的视角，待菜单可读后再对齐位置。
-    const restoreMenu: boolean =
+    const sameMenu: boolean =
       sameStep &&
       session.mapReading.stepId === step.id &&
-      session.revision === walkNotes.value[walkContextKey(session.context)]?.revision &&
+      session.revision === walkNotes.value[walkContextKey(session.context)]?.revision
+    const restoreMenu: boolean =
+      sameMenu &&
       !loadedChoices(walkSource(session.context, index).key) &&
       visible(session.focus, prefs.level)
     const point: number = restoreMenu ? session.focus : focusedStepPoint(step, index)
@@ -1164,7 +1219,7 @@ export function restoreFollowingPosition(
       return
     }
     view.inspect = true
-    if (sameStep && point === session.focus) {
+    if (sameMenu && point === session.focus) {
       view.camera = { ...session.camera }
       view.focus = point
       view.mapReading = { ...session.mapReading, stepId: step.id, manual: true }
@@ -1181,7 +1236,7 @@ export function moveToStep(step: Step, index: number): void {
   inspect(focusedStepPoint(step, index), { stepId: step.id })
 }
 export function focusLoadedMenu(point: number): boolean {
-  if (view.focus === point || !view.mapReading.stepId || view.mapReading.browsing) return false
+  if (view.focus === point || !followingMapStep.value) return false
   if (view.mapReading.manual) view.focus = point
   else centerAt(point)
   storeFrame()
@@ -1192,11 +1247,18 @@ export function followMapStep(step: Step, index: number): void {
   const point: number = focusedStepPoint(step, index)
   if (!visible(point, prefs.level)) return
   const savedCamera: MapReading['back'] = view.mapReading.back
+  const key: string = walkContextKey(routeContext.value)
   travel((): void => {
     view.page = 'map'
     view.inspect = true
     view.mapReading = { stepId: step.id }
-    if (savedCamera && savedCamera.stepId === step.id) {
+    if (
+      savedCamera &&
+      savedCamera.key === key &&
+      savedCamera.stepId === step.id &&
+      savedCamera.point === point &&
+      savedCamera.revision === walkNotes.value[key]?.revision
+    ) {
       ui.pendingFocus = false
       view.focus = point
       view.camera = savedCamera.camera
@@ -1230,6 +1292,7 @@ export function openSharedView(link: Destination, replace: boolean = false, opti
     if (map && link.action)
       view.mapReading.scene = { id: link.id, origin: route.origin, action: link.action }
     if (!retain) {
+      view.direction = route.direction
       if (view.track?.id !== target?.id || view.key !== route.key || view.origin !== route.origin)
         view.source = undefined
       if (view.mapReading.scene && point !== undefined) {
@@ -1257,6 +1320,7 @@ export function openSharedView(link: Destination, replace: boolean = false, opti
 }
 export function closeTrace(): void {
   view.checklist = undefined
+  view.direction = undefined
   view.inspect = false
   view.track = null
   view.focus = -1
@@ -1345,6 +1409,11 @@ export function fromHit(hit: Hit): void {
   }
 }
 function guardLevel(): void {
+  if (view.direction && !directionFor(view, prefs.level)) {
+    view.direction = undefined
+    view.walkReading = switchSection(view.key, stepsFor(view), 'chapter', view.origin, view.origin)
+    view.mapReading = {}
+  }
   if (!enough(view.key) || (view.track && !targetVisible(view.track))) {
     view.key = START
     view.origin = ''

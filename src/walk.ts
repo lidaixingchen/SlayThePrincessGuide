@@ -3,10 +3,14 @@ import type { ComputedRef, ShallowRef } from 'vue'
 import { atTier, START, STRANGER, variant } from './domain/catalog.ts'
 import type { Step } from './domain/catalog.ts'
 import { actionFor } from './domain/map-actions.ts'
+import { directionFor } from './domain/chapter-directions.ts'
+import type { ChapterDirection } from './domain/chapter-directions.ts'
+import type { DirectionMatch } from './domain/direction-choices.ts'
 import type { MapAction } from './domain/map-actions.ts'
 import { replayConfirmationText } from './i18n/album.ts'
 import { canConfirmReplay } from './domain/map-replay.ts'
-import { targetRunCondition } from './domain/collection.ts'
+import { walkGuidance } from './domain/walk-guidance.ts'
+import type { WalkGuidance } from './domain/walk-guidance.ts'
 import { knownFacts } from './domain/route-session.ts'
 import { solutionInScope, visible } from './domain/navigation.ts'
 import { routeStepPoint } from './domain/sharing.ts'
@@ -17,7 +21,10 @@ import type { ChoiceLookup, Alternative } from './domain/choices.ts'
 import {
   chapterConditions,
   followMapStep,
+  followingMapStep,
+  routeContext,
   moveToStep,
+  openDirection,
   prefs,
   restoreFollowingPosition,
   run,
@@ -39,6 +46,7 @@ import {
   walkNotes,
 } from './progress-store.ts'
 import {
+  beginForestWalk,
   branchAtMenu,
   createWalkRoute,
   walkStepState,
@@ -129,16 +137,14 @@ export function dismissFollowConflict(): void {
 }
 
 export function captureWalkContext(): WalkContext {
-  return selectedWalkContext({
-    key: view.key,
-    origin: view.origin,
-    track: view.track ? { ...view.track } : null,
-  })
+  const context: WalkContext = routeContext.value
+  return { ...context, track: context.track ? { ...context.track } : null }
 }
 
 export function canSeeWalk(context: WalkContext): boolean {
   return (
     atTier(context.key, prefs.level) &&
+    (!context.direction || !!directionFor(context, prefs.level)) &&
     (!context.origin || atTier(context.origin, prefs.level)) &&
     (!context.track || targetVisible(context.track))
   )
@@ -250,9 +256,7 @@ export function saveWalkView(): void {
   if (
     context &&
     canSeeWalk(context) &&
-    (view.page === 'guide'
-      ? !view.walkReading?.previewId
-      : !!view.mapReading.stepId && !view.mapReading.browsing && !view.mapReading.back)
+    (view.page === 'guide' ? !view.walkReading?.previewId : !!followingMapStep.value)
   )
     rememberFollowing(context)
 }
@@ -275,9 +279,10 @@ export function resumeWalkSession(scope?: 'guide' | 'map'): void {
 
 export interface WalkTurn {
   needsDelivery: boolean
-  blocked?: boolean
+  blocked: boolean
+  guidance: WalkGuidance
   replay?: MapAction
-  runRevision?: number
+  runRevision: number
   expected: WalkNote | undefined
   route: WalkRoute
   actions: WalkAction[]
@@ -297,12 +302,7 @@ export async function loadWalkTurn(
     target && actionId ? actionFor(target.id, context.origin, actionId) : undefined
   const replay: MapAction | undefined = action?.mode === 'replay' ? action : undefined
   const needsDelivery: boolean = !!replay && !canConfirmReplay(run.value, replay)
-  const gated: boolean =
-    !!replay ||
-    (!!target &&
-      target.kind !== 'fact' &&
-      !!targetRunCondition(run.value, { kind: target.kind, id: target.id }))
-  const atRevision: number | undefined = gated ? runRevision.value : undefined
+  const atRevision: number = runRevision.value
   const source: WalkSource = walkSource(context, position)
   const lookup: ChoiceLookup = await getChoices(source.key)
   const route: WalkRoute = createWalkRoute(
@@ -312,9 +312,8 @@ export async function loadWalkTurn(
     chapterConditions(context.key),
   )
   const current: WalkNote | undefined = preview ? startWalkAt(undefined, steps, position) : expected
-  const { actions, blocked }: WalkStepState = needsDelivery
-    ? { actions: [], blocked: [] }
-    : walkStepState(route, current)
+  const step: WalkStepState = needsDelivery ? { actions: [], blocked: [] } : walkStepState(route, current)
+  const { actions, blocked }: WalkStepState = step
   if (replay) {
     for (const choice of actions) {
       if (choice.option === 'continue')
@@ -326,6 +325,7 @@ export async function loadWalkTurn(
     expected,
     actions,
     blocked: !!blocked.length,
+    guidance: walkGuidance(route, current, position, step),
     runRevision: atRevision,
     needsDelivery,
     replay,
@@ -425,7 +425,7 @@ export async function confirmCurrentWalkAction(
 ): Promise<boolean> {
   const { context }: WalkRoute = turn.route
   if (turn.needsDelivery || !canSeeWalk(context) || storageStatus.value === 'loading') return false
-  if (turn.replay && (!canConfirmReplay(run.value, turn.replay) || turn.runRevision !== runRevision.value))
+  if (turn.runRevision !== runRevision.value || (turn.replay && !canConfirmReplay(run.value, turn.replay)))
     return false
   const visible: () => boolean = (): boolean =>
     walkContextKey(captureWalkContext()) === walkContextKey(context) &&
@@ -433,16 +433,25 @@ export async function confirmCurrentWalkAction(
       (view.page === 'guide' && !view.guideStart && !view.walkReading?.previewId))
   if (!pin && !visible()) return false
   const key: string = walkContextKey(context)
-  if (context.key === START && context.track === null && action.option === woodsLeave) {
+  if (
+    context.key === START &&
+    !context.direction &&
+    context.track === null &&
+    action.option === woodsLeave
+  ) {
     const departure: WalkContext = { key: STRANGER, origin: '', track: null }
     if (!canSeeWalk(departure)) return false
     const target: WalkTurn = await loadWalkTurn(departure, stepsFor(departure))
-    const first: WalkAction | undefined = target.actions.find(
+    const start: WalkNote | undefined =
+      turn.expected?.start.at?.opening && !target.expected
+        ? beginForestWalk(target.route.steps)
+        : target.expected
+    const first: WalkAction | undefined = currentWalkActions(target.route, start).find(
       (item: WalkAction): boolean => item.option === woodsLeave,
     )
     if (!first) return false
-    const next: WalkNote | undefined = confirmWalkAction(target.route, target.expected, first)
-    if (!next || next === target.expected) return false
+    const next: WalkNote | undefined = confirmWalkAction(target.route, start, first)
+    if (!next || next === start) return false
     const departureKey: string = walkContextKey(departure)
     if (
       !(await commitWalk(
@@ -497,6 +506,84 @@ function walkPositionGuard(context: WalkContext, pin: boolean): () => boolean {
     canSeeWalk(context)
 }
 
+export async function prepareForestWalk(context: WalkContext): Promise<boolean> {
+  const key: string = walkContextKey(context)
+  if (walkNotes.value[key]) return true
+  return commitWalk(key, undefined, beginForestWalk(stepsFor(context)), undefined, runRevision.value)
+}
+
+async function storeStartingPosition(
+  context: WalkContext,
+  before: WalkNote | undefined,
+  start: WalkNote | undefined,
+  next: WalkNote | undefined,
+  revision?: number,
+): Promise<WalkContext | undefined> {
+  if (next === before) return context
+  const key: string = walkContextKey(context)
+  const fork: boolean = !!before?.history.length && start !== before
+  const destination: WalkContext = fork ? { ...context, branch: crypto.randomUUID() } : context
+  const updated: boolean = await commitWalk(
+    walkContextKey(destination),
+    fork ? undefined : before,
+    next,
+    fork ? { key, expected: before } : undefined,
+    revision,
+    start === next ? 'position' : 'confirm',
+  )
+  return updated ? destination : undefined
+}
+
+export async function followDirection(
+  direction: string,
+  match?: Pick<DirectionMatch, 'start' | 'index'>,
+): Promise<boolean> {
+  const context: WalkContext = selectedWalkContext({
+    key: view.key,
+    origin: view.origin,
+    track: null,
+    direction,
+  })
+  const path: ChapterDirection | undefined = directionFor(context, prefs.level)
+  if (!path || view.page !== 'guide' || view.track || view.checklist || view.guideStart) return false
+  const current: () => boolean = walkPositionGuard(captureWalkContext(), false)
+  const before: WalkNote | undefined = walkNotes.value[walkContextKey(context)]
+  const progress: WalkProgress = readWalkProgress(before, path.steps)
+  const index: number = match?.start ?? (progress.finished ? 0 : progress.index)
+  if (!path.steps[index]) return false
+  const start: WalkNote | undefined = startWalkAt(before, path.steps, index)
+  if (!start) return false
+  if (start !== before) start.start.facts = knownFacts(chapterConditions(context.key))
+  const revision: number = runRevision.value
+  let next: WalkNote = start
+  if (match) {
+    const route: WalkRoute = await loadRoute(context, path.steps)
+    for (let position: number = index; position <= match.index; position++) {
+      const step: Step | undefined = path.steps[position]
+      const action: WalkAction | undefined = currentWalkActions(route, next).find(
+        (choice: WalkAction): boolean => choice.stepId === step?.id && choice.option === step.choice,
+      )
+      if (!action) return false
+      const advanced: WalkNote | undefined = confirmWalkAction(route, next, action)
+      if (!advanced || advanced === next) return false
+      next = advanced
+    }
+  }
+  if (!current() || !canSeeWalk(context)) return false
+  const destination: WalkContext | undefined = await storeStartingPosition(
+    context,
+    before,
+    start,
+    next,
+    revision,
+  )
+  if (!destination || !current()) return false
+  openDirection(destination)
+  selectBranch(destination)
+  rememberFollowing(destination)
+  return true
+}
+
 export async function startFollowingAt(
   context: WalkContext,
   steps: readonly Step[],
@@ -514,14 +601,8 @@ export async function startFollowingAt(
   if (next && next !== before) next.start.facts = knownFacts(chapterConditions(context.key))
   if (anchor && (!currentWalkActions(await loadRoute(context, steps), next).length || !current()))
     return false
-  const destination: WalkContext =
-    before?.history.length && next !== before ? { ...context, branch: crypto.randomUUID() } : context
-  const updated: boolean =
-    next === before ||
-    (destination === context
-      ? await commitWalk(key, before, next)
-      : await commitWalk(walkContextKey(destination), undefined, next, { key, expected: before }))
-  if (!updated || !current()) return false
+  const destination: WalkContext | undefined = await storeStartingPosition(context, before, next, next)
+  if (!destination || !current()) return false
   if (pin && companionSession.value) companionSession.value = pinnedCompanion(destination)
   else if (!pin) {
     selectBranch(destination)
@@ -610,7 +691,15 @@ export async function followWalkContext(
   const before: WalkNote | undefined = walkNotes.value[key]
   const incoming: WalkNote | undefined = walkNotes.value[sourceKey]
   let destination: WalkContext = context
-  if (source && sourceKey !== key && incoming?.history.length && canSeeWalk(source)) {
+  // 同一句选项在不同去向里的前置选择可能不同，固定走法只接续自身的记录。
+  if (
+    source &&
+    !source.direction &&
+    !context.direction &&
+    sourceKey !== key &&
+    incoming?.history.length &&
+    canSeeWalk(source)
+  ) {
     try {
       const [from, to]: [WalkRoute, WalkRoute] = await Promise.all([
         loadRoute(source, stepsFor(source)),
@@ -692,7 +781,7 @@ window.addEventListener('storage', (event: StorageEvent): void => {
   }
 })
 
-export function getWalkDisplay(_context: WalkContext, readingMode: string): WalkDisplay {
+export function getWalkDisplay(context: WalkContext, readingMode: string): WalkDisplay {
   const display: WalkDisplay | undefined = displayByMode.get(readingMode)
   if (display) return display
   try {
@@ -701,7 +790,7 @@ export function getWalkDisplay(_context: WalkContext, readingMode: string): Walk
   } catch {
     // 无法访问存储时沿用当前阅读方式的默认显示。
   }
-  return readingMode === 'full' ? 'all' : 'step'
+  return readingMode === 'full' && !context.direction ? 'all' : 'step'
 }
 
 export function setWalkDisplay(_context: WalkContext, readingMode: string, display: WalkDisplay): void {
@@ -727,6 +816,7 @@ export function returnToWalkGuide(context: WalkContext): void {
   selectBranch(context)
   const track: Target | null = context.track
   if (track) trace({ ...track, origin: context.origin }, 'guide')
+  else if (context.direction) openDirection(context)
   else showGroup(context.key, 'guide', context.origin)
 }
 

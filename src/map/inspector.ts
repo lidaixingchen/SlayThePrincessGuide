@@ -7,6 +7,7 @@ import type { MapNote } from '../domain/map-notes.ts'
 import type { PathEdge, PathVisit } from '../domain/map-path.ts'
 import { positionArrow, positionIndex, stablePosition } from '../domain/map-positions.ts'
 import type { PositionId } from '../domain/map-positions.ts'
+import type { MapLocation } from './visits.ts'
 import {
   edges,
   mapLinksFrom,
@@ -194,20 +195,19 @@ export function forkChoices(exits: readonly MapExit[], level: Tier): ForkChoices
 export function displayedSteps(
   steps: readonly Step[],
   locate: (step: Step, index: number) => number | undefined,
-  point: number,
-  viewedId: string | undefined,
+  visit: MapLocation,
   following: WalkProgress,
 ): DisplayedStep[] {
   const result: DisplayedStep[] = []
   for (const [index, step] of steps.entries()) {
     const location: number | undefined = locate(step, index)
     if (location === undefined) continue
-    const here: boolean = location === point
+    const here: boolean = location === visit.point && !visit.stepsAtOtherVisits.includes(step.id ?? '')
     result.push({
       step,
       index,
       here,
-      current: here && viewedId !== undefined && step.id === viewedId,
+      current: here && visit.stepId !== undefined && step.id === visit.stepId,
       following: following.index === index,
       complete: following.complete.includes(index),
     })
@@ -290,11 +290,13 @@ export function exitAtPoint(
   point: number,
   level: Tier,
   options: MapBranchOptions = {},
+  visit?: number,
 ): ExitReading | undefined {
   if (!visible(point, level)) return
   const sources: number[] = mapOptionSources(point)
   if (!sources.length) return
-  for (let index: number = route.visits.length - 1; index >= 0; index--) {
+  const end: number = visit !== undefined && route.nodes[visit] === point ? visit : route.visits.length
+  for (let index: number = end - 1; index >= 0; index--) {
     const source: PathVisit = route.visits[index]!
     if (!sources.includes(source.point)) continue
     const exit: MapExit | undefined = routeExits(route, index, level, options).find(

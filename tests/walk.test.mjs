@@ -30,12 +30,17 @@ Object.defineProperty(globalThis, 'localStorage', {
 })
 
 const walk = await import('../src/walk.ts')
-const { commitWalk, storageStatus } = await import('../src/progress-store.ts')
+const { commitWalk, storageStatus, runRevision } = await import('../src/progress-store.ts')
 storageStatus.value = 'unavailable'
 
 test('同一菜单同时两次提交只确认一次，撤销只影响当前路线', async () => {
   const action = currentWalkActions(route)[0]
-  const turn = { route, expected: undefined, actions: [action] }
+  const turn = { route, expected: undefined, actions: [action], runRevision: runRevision.value }
+  assert.equal(
+    await walk.confirmCurrentWalkAction({ ...turn, runRevision: turn.runRevision - 1 }, action, true),
+    false,
+    '旧周目中的操作不能写入新周目',
+  )
   const attempts = await Promise.all([
     walk.confirmCurrentWalkAction(turn, action, true),
     walk.confirmCurrentWalkAction(turn, action, true),

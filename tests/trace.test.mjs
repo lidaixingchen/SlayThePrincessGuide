@@ -69,6 +69,90 @@ const { view, prefs, ui, steps, trace, inspect, page, moveToStep, home } = state
 const walk = await import('../src/walk.ts')
 const thorn = { kind: 'memory', id: 'thorn_15' }
 
+for (const { id, option, next, browse } of [
+  { id: 'nightmare_4', option: 'nightmare_encounter:504', next: 'nightmare_encounter:881', browse: true },
+  { id: 'needle_14', option: 'adversary_2_start:1127', next: 'adversary_2_start:1273', browse: false },
+]) {
+  test(`原文加载中同一步切换菜单时，${browse ? '保留跨章查图，返回后对准新菜单' : '跟随到最新原文'}`, async () => {
+    const tracking = await import('../src/map/tracking.ts')
+    const { createWalkRoute, currentWalkActions, confirmWalkAction } = await import(
+      '../src/domain/walk-actions.ts'
+    )
+    const { indexChoices } = await import('../src/domain/choices.ts')
+    const append = document.head.append
+    const delayed = []
+    document.head.append = (script) => delayed.push(script)
+    try {
+      prefs.reading.mode = 'full'
+      state.level(4)
+      trace({ kind: 'memory', id })
+      const context = walk.captureWalkContext()
+      const index = steps.value.findIndex((step) => step.id === 'goal-' + id)
+      const step = steps.value[index]
+      assert.ok(await walk.startFollowingAt(context, steps.value, index))
+      tracking.resumeRoute()
+      await nextTick()
+      assert.equal(delayed.length, 1)
+      assert.equal(tracking.mapTurn.value, undefined)
+      const key = tracking.trackingKey.value
+      const previous = walk.walkNotes.value[key]
+      const lookup = indexChoices(choices)
+      const route = createWalkRoute(
+        context,
+        steps.value,
+        () => lookup,
+        state.chapterConditions(context.key),
+      )
+      const action = currentWalkActions(route, previous).find((item) => item.option === option)
+      assert.ok(action)
+      const updated = confirmWalkAction(route, previous, action)
+      assert.equal(updated.cursor, previous.cursor)
+      const oldCamera = { x: 789, y: 471, scale: 0.4 }
+      view.camera = oldCamera
+      if (browse) state.fromHit(search('荒野', 4)[0])
+      const reading = view.mapReading
+      const focus = view.focus
+      const camera = { ...view.camera }
+      // 伴随窗口已完成确认，本窗口仍在等待上一个菜单的数据。
+      walk.walkNotes.value = {
+        ...walk.walkNotes.value,
+        [key]: { ...updated, revision: previous.revision + 1 },
+      }
+      await nextTick()
+      const loaded = walk.loadWalkTurn(context, steps.value)
+      for (const script of delayed.splice(0)) append(script)
+      await loaded
+      await nextTick()
+      if (browse) {
+        assert.equal(view.focus, focus)
+        assert.equal(vertices[focus].key, 'wild')
+        assert.equal(view.mapReading, reading)
+        assert.deepEqual(view.camera, camera)
+        assert.equal(tracking.mapTurn.value, undefined)
+        tracking.resumeRoute()
+        await nextTick()
+        await walk.loadWalkTurn(context, steps.value)
+        await nextTick()
+      }
+      assert.equal(state.mapStepId.value, step.id)
+      assert.equal(tracking.mapTurn.value?.expected?.revision, walk.walkNotes.value[key].revision)
+      assert.deepEqual(
+        tracking.mapTurn.value.actions.map((item) => item.option),
+        [next],
+      )
+      assert.equal(view.focus, state.routePlan.value.steps.find((item) => item.id === step.id).point)
+      assert.equal(view.focus, tracking.followingPoint.value)
+      assert.notDeepEqual(view.camera, oldCamera)
+    } finally {
+      document.head.append = append
+      for (const script of delayed) append(script)
+      walk.endFollowing()
+      state.closeTrace()
+      await store.refreshProgress()
+    }
+  })
+}
+
 test('查看分岔、跨章搜索和起点都保留原追踪，选中回应女巫后仅预览攻略第六步', async () => {
   prefs.reading.mode = 'full'
   state.level(4)
@@ -194,6 +278,47 @@ test('回到跟随位置恢复镜头，小窗推进后改为定位最新步骤',
     finished: false,
   })
   assert.deepEqual(walk.getWalkProgress(context, steps.value), { index: 6, complete: [5], finished: false })
+})
+
+test('地图单击共同操作只记原文，保留可能的去向并支持撤销与恢复', async () => {
+  const tracking = await import('../src/map/tracking.ts')
+  const { validateBackupWalk } = await import('../src/domain/walk-backup.ts')
+  const { indexChoices } = await import('../src/domain/choices.ts')
+  const lookup = indexChoices(choices)
+  prefs.reading.mode = 'full'
+  state.level(4)
+  trace({ kind: 'memory', id: 'spectre_15' })
+  const context = walk.captureWalkContext()
+  const index = steps.value.findIndex((step) => step.id === 'goal-spectre_15')
+  assert.ok(await walk.startFollowingAt(context, steps.value, index))
+  tracking.resumeRoute()
+  await walk.loadWalkTurn(context, steps.value)
+  await nextTick()
+  const key = tracking.trackingKey.value
+  const option = 'spectre_encounter:1008'
+  const exit = tracking.exits.value.find((item) => tracking.exitAction(item)?.option === option)
+  assert.ok(exit)
+  const action = tracking.exitAction(exit)
+  assert.deepEqual(action.outcomes.map((choice) => choice.observed).sort(), [
+    'spectre_encounter:142',
+    'spectre_encounter:1747',
+  ])
+  const before = walk.walkNotes.value[key]
+  await tracking.finishOnMap(action.outcomes[0])
+  assert.deepEqual(walk.walkNotes.value[key], before)
+  await Promise.all([tracking.finishOnMap(action), tracking.finishOnMap(action)])
+  const confirmed = walk.walkNotes.value[key]
+  assert.equal(confirmed.history.length, 1)
+  const [entry] = confirmed.history
+  assert.equal(entry.option, option)
+  assert.equal(entry.observed, undefined)
+  assert.equal(entry.transition.stop, undefined)
+  assert.deepEqual(await validateBackupWalk(key, structuredClone(confirmed), () => lookup), confirmed)
+  await tracking.undoOnMap()
+  assert.deepEqual(walk.walkNotes.value[key].history, before.history)
+  assert.equal(walk.walkNotes.value[key].cursor, before.cursor)
+  await tracking.finishOnMap(action)
+  assert.deepEqual(walk.walkNotes.value[key].history, before.history)
 })
 
 test('降低范围后保留可见记忆，位置回到当前章节最后一个可见选择', () => {
@@ -498,6 +623,81 @@ test('剃刀两条同终点路线按所选箭头前进，返回后能换走法',
     tracking.backToChoice(tracking.arrival.value)
     assert.equal(view.focus, 135)
   }
+})
+
+test('章节去向的地图逐步定位到操作绑定的原图位置，同文选项保留各自来路', async () => {
+  const { default: directions } = await import('../src/data/chapter-directions.json', {
+    with: { type: 'json' },
+  })
+  const { optionOperations } = await import('../src/domain/route-bindings.ts')
+  const { positionIndex } = await import('../src/domain/map-positions.ts')
+  const { fromGroup } = await import('../src/domain/navigation.ts')
+  const tracking = await import('../src/map/tracking.ts')
+  prefs.reading.mode = 'full'
+  state.level(4)
+  const checked = new Set()
+  for (const { key, origin = '', id, options } of directions) {
+    state.openDirection({ key, origin, direction: id, track: null })
+    assert.deepEqual(
+      steps.value.map((item) => item.choice),
+      options,
+    )
+    for (const [index, step] of steps.value.entries()) {
+      const label = [key, origin, id, step.choice].join(' / ')
+      const bound = optionOperations(step.choice)
+        .flatMap((operation) => [operation.from, operation.position])
+        .map(positionIndex)
+      assert.ok(bound.length && bound.every((point) => vertices[point]), label)
+      const anchors = bound.filter(
+        (point) => vertices[point].key === key && originAt(point, origin) === origin,
+      )
+      const point = state.focusedStepPoint(step, index)
+      assert.equal(originAt(point, origin), origin, label)
+      if (anchors.length) assert.ok(anchors.includes(point), label)
+      else assert.equal(point, fromGroup(key, origin), label)
+      assert.equal(step.mapPosition, stablePosition(point), label)
+      moveToStep(step, index)
+      assert.equal(view.focus, point, label)
+      assert.equal(state.routePlan.value.target, point, label)
+      assert.ok(state.routePlan.value.nodes.includes(point), label)
+      assert.equal(state.mapStepId.value, step.id, label)
+      assert.equal(tracking.stepPoint(index), point, label)
+      assert.equal(walk.captureWalkContext().direction, id, label)
+      checked.add(step.choice)
+    }
+  }
+  assert.ok(checked.size)
+  state.closeTrace()
+})
+
+test('同一选项的每次到访分别定位来路、步骤和返回分岔', async () => {
+  const tracking = await import('../src/map/tracking.ts')
+  const { displayedSteps } = await import('../src/map/inspector.ts')
+  prefs.reading.mode = 'full'
+  state.level(4)
+  trace({ kind: 'memory', id: 'fury_1', origin: 'adversary' })
+  const plan = state.routePlan.value
+  const step = plan.steps.find((item) => item.id === 'fury-get-up-again')
+  const visits = plan.nodes.flatMap((point, index) => (point === step.point ? [index] : []))
+  assert.ok(visits.length > 1)
+  for (const visit of visits) {
+    inspect(step.point, { visit })
+    assert.equal(tracking.visitIndex.value, visit)
+    assert.equal(state.mapStepId.value, visit === step.index ? step.id : undefined)
+    const shown = displayedSteps(
+      steps.value,
+      (_, index) => tracking.stepPoint(index),
+      state.mapLocation.value,
+      tracking.following.value,
+    )
+    assert.equal(shown.find((item) => item.step.id === step.id).here, visit === step.index)
+    const choice = tracking.arrowChoice.value
+    assert.equal(choice.index, visit - 1)
+    assert.equal(choice.source.point, plan.nodes[visit - 1])
+    tracking.backToChoice(choice)
+    assert.equal(tracking.visitIndex.value, visit - 1)
+  }
+  state.closeTrace()
 })
 
 test('追踪愤怒时改选死去再返回，仍能在当次搏斗中选择站起来', async () => {

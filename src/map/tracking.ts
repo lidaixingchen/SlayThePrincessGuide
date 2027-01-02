@@ -20,8 +20,7 @@ import {
   fromGroup,
   visible,
 } from '../domain/navigation.ts'
-import type { MapRouteResult, MapBranch, MapExit, MapStepLocation, Route } from '../domain/navigation.ts'
-import { stablePosition } from '../domain/map-positions.ts'
+import type { MapRouteResult, MapBranch, MapExit, Route } from '../domain/navigation.ts'
 import {
   captureWalkContext,
   canSeeWalk,
@@ -37,16 +36,17 @@ import {
 import type { WalkTurn } from '../walk.ts'
 import type { WalkContext } from '../domain/walk-progress.ts'
 import type { WalkAction } from '../domain/walk-actions.ts'
-import { resolvedWalkActions } from '../domain/walk-actions.ts'
 import { actionForExit, exitForAction } from '../domain/walk-map.ts'
 import {
   view,
   steps,
   prefs,
   routePlan,
+  mapLocation,
   mapStepId,
   inspect,
   followMapStep,
+  followingMapStep,
   focusLoadedMenu,
   focusedStepPoint,
   selected,
@@ -71,23 +71,7 @@ export const focusOrigin: ComputedRef<string> = computed((): string =>
         view.mapReading.origin ?? (focusKey.value === view.key ? view.origin : view.key),
       ),
 )
-export const visitIndex: ComputedRef<number> = computed((): number => {
-  const route: MapRouteResult = routePlan.value
-  const visit: number | undefined = view.mapReading.visit
-  if (visit !== undefined && route.nodes[visit] === view.focus) return visit
-  const trail: string[] | undefined = view.mapReading.trail
-  if (view.track && trail && trail.at(-1) === stablePosition(view.focus)) {
-    // 徒手搏斗会反复经过同一分岔，返回时按已经走过的节点数定位这一次选择。
-    const matches: boolean = trail.every(
-      (id: string, index: number): boolean => id === stablePosition(route.nodes[index]!),
-    )
-    return matches ? trail.length - 1 : -1
-  }
-  const at: MapStepLocation | undefined = route.steps.find(
-    (step: MapStepLocation): boolean => step.id === mapStepId.value && step.point === view.focus,
-  )
-  return at?.index ?? route.nodes.lastIndexOf(view.focus)
-})
+export const visitIndex: ComputedRef<number> = computed((): number => mapLocation.value.index)
 function localPlan(point: number): MapRouteResult {
   const key: string = vertices[point]!.key
   const origin: string = originAt(point, view.mapReading.origin ?? focusOrigin.value)
@@ -96,43 +80,46 @@ function localPlan(point: number): MapRouteResult {
     view.mapReading.trail,
   )
 }
-const workingPlan: ComputedRef<MapRouteResult> = computed(
-  (): MapRouteResult => (visitIndex.value >= 0 || view.focus < 0 ? routePlan.value : localPlan(view.focus)),
-)
-const localVisit: ComputedRef<number> = computed((): number =>
-  visitIndex.value < 0 ? workingPlan.value.nodes.lastIndexOf(view.focus) : visitIndex.value,
-)
+interface ActiveVisit {
+  route: MapRouteResult
+  index: number
+}
+const activeVisit: ComputedRef<ActiveVisit> = computed((): ActiveVisit => {
+  const local: boolean = visitIndex.value < 0 && view.focus >= 0
+  const route: MapRouteResult = local ? localPlan(view.focus) : routePlan.value
+  const index: number = local ? route.nodes.lastIndexOf(view.focus) : visitIndex.value
+  const facts: MapConditions | undefined = view.mapReading.resumed?.facts
+  const visit: PathVisit | undefined = route.visits[index]
+  if (!facts || !visit) return { route, index }
+  // 回到同一个菜单后按实际结果重新判断，保留前面每次到访的条件。
+  const resumed: PathVisit = { point: visit.point, next: visit.next, conditions: facts }
+  return { route: { ...route, visits: route.visits.with(index, resumed) }, index }
+})
 export const exits: ComputedRef<MapExit[]> = computed((): MapExit[] => {
-  const plan: MapRouteResult = workingPlan.value
-  const resumed: MapConditions | undefined = view.mapReading.resumed?.facts
-  const current: MapRouteResult = resumed
-    ? {
-        ...plan,
-        visits: plan.visits.map(
-          (visit: PathVisit, index: number): PathVisit =>
-            index === localVisit.value ? { ...visit, conditions: resumed, beforeChoice: resumed } : visit,
-        ),
-      }
-    : plan
-  return routeExits(current, localVisit.value, prefs.level, {
+  const { route, index }: ActiveVisit = activeVisit.value
+  return routeExits(route, index, prefs.level, {
     allowed: readableRoutePoint,
     recorded: runConditions.value,
   })
 })
 export const saveHere: ComputedRef<Pair | undefined> = computed((): Pair | undefined =>
-  mapSaveBefore(workingPlan.value, localVisit.value),
+  mapSaveBefore(activeVisit.value.route, activeVisit.value.index),
 )
 // 同一地点可能经过多次，按这次出发的序号还原来路和分岔上的收集项。
 export const arrival: ComputedRef<ExitReading | undefined> = computed((): ExitReading | undefined => {
   const index: number | undefined = view.mapReading.from?.visit
   if (index === undefined) return
-  const route: MapRouteResult = workingPlan.value
-  const option: number | undefined = route.nodes[index + 1]
+  const { route, index: arrived }: ActiveVisit = activeVisit.value
   const exit: MapExit | undefined = routeExits(route, index, prefs.level, {
     allowed: readableRoutePoint,
     recorded: runConditions.value,
   }).find(
-    (candidate: MapExit): boolean => candidate.option === option && candidate.destination === view.focus,
+    (candidate: MapExit): boolean =>
+      candidate.destination === view.focus &&
+      index + candidate.via.length + 1 === arrived &&
+      candidate.via.every(
+        (point: number, offset: number): boolean => route.nodes[index + 1 + offset] === point,
+      ),
   )
   if (exit) return { route, index, source: route.visits[index]!, exit }
 })
@@ -143,11 +130,14 @@ export const arrowChoice: ComputedRef<ExitReading | undefined> = computed((): Ex
   const read: (route: MapRouteResult) => ExitReading | undefined = (
     route: MapRouteResult,
   ): ExitReading | undefined =>
-    exitAtPoint(route, view.focus, prefs.level, {
-      allowed: readableRoutePoint,
-      recorded: runConditions.value,
-    })
-  const traced: ExitReading | undefined = read(routePlan.value)
+    exitAtPoint(
+      route,
+      view.focus,
+      prefs.level,
+      { allowed: readableRoutePoint, recorded: runConditions.value },
+      route === activeVisit.value.route ? activeVisit.value.index : undefined,
+    )
+  const traced: ExitReading | undefined = read(activeVisit.value.route)
   if (traced) return traced
   for (const source of sources) {
     const choice: ExitReading | undefined = read(localPlan(source))
@@ -158,7 +148,7 @@ export const currentConditions: ComputedRef<MapConditions | undefined> = compute
   (): MapConditions | undefined =>
     view.mapReading.resumed?.facts ??
     arrowChoice.value?.exit.outcome ??
-    workingPlan.value.visits[localVisit.value]?.conditions,
+    activeVisit.value.route.visits[activeVisit.value.index]?.conditions,
 )
 export interface BranchHighlight {
   route: Route
@@ -171,7 +161,7 @@ export function branchHighlight(option: number | undefined): BranchHighlight | u
     if (arrow?.exit.option === option)
       return { route: branchTrail(arrow.route, arrow.index, arrow.exit), exit: arrow.exit }
     const exit: MapExit | undefined = exits.value.find((item: MapExit): boolean => item.option === option)
-    if (exit) return { route: branchTrail(workingPlan.value, localVisit.value, exit), exit }
+    if (exit) return { route: branchTrail(activeVisit.value.route, activeVisit.value.index, exit), exit }
   }
   const chosen: ExitReading | undefined = arrival.value
   if (chosen && visitIndex.value < 0 && prefs.reading.mode === 'full')
@@ -202,9 +192,9 @@ export function visitBranch(item: MapBranch): void {
 }
 export function enterBranch(exit: MapExit): void {
   const arrow: ExitReading | undefined = arrowChoice.value
-  const route: MapRouteResult = arrow?.route ?? workingPlan.value
+  const route: MapRouteResult = arrow?.route ?? activeVisit.value.route
   const from: { visit: number; origin: string } = {
-    visit: arrow?.index ?? localVisit.value,
+    visit: arrow?.index ?? activeVisit.value.index,
     origin: arrow ? originAt(exit.source, arrow.route.origin) : focusOrigin.value,
   }
   const redirect: HistoryExit | undefined = exit.history
@@ -297,16 +287,13 @@ watch(
       !session ||
       walkContextKey(session) !== key ||
       note?.revision === previous?.revision ||
-      view.page !== 'map' ||
-      !view.inspect ||
-      view.mapReading.browsing ||
-      !view.mapReading.stepId ||
+      !followingMapStep.value ||
       mapSaving.value ||
       !canSeeWalk(session)
     )
       return
     const oldIndex: number = readWalkProgress(previous, steps.value).index
-    if (view.mapReading.stepId !== steps.value[oldIndex]?.id) return
+    if (followingMapStep.value !== steps.value[oldIndex]?.id) return
     if (oldIndex !== following.value.index || followingPoint.value !== view.focus) resumeRoute()
     saveWalkView()
   },
@@ -330,19 +317,31 @@ watchEffect((onCleanup: (cleanup: () => void) => void): void => {
   if (viewedStep.value !== following.value.index || (view.mapReading.back && !view.mapReading.stepId))
     return
   const attempt: number = reload.value
+  const reading: typeof view.mapReading = view.mapReading
+  const key: string = trackingKey.value
+  const revision: number | undefined = walkNotes.value[key]?.revision
   let active: boolean = true
+  const current = (): boolean =>
+    active &&
+    attempt === reload.value &&
+    view.mapReading === reading &&
+    trackingKey.value === key &&
+    walkNotes.value[key]?.revision === revision &&
+    view.page === 'map' &&
+    view.inspect &&
+    !view.mapReading.browsing
   onCleanup((): void => {
     active = false
   })
   void loadWalkTurn(context, steps.value)
     .then((turn: WalkTurn): void => {
-      if (!active || attempt !== reload.value) return
+      if (!current()) return
       mapTurn.value = turn
       const point: number | undefined = followingPoint.value
       if (point !== undefined && focusLoadedMenu(point)) saveWalkView()
     })
     .catch((): void => {
-      if (active && attempt === reload.value) mapTurnFailed.value = true
+      if (current()) mapTurnFailed.value = true
     })
 })
 
@@ -388,7 +387,7 @@ export async function continueFromMap(): Promise<void> {
 
 export async function finishOnMap(action: WalkAction): Promise<void> {
   const turn: WalkTurn | undefined = mapTurn.value
-  if (!turn || !resolvedWalkActions(turn.actions).includes(action) || view.mapReading.browsing) return
+  if (!turn?.actions.includes(action) || view.mapReading.browsing) return
   await recordMapAction(
     (): Promise<boolean> => confirmCurrentWalkAction(turn, action),
     (): void => {

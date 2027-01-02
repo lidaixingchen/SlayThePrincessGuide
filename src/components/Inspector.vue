@@ -17,7 +17,6 @@ import { mapNote } from '../domain/map-notes.ts'
 import type { MapNote } from '../domain/map-notes.ts'
 import { mapLinksFrom, solutionInScope, visible } from '../domain/navigation.ts'
 import type { WalkAction } from '../domain/walk-actions.ts'
-import WalkOutcomes from './WalkOutcomes.vue'
 import type { MapExit, MapStepLocation } from '../domain/navigation.ts'
 import { entryOptions, runStatus } from '../domain/planner.ts'
 import type { EntryAvailability } from '../domain/planner.ts'
@@ -84,7 +83,7 @@ import {
   hasGameProgress,
   inspect,
   localName,
-  mapStepId,
+  mapLocation,
   moveToStep,
   nodeTitle,
   openGameProgress,
@@ -334,8 +333,7 @@ const shownSteps: ComputedRef<DisplayedStep[]> = computed((): DisplayedStep[] =>
           )
           if (known && readablePoint(known.point)) return known.point
         },
-        view.focus,
-        mapStepId.value,
+        mapLocation.value,
         following.value,
       ),
 )
@@ -824,29 +822,21 @@ const routeWarning: ComputedRef<Pair | undefined> = computed((): Pair | undefine
           <p v-if="mapTurn?.blocked && currentStep.following" class="map-walk-prompt" data-walk-blocked>
             {{ bi(walk.changedPath) }}
           </p>
-          <template v-for="action in additionalActions" :key="action.menu + ':' + action.option">
-            <WalkOutcomes
-              v-if="action.outcomes"
-              :choice="action"
-              :pending="mapSaving"
-              on-map
-              @select="finishOnMap"
-            />
-            <button
-              v-else
-              :data-walk-action="action.option"
-              type="button"
-              class="game-choice"
-              :disabled="mapSaving"
-              data-map-finish
-              @click="finishOnMap(action)"
+          <button
+            v-for="action in additionalActions"
+            :key="action.menu + ':' + action.option"
+            :data-walk-action="action.option"
+            type="button"
+            class="game-choice"
+            :disabled="mapSaving"
+            data-map-finish
+            @click="finishOnMap(action)"
+          >
+            <span
+              ><small v-if="action.item.when" class="map-action-when">{{ bi(action.item.when) }}</small
+              >{{ bi(action.item.label) }}</span
             >
-              <span
-                ><small v-if="action.item.when" class="map-action-when">{{ bi(action.item.when) }}</small
-                >{{ bi(action.item.label) }}</span
-              >
-            </button>
-          </template>
+          </button>
           <button type="button" class="small-link" data-map-open-guide @click="openGuide">
             <Glyph name="guide" :size="17" /> {{ bi(labels.previewGuide) }}
           </button>

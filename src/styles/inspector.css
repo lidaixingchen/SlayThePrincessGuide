@@ -479,9 +479,6 @@
 .map-walk-prompt {
   flex-basis: 100%;
 }
-.map-step-actions .walk-observation {
-  width: 100%;
-}
 .map-action-when {
   display: block;
   margin-block-end: 0.15em;

@@ -4,6 +4,7 @@ import { sharedSteps, routeStepPoint } from '../src/domain/sharing.ts'
 import { mapRoute, nextRouteBranch, routeExits } from '../src/domain/navigation.ts'
 import { eventsAt, eventTarget } from '../src/domain/map-events.ts'
 import { memories } from '../src/domain/catalog.ts'
+import { locateMapVisit } from '../src/map/visits.ts'
 import {
   branchTrail,
   currentActionLabel,
@@ -108,10 +109,16 @@ test('共用图元的攻略步骤仅在明确选中时标记为正在查看', ()
   const sharedPoint = locate(steps[last - 1], last - 1)
   assert.equal(sharedPoint, locate(steps[last], last))
   const following = { index: 2, complete: [1] }
-  const unknown = displayedSteps(steps, locate, sharedPoint, undefined, following)
+  const route = mapRoute(key, origin, undefined, targetId)
+  const unknown = displayedSteps(steps, locate, locateMapVisit(route, sharedPoint, {}), following)
   assert.ok(unknown.filter((step) => step.here).length >= 2)
   assert.equal(unknown.filter((step) => step.current).length, 0)
-  const selected = displayedSteps(steps, locate, sharedPoint, steps[last].id, following)
+  const selected = displayedSteps(
+    steps,
+    locate,
+    locateMapVisit(route, sharedPoint, { stepId: steps[last].id }),
+    following,
+  )
   assert.deepEqual(
     selected.filter((step) => step.current).map((step) => step.index),
     [last],

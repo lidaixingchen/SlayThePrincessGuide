@@ -7,11 +7,14 @@ import type { WalkAction } from './domain/walk-actions.ts'
 import { walkContextKey, walkSource } from './domain/walk-progress.ts'
 import type { WalkContext, WalkProgress } from './domain/walk-progress.ts'
 import { stepChapter } from './domain/walk-section.ts'
+import { directionFor } from './domain/chapter-directions.ts'
+import type { ChapterDirection } from './domain/chapter-directions.ts'
 import type { IndexedOption } from './domain/option-search.ts'
 import { captureSource } from './list-return.ts'
 import type { ListSource } from './list-return.ts'
 import { rememberPlannerReturn, takePlannerReturn } from './chapter-notices.ts'
 import {
+  bi,
   dismiss,
   goalLabel,
   inspect,
@@ -37,6 +40,7 @@ import {
   endCurrentFollowing,
   followedStepNumber,
   followWalkContext,
+  prepareForestWalk,
   followingSession,
   getWalkProgress,
   loadWalkTurn,
@@ -102,12 +106,17 @@ export function forestRecord(): WalkProgress | undefined {
 }
 
 async function startForest(fromBeginning: boolean = false): Promise<void> {
-  const browse: boolean = fromBeginning || !!activeSession()
-  showGroup(START, 'guide', '', browse ? 'chapter' : undefined)
-  if (!browse) {
-    const context: WalkContext = captureWalkContext()
-    await followWalkContext(context, context)
+  if (fromBeginning || activeSession()) {
+    showGroup(START, 'guide', '', 'chapter')
+    if (view.walkReading) view.walkReading.forest = true
+    return
   }
+  // 先确定开局记录，让第一屏只加载一次对应的菜单。
+  const context: WalkContext = selectedWalkContext({ key: START, origin: '', track: null })
+  if (!(await prepareForestWalk(context)) || view.page !== 'guide' || !view.guideStart || activeSession())
+    return
+  showGroup(START, 'guide')
+  await followWalkContext(context, context)
 }
 
 function openGuideTab(): void {
@@ -237,10 +246,11 @@ function returnPosition(includeCameraMove: boolean = false): FollowingPosition |
     ? stepChapter(context, step).key
     : (step?.scene ?? walkSource(context, position.index).key)
   if (!atTier(source, prefs.level)) return
+  const path: ChapterDirection | undefined = directionFor(context, prefs.level)
   return {
     key: context.track ? source : context.key,
     step: followedStepNumber(context, steps),
-    target: context.track ? goalLabel(context.track) : undefined,
+    target: context.track ? goalLabel(context.track) : path ? bi(path.title) : undefined,
   }
 }
 
