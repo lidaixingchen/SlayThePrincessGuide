@@ -64,7 +64,7 @@ async function choose(event: Event): Promise<void> {
     return
   }
   await nextTick()
-  const heading: HTMLElement | null = document.querySelector('.walk-guide-reading .walk-current h3')
+  const heading: HTMLElement | null = document.querySelector('.walk-guide-reading .walk-current-heading h3')
   heading?.focus({ preventScroll: true })
   heading?.scrollIntoView({ block: 'nearest' })
 }

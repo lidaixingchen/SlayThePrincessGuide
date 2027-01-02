@@ -197,7 +197,7 @@ async function chapterNotices() {
     await reader.locator('[data-welcome] [data-reading-mode=full]').click()
     await reader.locator('[data-page="guide"]').click()
     const followingLabel = reader
-      .locator('.walk-counter, .walk-route')
+      .locator('.walk-current-heading, .walk-route')
       .getByText('正在跟随', { exact: true })
     await reader.locator('[data-guide-start]').waitFor()
     assert.equal(await followingLabel.count(), 0, '打开攻略不自动开始跟随')
@@ -209,7 +209,10 @@ async function chapterNotices() {
       await chooseChapter(reader, route)
       await reader.locator('[data-walk-here]').click()
       await reader.locator('.walk-current[data-preview="false"]').waitFor()
-      assert.equal((await reader.locator('.walk-scene').innerText()).trim(), title)
+      const [tier, chapter] = title.split(' · ')
+      assert.equal((await reader.locator('.chapter-hero .kicker').innerText()).trim(), tier)
+      assert.equal(await reader.locator('.chapter-hero h1').innerText(), chapter)
+      assert.equal(await reader.locator('.walk-scene').count(), 0, '横幅已标明当前章节')
       assert.equal(await reader.locator('.chapter-link.active small').innerText(), '第 1 步')
       const directory = reader.locator('.walk-route')
       if (route === 'zch1') {

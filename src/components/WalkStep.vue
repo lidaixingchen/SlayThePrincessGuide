@@ -15,7 +15,7 @@ import { replayText } from '../i18n/album.ts'
 import { readText } from '../i18n/reading.ts'
 import type { WalkContext, WalkSource } from '../domain/walk-progress.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
-import { bi, chapterTitle, goalLabel, prefs, t } from '../state.ts'
+import { bi, goalLabel, prefs, t } from '../state.ts'
 import { reading } from '../reading.ts'
 import { chapterOneBlade, chapterOneBasement } from '../domain/menu-opening.ts'
 import { walkDiversions } from '../walk.ts'
@@ -28,7 +28,7 @@ import Glyph from './Glyph.vue'
 interface Props {
   step: Step
   index: number
-  displayIndex: number
+  gameNight: boolean
   comparing: boolean
   total: number
   context: WalkContext
@@ -40,7 +40,6 @@ interface Props {
   finished: boolean
   preview: boolean
   following: boolean
-  compact: boolean
   resumeMenu: boolean
   sharedMenu?: string
   atBladeTable: boolean
@@ -71,12 +70,6 @@ const action: ComputedRef<MapAction | undefined> = computed((): MapAction | unde
     ? actionFor(props.context.track.id, props.context.origin, props.step.action)
     : undefined,
 )
-const currentScene: ComputedRef<string> = computed((): string => props.step.scene ?? props.source.key)
-const destination: ComputedRef<string> = computed((): string => {
-  const { key, track }: WalkContext = props.context
-  if (track) return goalLabel(track)
-  return currentScene.value !== key ? chapterTitle(key) : ''
-})
 const menu: ComputedRef<MenuPlan | undefined> = computed((): MenuPlan | undefined =>
   props.turn ? menuForWalkStep(props.turn.route, props.index) : undefined,
 )
@@ -99,28 +92,12 @@ const reviewResult: ComputedRef<boolean> = computed((): boolean => {
     choice.item.label === walkContinueLabel
   )
 })
-const gameNight: ComputedRef<boolean> = computed(
-  (): boolean =>
-    !!props.context.track &&
-    conditionalMenus.gameNight.goals.includes(props.context.track.id) &&
-    props.step.id?.startsWith('goal-') === true,
-)
-const stepTitle: ComputedRef<string> = computed((): string =>
-  bi(
-    props.atBladeTable
-      ? labels.bladeQuestion
-      : gameNight.value
-        ? labels.gameNightStep
-        : (props.step.title ?? labels.goalCheck),
-  ),
-)
-const stepCount: ComputedRef<string> = computed((): string =>
-  props.total === 1 && props.context.track && props.following
-    ? `${props.displayIndex + 1} / ${props.total}`
-    : bi(labels.stepCount)
-        .replace('{step}', String(props.displayIndex + 1))
-        .replace('{total}', String(props.total)),
-)
+const choicePrompt: ComputedRef<string> = computed((): string => {
+  const choice: WalkAction | undefined = actions.value[0]
+  if (reviewResult.value) return ''
+  if (choice?.item.voiceUnknown) return bi(labels.confirmGameVoice)
+  return choice?.option === 'continue' ? bi(labels.nextAction) : ''
+})
 const knownVoice: ComputedRef<WalkAction['before']['voice']> = computed(
   (): WalkAction['before']['voice'] =>
     actions.value[0]?.before.voice ??
@@ -134,7 +111,7 @@ interface HospitalityStart {
 const hospitalityStarts: ComputedRef<HospitalityStart[]> = computed((): HospitalityStart[] => {
   const note: WalkTurn['expected'] = props.turn?.expected
   if (
-    !gameNight.value ||
+    !props.gameNight ||
     props.preview ||
     props.loading ||
     props.finished ||
@@ -322,22 +299,6 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
 
 <template>
   <article ref="article" class="walk-current" :data-step="step.id" :data-preview="preview">
-    <header class="walk-current-heading">
-      <small class="walk-scene" :class="{ 'walk-screen-reader': $slots.map }">
-        <span>{{ chapterTitle(currentScene) }}</span>
-        <span v-if="destination && !(context.track && (following || compact))">
-          <Glyph name="right" :size="14" />{{ destination }}
-        </span>
-      </small>
-      <slot name="map" />
-      <div class="walk-counter">
-        <small v-if="preview || (following && (!context.track || compact))">{{
-          bi(comparing ? labels.readTogether : preview ? labels.browsing : labels.follow)
-        }}</small>
-        <span>{{ stepCount }}</span>
-      </div>
-      <h3 tabindex="-1">{{ stepTitle }}</h3>
-    </header>
     <slot name="advice" />
     <slot v-if="preview" />
     <div v-if="blade || hospitality || voice" class="walk-choice-heading">
@@ -408,18 +369,14 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
       </button>
     </div>
     <template v-else-if="actions.length">
-      <div v-if="!reviewResult" class="walk-choice-heading">
-        <b>{{
-          bi(
-            actions[0]?.item.voiceUnknown
-              ? labels.confirmGameVoice
-              : actions[0]?.option === 'continue'
-                ? labels.nextAction
-                : labels.inGame,
-          )
-        }}</b>
+      <div v-if="choicePrompt" class="walk-choice-heading">
+        <b>{{ choicePrompt }}</b>
       </div>
-      <ul class="walk-action-cards game-options" :aria-busy="pending">
+      <ul
+        class="walk-action-cards game-options"
+        :aria-label="!choicePrompt && !reviewResult ? bi(labels.single) : undefined"
+        :aria-busy="pending"
+      >
         <li v-for="choice in actions" :key="choice.menu + ':' + choice.option">
           <WalkOutcomes
             v-if="choice.outcomes"
@@ -469,10 +426,13 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
       class="walk-menu-group"
       :data-relation="group.kind"
     >
-      <h4>
+      <h4 v-if="group.title || group.kind !== 'single'">
         <b>{{ bi(group.title ?? labels[group.kind]) }}</b>
       </h4>
-      <ol class="walk-choice-list">
+      <ol
+        class="walk-choice-list"
+        :aria-label="!group.title && group.kind === 'single' ? bi(labels.single) : undefined"
+      >
         <li
           v-for="(item, position) in group.options"
           :key="position"
@@ -539,11 +499,16 @@ watch([(): Step => props.step, (): WalkTurn | null => props.turn, (): string => 
             {{ bi(resultAllowed(item) ? item.result : labels.protectedResult) }}
           </p>
           <div
-            v-if="alternate === item.option && diversions.has(item.option) && resultAllowed(item)"
+            v-if="
+              context.track &&
+              alternate === item.option &&
+              diversions.has(item.option) &&
+              resultAllowed(item)
+            "
             class="walk-task-actions walk-change-path"
           >
             <p role="status">
-              {{ bi(labels.pauseGoal).replace('{goal}', destination) }}
+              {{ bi(labels.pauseGoal).replace('{goal}', goalLabel(context.track)) }}
             </p>
             <p class="walk-diversion-save">
               <Glyph name="bookmark" :size="16" />{{ bi(labels.saveAtChoice) }}

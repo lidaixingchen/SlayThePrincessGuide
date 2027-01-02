@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, shallowRef, useId, watch } from 'vue'
 import type { ComputedRef, Ref, ShallowRef } from 'vue'
-import { saveText, STRANGER, TURN_AWAY, variant } from '../domain/catalog.ts'
+import { atTier, saveText, STRANGER, TURN_AWAY, variant } from '../domain/catalog.ts'
 import type { Pair, Step } from '../domain/catalog.ts'
 import { previousWalkNote, startWalkAt, walkContextKey, walkSource } from '../domain/walk-progress.ts'
 import { advanceComparison, switchSection, sectionWindow, walkPosition } from '../domain/walk-section.ts'
@@ -13,6 +13,7 @@ import type { StepLocation } from '../domain/sharing.ts'
 import type { WalkContext, WalkProgress, WalkSource, WalkNote } from '../domain/walk-progress.ts'
 import type { WalkAction, WalkMenuStart, WalkStepState } from '../domain/walk-actions.ts'
 import { chapterOneBlade } from '../domain/menu-opening.ts'
+import conditionalMenus from '../data/conditional-menus.json' with { type: 'json' }
 import { walkLabels as labels } from '../i18n/walk.ts'
 import { reading } from '../reading.ts'
 import { bi, chapterTitle, goalLabel, localName, mobile, openGameProgress, prefs, view } from '../state.ts'
@@ -49,7 +50,6 @@ import type { FollowSwitch, WalkDisplay, WalkDiversion, WalkTurn } from '../walk
 import { storageStatus, runRevision } from '../progress-store.ts'
 import Glyph from './Glyph.vue'
 import ShareButton from './ShareButton.vue'
-import WalkLocate from './WalkLocate.vue'
 import WalkStep from './WalkStep.vue'
 import WalkSaveAdvice from './WalkSaveAdvice.vue'
 import WalkIndex from './WalkIndex.vue'
@@ -61,6 +61,7 @@ import '../styles/companion.css'
 interface Props {
   context: WalkContext
   steps: Step[]
+  bannerChapter?: string
   compact?: boolean
   initialReading?: WalkReading
   routeDetails?: boolean
@@ -76,7 +77,8 @@ const emit: {
   'check-delivery': []
 }>()
 const compactDisplay: Ref<WalkDisplay> = ref('step')
-const toolbar: Ref<HTMLElement | null> = ref(null)
+const titleId: string = useId()
+const heading: Ref<HTMLElement | null> = ref(null)
 const currentAction: Ref<HTMLElement | null> = ref(null)
 const compactReading: Ref<WalkReading> = ref(props.initialReading ?? {})
 const loadedTurn: ShallowRef<WalkTurn | null> = shallowRef(null)
@@ -181,25 +183,28 @@ const source: ComputedRef<WalkSource> = computed(
   (): WalkSource =>
     departure.value ? { key: STRANGER, origin: '' } : walkSource(props.context, index.value),
 )
-const mapInHeading: ComputedRef<boolean> = computed(
-  (): boolean =>
-    !props.compact &&
-    section.value === 'chapter' &&
-    total.value === 1 &&
-    (active.value?.scene ?? source.value.key) === props.context.key,
+const sceneLabel: ComputedRef<string> = computed((): string => {
+  const scene: string = departure.value ? STRANGER : (active.value?.scene ?? props.context.key)
+  if (scene === props.bannerChapter || !atTier(scene, prefs.level)) return ''
+  return props.compact ? chapterTitle(scene) : localName(scene)
+})
+const stepCount: ComputedRef<string> = computed((): string =>
+  bi(labels.stepCount)
+    .replace('{step}', String(displayIndex.value + 1))
+    .replace('{total}', String(total.value)),
 )
+const status: ComputedRef<string> = computed((): string => {
+  if (comparing.value) return bi(labels.readTogether)
+  if (!followingRoute.value || (props.context.track && !props.compact)) return ''
+  return bi(previewing.value ? labels.browsing : labels.follow)
+})
 const targetName: ComputedRef<string> = computed((): string =>
   props.context.track ? goalLabel(props.context.track) : bi(labels.route),
 )
 const returnLabel: ComputedRef<string> = computed((): string => {
-  const context: WalkContext | undefined = otherFollowed.value
   if (originalStep.value) return bi(labels.startFirst)
-  const target: string = context
-    ? context.track
-      ? goalLabel(context.track)
-      : chapterTitle(context.key)
-    : bi(labels.stepNumber).replace('{step}', String(followedStepNumber(props.context, props.steps)))
-  return bi(labels.resume) + ' · ' + target
+  if (otherFollowed.value) return bi(labels.resume)
+  return bi(labels.returnStep).replace('{step}', String(followedStepNumber(props.context, props.steps)))
 })
 const last: ComputedRef<boolean> = computed((): boolean => displayIndex.value === total.value - 1)
 const followLabel: ComputedRef<string> = computed((): string => {
@@ -243,6 +248,17 @@ const atBladeTable: ComputedRef<boolean> = computed((): boolean =>
   ),
 )
 const inlineAdvice: ComputedRef<boolean> = computed((): boolean => mobile.value || !!props.compact)
+const gameNight: ComputedRef<boolean> = computed(
+  (): boolean =>
+    !!props.context.track &&
+    conditionalMenus.gameNight.goals.includes(props.context.track.id) &&
+    active.value?.id?.startsWith('goal-') === true,
+)
+const stepTitle: ComputedRef<string> = computed((): string => {
+  if (atBladeTable.value) return bi(labels.bladeQuestion)
+  if (gameNight.value) return bi(labels.gameNightStep)
+  return bi(active.value?.title ?? labels.goalCheck)
+})
 const savePoint: ComputedRef<Pair | undefined> = computed((): Pair | undefined =>
   finished.value
     ? undefined
@@ -300,7 +316,7 @@ async function showStart(top?: number): Promise<void> {
   const block: HTMLElement | null = currentAction.value
   const reader: HTMLElement | null = scrollArea()
   if (!block || !reader) return
-  block.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true })
+  heading.value?.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true })
   const align: () => void = (): void => {
     if (!block.isConnected) return
     if (top !== undefined) {
@@ -309,23 +325,22 @@ async function showStart(top?: number): Promise<void> {
     }
     const frame: DOMRect = reader.getBoundingClientRect()
     const rect: DOMRect = block.getBoundingClientRect()
-    const tools: DOMRect | undefined = toolbar.value?.getBoundingClientRect()
-    const header: number = tools?.top ?? rect.top
-    const start: number = rect.bottom - header <= frame.height ? header : (tools?.bottom ?? rect.top)
+    const start: number = heading.value?.getBoundingClientRect().top ?? rect.top
     if (start < frame.top || rect.bottom > frame.bottom) reader.scrollTop += start - frame.top
   }
   align()
   block.ownerDocument.defaultView?.requestAnimationFrame(align)
 }
-function review(n: number): void {
+function review(n: number, fromIndex: boolean = false): void {
   if (n < visible.value.offset || n >= visible.value.offset + total.value) return
+  const top: number = scrollArea()?.scrollTop ?? 0
   stale.value = false
   conflict.value = false
   const id: string | undefined = props.steps[progress.value.index]?.id
   const back: WalkReading['back'] = previewing.value
     ? position.value.back
     : id
-      ? { id, top: scrollArea()?.scrollTop ?? 0, leaving: false }
+      ? { id, top, leaving: false }
       : undefined
   browse({
     section: section.value,
@@ -334,7 +349,7 @@ function review(n: number): void {
     pickOrigin: position.value.pickOrigin,
     back,
   })
-  void showStart()
+  void showStart(!props.compact && (fromIndex || top === 0) ? 0 : undefined)
 }
 function readEntry(): void {
   const comparison: WalkNote | undefined =
@@ -544,43 +559,66 @@ watch(
 </script>
 
 <template>
-  <section v-if="active" class="walk-sequence" :class="{ 'walk-compact': compact }">
+  <section
+    v-if="active"
+    class="walk-sequence"
+    :class="{ 'walk-compact': compact }"
+    :aria-labelledby="titleId"
+  >
     <div class="walk-step-layout">
-      <div v-if="!mapInHeading" ref="toolbar" class="walk-toolbar">
-        <div
-          v-if="total > 1"
-          class="walk-nav"
-          role="group"
-          :aria-label="bi(labels.browsing)"
-          @keydown="switchStep"
-        >
+      <header ref="heading" class="walk-current-heading" @keydown="switchStep">
+        <h3 :id="titleId" tabindex="-1">{{ stepTitle }}</h3>
+        <div class="walk-toolbar">
+          <span v-if="sceneLabel" class="walk-scene">{{ sceneLabel }}</span>
+          <span v-if="status" class="walk-status" :data-preview="previewing">{{ status }}</span>
+          <div v-if="total > 1" class="walk-nav" role="group" :aria-label="bi(labels.browsing)">
+            <button
+              type="button"
+              :disabled="displayIndex === 0"
+              :aria-label="bi(labels.previous)"
+              :title="bi(labels.previous)"
+              @click="review(index - 1)"
+            >
+              <Glyph name="left" :size="16" /><span>{{ bi(labels.previous) }}</span>
+            </button>
+            <span class="walk-counter">
+              <span aria-hidden="true">{{ displayIndex + 1 }} / {{ total }}</span>
+              <span class="walk-screen-reader">{{ stepCount }}</span>
+            </span>
+            <button
+              type="button"
+              :disabled="last"
+              :aria-label="bi(labels.next)"
+              :title="bi(labels.next)"
+              @click="review(index + 1)"
+            >
+              <span>{{ bi(labels.next) }}</span
+              ><Glyph name="right" :size="16" />
+            </button>
+          </div>
           <button
             type="button"
-            :disabled="displayIndex === 0"
-            :aria-label="bi(labels.previous)"
-            @click="review(index - 1)"
+            class="walk-locate"
+            :title="bi(labels.map)"
+            :aria-label="bi(labels.map)"
+            @click="locate(index)"
           >
-            <Glyph name="left" :size="16" />{{ bi(labels.previous) }}
-          </button>
-          <button type="button" :disabled="last" :aria-label="bi(labels.next)" @click="review(index + 1)">
-            {{ bi(labels.next) }}<Glyph name="right" :size="16" />
+            <Glyph name="map" :size="16" /><span>{{ bi(labels.stepMap) }}</span>
           </button>
         </div>
-        <WalkLocate :compact="compact" @click="locate(index)" />
-      </div>
+      </header>
       <WalkSaveAdvice v-if="savePoint && !inlineAdvice" :point="savePoint" />
       <div ref="currentAction" class="walk-current-target" @keydown="switchStep">
         <WalkStep
           :step="active"
           :index="index"
-          :display-index="displayIndex"
+          :game-night="gameNight"
           :comparing="comparing"
           :source="source"
           :context="context"
           :total="total"
           :preview="previewing"
           :following="followingRoute"
-          :compact="!!compact"
           :resume-menu="previewing && !section && !otherFollowed && !departure"
           :shared-menu="sharedMenu?.menu"
           :turn="turn"
@@ -598,9 +636,6 @@ watch(
           @review-voice="reviewDamselChoice"
           @check-delivery="checkDelivery"
         >
-          <template v-if="mapInHeading" #map>
-            <WalkLocate @click="locate(index)" />
-          </template>
           <template v-if="inlineAdvice && savePoint" #advice>
             <WalkSaveAdvice :point="savePoint" />
           </template>
@@ -719,7 +754,7 @@ watch(
       :chapter="context.key"
       :target="targetName"
       :following="followingRoute"
-      @review="review($event + visible.offset)"
+      @review="review($event + visible.offset, true)"
     />
     <div class="walk-foot">
       <details class="walk-save">

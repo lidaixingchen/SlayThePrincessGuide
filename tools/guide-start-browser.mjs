@@ -304,7 +304,18 @@ async function trackedChapters(viewport) {
     await page.locator('[data-walk-here]').click()
     await page.locator('.walk-current[data-preview=false]').waitFor()
     const tracked = await current()
+    await step.getByRole('list', { name: '在游戏中选择' }).waitFor()
+    assert.doesNotMatch(await step.innerText(), /在游戏中选择/)
     const initial = await snapshot(page)
+    await page.evaluate(() => document.fonts.ready)
+    const nav = page.locator('.walk-current-heading .walk-nav')
+    const counter = nav.locator('.walk-counter')
+    await rows.first().click()
+    const position = await nav.boundingBox()
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await counter.locator('[aria-hidden=true]').innerText(), '2 / 9')
+    await page.keyboard.press('ArrowLeft')
+    assert.equal(await counter.locator('[aria-hidden=true]').innerText(), '1 / 9')
     const chapters = [
       { first: 1, title: '英雄和公主', palette: 'cabin', heading: '林间小路' },
       { first: 4, title: '幽灵', palette: 'veil', heading: '与幽灵交谈' },
@@ -318,6 +329,11 @@ async function trackedChapters(viewport) {
       await hero.locator('img').evaluate((image) => image.decode())
       assert.equal(await hero.locator('h1').innerText(), expected.title)
       assert.equal(await hero.getAttribute('data-palette'), expected.palette)
+      assert.ok((await hero.boundingBox()).y >= 0, '从目录选步后可看到所在章节')
+      assert.equal(await page.locator('.walk-scene').count(), 0)
+      assert.deepEqual(await nav.boundingBox(), position, '跨章预览时翻步按钮留在原位')
+      assert.equal(await counter.locator('[aria-hidden=true]').innerText(), `${n} / ${count}`)
+      assert.equal(await counter.locator('.walk-screen-reader').textContent(), `第 ${n} 步，共 ${count} 步`)
       assert.equal(await hero.locator('img').getAttribute('alt'), expected.title)
       images.add(await hero.locator('img').getAttribute('src'))
       assert.equal(await route.getAttribute('aria-pressed'), 'true')
@@ -334,6 +350,7 @@ async function trackedChapters(viewport) {
         await entry.click()
         assert.equal(await entry.getAttribute('aria-pressed'), 'true')
         assert.equal(await hero.locator('h1').innerText(), expected.title)
+        assert.equal(await page.locator('.walk-scene').innerText(), chapters[0].title)
         await page.locator('.walk-nav button').last().click()
         if (n === followed) {
           assert.equal(await page.locator('.walk-parent').innerText(), '查看「幽灵」攻略')
@@ -400,7 +417,7 @@ async function chapterSections() {
     ]) {
       await chooseChapter(page, key)
       assert.equal(await heading.innerText(), title)
-      assert.match(await counter.innerText(), /第 1 步，共 1 步/)
+      assert.equal(await counter.count(), 0, '单步章节省去翻步和计数')
       assert.equal(await button('本章攻略').getAttribute('aria-pressed'), 'true')
       assert.ok(await sections.isVisible())
       const position = await sectionPosition()
@@ -431,7 +448,8 @@ async function chapterSections() {
       assert.deepEqual(await sectionPosition(), sectionLayout, '选择来路后攻略范围保持原位')
       await button('怎么进入').click()
       assert.equal(await heading.innerText(), title)
-      assert.ok((await counter.innerText()).includes(`第 1 步，共 ${count} 步`))
+      assert.equal(await counter.locator('[aria-hidden=true]').innerText(), `1 / ${count}`)
+      assert.equal(await counter.locator('.walk-screen-reader').textContent(), `第 1 步，共 ${count} 步`)
       assert.equal(await page.locator('[data-walk-here],[data-start-menu]').count(), 0)
       assert.equal(
         await page.locator('.sidebar [aria-current=location]').getAttribute('data-chapter'),

@@ -314,11 +314,8 @@ async function resources() {
           await current.waitFor()
           const steps = await p.locator('.walk-route li').count()
           if (!steps) {
-            assert.match(
-              await current.locator('.walk-counter').innerText(),
-              /第 1 步，共 1 步|Step 1 of 1/i,
-            )
-            assert.equal(await p.locator('.walk-toggle, .walk-nav').count(), 0)
+            assert.ok(await p.locator('.walk-current-heading h3').isVisible())
+            assert.equal(await p.locator('.walk-toggle, .walk-nav, .walk-counter').count(), 0)
           } else assert.ok(steps > 1, key)
         } else if (key !== 'zch1') {
           await p.locator('.inspector-head').waitFor()

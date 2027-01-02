@@ -267,7 +267,7 @@ export function resumeWalkSession(scope?: 'guide' | 'map'): void {
   restoreFollowingPosition(session, destination, steps[index], index)
   if (destination === 'guide') {
     window.requestAnimationFrame((): void => {
-      document.querySelector<HTMLElement>('.walk-current h3')?.focus({ preventScroll: true })
+      document.querySelector<HTMLElement>('.walk-current-heading h3')?.focus({ preventScroll: true })
     })
   }
   rememberFollowing(session.context)

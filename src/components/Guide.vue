@@ -421,6 +421,7 @@ function stepOnMap(step: Step, index: number): void {
         :key="walkContextKey(context)"
         :context="context"
         :steps="steps"
+        :banner-chapter="chapter.key"
         route-details
         @locate="stepOnMap"
       >
