@@ -2,8 +2,14 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import graph from '../src/data/route-stops.json' with { type: 'json' }
 import suite from '../tools/route-runs.json' with { type: 'json' }
-import { availableActions, chooseAction, continueRoute, nextActionContext } from '../src/domain/map-path.ts'
-import { menuContext, openingContext } from '../src/domain/route-operations.ts'
+import {
+  availableActions,
+  chooseAction,
+  continueRoute,
+  menuContext,
+  nextActionContext,
+  openingContext,
+} from '../src/domain/route-operations.ts'
 import { replayMapConditions } from '../src/domain/map-replay.ts'
 import { LAST_EMPTY, projectState } from '../src/domain/planner.ts'
 

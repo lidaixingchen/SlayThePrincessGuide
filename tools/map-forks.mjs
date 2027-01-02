@@ -134,14 +134,21 @@ export function* mapChoicePaths() {
 
 function viewAt(state) {
   const { point } = state
-  const conditions = { ...state.conditions, ...state.assumptions }
   const route = entries.find((entry) => entry.key === vertices[point].key)
   return {
     ...route,
     clue: true,
     target: point,
     nodes: [point],
-    visits: [{ point, conditions, next: 0 }],
+    visits: [
+      {
+        point,
+        conditions: state.conditions,
+        inferred: state.assumptions,
+        constraints: state.constraints,
+        next: 0,
+      },
+    ],
     segments: [],
     plan: { ...route.plan, waypoints: [], targets: [point] },
   }
@@ -178,19 +185,6 @@ export function chapterTrails() {
       let cursor = state
       for (const segment of segments) {
         cursor = stepState(cursor, segment)
-        if (!cursor) break
-        if (via.includes(segment.to)) {
-          const repetitions = via.filter((step) => step === segment.to).length
-          if (repetitions > 1) {
-            const repeats = graph
-              .get(segment.to)
-              .filter((edge) => edge.to === segment.to && edge.rule?.count)
-            if (repeats.length !== 1)
-              throw new Error('重复操作缺少唯一计数规则 ' + stablePosition(segment.to))
-            for (let count = 1; count < repetitions && cursor; count++)
-              cursor = stepState(cursor, repeats[0])
-          }
-        }
         if (!cursor) break
       }
       if (!cursor) continue

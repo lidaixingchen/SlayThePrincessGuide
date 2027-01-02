@@ -3,8 +3,13 @@ import test from 'node:test'
 import arrivals from '../tools/route-arrivals.json' with { type: 'json' }
 import histories from '../tools/route-histories.json' with { type: 'json' }
 import suite from '../tools/route-runs.json' with { type: 'json' }
-import { availableActions, chooseAction, continueRoute, nextActionContext } from '../src/domain/map-path.ts'
-import { openingContext } from '../src/domain/route-operations.ts'
+import {
+  availableActions,
+  chooseAction,
+  continueRoute,
+  nextActionContext,
+  openingContext,
+} from '../src/domain/route-operations.ts'
 
 function run(choices, facts = {}, settle = false, through) {
   let context = openingContext({ ...facts, selfVoicing: true })

@@ -3,7 +3,7 @@ import test from 'node:test'
 import graph from '../src/data/route-stops.json' with { type: 'json' }
 import histories from '../tools/route-histories.json' with { type: 'json' }
 import { menuOperations } from '../src/domain/route-bindings.ts'
-import { availableActions, menuContext } from '../src/domain/map-path.ts'
+import { availableActions, menuContext } from '../src/domain/route-operations.ts'
 import { localMenus } from '../src/domain/route-reading.ts'
 import { projectState, runMapConditions } from '../src/domain/planner.ts'
 import {

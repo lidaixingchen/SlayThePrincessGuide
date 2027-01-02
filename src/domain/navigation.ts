@@ -4,6 +4,7 @@ import rawFacts from '../data/facts.json' with { type: 'json' }
 import mapRules from '../data/map-path-rules.json' with { type: 'json' }
 import verifiedMenus from '../data/walk-menu.json' with { type: 'json' }
 import { alternativeActions, eventPoint, eventTarget } from './map-events.ts'
+import { positionIndex } from './map-positions.ts'
 import type { MapEvent } from './map-events.ts'
 import {
   atTier,
@@ -25,7 +26,7 @@ import {
 } from './catalog.ts'
 import type { Language, Pair, Tier, Chapter, Achievement, Memory, Step, Variant } from './catalog.ts'
 import type { ReadingMode } from './reading.ts'
-import { advancePathVisit, applyPathRule, checkRequirement, findMapPath } from './map-path.ts'
+import { advancePathConditions, advancePathVisit, checkRequirement, findMapPath } from './map-path.ts'
 import { leaveExit } from './leave.ts'
 import type { LeaveExit } from './leave.ts'
 import { historyExit } from './map-history.ts'
@@ -34,11 +35,13 @@ import type {
   ConditionResult,
   MapConditions,
   MapValue,
+  PathAdvance,
   PathEdge,
   PathPlan,
   PathRequirement,
   PathResult,
   PathRule,
+  PathState,
   PathVisit,
   PathWaypoint,
 } from './map-path.ts'
@@ -124,11 +127,8 @@ export interface Hit {
 }
 export const area: { width: number; height: number } = { width: rawChart.width, height: rawChart.height }
 export const vertices: Vertex[] = rawChart.vertices
-const vertexIndex: Map<string, number> = new Map(
-  vertices.map((vertex: Vertex, index: number): [string, number] => [vertex.id, index]),
-)
 function mapPoint(id: string): number {
-  return vertexIndex.get(id)!
+  return positionIndex(id)!
 }
 export const edges: Edge[] = rawChart.edges as unknown as Edge[]
 export const captions: Pair[] = rawNames as unknown as Pair[]
@@ -442,11 +442,12 @@ function firstRouteBlock(path: PathResult | undefined): MapRouteBlock | undefine
     const edge: PathEdge = path.segments[index]!
     const visit: PathVisit = path.visits[index]!
     const available: MapConditions = visit.beforeChoice ?? visit.conditions
+    const { statuses }: PathAdvance = advancePathConditions({ ...visit, conditions: available }, edge.rule)
     const conditions: MapExitCondition[] = (edge.rule?.requires ?? [])
       .map(
-        (rule: PathRequirement): MapExitCondition => ({
+        (rule: PathRequirement, offset: number): MapExitCondition => ({
           ...rule,
-          status: checkRequirement(available, rule),
+          status: statuses[offset]!,
         }),
       )
       .filter(
@@ -648,27 +649,25 @@ export function walkMapRoute(route: MapRouteResult, trail?: readonly string[]): 
   const nodes: number[] = trail.map(mapPoint)
   const segments: PathEdge[] = []
   const visits: PathVisit[] = [
-    advancePathVisit(plan, { point: nodes[0]!, next: 0, conditions: route.visits[0]?.conditions ?? {} }),
+    advancePathVisit(plan, {
+      point: nodes[0]!,
+      next: 0,
+      conditions: route.visits[0]?.beforeChoice ?? route.visits[0]?.conditions ?? {},
+    }),
   ]
   for (const point of nodes.slice(1)) {
     const visit: PathVisit = visits.at(-1)!
-    const matches: PathEdge[] = (plan.graph.get(visit.point) ?? []).filter(
-      (item: PathEdge): boolean =>
-        item.to === point &&
-        !item.rule?.requires?.some(
-          (q: PathRequirement): boolean => checkRequirement(visit.conditions, q) === 'conflict',
-        ),
-    )
-    if (matches.length !== 1) return route
-    const edge: PathEdge = matches[0]!
-    segments.push(edge)
-    visits.push(
-      advancePathVisit(plan, {
-        point,
-        next: visit.next,
-        conditions: applyPathRule(visit.conditions, edge.rule),
-      }),
-    )
+    let match: { edge: PathEdge; next: PathState } | undefined
+    for (const edge of plan.graph.get(visit.point) ?? []) {
+      if (edge.to !== point) continue
+      const { next }: PathAdvance = advancePathConditions(visit, edge.rule)
+      if (!next) continue
+      if (match) return route
+      match = { edge, next }
+    }
+    if (!match) return route
+    segments.push(match.edge)
+    visits.push(advancePathVisit(plan, { ...match.next, point, next: visit.next }))
   }
   const waypoints: PathWaypoint[] = plan.waypoints.slice(0, visits.at(-1)!.next)
   return {
@@ -715,55 +714,72 @@ export interface MapBranchOptions {
   recorded?: MapConditions
 }
 
+interface ExitState {
+  visit: PathVisit
+  via: number[]
+  conditions: MapExitCondition[]
+  segments: PathEdge[]
+  reachedTarget: boolean
+}
+
 function exitState(
   plan: PathPlan,
   visit: PathVisit,
   link: MapLink,
   recorded?: MapConditions,
-): { visit: PathVisit; via: number[]; conditions: MapExitCondition[]; reachedTarget: boolean } {
+): ExitState | undefined {
   let state: PathVisit = visit.beforeChoice ? { ...visit, conditions: visit.beforeChoice } : visit
   let reachedTarget: boolean = false
   const via: number[] = []
   const conditions: MapExitCondition[] = []
-  for (const segment of link.segments) {
-    for (const requirement of segment.rule?.requires ?? [])
+  const reported: Map<PathRequirement, ConditionResult> = new Map()
+  const segments: PathEdge[] = []
+  function advance(segment: PathEdge): boolean {
+    const move: PathAdvance = advancePathConditions(state, segment.rule)
+    if (!move.next) return false
+    for (const [index, requirement] of (segment.rule?.requires ?? []).entries()) {
+      const status: ConditionResult = move.statuses[index]!
+      if (reported.get(requirement) === status) continue
+      reported.set(requirement, status)
       conditions.push({
         ...requirement,
-        status: checkRequirement(state.conditions, requirement),
+        status,
         recorded: recorded === undefined ? undefined : checkRequirement(recorded, requirement),
       })
-    state = advancePathVisit(plan, {
-      point: segment.to,
-      next: state.next,
-      conditions: applyPathRule(state.conditions, segment.rule),
-    })
-    reachedTarget ||= plan.targets.includes(state.point) && state.next === plan.waypoints.length
-    if (state.point === link.destination) continue
-    via.push(state.point)
-    // 一张选项卡可能包含多次追问，重放走法时需逐次经过计数节点。
-    if (repeated.has(state.point) && segment.rule?.count) {
-      const { name, limit }: { name: string; limit: number } = segment.rule.count
-      const current: unknown = state.conditions[name]
-      if (typeof current === 'number') {
-        for (let count: number = current; count < limit; count++) {
-          via.push(state.point)
-          state = { ...state, conditions: applyPathRule(state.conditions, segment.rule) }
-        }
-      }
     }
+    segments.push(segment)
+    state = advancePathVisit(plan, { ...move.next, point: segment.to, next: state.next })
+    reachedTarget ||= plan.targets.includes(state.point) && state.next === plan.waypoints.length
+    if (state.point !== link.destination) via.push(state.point)
+    return true
   }
-  return { visit: state, via, conditions, reachedTarget }
+  for (const segment of link.segments) {
+    if (!advance(segment)) return
+    if (state.point === link.destination || !repeated.has(state.point) || !segment.rule?.count) continue
+    // 一张选项卡包含多次追问时，来路和分岔枚举都使用图中实际的计数自环。
+    const { name, limit }: { name: string; limit: number } = segment.rule.count
+    const current: MapValue | undefined = state.conditions[name] ?? state.inferred?.[name]
+    if (typeof current !== 'number' || current >= limit) continue
+    const repeats: PathEdge[] = (plan.graph.get(state.point) ?? []).filter(
+      (edge: PathEdge): boolean => edge.to === state.point && edge.rule?.count?.name === name,
+    )
+    if (repeats.length !== 1) return
+    for (let count: number = current; count < limit; count++) if (!advance(repeats[0]!)) return
+  }
+  return { visit: state, via, conditions, segments, reachedTarget }
 }
 
 // 在已经确认的分岔后接续寻路，保留这一次来路、循环计数与后续的必经步骤。
 export function routeThroughChoice(route: MapRouteResult, index: number, link: MapLink): MapRouteResult {
   const start: PathVisit | undefined = route.visits[index]
-  if (!start || route.status !== 'complete' || !link.segments.every(route.plan.allows)) return route
+  if (!start || route.status !== 'complete') return route
   const final: PathWaypoint | undefined = route.plan.waypoints.at(-1)
   const targets: readonly number[] =
     !route.goal && final?.points.includes(route.target) ? final.points : route.plan.targets
   const plan: PathPlan = { ...route.plan, targets }
-  const { visit, via, conditions }: ReturnType<typeof exitState> = exitState(plan, start, link)
+  const state: ExitState | undefined = exitState(plan, start, link)
+  if (!state || !state.segments.every(plan.allows)) return route
+  const { visit, via, conditions }: ExitState = state
   if (conditions.some((condition: MapExitCondition): boolean => condition.status !== 'satisfied'))
     return route
   const tail: PathResult | undefined = findMapPath(plan, visit)
@@ -794,7 +810,7 @@ function returnToTarget(
   plan: PathPlan,
   next: PathVisit,
   conditions: MapExitCondition[],
-  link: MapLink,
+  segments: readonly PathEdge[],
   reachedTarget: boolean,
 ): MapExit['returnsToTarget'] {
   if (route.clue || route.status === 'note' || route.status === 'collection') return 'unknown'
@@ -802,7 +818,7 @@ function returnToTarget(
     (condition: MapExitCondition): boolean => condition.status === 'satisfied',
   )
   if (reachedTarget) return known ? 'yes' : 'unknown'
-  if (!link.segments.every(plan.allows)) return 'no'
+  if (!segments.every(plan.allows)) return 'no'
   if (known && findMapPath(plan, next)) return 'yes'
   if (findMapPath(plan, next, { allowUnknown: true })) return 'unknown'
   return route.issue === 'disconnected' ? 'unknown' : 'no'
@@ -830,9 +846,8 @@ export function routeExits(
   const list: Map<string, MapExit> = new Map()
   for (const link of mapLinksFrom(visit.point)) {
     if (!link.segments.every((segment: PathEdge): boolean => allowed(segment.to))) continue
-    const state: ReturnType<typeof exitState> = exitState(plan, visit, link, options.recorded)
-    if (state.conditions.some((condition: MapExitCondition): boolean => condition.status === 'conflict'))
-      continue
+    const state: ExitState | undefined = exitState(plan, visit, link, options.recorded)
+    if (!state) continue
     const option: number = link.option
     const before: MapConditions = visit.beforeChoice ?? visit.conditions
     const leave: LeaveExit | undefined = leaveExit(vertices[visit.point]!.id, vertices[option]!.id, before)
@@ -874,7 +889,7 @@ export function routeExits(
     list.set(signature, {
       leave,
       history,
-      segments: blocked ? [] : link.segments,
+      segments: blocked ? [] : state.segments,
       source: visit.point,
       option,
       destination,
@@ -899,7 +914,7 @@ export function routeExits(
       returnsToTarget:
         history || (leave && leave.result !== 'emptyReturn')
           ? 'unknown'
-          : returnToTarget(route, plan, state.visit, state.conditions, link, state.reachedTarget),
+          : returnToTarget(route, plan, state.visit, state.conditions, state.segments, state.reachedTarget),
     })
   }
   return [...list.values()].sort(

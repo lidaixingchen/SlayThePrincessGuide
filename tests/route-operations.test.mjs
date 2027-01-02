@@ -44,12 +44,18 @@ test('进章样例保留所有实际选项，同行声音不同的同线选择�
   assert.equal(new Set(hearts.map((item) => item.id)).size, 2)
 })
 
-import { availableActions, chooseAction, continueRoute, nextActionContext } from '../src/domain/map-path.ts'
 import { optionOperations } from '../src/domain/route-bindings.ts'
 import { walkOutcomes } from '../src/domain/walk-transitions.ts'
 import { leaveSites } from '../src/domain/leave.ts'
 import { applyEffect, checkGuard, underGuard } from '../src/domain/route-conditions.ts'
-import { menuContext, openingContext } from '../src/domain/route-operations.ts'
+import {
+  availableActions,
+  chooseAction,
+  continueRoute,
+  menuContext,
+  nextActionContext,
+  openingContext,
+} from '../src/domain/route-operations.ts'
 
 function at(option, facts = {}, occurrence = 1) {
   const action = optionOperations(option)[0]
