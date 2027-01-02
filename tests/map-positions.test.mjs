@@ -10,6 +10,7 @@ import {
   positionIndex,
   positionStar,
   stablePosition,
+  strokeElement,
   strokeOwner,
 } from '../src/domain/map-positions.ts'
 import { localizeDrawing, validateDrawing } from '../tools/map-positions.mjs'
@@ -153,6 +154,61 @@ test('图例和公主与龙的每颗星均由同一所有者的四笔组成', ()
     }
   }
   assert.equal(chart.vertices.filter((_, index) => positionStar(index).length === 4).length, 86)
+})
+
+test('图稿整体平移保留网页中所有点位、绘图笔画和相对距离', () => {
+  const shifted = {
+    ...scene,
+    elements: scene.elements.map((e) => ({ ...e, x: e.x + chart.width, y: e.y - chart.height })),
+  }
+  const summary = validateDrawing(shifted)
+  assert.equal(summary.alignedPositions, chart.vertices.length)
+  assert.equal(summary.alignedStrokes, strokes.length)
+  assert.deepEqual(summary, validateDrawing(scene))
+})
+
+test('同一标识的文字、选项、插画和笔画独立移动或等中心缩放时指出图元', () => {
+  const simple = chart.vertices.find((p) => !p.image && elements.get(p.id).text === '否')
+  const option = chart.vertices.find((_, i) => positionArrow(i)?.edges.length)
+  const image = chart.vertices.find((p) => p.image)
+  const star = chart.vertices.flatMap((_, index) => positionStar(index))[0]
+  for (const id of [simple.id, option.id, image.id, strokeElement(star)]) {
+    const entry = elements.get(id)
+    for (const change of [
+      { x: entry.x + entry.width },
+      { y: entry.y - entry.height },
+      { x: entry.x - entry.width / 2, width: entry.width * 2 },
+    ]) {
+      const moved = {
+        ...scene,
+        elements: scene.elements.map((e) => (e === entry ? { ...e, ...change } : e)),
+      }
+      assert.throws(
+        () => validateDrawing(moved),
+        (error) => error.message.includes(id),
+        id,
+      )
+    }
+  }
+})
+
+test('图稿中同一稳定标识只绑定一个有效元素', () => {
+  const element = elements.get(stablePosition(0))
+  assert.throws(() => validateDrawing({ ...scene, elements: [element, ...scene.elements] }), /标识重复/)
+  validateDrawing({ ...scene, elements: [{ ...element, isDeleted: true }, ...scene.elements] })
+})
+
+test('新增的插画、文字和各类笔画都要绑定网页图元', () => {
+  const active = scene.elements.filter((element) => !element.isDeleted)
+  const byType = Map.groupBy(active, (element) => element.type)
+  for (const [type, [element]] of byType) {
+    const copy = { ...element, id: 'new-' + type }
+    assert.throws(
+      () => validateDrawing({ ...scene, elements: [...active, copy] }),
+      (error) => error.message.includes(copy.id),
+      type,
+    )
+  }
 })
 
 test('图稿实线方向和绑定端点逐一对应可走的箭头', () => {

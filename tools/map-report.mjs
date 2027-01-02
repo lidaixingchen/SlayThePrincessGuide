@@ -265,6 +265,8 @@ function actionTable(routes) {
 }
 
 const summary = {
+  对齐点位: drawing.alignedPositions,
+  对齐笔画: drawing.alignedStrokes,
   路线箭头: drawing.routeArrows,
   说明箭头: drawing.noteArrows,
   图稿遮线: drawing.masks,

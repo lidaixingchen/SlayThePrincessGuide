@@ -147,10 +147,56 @@ function validateRouteArrows(elements) {
   }
 }
 
-export function validateDrawing(scene) {
-  const elements = new Map(
-    scene.elements.filter((element) => !element.isDeleted).map((element) => [element.id, element]),
+// 网页图表把位置和尺寸分别保留两位小数。两个坐标系的中心差还包含半个尺寸误差。
+const chartDecimalPlaces = 2
+const sizeTolerance = 10 ** -chartDecimalPlaces
+const centerTolerance = sizeTolerance + sizeTolerance / 2
+
+function geometry(box, element) {
+  // 折线、箭头和手绘线从第一笔起算，坐标可以向左、向上延伸。
+  const points = element.points
+  const left = points ? Math.min(...points.map(([x]) => x)) : 0
+  const top = points ? Math.min(...points.map(([, y]) => y)) : 0
+  return {
+    id: element.id,
+    dx: box.x + box.w / 2 - (element.x + left + element.width / 2),
+    dy: box.y + box.h / 2 - (element.y + top + element.height / 2),
+    width: element.width,
+    // 网页上短标签至少有一行的高度，扩高时保留原图中心。
+    height:
+      element.type === 'text' ? Math.max(element.height, box.size * element.lineHeight) : element.height,
+    box,
+  }
+}
+
+function validateLayout(elements) {
+  const positions = chart.vertices.map((box, index) =>
+    geometry(box, elements.get(positionBinding(index).elementId)),
   )
+  // 画布可整体平移。用所有点位的中位数确定平移量，避免单个移动的图元带偏整幅图。
+  const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]
+  const x = median(positions.map(({ dx }) => dx))
+  const y = median(positions.map(({ dy }) => dy))
+  function check({ id, dx, dy, width, height, box }) {
+    if (!(Math.abs(dx - x) <= centerTolerance && Math.abs(dy - y) <= centerTolerance))
+      throw new Error(`图稿中心与网页位置不符 ${id}`)
+    if (!(Math.abs(width - box.w) <= sizeTolerance && Math.abs(height - box.h) <= sizeTolerance))
+      throw new Error(`图稿尺寸与网页位置不符 ${id}`)
+  }
+  for (const item of positions) check(item)
+  const arrows = validateRouteArrows(elements)
+  for (const [index, stroke] of strokes.entries())
+    check(geometry(stroke, elements.get(strokeElement(index))))
+  return { ...arrows, alignedPositions: positions.length, alignedStrokes: strokes.length }
+}
+
+export function validateDrawing(scene) {
+  const elements = new Map()
+  for (const element of scene.elements) {
+    if (element.isDeleted) continue
+    if (elements.has(element.id)) throw new Error(`图稿标识重复 ${element.id}`)
+    elements.set(element.id, element)
+  }
   const assigned = new Set()
   for (const [index, point] of chart.vertices.entries()) {
     const binding = positionBinding(index)
@@ -196,15 +242,10 @@ export function validateDrawing(scene) {
       throw new Error(`图例分隔线绑定无效 ${binding.id}`)
     }
   }
-  const unassigned = [...elements.values()].find(
-    (element) => element.type === 'text' && !assigned.has(element.id),
-  )
-  if (unassigned) throw new Error(`图稿文字缺少位置 ${unassigned.id}`)
-  const ink = new Set()
   for (const [index, stroke] of strokes.entries()) {
     const id = strokeElement(index)
     const element = elements.get(id)
-    if (!element || ink.has(id) || (element.type === 'arrow') !== stroke.line) {
+    if (!element || assigned.has(id) || (element.type === 'arrow') !== stroke.line) {
       throw new Error(`图稿笔画绑定无效 ${index}`)
     }
     const hatched =
@@ -212,9 +253,14 @@ export function validateDrawing(scene) {
       ['hachure', 'cross-hatch'].includes(element.fillStyle) &&
       element.backgroundColor !== 'transparent'
     if (hatched !== Boolean(stroke.hatch)) throw new Error(`底纹与图稿不符 ${id}`)
-    ink.add(id)
+    assigned.add(id)
   }
-  return validateRouteArrows(elements)
+  const layout = validateLayout(elements)
+  for (const { id, type } of elements.values()) {
+    if (assigned.has(id)) continue
+    throw new Error(`图稿元素缺少网页位置或笔画绑定 ${id} / ${type}`)
+  }
+  return layout
 }
 
 const padding = 0.92
