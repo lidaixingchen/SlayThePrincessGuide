@@ -56,7 +56,7 @@ function select(origin: string): void {
 function change(origin: string): void {
   pending.value = ''
   const scope: NonNullable<Props['scope']> = props.scope ?? 'guide'
-  if (single.value) showGroup(origin, scope, '', 'chapter')
+  if (single.value) showGroup(origin, scope, '', 'chapter', view.walkReading?.fromRoute)
   else
     showGroup(
       key.value,
@@ -67,16 +67,23 @@ function change(origin: string): void {
 }
 </script>
 <template>
-  <div v-if="choices.length" class="origin-row" :class="{ 'row-opts': scope === 'map' }">
-    <span v-if="scope !== 'map' || !single">{{ fixed ? bi(labels.requiredOrigin) : t('from') }}</span>
+  <div
+    v-if="choices.length && (!single || scope === 'map' || view.walkReading?.section === 'entry')"
+    class="origin-row"
+    :class="{ 'row-opts': scope === 'map' }"
+  >
     <template v-if="single">
-      <strong v-if="scope !== 'map'">{{ localName(activeOrigin) }}</strong>
       <button type="button" class="walk-parent" @click="select(activeOrigin)">
-        {{ bi(scope === 'map' ? inspectorText.previewParent : labels.viewParent) }}
+        {{
+          scope === 'map'
+            ? bi(inspectorText.previewParent)
+            : bi(labels.viewParent).replace('{chapter}', localName(activeOrigin))
+        }}
         <Glyph name="right" :size="13" />
       </button>
     </template>
     <template v-else>
+      <span>{{ fixed ? bi(labels.requiredOrigin) : t('from') }}</span>
       <button
         v-for="entry in choices"
         :key="entry.origin"

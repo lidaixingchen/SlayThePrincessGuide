@@ -21,6 +21,9 @@ export const walkLabels = {
   stopTracking: ['结束追踪', 'Stop tracking'],
   followNew: ['跟随这条路线', 'Follow this route'],
   sections: ['攻略范围', 'Guide sections'],
+  achievementRoute: ['成就路线', 'Achievement route'],
+  memoryRoute: ['记忆路线', 'Memory route'],
+  goalRoute: ['目标路线', 'Goal route'],
   chapterGuide: ['本章攻略', 'This chapter'],
   howToEnter: ['怎么进入', 'How to get here'],
   selectOrigin: [
@@ -177,7 +180,7 @@ export const walkLabels = {
     'Check your browser’s pop-up settings to open a small window.',
   ],
   requiredOrigin: ['本目标需从此处进入', 'Required for this goal'],
-  viewParent: ['查看前章攻略', 'View previous chapter'],
+  viewParent: ['查看「{chapter}」攻略', 'View the guide for {chapter}'],
   conflict: [
     '改看这条路线会结束当前追踪。已完成的步骤将保留。',
     'Opening this route will end the current trace. Your completed steps will be kept.',

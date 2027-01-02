@@ -282,6 +282,91 @@ async function branchPreviewPosition() {
   }
 }
 
+async function trackedChapters(viewport) {
+  const page = await open(viewport)
+  const hero = page.locator('.chapter-hero')
+  const tabs = page.locator('.chapter-hero + .walk-guide-heading .walk-section-switch')
+  const route = tabs.locator('[data-guide-route]')
+  const chapter = tabs.locator('[data-guide-chapter]')
+  const entry = tabs.locator('[data-guide-entry]')
+  const rows = page.locator('.walk-route-row button')
+  const step = page.locator('.walk-current')
+  const current = () => step.getAttribute('data-step')
+  try {
+    await page.locator('[data-page=achievements]').click()
+    await page.locator('[data-album-chapter]').selectOption('dragon')
+    await page.locator('[data-award=ACH_DRAGON_FUSE_HEART]').click()
+    await page.locator('[data-follow-guide]').click()
+    await page.locator('[data-walk-target]').waitFor()
+    const target = await page.locator('[data-walk-target]').innerText()
+    const followed = 8
+    await rows.nth(followed - 1).click()
+    await page.locator('[data-walk-here]').click()
+    await page.locator('.walk-current[data-preview=false]').waitFor()
+    const tracked = await current()
+    const initial = await snapshot(page)
+    const chapters = [
+      { first: 1, title: '英雄和公主', palette: 'cabin', heading: '林间小路' },
+      { first: 4, title: '幽灵', palette: 'veil', heading: '与幽灵交谈' },
+      { first: followed, title: '公主与龙', palette: 'shards', heading: '表明身份的时机' },
+    ]
+    const images = new Set()
+    const count = await rows.count()
+    for (let n = 1; n <= count; n++) {
+      const expected = chapters.findLast(({ first }) => n >= first)
+      await rows.nth(n - 1).click()
+      await hero.locator('img').evaluate((image) => image.decode())
+      assert.equal(await hero.locator('h1').innerText(), expected.title)
+      assert.equal(await hero.getAttribute('data-palette'), expected.palette)
+      assert.equal(await hero.locator('img').getAttribute('alt'), expected.title)
+      images.add(await hero.locator('img').getAttribute('src'))
+      assert.equal(await route.getAttribute('aria-pressed'), 'true')
+      assert.equal(await chapter.innerText(), '本章攻略')
+      assert.equal(await entry.count(), Number(expected !== chapters[0]))
+      assert.equal(await page.locator('.origin-row .walk-parent').count(), 0)
+      assert.equal(await page.locator('[data-walk-target]').innerText(), target)
+      const before = await current()
+      await chapter.click()
+      assert.equal(await chapter.getAttribute('aria-pressed'), 'true')
+      assert.equal(await page.locator('.walk-current-heading h3').innerText(), expected.heading)
+      assert.equal(await hero.locator('h1').innerText(), expected.title)
+      if (n === expected.first && (await entry.count())) {
+        await entry.click()
+        assert.equal(await entry.getAttribute('aria-pressed'), 'true')
+        assert.equal(await hero.locator('h1').innerText(), expected.title)
+        await page.locator('.walk-nav button').last().click()
+        if (n === followed) {
+          assert.equal(await page.locator('.walk-parent').innerText(), '查看「幽灵」攻略')
+          await page.reload({ waitUntil: 'commit' })
+          await route.waitFor()
+          assert.equal(await entry.getAttribute('aria-pressed'), 'true')
+        }
+      }
+      await route.click()
+      assert.equal(await current(), before)
+      assert.equal(
+        await page.locator('.walk-route-row[aria-current=step] .walk-stage-number').innerText(),
+        String(n),
+      )
+      assert.equal(
+        await page.locator('.walk-route-row:has(small) .walk-stage-number').innerText(),
+        String(followed),
+      )
+    }
+    assert.equal(images.size, chapters.length)
+    await page.locator('[data-sidebar-return-following]:visible,[data-walk-resume]:visible').first().click()
+    assert.equal(await current(), tracked)
+    assert.deepEqual(await snapshot(page), initial)
+    await chapter.click()
+    await page.locator('[data-stop-guide-tracking]').click()
+    assert.equal(await route.count(), 0)
+    assert.equal(await page.locator('[data-walk-target],[data-sidebar-return-following]').count(), 0)
+    assert.deepEqual(await snapshot(page), initial)
+  } finally {
+    await page.close()
+  }
+}
+
 async function chapterSections() {
   const page = await open({ width: 1570, height: 834 })
   const heading = page.locator('.walk-current-heading h3')
@@ -645,9 +730,16 @@ async function companionResults() {
       await results.click()
       assert.equal(await results.getAttribute('aria-pressed'), 'true')
       const before = await snapshot(page)
-      await page.getByRole('button', { name: '查看前章攻略', exact: true }).click()
-      await page.locator('[data-following-elsewhere]').waitFor()
-      assert.match(await page.locator('[data-following-elsewhere]').innerText(), /仍在跟随.*针眼/)
+      await page.locator('[data-guide-chapter]').click()
+      assert.equal(await page.locator('[data-guide-route]').innerText(), '记忆路线')
+      assert.match(await page.locator('[data-walk-target]').innerText(), /针眼/)
+      assert.equal(await page.locator('.chapter-hero h1').innerText(), '英雄和公主')
+      await page.locator('[data-guide-route]').click()
+      const next = page.locator('.book-guide .walk-nav button').last()
+      await next.click()
+      await next.click()
+      await page.locator('[data-guide-chapter]').click()
+      assert.equal(await page.locator('.chapter-hero h1').innerText(), '对手')
       await page.getByRole('button', { name: '改为跟随「对手」', exact: true }).waitFor()
       assert.deepEqual(await snapshot(page), before)
       await page.locator('[data-page="gallery"]').click()
@@ -663,6 +755,8 @@ async function companionResults() {
 }
 
 try {
+  for (const viewport of [desktop, compact]) await trackedChapters(viewport)
+  console.log('跨章跟随、查阅、返回预览与实际进度验收通过。')
   await mobileChoicePosition()
   await branchPreviewPosition()
   await shareMenuFallback()

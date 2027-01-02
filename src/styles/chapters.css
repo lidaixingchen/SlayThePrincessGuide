@@ -155,6 +155,58 @@
   opacity: 0.93;
   color: var(--chapter-light);
 }
+.chapter-hero[data-palette='cabin'] {
+  --chapter-dark: #39261b;
+  --chapter-light: #f3ce92;
+}
+.chapter-hero[data-palette='veil'] {
+  --chapter-dark: #142e42;
+  --chapter-light: #b7d9f4;
+}
+.chapter-hero[data-palette='shards'] {
+  --chapter-dark: #422137;
+  --chapter-light: #f3c1d1;
+}
+.chapter-hero[data-palette='moon'] {
+  --chapter-dark: #282341;
+  --chapter-light: #d4dafa;
+}
+.chapter-hero[data-palette='blade'] {
+  --chapter-dark: #40151c;
+  --chapter-light: #ffb6a8;
+}
+.chapter-hero[data-palette='briar'] {
+  --chapter-dark: #213629;
+  --chapter-light: #d4d8a4;
+}
+.chapter-hero[data-palette='thorns'] {
+  --chapter-dark: #49212a;
+  --chapter-light: #feb4ae;
+}
+.chapter-hero:is([data-palette='stair'], [data-palette='crown']) {
+  --chapter-dark: #40301a;
+  --chapter-light: #f7ce89;
+}
+.chapter-hero[data-palette='chain'] {
+  --chapter-dark: #1a3136;
+  --chapter-light: #bedadd;
+}
+.chapter-hero[data-palette='lace'] {
+  --chapter-dark: #412629;
+  --chapter-light: #ffd1c9;
+}
+.chapter-hero[data-palette='ash'] {
+  --chapter-dark: #362d2b;
+  --chapter-light: #e0c5b3;
+}
+.chapter-hero[data-palette='claw'] {
+  --chapter-dark: #43251c;
+  --chapter-light: #efb38d;
+}
+.chapter-hero[data-palette='still'] {
+  --chapter-dark: #151416;
+  --chapter-light: #f4eee3;
+}
 .chapter-hero {
   --title-limit: clamp(56px, 6.25vw, 88px);
   --title-space: max(48cqi, min(65cqi, 20rem));
@@ -164,15 +216,17 @@
 .chapter-hero::before {
   background:
     linear-gradient(
-      92deg,
-      var(--chapter-dark) 0%,
-      color-mix(in srgb, var(--chapter-dark) 79%, transparent) 33%,
-      transparent 83%
+      93deg,
+      var(--chapter-dark) 2%,
+      color-mix(in srgb, var(--chapter-dark) 87%, transparent) 32%,
+      color-mix(in srgb, var(--chapter-dark) 12%, transparent) 72%,
+      transparent
     ),
-    linear-gradient(10deg, #0d0b0ca1, transparent 56%);
+    linear-gradient(10deg, #0d0b0c8f, transparent 56%);
 }
 .chapter-hero .kicker {
   color: var(--chapter-light);
+  font-size: 0.875rem;
   row-gap: 2px;
   flex-wrap: wrap;
 }
@@ -206,39 +260,29 @@
     linear-gradient(99deg, var(--chapter-dark) 9%, transparent 80%),
     var(--woods) center 47% / cover;
 }
-[data-ornaments='ink'] .chapter-hero::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 5px;
-  pointer-events: none;
-  background: linear-gradient(92deg, var(--chapter-tone), var(--chapter-light) 63%, transparent);
-  clip-path: polygon(0 5%, 12% 25%, 23% 4%, 46% 44%, 52% 20%, 73% 45%, 100% 0%, 100% 100%, 0% 100%);
-}
-[data-palette='moon'] .hero-drawing,
-[data-palette='veil'] .hero-drawing {
+.chapter-hero:is([data-palette='moon'], [data-palette='veil']) .hero-drawing {
   filter: grayscale(0.8) sepia(0.24) hue-rotate(174deg) brightness(0.94);
 }
-[data-palette='briar'] .hero-drawing {
+.chapter-hero[data-palette='briar'] .hero-drawing {
   filter: sepia(0.24) hue-rotate(34deg);
 }
-[data-palette='ash'] .hero-drawing {
+.chapter-hero[data-palette='ash'] .hero-drawing {
   filter: sepia(0.21) contrast(1.13);
 }
-[data-palette='ash'] .hero-underwater {
+.chapter-hero[data-palette='ash'] .hero-underwater {
   filter: sepia(0.21) brightness(1.45);
 }
-[data-palette='blade'] .chapter-hero:before {
+.chapter-hero[data-palette='blade']::before {
   background: linear-gradient(
     109deg,
-    #150f12 5%,
-    #250e14db 34%,
+    var(--chapter-dark) 5%,
+    color-mix(in srgb, var(--chapter-dark) 86%, transparent) 34%,
     transparent 34.4%,
     #32121466 34.8%,
     transparent 52%
   );
 }
-[data-palette='shards'] .hero-drawing {
+.chapter-hero[data-palette='shards'] .hero-drawing {
   clip-path: polygon(
     7% 0,
     51% 0,
@@ -255,7 +299,7 @@
     0 100%
   );
 }
-[data-palette='still'] .hero-drawing {
+.chapter-hero[data-palette='still'] .hero-drawing {
   filter: grayscale(1) contrast(1.07);
 }
 :root:not([data-type='plain']) :is(.chapter-hero, .inspector-head) h1:lang(en) {
@@ -267,15 +311,17 @@
 :root:not([data-type='plain']) .inspector-head h1:lang(en) {
   font-size: clamp(42px, 4.15vw, 64px);
 }
-:root:is([data-palette='moon'], [data-palette='still'], [data-palette='veil']) .chapter-hero h1:lang(en) {
+:root:not([data-type='plain'])
+  .chapter-hero:is([data-palette='moon'], [data-palette='still'], [data-palette='veil'])
+  h1:lang(en) {
   font-family: var(--eldritch);
   font-weight: 400;
   line-height: 1.03;
 }
-:root[data-palette='crown'] .chapter-hero h1 {
+.chapter-hero[data-palette='crown'] h1 {
   --title-spacing: 0.045em;
 }
-:root[data-palette='lace'] .hero-copy .kicker {
+.chapter-hero[data-palette='lace'] .hero-copy .kicker {
   letter-spacing: 0.105em;
 }
 .walk-current .walk-instruction,
@@ -357,9 +403,6 @@
   font-size: clamp(24px, 2vw, 30px);
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-motion='system'] .chapter-hero .hero-drawing {
-    animation: ink-appear 0.36s ease-out;
-  }
   :root[data-motion='system'] .mark.checked .box-mark::after {
     animation: ink-appear 0.18s ease-out;
   }
@@ -447,7 +490,7 @@
   }
   .chapter-hero .kicker {
     gap: 7px;
-    font-size: 12px;
+    font-size: 0.8125rem;
     letter-spacing: 0;
   }
   .book-guide .chapter-hero:lang(en):not(.walk-hero-text, .walk-hero-following) {
@@ -458,6 +501,10 @@
   }
 }
 @media (max-width: 570px) {
+  .book-guide .chapter-hero.walk-hero-following:lang(en):not(.walk-hero-text) {
+    --title-min: clamp(1.5rem, 7.5cqi, 1.875rem);
+    min-height: 7rem;
+  }
   .chapter-hero .hero-copy {
     max-width: 82%;
   }

@@ -1,7 +1,8 @@
+import { variant } from './catalog.ts'
 import type { Step } from './catalog.ts'
 import { confirmWalkAction } from './walk-actions.ts'
 import type { WalkAction, WalkRoute } from './walk-actions.ts'
-import type { WalkNote, WalkProgress } from './walk-progress.ts'
+import type { WalkNote, WalkProgress, WalkSource } from './walk-progress.ts'
 
 export type WalkSection = 'chapter' | 'entry'
 
@@ -24,6 +25,25 @@ interface SectionWindow {
   steps: Step[]
   offset: number
   progress: WalkProgress
+}
+
+export interface WalkPosition {
+  index: number
+  preview: boolean
+}
+
+export function walkPosition(
+  steps: readonly Step[],
+  progress: WalkProgress,
+  previewId?: string,
+): WalkPosition {
+  const preview: number = previewId ? steps.findIndex((step: Step): boolean => step.id === previewId) : -1
+  return { index: preview >= 0 ? preview : progress.index, preview: preview >= 0 }
+}
+
+export function stepChapter(route: WalkSource, step?: Step): WalkSource {
+  const key: string = step?.scene ?? route.key
+  return { key, origin: key === route.key ? route.origin : variant(key).origin }
 }
 
 export function chapterStart(key: string, steps: readonly Step[]): number {

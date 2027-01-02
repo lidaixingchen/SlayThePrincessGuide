@@ -21,10 +21,50 @@ import {
   startWalkAt,
   walkContextKey,
 } from '../src/domain/walk-progress.ts'
-import { sectionStart, sectionWindow, advanceComparison } from '../src/domain/walk-section.ts'
+import {
+  sectionStart,
+  sectionWindow,
+  advanceComparison,
+  stepChapter,
+  walkPosition,
+} from '../src/domain/walk-section.ts'
 import { walkState } from '../src/domain/walk-transitions.ts'
 
 const lookup = indexChoices(choices)
+
+test('预览与跟随共享步骤位置，跨章节查阅使用该场景的来路', () => {
+  const route = { key: 'dragon', origin: 'spectre' }
+  const steps = detailSteps(route.key, route.origin)
+  const last = steps.length - 1
+  const progress = readWalkProgress(startWalkAt(undefined, steps, last), steps)
+  for (const [index, step] of steps.entries()) {
+    const shown = walkPosition(steps, progress, step.id)
+    assert.deepEqual(shown, { index, preview: true })
+    const chapter = stepChapter(route, steps[shown.index])
+    assert.equal(chapter.key, step.scene)
+    assert.equal(chapter.origin, step.scene === route.key ? route.origin : '')
+  }
+  assert.deepEqual(walkPosition(steps, progress), { index: last, preview: false })
+  assert.deepEqual(walkPosition(steps, progress, 'moved'), { index: last, preview: false })
+  assert.equal(progress.index, last)
+})
+
+test('同一目标不同来路的末步保留原入口，目录和横幅取同一章', () => {
+  for (const [key, entries] of Object.entries(variants)) {
+    for (const { origin } of entries) {
+      const route = { key, origin }
+      const steps = detailSteps(key, origin)
+      for (const step of steps) {
+        const scene = stepChapter(route, step)
+        assert.equal(scene.key, step.scene ?? key)
+        const ordinary = detailSteps(scene.key, scene.origin)
+        assert.ok(sectionStart(scene.key, ordinary, 'chapter'), step.id)
+      }
+      assert.deepEqual(stepChapter(route, steps.at(-1)), route)
+      assert.deepEqual(stepChapter(route), route)
+    }
+  }
+})
 
 test('逐章分享游戏菜单，中英文链接和个人备份都能回到同一菜单', async (t) => {
   const counts = { routes: 0, steps: 0, menus: 0, links: 0, backups: 0 }

@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { palette, reading } from '../reading.ts'
+import { reading } from '../reading.ts'
 import type { Palette } from '../domain/reading.ts'
+
+defineProps<{ palette: Palette }>()
 
 const strokes: Record<Palette, string> = {
   cabin:

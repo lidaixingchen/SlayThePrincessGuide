@@ -110,6 +110,10 @@ export interface WalkReading extends SectionReading {
   option?: IndexedOption
   leaving?: boolean
   back?: { id: string; top: number; leaving: boolean }
+  fromRoute?: {
+    context: WalkContext
+    reading?: Pick<WalkReading, 'previewId' | 'menu' | 'back' | 'leaving'>
+  }
 }
 export interface MapActionTarget {
   id: string
@@ -951,6 +955,7 @@ export function showGroup(
   scope: Page = view.page,
   origin: string = '',
   section?: WalkSection,
+  fromRoute?: WalkReading['fromRoute'],
 ): void {
   if (key !== ALL && !enough(key)) return
   const finishTracking: boolean =
@@ -990,6 +995,7 @@ export function showGroup(
         previousOrigin,
         reading,
       )
+      if (view.walkReading) view.walkReading.fromRoute = fromRoute ?? reading?.fromRoute
       if (
         !origin &&
         view.walkReading &&
@@ -1013,7 +1019,7 @@ export function browseAll(): void {
     }
   })
 }
-export function trace(request: Target, scope: Page = 'map'): void {
+export function trace(request: Target, scope: Page = 'map', reading?: WalkReading): void {
   if (!targetVisible(request)) return
   const origin: string = goalOrigin(request)
   const target: Target =
@@ -1033,6 +1039,7 @@ export function trace(request: Target, scope: Page = 'map'): void {
     view.page = scope
     view.key = key
     view.track = { ...target, origin }
+    view.walkReading = reading
     view.source = source
     view.checklist = undefined
     if (scope === 'guide' && (destination === 'gallery' || destination === 'endings')) {

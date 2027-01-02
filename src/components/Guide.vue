@@ -8,8 +8,6 @@ import type { GuideCover } from '../domain/guide-cover.ts'
 import { galleryImage } from '../media.ts'
 import { solutionInScope } from '../domain/navigation.ts'
 import {
-  current,
-  activeVariant,
   bi,
   goalLabel,
   localName,
@@ -19,25 +17,31 @@ import {
   steps,
   stepsFor,
   showGroup,
+  trace,
   preview,
   partLabels,
   trackText,
   returnToSource,
 } from '../state.ts'
 import { walkContextKey } from '../domain/walk-progress.ts'
-import type { WalkContext } from '../domain/walk-progress.ts'
-import { chapterStart, switchSection } from '../domain/walk-section.ts'
-import type { WalkSection } from '../domain/walk-section.ts'
-import type { WalkReading } from '../state.ts'
+import type { WalkContext, WalkSource } from '../domain/walk-progress.ts'
+import { chapterStart, stepChapter, switchSection, walkPosition } from '../domain/walk-section.ts'
+import type { WalkPosition, WalkSection } from '../domain/walk-section.ts'
+import type { Target, WalkReading } from '../state.ts'
 import { isReturnGoal } from '../domain/return-guide.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
 import { reading } from '../reading.ts'
+import { paletteFor } from '../domain/reading.ts'
+import type { Palette } from '../domain/reading.ts'
+import { selectBranch } from '../walk-context.ts'
 import {
   companionSession,
   canSeeWalk,
   captureWalkContext,
+  endFollowing,
   followedSection,
   followingSession,
+  getWalkProgress,
   locateWalkStep,
   openCompanion,
 } from '../walk.ts'
@@ -64,18 +68,32 @@ import ReturnGuide from './ReturnGuide.vue'
 import OptionReading from './OptionReading.vue'
 
 const context: ComputedRef<WalkContext> = computed(captureWalkContext)
+const route: ComputedRef<WalkContext | undefined> = computed((): WalkContext | undefined => {
+  if (view.track) return context.value
+  const saved: WalkContext | undefined = view.walkReading?.fromRoute?.context
+  if (saved && canSeeWalk(saved)) return saved
+})
+const target: ComputedRef<Target | undefined> = computed(
+  (): Target | undefined => route.value?.track ?? undefined,
+)
 const followingGoal: ComputedRef<boolean> = computed((): boolean => {
   const active: WalkContext | undefined = followingSession.value?.context
   return (
-    !!context.value.track &&
+    !!route.value?.track &&
     !!active &&
     canSeeWalk(active) &&
-    walkContextKey(active) === walkContextKey(context.value)
+    walkContextKey(active) === walkContextKey(route.value)
   )
 })
 const followingElsewhere: ComputedRef<string> = computed((): string => {
   const active: WalkContext | undefined = followingSession.value?.context
-  if (!active || !canSeeWalk(active) || walkContextKey(active) === walkContextKey(context.value)) return ''
+  if (
+    followingGoal.value ||
+    !active ||
+    !canSeeWalk(active) ||
+    walkContextKey(active) === walkContextKey(context.value)
+  )
+    return ''
   return bi(labels.followingElsewhere).replace(
     '{target}',
     active.track ? goalLabel(active.track) : localName(active.key),
@@ -105,9 +123,6 @@ const companionLabel: ComputedRef<string> = computed((): string =>
 const showArtwork: ComputedRef<boolean> = computed(
   (): boolean => reading.illustrated && reading.mode === 'full',
 )
-const hero: ComputedRef<GuideCover> = computed(
-  (): GuideCover => guideCover(view.key, view.origin, prefs.level),
-)
 const returnGoal: ComputedRef<boolean> = computed(
   (): boolean => !!view.track && isReturnGoal(view.track.id),
 )
@@ -117,14 +132,49 @@ const restricted: ComputedRef<boolean> = computed(
     !!view.track &&
     !solutionInScope(view.track.id, prefs.level, view.origin, view.track.action),
 )
-const hasEntry: ComputedRef<boolean> = computed((): boolean => {
-  if (returnGoal.value || restricted.value) return false
-  const ordinary: Step[] = view.track ? stepsFor({ ...context.value, track: null }) : steps.value
-  return chapterStart(view.key, ordinary) > 0
+const chapter: ComputedRef<WalkSource> = computed((): WalkSource => {
+  const current: WalkContext = context.value
+  if (!current.track || view.checklist || returnGoal.value || restricted.value) return current
+  const { index }: WalkPosition = walkPosition(
+    steps.value,
+    getWalkProgress(current, steps.value),
+    view.walkReading?.previewId,
+  )
+  const scene: WalkSource = stepChapter(current, steps.value[index])
+  return atTier(scene.key, prefs.level) ? scene : current
 })
+const palette: ComputedRef<Palette> = computed(
+  (): Palette => paletteFor(chapter.value.key, reading.illustrated),
+)
+const hero: ComputedRef<GuideCover> = computed(
+  (): GuideCover => guideCover(chapter.value.key, chapter.value.origin, prefs.level),
+)
+const firstInChapter: ComputedRef<number> = computed((): number => {
+  if (view.checklist || returnGoal.value || restricted.value) return -1
+  const ordinary: Step[] = view.track ? stepsFor({ ...chapter.value, track: null }) : steps.value
+  return chapterStart(chapter.value.key, ordinary)
+})
+const hasEntry: ComputedRef<boolean> = computed((): boolean => firstInChapter.value > 0)
+const hasRoute: ComputedRef<boolean> = computed(
+  (): boolean => !!target.value && firstInChapter.value >= 0 && !!steps.value.length,
+)
+const routeLabel: ComputedRef<string> = computed((): string => {
+  if (target.value?.kind === 'achievement') return bi(labels.achievementRoute)
+  if (target.value?.kind === 'memory') return bi(labels.memoryRoute)
+  return bi(labels.goalRoute)
+})
+function readRoute(): void {
+  const saved: WalkReading['fromRoute'] = view.walkReading?.fromRoute
+  if (!saved || !route.value?.track) return
+  selectBranch(route.value)
+  trace(route.value.track, 'guide', saved.reading)
+}
 function chooseSection(section: WalkSection): void {
   if (view.track) {
-    showGroup(view.key, 'guide', view.origin, section)
+    showGroup(chapter.value.key, 'guide', chapter.value.origin, section, {
+      context: context.value,
+      reading: view.walkReading,
+    })
     return
   }
   const current: WalkReading | undefined = view.walkReading
@@ -149,7 +199,7 @@ function chooseSection(section: WalkSection): void {
     view.walkReading = { positions: next.positions }
     return
   }
-  view.walkReading = { ...next, pickOrigin: current?.pickOrigin }
+  view.walkReading = { ...next, pickOrigin: current?.pickOrigin, fromRoute: current?.fromRoute }
 }
 const sourceLabel: ComputedRef<string> = computed((): string =>
   bi(
@@ -161,7 +211,7 @@ const sourceLabel: ComputedRef<string> = computed((): string =>
   ),
 )
 const heading: Ref<HTMLElement | null> = ref(null)
-const title: ComputedRef<string> = computed((): string => bi(current.value.title))
+const title: ComputedRef<string> = computed((): string => localName(chapter.value.key))
 const titleSample: Ref<HTMLElement | null> = ref(null)
 watchPostEffect((): void => {
   const sample: HTMLElement | null = titleSample.value
@@ -193,7 +243,11 @@ function toggleTracking(compact: boolean): void {
   })
 }
 function stopTracking(): void {
-  showGroup(view.key, 'guide', view.origin)
+  if (view.walkReading?.fromRoute) {
+    if (followingGoal.value) endFollowing()
+    view.walkReading.fromRoute = undefined
+    view.source = undefined
+  } else showGroup(view.key, 'guide', view.origin)
   void nextTick((): void => heading.value?.focus({ preventScroll: true }))
 }
 function stepOnMap(step: Step, index: number): void {
@@ -202,9 +256,9 @@ function stepOnMap(step: Step, index: number): void {
 </script>
 <template>
   <div
-    :key="current.key"
     class="chapter-hero"
-    :class="{ 'walk-hero-text': !showArtwork, 'walk-hero-following': followingGoal }"
+    :data-palette="reading.illustrated ? palette : undefined"
+    :class="{ 'walk-hero-text': !showArtwork, 'walk-hero-following': hasRoute }"
   >
     <img
       v-if="showArtwork"
@@ -217,32 +271,52 @@ function stepOnMap(step: Step, index: number): void {
     />
     <div class="hero-copy">
       <div class="kicker">
-        {{ t(partLabels[chapterTier(view.key)]) }}
-        <ChapterMark />
+        {{ t(partLabels[chapterTier(chapter.key)]) }}
+        <ChapterMark :palette="palette" />
       </div>
       <h1 ref="heading" tabindex="-1">
         {{ title }}<span ref="titleSample" aria-hidden="true" :data-title="title" />
       </h1>
     </div>
   </div>
-  <header v-if="!view.checklist && !followingGoal" class="walk-guide-heading">
-    <h2 :class="{ 'walk-screen-reader': hasEntry }">{{ t('routeSteps') }}</h2>
+  <header v-if="!view.checklist" class="walk-guide-heading">
+    <h2 :class="{ 'walk-screen-reader': hasEntry || hasRoute }">{{ t('routeSteps') }}</h2>
     <div
-      v-if="hasEntry"
+      v-if="hasEntry || hasRoute"
       class="segmented walk-section-switch"
       role="group"
       :aria-label="bi(labels.sections)"
     >
-      <button type="button" :aria-pressed="selectedSection === 'chapter'" @click="chooseSection('chapter')">
+      <button
+        v-if="hasRoute"
+        type="button"
+        data-guide-route
+        :aria-pressed="!!view.track"
+        @click="readRoute"
+      >
+        {{ routeLabel }}
+      </button>
+      <button
+        type="button"
+        data-guide-chapter
+        :aria-pressed="selectedSection === 'chapter'"
+        @click="chooseSection('chapter')"
+      >
         {{ bi(labels.chapterGuide) }}
       </button>
-      <button type="button" :aria-pressed="selectedSection === 'entry'" @click="chooseSection('entry')">
+      <button
+        v-if="hasEntry"
+        type="button"
+        data-guide-entry
+        :aria-pressed="selectedSection === 'entry'"
+        @click="chooseSection('entry')"
+      >
         {{ bi(labels.howToEnter) }}
       </button>
     </div>
     <p v-if="followingElsewhere" class="fine" data-following-elsewhere>{{ followingElsewhere }}</p>
     <div class="walk-guide-actions">
-      <template v-if="view.track && guideTrackingCompact">
+      <template v-if="view.track && !followingGoal && guideTrackingCompact">
         <ToolButton
           data-show-guide-tracking
           :label="t('expandTracking')"
@@ -262,7 +336,7 @@ function stepOnMap(step: Step, index: number): void {
         @click="openCompanion"
       >
         <Glyph name="panel" :size="17" />
-        <span>{{ companionLabel }}</span>
+        <span>{{ switchCompanion ? companionLabel : bi(labels.companionMode) }}</span>
       </button>
     </div>
   </header>
@@ -304,14 +378,14 @@ function stepOnMap(step: Step, index: number): void {
       <Glyph name="back" :size="16" />{{ sourceLabel }}
     </button>
     <button
-      v-if="followingGoal && view.track"
+      v-if="followingGoal && target"
       type="button"
       class="walk-goal-title"
       data-walk-target
-      @click="preview(view.track)"
+      @click="preview(target)"
     >
       <small>{{ bi(labels.follow) }}</small>
-      <span>{{ goalLabel(view.track) }}</span>
+      <span>{{ goalLabel(target) }}</span>
     </button>
     <button
       v-if="followingGoal"
@@ -327,7 +401,7 @@ function stepOnMap(step: Step, index: number): void {
 
   <AlbumChecklist v-if="view.checklist" />
   <div v-else class="walk-guide-reading">
-    <WalkEntry v-if="!returnGoal && activeVariant.origin" :key="walkContextKey(context)" />
+    <WalkEntry v-if="!returnGoal && chapter.origin" :key="walkContextKey(context)" />
     <WalkBranchSelect
       v-if="
         !returnGoal && !restricted && !view.walkReading?.pickOrigin && view.walkReading?.section !== 'entry'
@@ -350,24 +424,7 @@ function stepOnMap(step: Step, index: number): void {
         route-details
         @locate="stepOnMap"
       >
-        <template v-if="followingGoal && hasEntry" #sections>
-          <div class="walk-section-links" role="group" :aria-label="bi(labels.sections)">
-            <button type="button" @click="chooseSection('chapter')">
-              {{ bi(labels.chapterGuide) }}<Glyph name="right" :size="13" />
-            </button>
-            <button type="button" @click="chooseSection('entry')">
-              {{ bi(labels.howToEnter) }}<Glyph name="right" :size="13" />
-            </button>
-          </div>
-        </template>
         <template v-if="reading.mode === 'full'" #notes><WalkChapterNotes /></template>
-        <template v-if="followingGoal" #tools>
-          <button class="walk-toolbar-action walk-companion-entry" type="button" @click="openCompanion">
-            <Glyph name="panel" :size="17" />{{
-              bi(switchCompanion ? labels.switchCompanion : labels.companionMode)
-            }}
-          </button>
-        </template>
       </WalkSequence>
     </div>
     <OptionReading v-if="view.walkReading?.option" />

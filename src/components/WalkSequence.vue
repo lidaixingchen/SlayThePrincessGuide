@@ -4,8 +4,8 @@ import type { ComputedRef, Ref, ShallowRef } from 'vue'
 import { saveText, STRANGER, TURN_AWAY, variant } from '../domain/catalog.ts'
 import type { Pair, Step } from '../domain/catalog.ts'
 import { previousWalkNote, startWalkAt, walkContextKey, walkSource } from '../domain/walk-progress.ts'
-import { advanceComparison, switchSection, sectionWindow } from '../domain/walk-section.ts'
-import type { SectionPosition, WalkSection } from '../domain/walk-section.ts'
+import { advanceComparison, switchSection, sectionWindow, walkPosition } from '../domain/walk-section.ts'
+import type { SectionPosition, WalkPosition, WalkSection } from '../domain/walk-section.ts'
 import { currentWalkActions, locateWalkMenu, walkStepState } from '../domain/walk-actions.ts'
 import { walkMenus } from '../domain/walk-route-view.ts'
 import type { RouteContext } from '../domain/route-operations.ts'
@@ -96,7 +96,7 @@ const position: ComputedRef<WalkReading> = computed(
 )
 function browse(next: WalkReading = {}): void {
   if (props.compact) compactReading.value = next
-  else view.walkReading = next
+  else view.walkReading = next.section ? { ...next, fromRoute: position.value.fromRoute } : next
 }
 const routeKey: ComputedRef<string> = computed((): string => walkContextKey(props.context))
 const note: ComputedRef<WalkNote | undefined> = computed(
@@ -129,10 +129,8 @@ const turn: ComputedRef<WalkTurn | null> = computed((): WalkTurn | null => {
   const { actions, blocked }: WalkStepState = walkStepState(current.route, expected)
   return { ...current, expected, actions, blocked: !!blocked.length }
 })
-const previewStep: ComputedRef<number> = computed((): number =>
-  position.value.previewId
-    ? props.steps.findIndex((step: Step): boolean => step.id === position.value.previewId)
-    : -1,
+const cursor: ComputedRef<WalkPosition> = computed(
+  (): WalkPosition => walkPosition(props.steps, progress.value, position.value.previewId),
 )
 const otherFollowed: ComputedRef<WalkContext | undefined> = computed((): WalkContext | undefined => {
   const context: WalkContext | undefined = followingSession.value?.context
@@ -143,11 +141,9 @@ const originalStep: ComputedRef<boolean> = computed(
   (): boolean => !otherFollowed.value && !note.value && !position.value.back && !props.compact,
 )
 const previewing: ComputedRef<boolean> = computed(
-  (): boolean => previewStep.value >= 0 || !!otherFollowed.value || !!position.value.option,
+  (): boolean => cursor.value.preview || !!otherFollowed.value || !!position.value.option,
 )
-const index: ComputedRef<number> = computed((): number =>
-  previewStep.value >= 0 ? previewStep.value : progress.value.index,
-)
+const index: ComputedRef<number> = computed((): number => cursor.value.index)
 const displayIndex: ComputedRef<number> = computed((): number => index.value - visible.value.offset)
 const departure: ComputedRef<boolean> = computed(
   (): boolean => previewing.value && !!position.value.leaving,
@@ -551,7 +547,6 @@ watch(
   <section v-if="active" class="walk-sequence" :class="{ 'walk-compact': compact }">
     <div class="walk-step-layout">
       <div v-if="!mapInHeading" ref="toolbar" class="walk-toolbar">
-        <slot v-if="!mobile" name="sections" />
         <div
           v-if="total > 1"
           class="walk-nav"
@@ -572,7 +567,6 @@ watch(
           </button>
         </div>
         <WalkLocate :compact="compact" @click="locate(index)" />
-        <slot name="tools" />
       </div>
       <WalkSaveAdvice v-if="savePoint && !inlineAdvice" :point="savePoint" />
       <div ref="currentAction" class="walk-current-target" @keydown="switchStep">
@@ -727,7 +721,6 @@ watch(
       :following="followingRoute"
       @review="review($event + visible.offset)"
     />
-    <slot v-if="mobile" name="sections" />
     <div class="walk-foot">
       <details class="walk-save">
         <summary><Glyph name="bookmark" :size="16" />{{ bi(labels.saveNotes) }}</summary>

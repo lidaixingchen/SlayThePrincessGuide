@@ -5,7 +5,6 @@
 .walk-hero-text {
   min-height: 0;
   height: auto;
-  border-bottom: 2px solid #793035;
 }
 .walk-hero-text .hero-copy {
   padding-block: 13px;
@@ -15,7 +14,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-4);
-  margin-block: var(--space-3) var(--space-2);
+  margin-block: var(--space-2) var(--space-1);
 }
 .walk-guide-heading h2 {
   font-size: 26px;
@@ -45,6 +44,9 @@
   --field-height: var(--tap);
   max-width: 100%;
 }
+.walk-section-switch button {
+  text-wrap: balance;
+}
 .walk-guide-reading > .origin-row {
   margin-bottom: var(--space-2);
 }
@@ -55,8 +57,13 @@
   min-height: clamp(138px, 12.5vw, 184px);
 }
 .book-guide .chapter-hero.walk-hero-following:not(.walk-hero-text) {
-  height: clamp(123px, 10.5vw, 158px);
-  min-height: 0;
+  min-height: clamp(136px, 10.5vw, 158px);
+}
+.walk-hero-following .hero-copy {
+  padding-block: var(--space-2);
+}
+.walk-hero-following .hero-copy h1 {
+  line-height: 1.15;
 }
 .walk-guide-source.walk-follow-source {
   grid-template-columns: minmax(0, 1fr) fit-content(50%) minmax(0, 1fr);
@@ -83,21 +90,6 @@
 .walk-guide-source.walk-follow-source .walk-stop-tracking {
   grid-column: 3;
   justify-self: end;
-}
-.walk-section-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-4);
-  margin-inline-end: auto;
-  color: var(--red);
-  font: 0.94rem/1.5 var(--serif);
-}
-.walk-section-links button {
-  min-height: var(--walk-tap);
-  gap: var(--space-1);
-}
-.walk-section-links button:hover {
-  background: var(--washed);
 }
 .walk-reveal-guide {
   min-height: 44px;
@@ -721,11 +713,7 @@
     font-size: inherit;
     gap: var(--space-1);
   }
-  .walk-section-links {
-    color: var(--muted);
-  }
   .walk-guide-heading {
-    margin-block: var(--space-2) var(--space-1);
     column-gap: var(--space-2);
   }
   .walk-guide-heading [data-following-elsewhere] {
@@ -738,27 +726,25 @@
     row-gap: 0;
   }
   .book-guide .chapter-hero.walk-hero-following:not(.walk-hero-text) {
-    height: auto;
-    min-height: 0;
-  }
-  .walk-hero-following .hero-copy {
-    padding-block: 12px;
+    min-height: 98px;
   }
 }
 @media (max-width: 370px) {
   .walk-guide-source.walk-follow-source {
-    grid-template-columns: minmax(0, 1fr) fit-content(40%) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     padding-block: 0;
+  }
+  .walk-follow-source .walk-goal-title {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  .walk-guide-source.walk-follow-source .walk-stop-tracking {
+    grid-column: 2;
   }
   .walk-follow-source + .walk-guide-reading {
     margin-block-start: 0;
   }
   .walk-toolbar {
     padding-block-end: 0;
-  }
-  .walk-follow-source .walk-goal-title,
-  .walk-follow-source .small-link {
-    min-height: var(--compact-target);
   }
 }
 .walk-companion {
@@ -831,13 +817,27 @@
   .walk-guide-heading h2 {
     font-size: 22px;
   }
-  .walk-guide-actions .walk-companion-entry {
-    gap: var(--space-1);
+  .walk-guide-heading:has(.walk-section-switch) {
+    flex-wrap: nowrap;
+    column-gap: var(--space-1);
+  }
+  .walk-guide-heading:has([data-following-elsewhere]) {
+    flex-wrap: wrap;
+  }
+  .walk-guide-heading .walk-section-switch {
+    max-width: calc(100% - var(--tap) - var(--space-1));
+  }
+  .walk-guide-heading .walk-section-switch button {
+    padding-inline: var(--space-2);
+  }
+  .walk-section-switch ~ .walk-guide-actions .walk-companion-entry span {
+    display: none;
   }
 }
 @media (max-width: 23rem) {
-  .walk-section-switch:lang(en) ~ .walk-guide-actions .walk-companion-entry span {
-    display: none;
+  .walk-guide-heading .walk-section-switch button {
+    padding-inline: var(--space-1);
+    font-size: 0.875rem;
   }
 }
 
