@@ -6,7 +6,14 @@ import type { Step, Variant } from '../domain/catalog.ts'
 import { guideCover } from '../domain/guide-cover.ts'
 import type { GuideCover } from '../domain/guide-cover.ts'
 import { galleryImage } from '../media.ts'
-import { solutionInScope } from '../domain/navigation.ts'
+import {
+  followingGoal,
+  guideChapter as chapter,
+  guideContext as context,
+  guideRoute as route,
+  restrictedGoal as restricted,
+  returnGoal,
+} from '../guide-reading.ts'
 import {
   bi,
   goalLabel,
@@ -24,11 +31,10 @@ import {
   returnToSource,
 } from '../state.ts'
 import { walkContextKey } from '../domain/walk-progress.ts'
-import type { WalkContext, WalkSource } from '../domain/walk-progress.ts'
-import { chapterStart, stepChapter, switchSection, walkPosition } from '../domain/walk-section.ts'
-import type { WalkPosition, WalkSection } from '../domain/walk-section.ts'
+import type { WalkContext } from '../domain/walk-progress.ts'
+import { chapterStart, switchSection } from '../domain/walk-section.ts'
+import type { WalkSection } from '../domain/walk-section.ts'
 import type { Target, WalkReading } from '../state.ts'
-import { isReturnGoal } from '../domain/return-guide.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
 import { reading } from '../reading.ts'
 import { paletteFor } from '../domain/reading.ts'
@@ -37,11 +43,9 @@ import { selectBranch } from '../walk-context.ts'
 import {
   companionSession,
   canSeeWalk,
-  captureWalkContext,
   endFollowing,
   followedSection,
   followingSession,
-  getWalkProgress,
   locateWalkStep,
   openCompanion,
 } from '../walk.ts'
@@ -67,24 +71,9 @@ import AchievementIcon from './AchievementIcon.vue'
 import ReturnGuide from './ReturnGuide.vue'
 import OptionReading from './OptionReading.vue'
 
-const context: ComputedRef<WalkContext> = computed(captureWalkContext)
-const route: ComputedRef<WalkContext | undefined> = computed((): WalkContext | undefined => {
-  if (view.track) return context.value
-  const saved: WalkContext | undefined = view.walkReading?.fromRoute?.context
-  if (saved && canSeeWalk(saved)) return saved
-})
 const target: ComputedRef<Target | undefined> = computed(
   (): Target | undefined => route.value?.track ?? undefined,
 )
-const followingGoal: ComputedRef<boolean> = computed((): boolean => {
-  const active: WalkContext | undefined = followingSession.value?.context
-  return (
-    !!route.value?.track &&
-    !!active &&
-    canSeeWalk(active) &&
-    walkContextKey(active) === walkContextKey(route.value)
-  )
-})
 const followingElsewhere: ComputedRef<string> = computed((): string => {
   const active: WalkContext | undefined = followingSession.value?.context
   if (
@@ -123,26 +112,6 @@ const companionLabel: ComputedRef<string> = computed((): string =>
 const showArtwork: ComputedRef<boolean> = computed(
   (): boolean => reading.illustrated && reading.mode === 'full',
 )
-const returnGoal: ComputedRef<boolean> = computed(
-  (): boolean => !!view.track && isReturnGoal(view.track.id),
-)
-const restricted: ComputedRef<boolean> = computed(
-  (): boolean =>
-    !returnGoal.value &&
-    !!view.track &&
-    !solutionInScope(view.track.id, prefs.level, view.origin, view.track.action),
-)
-const chapter: ComputedRef<WalkSource> = computed((): WalkSource => {
-  const current: WalkContext = context.value
-  if (!current.track || view.checklist || returnGoal.value || restricted.value) return current
-  const { index }: WalkPosition = walkPosition(
-    steps.value,
-    getWalkProgress(current, steps.value),
-    view.walkReading?.previewId,
-  )
-  const scene: WalkSource = stepChapter(current, steps.value[index])
-  return atTier(scene.key, prefs.level) ? scene : current
-})
 const palette: ComputedRef<Palette> = computed(
   (): Palette => paletteFor(chapter.value.key, reading.illustrated),
 )

@@ -133,6 +133,40 @@ test('在分步攻略查阅棘刺时目录标明所选章节，第一章的前�
   assert.equal(chapterNavigation.chapter(), 'thorn')
 })
 
+test('跨章预览同步目录，返回入口保留跟随步骤的实际章节与路线序号', async () => {
+  walk.endFollowing()
+  state.prefs.reading.mode = 'full'
+  state.level(4)
+  const goal = { kind: 'achievement', id: 'ACH_DRAGON_FUSE_HEART' }
+  assert.equal(await walk.followTarget(goal), 'followed')
+  const context = walk.captureWalkContext()
+  const steps = state.steps.value
+  const dragon = steps.findIndex((step) => step.scene === context.key)
+  assert.ok(dragon > 0)
+  assert.equal(chapterNavigation.chapter(), 'zch1')
+  state.view.walkReading = { previewId: steps[dragon].id }
+  assert.equal(chapterNavigation.chapter(), context.key)
+  assert.equal(chapterNavigation.following().key, 'zch1')
+  assert.equal(chapterNavigation.following().step, 1)
+  chapterNavigation.resume()
+  assert.equal(chapterNavigation.chapter(), 'zch1')
+  assert.equal(await walk.startFollowingAt(context, steps, dragon), true)
+  const notes = walk.walkNotes.value
+  for (const key of ['zch1', 'spectre']) {
+    state.view.walkReading = { previewId: steps.find((step) => step.scene === key).id }
+    assert.equal(chapterNavigation.chapter(), key)
+    assert.equal(chapterNavigation.following().key, context.key)
+    assert.equal(chapterNavigation.following().step, dragon + 1)
+    assert.deepEqual(walk.captureWalkContext(), context)
+    assert.equal(walk.walkNotes.value, notes)
+  }
+  chapterNavigation.resume()
+  assert.equal(chapterNavigation.chapter(), context.key)
+  assert.equal(chapterNavigation.following(), undefined)
+  assert.equal(walk.getWalkProgress(context, steps).index, dragon)
+  walk.endFollowing()
+})
+
 test('顶栏、攻略起点、林间小路和指定菜单分别保持各自的导航意图', async () => {
   walk.endFollowing()
   state.prefs.reading.mode = 'full'

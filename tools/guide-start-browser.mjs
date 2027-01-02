@@ -282,6 +282,67 @@ async function branchPreviewPosition() {
   }
 }
 
+async function checkTrackedDirectory(page, marker, resume) {
+  const mobile = page.locator('.mobile-brand .tool').first()
+  const drawer = (await mobile.count()) > 0
+  if (drawer) {
+    await page.locator('.paper-scroll').evaluate((reader) => (reader.scrollTop = 0))
+    await mobile.click()
+  }
+  const row = page.locator('.catalog .chapter-link[aria-current="location"]')
+  const title = await page.locator('.chapter-hero h1').innerText()
+  assert.equal(await row.locator('span').innerText(), title)
+  assert.equal(await row.locator('small').innerText(), marker)
+  if (drawer) assert.ok(await row.evaluate((el) => el === document.activeElement))
+  assert.ok(
+    await row.evaluate((el) => {
+      const box = el.closest('.catalog').getBoundingClientRect()
+      const rect = el.getBoundingClientRect()
+      return (
+        Math.round(rect.top) >= Math.round(box.top) && Math.round(rect.bottom) <= Math.round(box.bottom)
+      )
+    }),
+    '当前章在目录可见区域内',
+  )
+  const back = page.locator('[data-sidebar-return-following] small')
+  if (resume) assert.equal(await back.innerText(), resume)
+  else assert.equal(await back.count(), 0)
+  if (drawer) {
+    await page.keyboard.press('Escape')
+    assert.ok(await mobile.evaluate((el) => el === document.activeElement))
+  }
+}
+
+async function checkFoldedChapter(page) {
+  const menu = page.locator('.mobile-brand .tool').first()
+  const directory = page.locator('.sidebar .catalog')
+  const current = directory.locator('[aria-current="location"]')
+  await menu.click()
+  const title = await current.locator('span').innerText()
+  await directory.locator('section:has(.chapter-link.active) .sidebar-heading').click()
+  assert.equal(await current.count(), 1)
+  assert.equal(await current.locator('small').innerText(), title)
+  await directory.evaluate((box) => (box.scrollTop = box.scrollHeight))
+  assert.equal(
+    await current.evaluate(
+      (el) => el.getBoundingClientRect().bottom <= el.closest('.catalog').getBoundingClientRect().top,
+    ),
+    true,
+  )
+  await page.keyboard.press('Escape')
+  await menu.click()
+  assert.equal(await current.getAttribute('aria-expanded'), 'false')
+  assert.ok(await current.evaluate((el) => el === document.activeElement))
+  assert.ok(
+    await current.evaluate(
+      (el) => el.getBoundingClientRect().top >= el.closest('.catalog').getBoundingClientRect().top,
+    ),
+  )
+  await current.click()
+  assert.equal(await current.locator('span').innerText(), title)
+  await page.keyboard.press('Escape')
+}
+
 async function trackedChapters(viewport, stopFrom) {
   const page = await open(viewport)
   const hero = page.locator('.chapter-hero')
@@ -300,7 +361,10 @@ async function trackedChapters(viewport, stopFrom) {
     await page.locator('[data-walk-target]').waitFor()
     const target = await page.locator('[data-walk-target]').innerText()
     const followed = 8
+    await checkTrackedDirectory(page, '第 1 步')
+    if (viewport === compact) await checkFoldedChapter(page)
     await rows.nth(followed - 1).click()
+    await checkTrackedDirectory(page, '正在预览', '英雄和公主 · 第 1 步')
     await page.locator('[data-walk-here]').click()
     await page.locator('.walk-current[data-preview=false]').waitFor()
     const tracked = await current()
@@ -316,6 +380,7 @@ async function trackedChapters(viewport, stopFrom) {
     assert.equal(await counter.locator('[aria-hidden=true]').innerText(), '2 / 9')
     await page.keyboard.press('ArrowLeft')
     assert.equal(await counter.locator('[aria-hidden=true]').innerText(), '1 / 9')
+    await checkTrackedDirectory(page, '正在预览', '公主与龙 · 第 8 步')
     const chapters = [
       { first: 1, title: '英雄和公主', palette: 'cabin', heading: '林间小路' },
       { first: 4, title: '幽灵', palette: 'veil', heading: '与幽灵交谈' },
@@ -328,6 +393,7 @@ async function trackedChapters(viewport, stopFrom) {
       await rows.nth(n - 1).click()
       await hero.locator('img').evaluate((image) => image.decode())
       assert.equal(await hero.locator('h1').innerText(), expected.title)
+      assert.equal(await page.locator('.catalog .chapter-link.active span').innerText(), expected.title)
       assert.equal(await hero.getAttribute('data-palette'), expected.palette)
       assert.ok((await hero.boundingBox()).y >= 0, '从目录选步后可看到所在章节')
       assert.equal(await page.locator('.walk-scene').count(), 0)
@@ -350,6 +416,7 @@ async function trackedChapters(viewport, stopFrom) {
         await entry.click()
         assert.equal(await entry.getAttribute('aria-pressed'), 'true')
         assert.equal(await hero.locator('h1').innerText(), expected.title)
+        assert.equal(await page.locator('.catalog .chapter-link.active span').innerText(), expected.title)
         assert.equal(await page.locator('.walk-scene').innerText(), chapters[0].title)
         await page.locator('.walk-nav button').last().click()
         if (n === followed) {
@@ -389,6 +456,7 @@ async function trackedChapters(viewport, stopFrom) {
     assert.equal(images.size, chapters.length)
     await page.locator('[data-sidebar-return-following]:visible,[data-walk-resume]:visible').first().click()
     assert.equal(await current(), tracked)
+    await checkTrackedDirectory(page, '第 8 步')
     assert.deepEqual(await snapshot(page), initial)
     await rows.nth(chapters[1].first - 1).click()
     if (stopFrom === 'chapter') await chapter.click()
@@ -423,6 +491,7 @@ async function trackedOrigins() {
     const hero = page.locator('.chapter-hero h1')
     const origins = page.locator('.origin-row button')
     assert.equal(await hero.innerText(), '英雄和公主')
+    await checkTrackedDirectory(page, '第 1 步')
     assert.deepEqual(await origins.allInnerTexts(), ['梦魇', '幽灵'], '从第一步即可切换目标的来路')
     const saved = await snapshot(page)
     const other = page.locator('.origin-row button[aria-pressed=false]')

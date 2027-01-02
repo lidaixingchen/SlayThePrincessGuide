@@ -6,6 +6,7 @@ import { fromGroup, originAt, vertices, visible } from './domain/navigation.ts'
 import type { WalkAction } from './domain/walk-actions.ts'
 import { walkContextKey, walkSource } from './domain/walk-progress.ts'
 import type { WalkContext, WalkProgress } from './domain/walk-progress.ts'
+import { stepChapter } from './domain/walk-section.ts'
 import type { IndexedOption } from './domain/option-search.ts'
 import { captureSource } from './list-return.ts'
 import type { ListSource } from './list-return.ts'
@@ -48,6 +49,7 @@ import {
 import type { WalkTurn } from './walk.ts'
 import type { FollowingSession } from './state.ts'
 import { selectedWalkContext } from './walk-context.ts'
+import { guideChapter } from './guide-reading.ts'
 
 const LEVEL_CHANNEL: string = 'princess-guide.spoiler-range'
 
@@ -84,7 +86,7 @@ function viewedChapter(): string | undefined {
   if (view.page !== 'guide' || view.checklist) return view.key
   const option: IndexedOption | undefined = view.walkReading?.option
   if (option && canReadIndexedOption(option)) return option.key
-  return view.key
+  return guideChapter.value.key
 }
 
 function activeSession(): FollowingSession | undefined {
@@ -231,10 +233,12 @@ function returnPosition(includeCameraMove: boolean = false): FollowingPosition |
   )
     return
   if (current && view.page === 'map' && !mapReadingAway(session, step, includeCameraMove)) return
-  const source: string = step?.scene ?? walkSource(context, position.index).key
+  const source: string = context.track
+    ? stepChapter(context, step).key
+    : (step?.scene ?? walkSource(context, position.index).key)
   if (!atTier(source, prefs.level)) return
   return {
-    key: context.key,
+    key: context.track ? source : context.key,
     step: followedStepNumber(context, steps),
     target: context.track ? goalLabel(context.track) : undefined,
   }
@@ -290,7 +294,7 @@ function installReadingVisibility(): void {
         const active: Element | null = document.activeElement
         if (active && active !== document.body && active.isConnected) return
         document
-          .querySelector<HTMLElement>('.sidebar:not([inert]) .chapter-link[aria-current="location"]')
+          .querySelector<HTMLElement>('.sidebar:not([inert]) [aria-current="location"]')
           ?.focus({ preventScroll: true })
       })
     },

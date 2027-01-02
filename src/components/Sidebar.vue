@@ -17,15 +17,10 @@ import { guideStartText } from '../i18n/guide-start.ts'
 import { readablePoint } from '../map/access.ts'
 import { chapterNavigation, directoryVisible } from '../chapter-navigation.ts'
 import type { FollowingPosition } from '../chapter-navigation.ts'
+import { followingGoal, guideContext } from '../guide-reading.ts'
 import { hidePlannerReturn, plannerReminder } from '../chapter-notices.ts'
 import { getSearchOptions } from '../sections.ts'
-import {
-  captureWalkContext,
-  collapseFollowing,
-  followingSession,
-  followedStepNumber,
-  walkNotes,
-} from '../walk.ts'
+import { collapseFollowing, followingSession, followedStepNumber, walkNotes } from '../walk.ts'
 import { walkContextKey } from '../domain/walk-progress.ts'
 import type { WalkContext } from '../domain/walk-progress.ts'
 import {
@@ -43,6 +38,7 @@ import {
   partLabels,
   prefs,
   progress,
+  steps,
   stepsFor,
   t,
   tiers,
@@ -185,12 +181,25 @@ function directoryPosition(current: Page): DirectoryPosition {
   return position
 }
 const open: Ref<Tier[]> = ref(directoryPosition(view.page).open)
+const foldedChapter: ComputedRef<Tier | undefined> = computed((): Tier | undefined => {
+  if (active.value === ALL) return
+  const tier: Tier = chapterTier(active.value)
+  if (!open.value.includes(tier)) return tier
+})
 const counts: ComputedRef<ReturnType<typeof albumScopeCounts>> = computed(
   (): ReturnType<typeof albumScopeCounts> => albumScopeCounts(prefs.level, progress.value),
 )
 const following: ComputedRef<FollowingPosition | undefined> = computed((): FollowingPosition | undefined =>
   directoryVisible() ? chapterNavigation.following?.() : undefined,
 )
+const followingTitle: ComputedRef<string> = computed((): string => {
+  const position: FollowingPosition | undefined = following.value
+  if (!position) return ''
+  if (view.page === 'guide' && !view.guideStart && !view.checklist && followingGoal.value)
+    return localName(position.key)
+  const title: string = chapterTitle(position.key)
+  return position.target ? `${position.target} · ${title}` : title
+})
 const planningSections: ShallowRef<PlanSection[]> = shallowRef([])
 const planningSelection: Ref<string> = ref('')
 const mobileTyping: Ref<boolean> = ref(false)
@@ -296,10 +305,14 @@ function chapterCount(key: string): CollectionCount | undefined {
 }
 function chapterStep(key: string): number | undefined {
   if (view.page !== 'guide') return
-  const current: WalkContext = captureWalkContext()
-  const context: WalkContext =
-    current.key === key ? current : { key, origin: variants[key]![0]!.origin, track: null }
-  if (current.key !== key && variants[key]!.length > 1) return
+  const current: WalkContext = guideContext.value
+  if (current.track && active.value === key)
+    return followingGoal.value ? followedStepNumber(current, steps.value) : undefined
+  const readingChapter: boolean = !current.track && current.key === key
+  if (!readingChapter && variants[key]!.length > 1) return
+  const context: WalkContext = readingChapter
+    ? current
+    : { key, origin: variants[key]![0]!.origin, track: null }
   if (!walkNotes.value[walkContextKey(context)]) return
   return followedStepNumber(context, stepsFor(context))
 }
@@ -382,13 +395,32 @@ function toggle(part: Tier): void {
 function rememberDirectoryScroll(): void {
   if (!directorySearching.value && index.value) directoryPosition(view.page).top = index.value.scrollTop
 }
-function align(element: HTMLElement | null | undefined): void {
+function align(element: HTMLElement | null | undefined, heading?: HTMLElement | null): void {
   const box: HTMLElement | null = index.value
   if (!box || !element) return
   const rect: DOMRect = element.getBoundingClientRect()
   const boundary: DOMRect = box.getBoundingClientRect()
-  if (rect.bottom > boundary.bottom) box.scrollTop += rect.bottom - boundary.bottom
-  if (rect.top < boundary.top) box.scrollTop -= boundary.top - rect.top
+  const top: number = heading?.getBoundingClientRect().top ?? rect.top
+  if (
+    heading &&
+    rect.bottom - top <= boundary.height &&
+    (top < boundary.top || rect.bottom > boundary.bottom)
+  ) {
+    box.scrollTop += Math.floor(top - boundary.top)
+    return
+  }
+  if (rect.bottom > boundary.bottom) box.scrollTop += Math.ceil(rect.bottom - boundary.bottom)
+  else if (rect.top < boundary.top) box.scrollTop -= Math.ceil(boundary.top - rect.top)
+}
+function currentDirectoryItem(): HTMLElement | null | undefined {
+  return index.value?.querySelector('[aria-current="location"]')
+}
+function revealChapter(): void {
+  if (!directoryVisible() || directorySearching.value) return
+  const row: HTMLElement | null | undefined = currentDirectoryItem()
+  const heading: HTMLElement | null | undefined =
+    view.page === 'guide' ? row?.closest('section')?.querySelector('.sidebar-heading') : undefined
+  align(row, heading)
 }
 function select(delta: number, focus: boolean = false): void {
   const chapterOnly: boolean = chapterSearch.value
@@ -536,7 +568,7 @@ function focusAfterNoticeDismiss(selector?: string): void {
       control.focus({ preventScroll: true })
     } else if (mobile.value && ui.menu) {
       const fallback: HTMLElement | null | undefined =
-        sidebar.value?.querySelector('.chapter-link[aria-current="location"]') ??
+        sidebar.value?.querySelector('[aria-current="location"]') ??
         sidebar.value?.querySelector('.identity > .tool')
       fallback?.focus({ preventScroll: true })
     } else focusHeading()
@@ -604,10 +636,12 @@ watch(
   (): Page => view.page,
   (current: Page): void => {
     chapterSearch.value = false
+    const firstVisit: boolean = !directory.has(current)
     const position: DirectoryPosition = directoryPosition(current)
     open.value = position.open
     void nextTick((): void => {
       if (index.value && !directorySearching.value) index.value.scrollTop = position.top
+      if (firstVisit && current === 'guide') revealChapter()
       refreshPlanning()
     })
   },
@@ -619,10 +653,10 @@ watch([active, (): Page => view.page], ([key, current]): void => {
   if (key === ALL) return
   const part: Tier = chapterTier(key)
   if (!open.value.includes(part)) toggle(part)
-  if (!directorySearching.value)
-    void nextTick((): void => {
-      align(index.value?.querySelector('.chapter-link.active'))
-    })
+  void nextTick(revealChapter)
+})
+watch(directoryVisible, (visible: boolean): void => {
+  if (visible) void nextTick(revealChapter)
 })
 watch(
   (): boolean => mobile.value && ui.menu,
@@ -632,10 +666,10 @@ watch(
       drawerTrigger = focused instanceof HTMLElement && focused !== document.body ? focused : undefined
       drawerNavigation = false
       void nextTick((): void => {
-        if (document.activeElement !== query.value)
-          index.value
-            ?.querySelector<HTMLElement>('.chapter-link.active, .chapter-link, .plan-link')
-            ?.focus()
+        if (document.activeElement === query.value) return
+        const control: HTMLElement | null | undefined =
+          currentDirectoryItem() ?? index.value?.querySelector('.chapter-link')
+        control?.focus({ preventScroll: true })
       })
     } else {
       chapterSearch.value = false
@@ -667,6 +701,7 @@ watch(
   },
 )
 onMounted((): void => {
+  revealChapter()
   document.addEventListener('keydown', onEscape, true)
   window.addEventListener('popstate', restoreSearchHistory)
   window.visualViewport?.addEventListener('resize', resizeKeyboard)
@@ -759,8 +794,7 @@ defineExpose({ focusField, focusChapters })
           <span>
             <strong>{{ bi(searchText.follow) }}</strong>
             <small
-              >{{ following.target ? following.target + ' · ' : '' }}{{ chapterTitle(following.key) }} ·
-              <span>{{ formatStep(following.step) }}</span></small
+              >{{ followingTitle }} · <span>{{ formatStep(following.step) }}</span></small
             >
           </span>
         </button>
@@ -930,11 +964,14 @@ defineExpose({ focusField, focusChapters })
           <Glyph name="gallery" :size="15" /><span>{{ t('chapterAll') }}</span>
         </button>
         <section v-for="id in openTiers" :key="id">
-          <button class="sidebar-heading" :aria-expanded="open.includes(id)" @click="toggle(id)">
+          <button
+            class="sidebar-heading"
+            :aria-expanded="open.includes(id)"
+            :aria-current="foldedChapter === id ? 'location' : undefined"
+            @click="toggle(id)"
+          >
             <span>{{ t(partLabels[id]) }}</span>
-            <small v-if="active !== ALL && chapterTier(active) === id && !open.includes(id)">{{
-              localName(active)
-            }}</small>
+            <small v-if="foldedChapter === id">{{ localName(active) }}</small>
             <i></i><Glyph :name="open.includes(id) ? 'down' : 'right'" :size="14" />
           </button>
           <div v-if="open.includes(id)">
