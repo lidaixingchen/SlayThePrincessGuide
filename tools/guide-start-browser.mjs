@@ -282,7 +282,7 @@ async function branchPreviewPosition() {
   }
 }
 
-async function trackedChapters(viewport) {
+async function trackedChapters(viewport, stopFrom) {
   const page = await open(viewport)
   const hero = page.locator('.chapter-hero')
   const tabs = page.locator('.chapter-hero + .walk-guide-heading .walk-section-switch')
@@ -357,6 +357,22 @@ async function trackedChapters(viewport) {
           await page.reload({ waitUntil: 'commit' })
           await route.waitFor()
           assert.equal(await entry.getAttribute('aria-pressed'), 'true')
+          if (viewport === desktop) {
+            await page.getByRole('button', { name: 'English', exact: true }).click()
+            await page.setViewportSize(compact)
+            await page.evaluate(() => document.fonts.ready)
+            const map = page.locator('.walk-current-heading .walk-locate')
+            assert.equal(
+              (await nav.boundingBox()).y,
+              (await map.boundingBox()).y,
+              '长章名旁的翻步与地图保持同行',
+            )
+            await page.setViewportSize(desktop)
+            await page.getByRole('button', { name: '中文', exact: true }).click()
+          }
+          await page.locator('.walk-parent').click()
+          assert.equal(await hero.locator('h1').innerText(), chapters[1].title)
+          assert.equal(await chapter.getAttribute('aria-pressed'), 'true')
         }
       }
       await route.click()
@@ -374,11 +390,57 @@ async function trackedChapters(viewport) {
     await page.locator('[data-sidebar-return-following]:visible,[data-walk-resume]:visible').first().click()
     assert.equal(await current(), tracked)
     assert.deepEqual(await snapshot(page), initial)
-    await chapter.click()
+    await rows.nth(chapters[1].first - 1).click()
+    if (stopFrom === 'chapter') await chapter.click()
     await page.locator('[data-stop-guide-tracking]').click()
     assert.equal(await route.count(), 0)
+    assert.equal(await hero.locator('h1').innerText(), chapters[1].title, '结束追踪后保留正在读的章')
+    assert.equal(await page.locator('.walk-current-heading h3').innerText(), chapters[1].heading)
+    assert.equal(await page.locator('[data-return-source]').count(), 0)
     assert.equal(await page.locator('[data-walk-target],[data-sidebar-return-following]').count(), 0)
     assert.deepEqual(await snapshot(page), initial)
+    await page.reload({ waitUntil: 'commit' })
+    await chapter.waitFor()
+    assert.equal(await hero.locator('h1').innerText(), chapters[1].title)
+    assert.equal(
+      await page.locator('[data-return-source],[data-guide-route],[data-walk-target]').count(),
+      0,
+    )
+  } finally {
+    await page.close()
+  }
+}
+
+async function trackedOrigins() {
+  const page = await open(desktop)
+  try {
+    await page.locator('[data-page=gallery]').click()
+    const select = page.locator('[data-album-chapter]')
+    await select.selectOption('wraith')
+    await page.locator('[data-memory=wraith_5]').click()
+    await page.locator('[data-follow-guide]').click()
+    await page.locator('[data-walk-target]').waitFor()
+    const hero = page.locator('.chapter-hero h1')
+    const origins = page.locator('.origin-row button')
+    assert.equal(await hero.innerText(), '英雄和公主')
+    assert.deepEqual(await origins.allInnerTexts(), ['梦魇', '幽灵'], '从第一步即可切换目标的来路')
+    const saved = await snapshot(page)
+    const other = page.locator('.origin-row button[aria-pressed=false]')
+    const next = await other.innerText()
+    await other.click()
+    assert.equal(await page.locator('.origin-row button[aria-pressed=true]').innerText(), next)
+    assert.equal(await hero.innerText(), '英雄和公主')
+    assert.deepEqual(await snapshot(page), saved)
+    for (const tab of ['记忆画廊', '成就']) {
+      const notes = page.locator('.walk-chapter-notes')
+      if (!(await notes.locator('.walk-note-links').isVisible())) await notes.locator('summary').click()
+      await notes.getByRole('button', { name: tab, exact: true }).click()
+      assert.equal(await select.inputValue(), START, '章节资料链接与横幅一致')
+      await page.goBack()
+      await hero.waitFor()
+      assert.equal(await hero.innerText(), '英雄和公主')
+    }
+    assert.deepEqual(await snapshot(page), saved)
   } finally {
     await page.close()
   }
@@ -773,7 +835,9 @@ async function companionResults() {
 }
 
 try {
-  for (const viewport of [desktop, compact]) await trackedChapters(viewport)
+  await trackedChapters(desktop, 'route')
+  await trackedChapters(compact, 'chapter')
+  await trackedOrigins()
   console.log('跨章跟随、查阅、返回预览与实际进度验收通过。')
   await mobileChoicePosition()
   await branchPreviewPosition()

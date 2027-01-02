@@ -668,6 +668,15 @@
   }
 }
 @container walk (width < 32rem) {
+  .walk-scene,
+  .walk-status {
+    flex: 1 1 0;
+    min-width: 0;
+    text-wrap: balance;
+  }
+  .walk-scene:has(+ .walk-status) {
+    flex-basis: 100%;
+  }
   .walk-nav:lang(en) button span,
   .walk-toolbar:has(.walk-status, .walk-scene) .walk-nav button span {
     display: none;

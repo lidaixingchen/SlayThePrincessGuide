@@ -243,11 +243,10 @@ function toggleTracking(compact: boolean): void {
   })
 }
 function stopTracking(): void {
-  if (view.walkReading?.fromRoute) {
-    if (followingGoal.value) endFollowing()
-    view.walkReading.fromRoute = undefined
-    view.source = undefined
-  } else showGroup(view.key, 'guide', view.origin)
+  if (followingGoal.value) endFollowing()
+  if (view.walkReading?.fromRoute) view.walkReading.fromRoute = undefined
+  else showGroup(chapter.value.key, 'guide', chapter.value.origin, 'chapter')
+  view.source = undefined
   void nextTick((): void => heading.value?.focus({ preventScroll: true }))
 }
 function stepOnMap(step: Step, index: number): void {
@@ -401,7 +400,7 @@ function stepOnMap(step: Step, index: number): void {
 
   <AlbumChecklist v-if="view.checklist" />
   <div v-else class="walk-guide-reading">
-    <WalkEntry v-if="!returnGoal && chapter.origin" :key="walkContextKey(context)" />
+    <WalkEntry v-if="!returnGoal && context.origin" :key="walkContextKey(context)" />
     <WalkBranchSelect
       v-if="
         !returnGoal && !restricted && !view.walkReading?.pickOrigin && view.walkReading?.section !== 'entry'
@@ -425,10 +424,15 @@ function stepOnMap(step: Step, index: number): void {
         route-details
         @locate="stepOnMap"
       >
-        <template v-if="reading.mode === 'full'" #notes><WalkChapterNotes /></template>
+        <template v-if="reading.mode === 'full'" #notes>
+          <WalkChapterNotes :chapter="chapter.key" />
+        </template>
       </WalkSequence>
     </div>
     <OptionReading v-if="view.walkReading?.option" />
-    <WalkChapterNotes v-if="reading.mode === 'full' && (returnGoal || needsOrigin || !steps.length)" />
+    <WalkChapterNotes
+      v-if="reading.mode === 'full' && (returnGoal || needsOrigin || !steps.length)"
+      :chapter="chapter.key"
+    />
   </div>
 </template>

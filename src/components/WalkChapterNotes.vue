@@ -4,11 +4,12 @@ import type { ComputedRef } from 'vue'
 import { facts, visibleFact } from '../domain/navigation.ts'
 import type { Fact } from '../domain/navigation.ts'
 import { walkLabels as labels } from '../i18n/walk.ts'
-import { bi, openReference, prefs, preview, showGroup, t, view } from '../state.ts'
+import { bi, openReference, prefs, preview, showGroup, t } from '../state.ts'
 import Glyph from './Glyph.vue'
 
+const props: Readonly<{ chapter: string }> = defineProps<{ chapter: string }>()
 const comments: ComputedRef<Fact[]> = computed((): Fact[] =>
-  facts.filter((f: Fact): boolean => f.key === view.key && visibleFact(f, prefs.level)),
+  facts.filter((f: Fact): boolean => f.key === props.chapter && visibleFact(f, prefs.level)),
 )
 function openFact(fact: Fact): void {
   preview({ kind: 'fact', id: String(facts.indexOf(fact)) })
@@ -18,10 +19,10 @@ function openFact(fact: Fact): void {
   <details class="walk-chapter-notes">
     <summary>{{ bi(labels.chapterNotes) }}</summary>
     <div class="walk-note-links">
-      <button type="button" class="small-link" @click="showGroup(view.key, 'gallery')">
+      <button type="button" class="small-link" @click="showGroup(chapter, 'gallery')">
         <Glyph name="gallery" :size="16" />{{ t('gallery') }}
       </button>
-      <button type="button" class="small-link" @click="showGroup(view.key, 'achievements')">
+      <button type="button" class="small-link" @click="showGroup(chapter, 'achievements')">
         <Glyph name="achievements" :size="16" />{{ t('achievements') }}
       </button>
       <button type="button" class="small-link" @click="openReference('cross')">
