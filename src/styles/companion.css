@@ -838,6 +838,9 @@
   list-style: none;
   margin: 0;
 }
+.walk-action-cards .walk-action-card {
+  padding-block: var(--space-3);
+}
 .walk-action-card[aria-expanded] {
   padding-inline-end: calc(2 * var(--space-4) + var(--space-2));
 }

@@ -1,5 +1,4 @@
 .game-menu,
-.game-options,
 .game-choice {
   color-scheme: dark;
   --paper: #201c1f;
@@ -14,17 +13,20 @@
   --control-stroke: #d1b8a3;
   --selection-wash: var(--washed);
   color: var(--ink);
+}
+.game-menu {
   background-color: var(--paper);
 }
 .game-options {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border-radius: 2px;
+  gap: var(--space-2);
+  padding: 0;
 }
 .game-choice {
   --choice-gutter: calc(2 * var(--space-4) + var(--space-1));
+  --choice-wash: var(--paper);
+  --choice-focus: var(--seal);
   position: relative;
   isolation: isolate;
   display: grid;
@@ -42,13 +44,9 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-:where([data-theme='dark'], .game-menu) :is(.game-options, .game-choice) {
-  background-color: var(--soft);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.game-options .game-choice {
-  background-color: transparent;
-  box-shadow: none;
+:where([data-theme='dark'], .game-menu) .game-choice {
+  --choice-wash: var(--stage);
+  --choice-focus: var(--seal-text);
 }
 .game-choice .walk-option-text {
   position: relative;
@@ -73,8 +71,8 @@
   color: var(--ink);
 }
 .game-choice:focus-visible {
-  outline: 2px solid var(--seal-text);
-  outline-offset: -4px;
+  outline: 2px solid var(--choice-focus);
+  outline-offset: 2px;
 }
 .game-choice:disabled {
   --choice-edge: dashed;
@@ -98,6 +96,7 @@
   position: absolute;
   z-index: -1;
   inset: 0;
+  border-radius: inherit;
   background: var(--choice-wash, transparent);
 }
 [data-ornaments='ink'] :is(.game-choice, .opening-choices button)::before {

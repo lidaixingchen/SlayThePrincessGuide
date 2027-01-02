@@ -529,16 +529,32 @@ async function verifyWalkthrough() {
   await event('zch1_1').locator('[data-mark]').waitFor()
   await page.mouse.move(0, 0)
   const forest = await narrative(page, start).boundingBox()
-  const optionColor = () =>
-    card(page, cabinChoice)
-      .locator('.walk-option-text')
-      .evaluate((node) => getComputedStyle(node).color)
-  const normalColor = await optionColor()
+  const optionStyle = () =>
+    card(page, cabinChoice).evaluate((button) => {
+      const surface = getComputedStyle(button, '::before')
+      const buttonStyle = getComputedStyle(button)
+      return {
+        text: getComputedStyle(button.querySelector('.walk-option-text')).color,
+        shape: surface.clipPath,
+        fill: surface.backgroundColor,
+        button: buttonStyle.backgroundColor,
+        group: getComputedStyle(button.closest('.game-options')).backgroundColor,
+        focus: buttonStyle.outlineStyle,
+      }
+    })
+  const normal = await optionStyle()
+  assert.match(normal.shape, /^polygon\(/)
+  assert.equal(normal.group, 'rgba(0, 0, 0, 0)', '选项之间露出纸面')
+  assert.equal(normal.button, normal.group, '按钮只由手绘轮廓着色')
+  assert.notEqual(normal.fill, normal.button)
   await card(page, cabinChoice).hover()
   await card(page, cabinChoice).and(page.locator('[data-highlighted=true]')).waitFor()
   await event('zch1_3').waitFor()
   assert.match(await event('zch1_2').innerText(), /抵达小屋外/)
-  assert.equal(await optionColor(), normalColor, '选项文字悬浮时仍为浅色')
+  const highlighted = await optionStyle()
+  assert.equal(highlighted.text, normal.text, '选项文字悬浮时仍为浅色')
+  assert.equal(highlighted.shape, normal.shape)
+  assert.notEqual(highlighted.fill, normal.fill)
   assert.equal(await event('zch1_14').count(), 0)
   await card(page, leaveChoice).hover()
   await event('zch1_14').waitFor()
@@ -554,6 +570,10 @@ async function verifyWalkthrough() {
   await event('zch1_14').waitFor()
   await page.keyboard.press('Tab')
   await card(page, cabinChoice).and(page.locator(':focus-visible')).waitFor()
+  const focused = await optionStyle()
+  assert.equal(focused.fill, highlighted.fill)
+  assert.equal(focused.shape, normal.shape)
+  assert.equal(focused.focus, 'solid')
   assert.equal(
     await card(page, cabinChoice).getAttribute('data-highlighted'),
     'true',
@@ -564,6 +584,7 @@ async function verifyWalkthrough() {
   await page.mouse.move(0, 0)
   await page.keyboard.press('Escape')
   assert.equal(await card(page, cabinChoice).getAttribute('data-highlighted'), 'false')
+  assert.equal((await optionStyle()).fill, normal.fill)
   await event('zch1_2').waitFor({ state: 'detached' })
   await card(page, cabinChoice).press('Enter')
   await expectHere(page, table, 1)
